@@ -1,0 +1,11 @@
+/target/
+/.local/
+/artifacts/
+**/.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+**/__pycache__/
+**/.openai/.local/
+**/.openai/site-workflow/

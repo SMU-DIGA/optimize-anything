@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="以易用性为起点，由用户需求驱动 LLM 自动研发与共同发布，以 Rust 为核心的自进化、可验证优化平台计划。">
+  <meta name="color-scheme" content="light">
+  <title>Optimize Anything · Rust 优化求解平台计划</title>
+  <style>
+    :root{--ink:#182c34;--muted:#526770;--green:#08695b;--mint:#e5f4ee;--line:#d9e3e5;--paper:#fff;--wash:#f3f7f8;--amber:#835513;--amber-bg:#fff5df;--nav:238px;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
+    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:38px}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--green);text-decoration-thickness:1px;text-underline-offset:4px}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #c18628;outline-offset:4px}button:disabled{cursor:default}::selection{background:#c5eadd}h1,h2,h3,h4,p{margin:0}h1,h2,h3,h4{line-height:1.4}p+p{margin-top:14px}h2{font-size:30px;letter-spacing:-.6px;margin:7px 0 17px}h3{font-size:20px;margin-bottom:12px}h4{font-size:17px;margin-bottom:8px}ul,ol{padding-left:22px;margin:12px 0}li+li{margin-top:7px}strong{font-weight:650}small,.small{font-size:14px}code{font: .88em/1.6 var(--mono);background:#edf2f3;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}pre{font:14px/1.8 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#152d35;color:#e5f1f1;padding:24px;border-radius:10px;margin:15px 0}pre code{background:transparent;padding:0;font:inherit;color:inherit}.muted{color:var(--muted)}.eyebrow{font:600 12px/1.6 var(--mono);letter-spacing:1.5px;text-transform:uppercase;color:var(--green)}.lede{font-size:18px;color:var(--muted);max-width:760px}.tag{display:inline-block;font-size:13px;line-height:1.7;padding:3px 9px;background:var(--mint);color:var(--green);border-radius:5px}.tag.neutral{background:#edf1f4;color:#49606a}.tag.amber{background:var(--amber-bg);color:var(--amber)}.cite{font-size:13px;white-space:nowrap;margin-left:4px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.skip{position:fixed;top:-80px;left:20px;background:var(--ink);color:white;padding:10px;z-index:10}.skip:focus{top:10px}
+    .rail{position:fixed;inset:0 auto 0 0;width:var(--nav);border-right:1px solid var(--line);padding:34px 25px 22px;background:#f8fafb;display:flex;flex-direction:column;z-index:3}.brand{display:flex;gap:11px;align-items:center;text-decoration:none;color:var(--ink);line-height:1.25;font-weight:700;letter-spacing:-.3px}.brand-mark{display:grid;place-items:center;width:35px;height:35px;background:var(--green);color:#fff;font:27px Georgia,serif;border-radius:8px}.brand small{display:block;font:10px/1.8 var(--mono);letter-spacing:1.2px;color:var(--muted);margin-top:3px}.rail-meta{font-size:13px;color:var(--muted);margin:25px 0 20px;border-bottom:1px solid var(--line);padding-bottom:19px}.rail nav{display:flex;flex-direction:column;gap:4px;overflow:auto}.rail nav a{padding:7px 11px;font-size:14px;color:var(--muted);text-decoration:none;border-radius:5px;border-left:2px solid transparent}.rail nav a:hover{background:#eef4f3;color:var(--green)}.rail nav a.active{background:#e6f1ed;color:var(--green);border-left-color:var(--green);font-weight:650}.rail-bottom{margin-top:auto;padding-top:22px;font-size:12px;color:var(--muted)}.progress{height:3px;background:#dee9e7;margin-bottom:12px;border-radius:3px}.progress span{display:block;height:100%;width:0;background:var(--green)}
+    .page{margin-left:var(--nav)}.topbar{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:19px 5.4%;gap:16px}.topbar-text{font-size:13px;color:var(--muted)}.button{background:#fff;border:1px solid #bdcccf;border-radius:6px;padding:7px 14px;color:var(--ink);font-size:14px;line-height:1.5;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}.button:hover{border-color:var(--green);color:var(--green);background:#f3faf7}.button.primary{background:var(--green);border-color:var(--green);color:white}.button svg{width:16px;height:16px}.content{max-width:1220px;padding:0 5.4%;margin:auto}.hero{padding:62px 0 44px;display:grid;grid-template-columns:1.35fr 1fr;gap:32px;align-items:center}.hero h1{font-size:clamp(34px,3.25vw,52px);letter-spacing:-1.8px;line-height:1.33;margin:17px 0 21px;font-weight:750}.hero h1 span{color:var(--green)}.hero .intro{font-size:17px;color:var(--muted);line-height:1.9}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}.hero-visual{background:#f0f6f5;border:1px solid #d6e5e0;border-radius:14px;padding:19px 21px 15px;transform:rotate(1deg)}.visual-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}.hero-visual svg{width:100%;height:auto;display:block}.visual-note{font-size:13px;color:var(--muted);border-top:1px solid #d6e5e0;padding-top:10px}.meta-strip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:44px}.meta-strip>div{padding:17px 20px 17px 0}.meta-strip>div+div{padding-left:22px;border-left:1px solid var(--line)}.meta-strip strong{display:block;font-size:18px}.meta-strip span{display:block;color:var(--muted);font-size:13px;margin-top:4px}.section{padding:23px 0 49px;border-bottom:1px solid var(--line);margin-bottom:29px;scroll-margin-top:24px}.section-heading{margin-bottom:26px}.callout{border-left:3px solid var(--green);background:#f0f7f4;padding:19px 22px;margin:23px 0}.callout.amber{border-color:#ba8535;background:var(--amber-bg)}.callout p{font-size:15px}.split{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:22px 0}.panel{padding:23px;border:1px solid var(--line);border-radius:9px}.panel.soft{background:var(--wash);border:0}.panel.dark{background:var(--ink);color:#f0f6f7;border:0}.panel.dark .muted{color:#c0d0d5}.panel p,.panel li{font-size:15px}.editorial-list{list-style:none;padding:0;margin:23px 0}.editorial-list li{display:grid;grid-template-columns:170px 1fr;gap:24px;border-top:1px solid var(--line);padding:17px 0;margin:0}.editorial-list p{font-size:15px;color:var(--muted)}.editorial-list strong{font-size:17px}.table-wrap{overflow-x:auto;overscroll-behavior-x:contain;margin:20px 0}.table-wrap:focus-visible{outline:2px solid var(--green)}table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.75}caption{text-align:left;font-size:14px;color:var(--muted);margin-bottom:10px}th{background:#f0f5f5;color:#39525d;font-weight:650}th,td{padding:13px 15px;border-bottom:1px solid var(--line);vertical-align:top}td:first-child{font-weight:600}td p+p{margin-top:8px}.wide-table{min-width:730px}.table-note{font-size:14px;color:var(--muted)}
+    .tabs{display:flex;gap:5px;flex-wrap:wrap;padding:6px;background:#ecf2f3;border-radius:9px;margin:22px 0 0;width:fit-content}.tabs button{padding:8px 15px;border:0;background:transparent;border-radius:6px;font-size:14px;color:var(--muted)}.tabs button[aria-selected="true"]{background:white;color:var(--green);box-shadow:0 1px 4px #203e4214;font-weight:650}.tab-panel{margin-top:18px}.tab-panel[hidden]{display:none}.entry-panel{border:1px solid var(--line);border-radius:9px;padding:23px}.entry-panel h3{margin:0 0 10px}.entry-facts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-top:21px;padding-top:17px;border-top:1px solid var(--line)}.entry-facts dt{font-size:13px;color:var(--muted);margin-bottom:6px}.entry-facts dd{font-size:15px;margin:0}.journey{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:27px 0}.journey>div{position:relative;border-top:2px solid #b8d8cb;padding:17px 17px 0 0}.journey>div:before{content:"";position:absolute;width:8px;height:8px;background:var(--green);border-radius:50%;top:-5px;left:0}.journey h4{font-size:16px}.journey p{font-size:14px;color:var(--muted)}.journey .time{font:12px var(--mono);color:var(--green);margin-bottom:8px}.quote{font-size:19px;line-height:1.9;margin:0;padding:25px 28px;background:#f2f6f7;border-radius:9px;border-left:3px solid #adc6cd}.demo-layout{display:grid;grid-template-columns:1fr 1fr;gap:23px;margin:22px 0}.math{font-family:var(--mono);font-size:16px;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere}.result-number{font:650 47px/1.3 var(--mono);letter-spacing:-2px;color:var(--green);margin:12px 0}.result-number small{font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;letter-spacing:0;margin-left:9px;color:var(--muted)}.result-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:15px;margin-top:18px}.demo-footnote{font-size:13px;color:var(--muted);margin-top:13px}.formula{padding:18px 20px;margin:18px 0;border:1px solid #c7dfd4;border-radius:7px;background:#f5faf7;font:15px/1.9 var(--mono);overflow-wrap:anywhere}.pipeline{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0}.pipeline-step{padding:21px;border:1px solid var(--line);border-radius:9px;position:relative}.pipeline-step h3{font-size:18px}.pipeline-step p{font-size:14px;color:var(--muted)}.pipeline-step .label{font:12px var(--mono);color:var(--green);margin-bottom:10px}.pipeline-step.trusted{border:2px solid var(--green);background:#f0f8f4}.pipeline-step.wide{grid-column:1/-1}.solver-family{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0}.solver-family span{font:13px var(--mono);background:#eef4f2;padding:5px 8px;border-radius:4px}.boundary{font-size:14px;padding:12px 17px;border:1px dashed #8eada2;border-radius:6px;color:var(--green)}.guarantee-stack{margin:24px 0}.guarantee-row{display:grid;grid-template-columns:165px 1fr;gap:23px;padding:22px 0;border-top:1px solid var(--line)}.guarantee-row h3{font-size:18px;margin-bottom:5px}.guarantee-row p{font-size:15px}.guarantee-row .label{font:12px var(--mono);color:var(--green);margin-bottom:5px}.guarantee-row:last-child{border-bottom:1px solid var(--line)}.theorem{background:#183a37;color:#e1f2eb;padding:27px;border-radius:10px;margin:24px 0}.theorem .eyebrow{color:#a2d9c3}.theorem .statement{font:17px/1.8 var(--mono);margin:14px 0;overflow-wrap:anywhere}.theorem p{font-size:14px;color:#c3dad0}.theorem code{color:inherit;background:#ffffff10}.status-list{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:20px 0}.status-list>div{border-bottom:1px solid var(--line);padding:0 0 13px}.status-list p{font-size:14px;margin-top:6px;color:var(--muted)}details{border-top:1px solid var(--line);padding:15px 0}summary{cursor:pointer;color:var(--green);font-weight:600;padding:3px 0}details>div{padding:15px 0 4px}details p,details li{font-size:15px}.timeline{margin:27px 0}.phase{display:grid;grid-template-columns:130px 1fr;gap:22px;position:relative;padding-bottom:28px}.phase-time{font:600 14px/1.6 var(--mono);color:var(--green);padding-top:3px}.phase-time span{display:block;font:13px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--muted);margin-top:6px}.phase-body{border-left:2px solid #d5e7df;padding:0 0 6px 24px;position:relative}.phase-body:before{content:"";position:absolute;width:8px;height:8px;top:7px;left:-5px;background:var(--green);border-radius:50%}.phase-body h3{font-size:19px}.phase-body p{font-size:15px}.gate{margin-top:12px;border-radius:5px;background:#f2f6f4;padding:10px 14px;color:#365d4d;font-size:14px}.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:23px}.risk{border-top:2px solid #cbd9dd;padding-top:16px}.risk h4{font-size:17px}.risk p{font-size:14px;color:var(--muted)}.checklist{list-style:none;padding:0}.checklist li{position:relative;padding:10px 0 10px 30px;border-bottom:1px solid var(--line);margin:0;font-size:15px}.checklist li:before{content:"";position:absolute;left:0;top:19px;width:12px;height:12px;border:1.5px solid #8ea6ad;border-radius:2px}.references{display:grid;grid-template-columns:1fr 1fr;gap:17px 25px;margin:24px 0}.reference{font-size:13px;line-height:1.8;scroll-margin-top:30px}.reference a{display:block;font-size:14px;font-weight:600}.reference span{color:var(--muted)}.closing{margin:30px 0 18px;padding:26px 28px;background:#eaf4ef;border-radius:10px}.closing h3{font-size:22px}.closing p{font-size:15px;color:#3e6256}footer{font-size:12px;color:var(--muted);padding:18px 0 35px;display:flex;justify-content:space-between;gap:20px}.nojs{padding:15px;background:var(--amber-bg);font-size:14px}
+    @media(min-width:1650px){:root{--nav:270px}.rail{padding-left:34px;padding-right:34px}.hero h1{font-size:55px}}
+    @media(max-width:1150px){:root{--nav:205px}.rail{padding:28px 17px}.hero{grid-template-columns:1.2fr .9fr;gap:22px}.hero h1{font-size:38px}.content{padding:0 5%}.hero-visual{padding:15px}.journey{grid-template-columns:1fr 1fr;row-gap:26px}.entry-facts{gap:15px}.meta-strip strong{font-size:16px}}
+    @media(max-width:900px){:root{--nav:0px}.rail{position:relative;width:100%;padding:17px 24px;border-right:0;border-bottom:1px solid var(--line)}.brand{font-size:16px}.brand small{display:none}.brand-mark{width:30px;height:30px;font-size:23px}.rail-meta,.rail-bottom{display:none}.rail nav{flex-direction:row;margin-top:16px;gap:6px;white-space:nowrap;padding-bottom:3px}.rail nav a{padding:5px 9px;font-size:13px;border-left:0;border-bottom:2px solid transparent}.rail nav a.active{border-bottom-color:var(--green)}.topbar{padding:15px 5%}.content{max-width:850px}.hero{padding-top:40px}.hero h1{font-size:37px}.hero-visual{transform:none}.section{scroll-margin-top:18px}.references{gap:16px}}
+    @media(max-width:620px){body{font-size:16px}.rail{padding:17px 20px 9px}.topbar-text{font-size:12px}.topbar .button{font-size:12px;padding:7px 10px}.content{padding:0 6%}.hero{grid-template-columns:1fr;padding:35px 0 30px;gap:28px}.hero h1{font-size:37px;letter-spacing:-1.3px}.hero .intro{font-size:16px}.hero-visual{max-width:380px;width:100%;justify-self:center}.meta-strip{grid-template-columns:1fr;margin-bottom:28px}.meta-strip>div,.meta-strip>div+div{padding:13px 0;border-left:0}.meta-strip>div+div{border-top:1px solid var(--line)}.meta-strip strong{font-size:16px}.meta-strip span{font-size:13px}.section{padding:14px 0 34px;margin-bottom:24px}h2{font-size:26px}.lede{font-size:16px}.split,.demo-layout,.pipeline,.risk-grid,.references{grid-template-columns:1fr;gap:18px}.panel,.entry-panel{padding:19px}.editorial-list li{grid-template-columns:1fr;gap:6px;padding:15px 0}.entry-facts{grid-template-columns:1fr;gap:13px}.entry-facts dt{margin-bottom:2px}.quote{font-size:17px;padding:21px}.tabs{width:100%}.tabs button{flex:1;padding:8px 9px;font-size:13px}.pipeline-step.wide{grid-column:auto}.guarantee-row{grid-template-columns:1fr;gap:8px;padding:18px 0}.guarantee-row h3{margin:0}.status-list{grid-template-columns:1fr}.phase{grid-template-columns:1fr;gap:11px}.phase-time span{display:inline;margin-left:10px}.phase-body{padding-left:17px}.journey{gap:22px 12px}.journey>div{padding-right:3px}.theorem{padding:21px}.theorem .statement{font-size:15px}.callout{padding:16px 18px}.closing{padding:23px}footer{display:block}footer span{display:block}.table-wrap{margin-left:-3px;margin-right:-3px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+    @media print{@page{size:A4;margin:16mm 15mm}body{font-size:10pt;line-height:1.65;color:#102b31}.rail,.topbar,.hero-actions,.tabs,.skip,.no-print{display:none!important}.page{margin:0}.content{max-width:none;padding:0}.hero{padding:0 0 17px;grid-template-columns:1.3fr .8fr;gap:22px}.hero h1{font-size:29pt}.hero .intro{font-size:11pt}.hero-visual{transform:none;padding:10px;break-inside:avoid}.hero-visual svg{max-height:210px}.meta-strip{margin-bottom:18px}.meta-strip strong{font-size:11pt}.meta-strip span{font-size:9pt}.section{padding:10px 0 20px;margin:0 0 15px;break-inside:auto}h2{font-size:20pt;break-after:avoid}h3{font-size:13pt;break-after:avoid}h4{break-after:avoid}.lede{font-size:11pt}.panel p,.panel li,.phase-body p,.guarantee-row p,.callout p,.editorial-list p{font-size:10pt}.small,.table-note,.demo-footnote,.risk p,.entry-facts dd{font-size:9pt}table{font-size:8.5pt}.wide-table{min-width:0}.table-wrap{overflow:visible}th,td{padding:8px 9px}thead{display:table-header-group}tr{break-inside:avoid}.panel,.phase,.pipeline-step,.theorem,.risk,.reference,.quote,.closing{break-inside:avoid}.split{gap:15px}.tab-panel[hidden]{display:block!important}.tab-panel{margin-top:13px}details>div{display:block!important}details{break-inside:avoid}summary{list-style:none}pre{font-size:8.5pt;line-height:1.6;background:#eef2f3;color:#132e37;break-inside:avoid}.theorem{background:#e9f4ed;color:#153d2f}.theorem p,.theorem .eyebrow{color:#294e40}.panel.dark{background:#edf2f3;color:#19343e}.panel.dark .muted{color:#49616b}.tag{font-size:8.5pt}.references{gap:12px 20px}.reference,.reference a{font-size:8.5pt}.section-heading{margin-bottom:16px}.status-list{gap:12px}.phase{padding-bottom:20px}.journey p{font-size:9pt}a{text-decoration:none;color:#126052}footer{font-size:8pt;padding-bottom:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">跳转到正文</a>
+<aside class="rail" aria-label="文档目录">
+  <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">∀</span><span>Optimize Anything<small>RESEARCH &amp; ENGINEERING</small></span></a>
+  <div class="rail-meta">项目计划 · Draft 0.2<br>2026 年 11 月 25 日</div>
+  <nav aria-label="章节导航">
+    <a href="#decision" class="active">决策摘要</a>
+    <a href="#usability">从第一次使用开始</a>
+    <a href="#evolution">需求驱动的自进化</a>
+    <a href="#first-loop">首个完整闭环</a>
+    <a href="#architecture">系统架构</a>
+    <a href="#solvers">多求解器路线</a>
+    <a href="#guarantees">形式化保证</a>
+    <a href="#engineering">Rust 与 LLM 研发</a>
+    <a href="#roadmap">交付路线与投入</a>
+    <a href="#acceptance">验收与风险</a>
+    <a href="#start">启动清单</a>
+    <a href="#sources">参考资料</a>
+  </nav>
+  <div class="rail-bottom"><div class="progress" aria-hidden="true"><span id="reading-progress"></span></div>先让人用起来，再持续拓展<br>可求解、可证明的问题边界。</div>
+</aside>
+<div class="page">
+  <header class="topbar"><span class="topbar-text">Rust 核心 / 自然语言 / 需求驱动自进化 / 可核验结果</span><button type="button" class="button" id="print-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/><path d="M17 11h1"/></svg>打印 / 存为 PDF</button></header>
+  <main id="main" class="content">
+    <noscript><div class="nojs">正文可直接阅读；启用 JavaScript 可切换示例视图。也可使用浏览器菜单打印。</div></noscript>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">A PLAN FOR TRUSTWORTHY OPTIMIZATION</div>
+        <h1>让建模更自然。<br><span>让最优有据可查。</span></h1>
+        <p class="intro">从一句业务需求开始，到一个能解释、能复查的优化结果。让有价值的共同需求驱动 LLM 自动研发，把通过验证的新能力发布给所有用户。</p>
+        <div class="hero-actions"><a class="button primary" href="#usability">先看用户如何开始</a><a class="button" href="#roadmap">查看研发路线</a></div>
+      </div>
+      <div class="hero-visual" role="img" aria-label="线性规划示例图：可行域由两条资源约束围成，最优点为甲产品一吨、乙产品三吨，目标值九千元。图示用于说明计划。">
+        <div class="visual-top"><span>一个结果，一份依据</span><span class="tag">LP 示例</span></div>
+        <svg viewBox="0 0 350 300" aria-hidden="true">
+          <defs><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse" x="44" y="22"><path d="M44 0H0V44" fill="none" stroke="#dae6e2" stroke-width="1"/></pattern></defs>
+          <rect x="44" y="22" width="264" height="242" fill="url(#grid)"/>
+          <path d="M44 264L154 264L88 132L44 88Z" fill="#b9dfcc" fill-opacity=".8"/>
+          <path d="M44 44L154 264M44 88L220 264" stroke="#619482" stroke-width="1.6"/>
+          <path d="M44 66L176 264" stroke="#0b6d58" stroke-width="2" stroke-dasharray="5 5"/>
+          <path d="M44 20V264H316" stroke="#7e9993" stroke-width="1.4" fill="none"/>
+          <path d="M88 132V264M44 132H88" stroke="#126e58" stroke-dasharray="3 5" fill="none"/>
+          <circle cx="88" cy="132" r="11" fill="#fff"/><circle cx="88" cy="132" r="5" fill="#08695b"/>
+          <rect x="109" y="94" width="122" height="47" rx="7" fill="#fff" stroke="#c2dcd0"/>
+          <text x="123" y="114" font-size="13" font-family="monospace" fill="#08695b">x = 1, y = 3</text><text x="123" y="132" font-size="12" font-family="sans-serif" fill="#526770">最优利润 9 千元</text>
+          <text x="29" y="281" font-size="12" font-family="monospace" fill="#526770">0</text><text x="85" y="282" font-size="12" font-family="monospace" fill="#526770">1</text><text x="26" y="137" font-size="12" font-family="monospace" fill="#526770">3</text><text x="320" y="269" font-size="14" font-family="monospace" fill="#526770">x</text><text x="39" y="14" font-size="14" font-family="monospace" fill="#526770">y</text><text x="64" y="226" font-size="13" font-family="sans-serif" fill="#356c59">可行域</text>
+        </svg>
+        <div class="visual-note">把“算出来了”推进到“为什么可信”。</div>
+      </div>
+    </div>
+    <div class="meta-strip"><div><strong>首版目标：浏览器即可开始</strong><span>示例无需安装、账号或 API Key</span></div><div><strong>需求驱动的自进化</strong><span>自动研发，通过验证后共同发布</span></div><div><strong>证书与搜索分离</strong><span>逐步证明一个足够小的验证内核</span></div></div>
+
+    <section class="section" id="decision">
+      <div class="section-heading"><div class="eyebrow">DECISIONS FIRST</div><h2>一个能使用、能验证、会持续进化的平台</h2><p class="lede">建议定位：以自然语言为入口，由用户需求驱动 LLM 自动研发、以多个 Rust 求解器执行的优化平台。易用性、共同演进与正确性从第一天共同设计。</p></div>
+      <ul class="editorial-list">
+        <li><strong>产品的第一目标</strong><p>第一次使用不被安装、许可证、环境变量和建模语言卡住。打开网页，载入示例或描述需求，确认几个关键假设，看到可行动的结果。</p></li>
+        <li><strong>技术的第一目标</strong><p>自研一个小而完整的 LP（线性规划）求解闭环：模型、算法、数值诊断、结果证书、独立 checker 和用户解释。优先贯通，再扩充问题类别和规模。</p></li>
+        <li><strong>产品的增长机制</strong><p>收集并归并用户的能力需求；数量与价值达到既定门槛后，自动立项、实现、验证和发布。常规合格功能无需逐项人工审批，形成所有用户共享的能力积累。</p></li>
+        <li><strong>长期的两条主线</strong><p>Knitro 方向：高质量的局部非线性优化。BARON 方向：针对有结构、有界的非凸问题建立全局上下界。二者共享基础设施，分别验收算法能力与保证范围。<a class="cite" href="#ref-knitro">[1]</a><a class="cite" href="#ref-baron">[2]</a></p></li>
+        <li><strong>“多个 solver”</strong><p>按“不同 solver 可以共存”理解：LP、QP、NLP、MILP、全局 MINLP 都有独立后端；默认自动选择，专家可指定。以后可以加入外部求解器适配器，但自研核心仍是主线。</p></li>
+        <li><strong>“从头写”的边界</strong><p>自行实现核心优化算法、模型 IR 和证书协议；允许复用基础数学、序列化、网络等库。第三方 solver 可作测试基准或可选后端，不把包装现成 solver 当作自研完成。</p></li>
+      </ul>
+      <div class="callout"><strong>首个可交付版本：浏览器中的小型线性优化助手，带需求驱动的演进通路。</strong><p>支持资源分配、连续产量规划等窄场景；能保存、修改、重算并导出模型与证书。遇到尚未支持的能力，可一键形成需求；首期自动研发从模板、导入与已支持语义内的功能开始。</p></div>
+      <p class="small muted">本文件为产品与研发方案，页面中的结果和界面均为示意。时间、规模和指标是待实测校准的计划目标，不代表已有实现或当前性能。</p>
+    </section>
+
+    <section class="section" id="usability">
+      <div class="section-heading"><div class="eyebrow">USABILITY IS A RELEASE GATE</div><h2>让“可以开始用”有明确条件</h2><p class="lede">安装成功不是用户价值。第一次独立获得有用结果，才是最重要的产品里程碑。</p></div>
+      <div class="tabs" role="tablist" aria-label="使用入口" data-tab-group="entry">
+        <button id="tab-browser" type="button" role="tab" aria-selected="true" aria-controls="entry-browser" data-panel="entry-browser">浏览器 · 默认</button>
+        <button id="tab-local" type="button" role="tab" aria-selected="false" aria-controls="entry-local" data-panel="entry-local">本地应用</button>
+        <button id="tab-api" type="button" role="tab" aria-selected="false" aria-controls="entry-api" data-panel="entry-api">API / SDK</button>
+      </div>
+      <div id="entry-browser" class="tab-panel entry-panel" role="tabpanel" aria-labelledby="tab-browser" data-group="entry">
+        <span class="tag">首版必须完成</span><h3 style="margin-top:12px">打开一个链接，就能跑通第一个例子</h3><p>提供中文网页、匿名示例会话和预置模板。用户可以直接修改示例，或用自然语言输入自己的小型问题。首次体验不要求注册、信用卡或自备 LLM API Key；账号仅用于长期保存、协作和更大配额。</p>
+        <dl class="entry-facts"><div><dt>用户需要</dt><dd>能联网的现代浏览器；试用示例不需要自备数据。</dd></div><div><dt>产品负责</dt><dd>托管 Rust 计算服务、LLM 接入、依赖安装、版本更新和任务限额。</dd></div><div><dt>首次成功标准</dt><dd>无需工程师协助，5 分钟内完成一个预设小型任务的建模、求解和结果理解。</dd></div></dl>
+      </div>
+      <div id="entry-local" class="tab-panel entry-panel" role="tabpanel" aria-labelledby="tab-local" data-group="entry">
+        <span class="tag neutral">第二阶段交付</span><h3 style="margin-top:12px">下载一个应用，双击就能使用</h3><p>提供独立桌面包，包含 Rust solver、checker、模板与图形界面；不要求装 Python、Cargo、编译器或配置原生数学库。按目标用户优先验证 Windows x64 与 macOS Apple Silicon，再扩展 Linux 与其他架构；维护签名、安装、升级和卸载流程。</p>
+        <dl class="entry-facts"><div><dt>用户需要</dt><dd>受支持的系统、下载和运行应用的权限；首装所需空间在下载页明示。</dd></div><div><dt>离线可以做什么</dt><dd>用表单或模板建模、编辑已保存模型、本地求解和核验，不依赖账号服务。</dd></div><div><dt>自然语言的条件</dt><dd>云端模型需要联网；完整离线自然语言另需下载本地模型并满足硬件条件，不将其作为离线求解的前置条件。</dd></div></dl>
+      </div>
+      <div id="entry-api" class="tab-panel entry-panel" role="tabpanel" aria-labelledby="tab-api" data-group="entry">
+        <span class="tag neutral">面向开发者</span><h3 style="margin-top:12px">把同一套模型和证书嵌入已有工作流</h3><p>提供稳定 HTTP/JSON 协议、Rust SDK，随后提供带预编译二进制的 Python 包。CLI 负责批处理和 CI；用户在网页生成的模型可以直接导出为这些入口的输入，不必重新建模。</p>
+        <dl class="entry-facts"><div><dt>用户需要</dt><dd>服务地址与访问凭据，或一个可运行的本地二进制。</dd></div><div><dt>兼容性承诺</dt><dd>模型与证书独立版本化；给出明确的版本迁移和错误说明。</dd></div><div><dt>产品优先级</dt><dd>开发者接口是扩展入口；普通用户首次使用不必接触终端。</dd></div></dl>
+      </div>
+      <h3 style="margin-top:30px">一次体验，只要求用户做业务决定</h3>
+      <div class="journey"><div><div class="time">0–1 MIN</div><h4>说清要优化什么</h4><p>选示例、填模板或输入自然语言。用“利润最高”“成本最低”等业务用语。</p></div><div><div class="time">1–3 MIN</div><h4>补齐必要信息</h4><p>只问阻碍建模的缺项；提供具体选项，并突出每个假设的影响。</p></div><div><div class="time">3–4 MIN</div><h4>审阅并求解</h4><p>用表格确认变量、限制、单位和目标；高级用户可展开数学表达式。</p></div><div><div class="time">4–5 MIN</div><h4>理解并调整</h4><p>看建议、资源占用和可信程度；改一个条件立即重算，导出可复查结果。</p></div></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="开始使用所需条件"><table class="wide-table"><caption>开始使用的条件，按任务区分</caption><thead><tr><th style="width:18%">用户想做什么</th><th style="width:30%">最小前提</th><th>缺少条件时，产品怎么处理</th></tr></thead><tbody>
+        <tr><td>先试一试</td><td>打开网页即可。</td><td>内置完整示例和数据，点击即可看到模型、结果与依据；不先展示安装教程。</td></tr>
+        <tr><td>解决自己的问题</td><td>知道决策对象、优化目标、关键约束，并有最基本的数据。</td><td>引导补齐；允许先用明确标注的示例数据体验，但不将示例结果当作真实建议。</td></tr>
+        <tr><td>获得精确 LP 证书</td><td>模型属于已支持的线性子集；输入有精确的数值语义；结果证书可被 checker 接受。</td><td>十进制按精确有理数解析；数据误差另外建模。超出范围或核验失败，说明原因并给出下一步。</td></tr>
+        <tr><td>要求非凸全局保证</td><td>表达式受支持，定义域有效，并具备所需的有限界、容差和计算预算。</td><td>用业务问题询问缺失边界；不能为了运行而擅自填入任意大数。允许用户明确选择只求候选解。</td></tr>
+        <tr><td>数据留在本机</td><td>安装受支持的独立应用；不启用云端数据传输。</td><td>模板与求解可离线；云端自然语言和本地模型选项分别标明条件。</td></tr>
+      </tbody></table></div>
+      <div class="split"><div class="panel"><h3>默认行为要足够简单</h3><ul><li>自动判断问题类型和可用求解器；高级选项默认收起。</li><li>提前展示是否支持、预计等待档位和任务上限。</li><li>显示进度、取消按钮、已有最好结果和下一步建议。</li><li>匿名模型暂存于当前浏览器，明确提示清除浏览器数据会丢失；可导出长期保留，跨设备保存才需账号。</li><li>数据导入失败时定位具体单元格，保留已成功导入的部分。</li><li>结果解释由结构化事实生成；每个数字能追溯到模型或报告。</li></ul></div><div class="panel"><h3>失败时也要能继续</h3><ul><li>“缺少甲产品的产能上限”，比“invalid bound”更有用。</li><li>区分“已证明约束冲突”和“尚未找到可行方案”。</li><li>展示可定位的冲突约束；未经证明不声称找到了最小冲突集。</li><li>提出放宽建议，明确对业务的影响，由用户决定是否修改。</li><li>LLM 暂时不可用时，模板、已确认模型和求解仍可工作。</li><li>遇到缺失能力时可一键提出需求，查看进展；新能力进入原来的使用入口。</li></ul></div></div>
+      <div class="callout"><strong>首版易用性门槛</strong><p>招募至少 10 位没有优化工具经验的目标用户；至少 8 位在 5 分钟内独立完成预设小任务，并正确说出“优化目标、关键限制、结果保证范围”。记录失败位置，未达标先修流程。</p></div>
+    </section>
+
+    <section class="section" id="evolution">
+      <div class="section-heading"><div class="eyebrow">DEMAND → BUILD → VERIFY → SHARE</div><h2>用户提出需求，平台自动长出新能力</h2><p class="lede">目标是一个持续运转的闭环：足够多、足够有价值的需求自动触发研发；实现通过既定验收后，自动成为所有适用用户都能使用的公共能力。</p></div>
+      <div class="callout"><strong>需求达标即自动开工，证据达标即自动发布。</strong><p>“自进化”覆盖建模模板、数据适配、求解策略、算法模块、测试与证明的持续迭代。首期用版本化的代码与能力更新实现，不依赖自动训练 LLM 权重。自动研发仍可能遇到未解决的算法或证明难题，此时公开阻塞原因与进展，不承诺任意需求都能立即实现。</p></div>
+      <div class="pipeline" aria-label="需求驱动的自动研发发布流程">
+        <div class="pipeline-step"><div class="label">COLLECT / 收集</div><h3>在使用过程中提出需求</h3><p>用户直接说“我还需要……”；遇到不支持的表达式、输入格式或性能瓶颈时，可一键提交能力需求。系统提取共性，个人数据只在用户选择的范围内参与分析。</p></div>
+        <div class="pipeline-step"><div class="label">GROUP / 归并</div><h3>合并同一能力缺口</h3><p>把不同说法归到同一个能力候选，记录独立用户、使用场景、复现任务和受阻原因。同一人的重复提交不重复计票；用户可以纠正误合并。</p></div>
+        <div class="pipeline-step"><div class="label">QUALIFY / 立项</div><h3>用明确规则决定是否自动开工</h3><p>数量、意义、验收条件与资源预算同时达标后，自动生成研发任务。确定要改善什么、用什么指标验证、兼容哪些模型和保证等级。</p></div>
+        <div class="pipeline-step"><div class="label">BUILD / 实现</div><h3>LLM 完成实现与证据产出</h3><p>研发 agent 在隔离分支生成规格、Rust 实现、测试、证明脚本、文档与迁移方案；独立评估器运行留出测试。失败后在预算内自动修复。</p></div>
+        <div class="pipeline-step trusted"><div class="label">VERIFY / 发布门禁</div><h3>实现不能降低自己的验收标准</h3><p>固定的语义契约、证书规则、证明工具与回归门槛决定是否接受。证明、性能、兼容性和发行包检查通过后，发布服务自动接纳对应版本。</p></div>
+        <div class="pipeline-step"><div class="label">SHARE / 共同发布</div><h3>一次实现，所有适用用户受益</h3><p>先影子评估和有限试用，再按门槛自动全量开放；能力目录、自然语言建模器、路由和文档同步更新。持续观察真实效果，回归自动触发撤回或修复。</p></div>
+      </div>
+      <h3>如何定义“足够多、足够有意义”</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="自动立项规则"><table class="wide-table"><caption>建议的初始规则，可根据真实采用情况调整；以下数字不是既有指标或行业标准。</caption><thead><tr><th style="width:18%">条件</th><th style="width:43%">初始规则</th><th>判断依据</th></tr></thead><tbody>
+        <tr><td>足够多</td><td>最近 30 天，同一能力缺口获得至少 10 位独立用户支持，覆盖至少 3 个可区分的团队或使用场景。</td><td>同一主体去重；重复点击、自动生成的账号和同一任务副本不增加独立证据。匿名也可提出需求，只有可去重的支持计入门槛。</td></tr>
+        <tr><td>足够有意义</td><td>价值评分至少 75 / 100：任务影响 40%、跨场景复用 25%、使用频率 20%、证据充分度 15%。每项按固定评分表打分并显示理由。</td><td>LLM 提出评分及证据引用，规则引擎检查依据是否齐全。用户可纠正；价值评分是产品判断，不是数学定理。</td></tr>
+        <tr><td>能被验收</td><td>至少 3 个可复现的代表任务；明确当前失败或成本，以及实现后应满足的功能、性能、易用性或保证要求。</td><td>至少包含真实需求方的确认和独立验收样例；不能只有实现 agent 自己生成并自行通过的测试。</td></tr>
+        <tr><td>可以自动实施</td><td>属于已开放的自动演进类别，研发与验证预算可用，发布所需证明义务明确。</td><td>登记 LLM 调用、运行时长、计算、证书与维护成本上限；超预算进入可见队列，等待下一预算周期或有记录的计划调整。</td></tr>
+      </tbody></table></div>
+      <p class="small muted">评分表的初始锚点：直接阻断核心任务的影响高于便利性改善；能服务多种模型的能力高于单个参数定制；真实复现和采用数据的证据强于单纯点赞。评分表、去重与预算规则独立版本化，研发 agent 不能通过改评分规则为自己的候选开绿灯。</p>
+      <div class="split"><div class="panel soft"><h3>冷启动与少量高价值需求</h3><p>用户基数尚小时，设置独立的受限探索预算：至少 2 个独立真实任务能够复现同一阻塞，且有明确复用价值和验收目标，就可自动启动小规模实验。</p><p>可复现的正确性缺陷直接进入修复流程，不必等到 10 个人遇到。探索与修复仍经过相同的发布门禁；冷启动规则不能永久成为绕过常规立项的捷径。</p></div><div class="panel soft"><h3>用户始终知道需求在哪里</h3><p>需求页展示：收集中、已立项、实现中、验证中、试用中、已发布或暂时阻塞；注明支持范围、验收证据、版本与下一步。</p><p>还没实现时，可以继续使用现有功能；已经发布时，提示相关用户“这个需求现在可以直接用了”，并提供可运行示例。公共功能摘要由不含私有材料的通用规格生成；公开原始需求、真实案例或业务数据另需提交者授权。未获授权不影响通用功能自动发布。</p></div></div>
+      <h3>自动演进覆盖到哪里，取决于证据是否够强</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="功能自动演进的范围"><table class="wide-table"><thead><tr><th style="width:22%">变化类型</th><th style="width:39%">自动实现与发布路径</th><th>必须保留的保证</th></tr></thead><tbody>
+        <tr><td>模板、导入、交互</td><td>生成适配代码与使用示例；做语义、单位、数据往返、兼容性和端到端检查；通过后自动发布。</td><td>用户仍审阅生成的模型。若宣称某种模板转换本身经证明，就还需对应转换证明。</td></tr>
+        <tr><td>搜索策略与算法模块</td><td>自动实现分支策略、启发式、warm start、并行调度或同类 solver；在固定基准上评估，再自动接入路由。</td><td>沿用既有模型语义与独立 checker。速度改进是实测证据；每次结果的认证继续由证书决定。</td></tr>
+        <tr><td>新算子、cuts、presolve</td><td>同时生成数学定义、定义域、变换对应关系或有效界的证明；由固定的证明规则和工具检查后自动加入。</td><td>对原问题的保证必须覆盖新增语义与转换。不能仅证明转换后的问题，便声称原问题也得到同等保证。</td></tr>
+        <tr><td>checker 与可信基础</td><td>作为独立变更验证；若实现精化及相关证明能通过既定元规则，可自动接受。证明链不完整则保留候选。</td><td>研发 agent 不能新增未经允许的公理、删除证明义务、放松测试门槛或自行批准更大的 TCB；更改这些基础规则属于单独的平台治理。</td></tr>
+      </tbody></table></div>
+      <div class="callout"><strong>Formal guarantee 与自进化的连接点：算法可以持续变化，接受数学声明的规则持续有效。</strong><p>新实现必须携带与变化范围匹配的证据。对未动语义的搜索器，既有 checker 可以继续核验结果；对新增语义或证明规则，先完成对应证明再开放认证。候选尚不具备用户要求的保证时，不自动替换该用户的正式执行路径。</p></div>
+      <h3>例子：把“尽量贴近目标产量”变成公共能力</h3>
+      <div class="tabs" role="tablist" aria-label="自进化示例" data-tab-group="evolution">
+        <button id="tab-demand" type="button" role="tab" aria-selected="true" aria-controls="evolution-demand" data-panel="evolution-demand">需求达标</button>
+        <button id="tab-build" type="button" role="tab" aria-selected="false" aria-controls="evolution-build" data-panel="evolution-build">自动实现</button>
+        <button id="tab-share" type="button" role="tab" aria-selected="false" aria-controls="evolution-share" data-panel="evolution-share">共同可用</button>
+      </div>
+      <div id="evolution-demand" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-demand" data-group="evolution"><span class="tag">虚构场景 · 规则演示</span><h3 style="margin-top:12px">多种描述，被归并成一个功能</h3><p>12 位用户、3 个独立团队需要“让实际产量尽量接近目标”。平台归并为“最小总绝对偏差”建模能力，收集 3 个可复现任务，价值评分 85 / 100，满足预算与范围条件，自动立项。</p><p>用户不需要写代码、选择单纯形法或提出正式数学定义；系统负责将能力需求整理成可验收的规格。</p></div>
+      <div id="evolution-build" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-build" data-group="evolution"><h3>实现包含代码、语义和证据</h3><p>LLM 生成模板、自然语言识别、Rust 模型转换、使用说明和测试。对固定的非负权重与目标参数、最小化目标中的绝对偏差，保持原有约束不变，增加仅用于该目标和下列下界约束的辅助变量：</p><div class="formula">minimize Σ wᵢ · |xᵢ − targetᵢ|，其中 wᵢ ≥ 0<br>转换为 minimize Σ wᵢ · tᵢ<br>并加入 tᵢ ≥ xᵢ − targetᵢ，tᵢ ≥ targetᵢ − xᵢ</div><p>需要证明在这些条件下，转换保持最优目标及所需的可行方案对应关系。检查最大化、负权重、单位不一致等不适用情形，并验证旧模型无回归。已有 LP solver 可以承担求解，无需为每个新需求新增一种算法。权重为零时，辅助变量不一定等于实际偏差；界面须由原变量重新计算偏差。</p><p class="small muted">若转换证明尚未纳入已验证范围，只能如实声明生成的 LP 结果已核验；不能把模板到原问题的全链路标成 formal。</p></div>
+      <div id="evolution-share" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-share" data-group="evolution"><h3>所有适用用户获得同一份新能力</h3><p>检查与试用通过后，平台自动发布版本：任何用户都可在原来的自然语言入口提出这一需求。同步更新模板目录、能力路由、文档和保证说明。</p><p>网页用户在下一次打开或刷新后使用；新任务采用兼容的新版本，运行中的任务继续使用固定版本。本地应用通过内置更新获得；离线设备在联网更新后获得，不要求用户安装额外 solver。</p></div>
+      <p class="demo-footnote">以上人数、评分与发布流程均为计划示例；本 HTML 未执行自动研发或公开发布。</p>
+      <h3 style="margin-top:27px">“公开给所有用户”的具体承诺</h3>
+      <p>正式发布后，新功能进入统一的公共能力目录，并对所有满足模型条件与公开资源配额的用户可用；不为每位需求方交付孤立版本。正式开放前的影子评估和有限试用用于核对效果，通过后自动全量开放。</p>
+      <p>公共产物包括能力说明、适用范围、版本、可公开的验证报告和合成示例。源码是否开源另行确定；个人模型、原始业务数据和身份不因功能共同发布而变成公共资料。真实数据进入公共测试集需要单独授权，授权的私有评测也可在隔离环境运行。</p>
+      <p>每份结果绑定模型语义、solver、checker 与证明版本。正式任务固定版本，变更语义时给出迁移说明；新版本出现异常，自动停止扩量或撤回，并记录影响范围。证书核验失败说明当前候选未被认证；若发现已接受证书的规则或实现存在错误，则立即暂停对应认证能力并复核受影响结果。</p>
+    </section>
+
+    <section class="section" id="first-loop">
+      <div class="section-heading"><div class="eyebrow">THE FIRST COMPLETE LOOP</div><h2>首个场景：一句话完成产量规划</h2><p class="lede">先让一个规模很小的例子走完整个链路。这个闭环同时检验易用性、模型语义、算法和证书。</p></div>
+      <blockquote class="quote">“甲、乙两种产品，每吨利润分别为 3 千元、2 千元。每天最多处理 4 吨，设备最多运行 5 小时；甲每吨占用 2 小时，乙占用 1 小时。怎样安排利润最高？”</blockquote>
+      <div class="split"><div><h3>系统先确认</h3><ul><li>产量可以有小数，还是必须按整数批次生产？</li><li>产出的产品都能售出，还是存在订单上限？</li><li>这两个资源上限都必须满足，还是允许付费加班？</li></ul></div><div class="panel soft"><h3>本例确认后的假设</h3><p>产量允许小数；全部可售；两个资源上限都是硬约束；利润为恒定的净利润；模型覆盖一天。输入中的数值按精确值处理。</p><p class="muted">自然语言理解的质量通过澄清、审阅与评测改进。数学证明始于已确认的形式模型。</p></div></div>
+      <div class="tabs" role="tablist" aria-label="示例结果视图" data-tab-group="demo"><button id="tab-business" type="button" role="tab" aria-selected="true" aria-controls="demo-business" data-panel="demo-business">业务结果</button><button id="tab-model" type="button" role="tab" aria-selected="false" aria-controls="demo-model" data-panel="demo-model">数学模型</button><button id="tab-proof" type="button" role="tab" aria-selected="false" aria-controls="demo-proof" data-panel="demo-proof">最优性证书</button></div>
+      <div id="demo-business" class="tab-panel" role="tabpanel" aria-labelledby="tab-business" data-group="demo"><div class="demo-layout"><div class="panel"><span class="eyebrow">推荐生产安排 · 示例</span><div class="result-number">1 + 3<small>吨 / 天</small></div><p>甲产品 <strong>1 吨</strong>，乙产品 <strong>3 吨</strong>。处理量用满 4 吨，设备用满 5 小时。</p><div class="result-bar"><span class="tag">两项资源约束均满足</span><span class="small muted">可展开计算依据</span></div></div><div class="panel"><span class="eyebrow">每日最优利润 · 示例</span><div class="result-number">9<small>千元 / 天</small></div><p>这不只是一个可行方案：约束共同给出的利润上限也是 9 千元，因此该方案达到全局最优。</p><div class="result-bar"><span class="tag">精确 LP 证书可核验</span><span class="small muted">仅针对已确认模型</span></div></div></div></div>
+      <div id="demo-model" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-model" data-group="demo"><h3>模型审阅卡</h3><p><strong>变量：</strong>x 为甲产量，y 为乙产量，单位均为吨 / 天，允许非负实数。</p><div class="formula">maximize  3x + 2y       [千元 / 天]<br>subject to  x + y ≤ 4   [处理量：吨 / 天]<br>           2x + y ≤ 5   [设备时间：小时 / 天]<br>           x ≥ 0, y ≥ 0</div><p class="small muted">模型 IR 保留系数的单位：设备约束中的 2、1 为小时 / 吨。每个变量和约束都链接到原始需求或用户确认项。</p></div>
+      <div id="demo-proof" class="tab-panel panel" role="tabpanel" aria-labelledby="tab-proof" data-group="demo"><h3>两个检查，就能证明这个例子的最优性</h3><p><strong>可行性：</strong>(x, y) = (1, 3) 满足全部约束，利润为 9。</p><div class="formula">3x + 2y = (x + y) + (2x + y) ≤ 4 + 5 = 9</div><p><strong>最优性：</strong>任何可行方案的利润都不超过 9，而这个方案达到 9。对按上述单位归一后的数值模型，证书可存储原始解 (1, 3) 和两个约束的非负乘子 (1, 1)，由独立程序用精确有理数验算。</p><p class="small muted">若 checker 的实现也完成了规定范围内的形式化验证，才能进一步声明“由经证明的验证内核核验”。证书存在本身不等于 checker 已被证明。</p></div>
+      <p class="demo-footnote">上述为固定示例，用于说明未来产品流程；本 HTML 不调用 LLM 或优化求解服务。</p>
+      <h3 style="margin-top:27px">MVP 的范围要能被明确验收</h3><p>第一版支持有理系数、线性目标、线性等式/不等式与变量上下界；以 10–200 个变量、最多 1,000 条约束的小型实例作为初期工程目标，最终限额由实测决定。仅承诺在支持范围内诚实报告求解状态，不能把规模小当作必然可解的保证。</p><p>提供产量规划、混合配比、资源分配 3 个模板；支持自然语言和表单两种建模入口。初期认证路径关闭未提供证明记录的预处理，避免模型变换断开证书链。</p>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="section-heading"><div class="eyebrow">ONE MODEL, MANY ENGINES</div><h2>把易用的入口与可靠的计算内核接起来</h2><p class="lede">共享的核心是模型语义与结果协议。LLM 负责提出候选，确定性程序负责检查，求解器负责搜索，checker 负责核验。统一模型与后端分离可参考 MathOptInterface 的接口思路。<a class="cite" href="#ref-moi">[12]</a></p></div>
+      <div class="pipeline" aria-label="系统架构与数据流">
+        <div class="pipeline-step"><div class="label">A / 用户入口</div><h3>网页 · 桌面 · SDK</h3><p>自然语言、模板、表格导入；业务单位、版本比较、保存、解释和导出。普通用户无须选择算法。</p></div>
+        <div class="pipeline-step"><div class="label">B / 建模助手</div><h3>LLM 生成结构化候选</h3><p>通过受约束的 schema 输出变量、约束、来源与待确认项。原始数据按数据处理；不执行任意模型代码。</p></div>
+        <div class="pipeline-step wide"><div class="label">C / 明确语义边界</div><h3>类型化 Model IR + 用户审阅</h3><p>检查类型、单位、维度、索引、整数性、定义域与表达式支持度。识别问题结构；关键缺项必须解决；仅重大语义变化要求重新确认。记录已确认假设、输入快照和规范化模型标识。所有后端接收同一个已冻结模型。</p></div>
+        <div class="pipeline-step"><div class="label">D / 求解与任务编排</div><h3>按能力与保证要求路由</h3><div class="solver-family"><span>LP</span><span>QP</span><span>NLP</span><span>MILP</span><span>Global MINLP</span></div><p>原生 Rust 后端运行于服务端工作进程或本地应用；每个任务可限时、取消和复现。搜索可以用启发式，也可以失败。</p></div>
+        <div class="pipeline-step trusted"><div class="label">E / 独立验证</div><h3>小型 certificate checker</h3><p>读取冻结的原模型、证书及转换记录，独立判断声明是否成立。与搜索器进程分离，不复用其关键数值判断逻辑。</p></div>
+        <div class="pipeline-step wide"><div class="label">F / 对用户可见的结果</div><h3>建议 + 状态 + 保证依据</h3><p>展示业务决策、目标值、约束满足情况和已证上下界。导出模型、数据、参数、版本、结果与证书组成的可复现包；用户可在另一台机器离线核验。</p></div>
+      </div>
+      <div class="boundary">可信边界：自然语言经用户确认进入形式模型；数学声明经独立 checker 接受进入结果报告。二者解决不同的信任问题。</div>
+      <h3 style="margin-top:28px">求解循环之外，再建一条能力演进循环</h3><p>需求服务维护能力缺口与证据；研发服务在隔离环境修改代码；独立评估与发布服务按固定规则接纳产物；能力注册表更新可用版本与保证说明。生产求解 worker 只执行已发布版本，不在处理用户模型时临时修改自身代码。</p><p>发布产物绑定源码、依赖、测试、证明和构建标识；所有门禁针对同一个不可变候选。用户请求与导入数据属于需求材料，不成为修改发布策略的指令。演进控制层与 checker 的权限、资源和版本分开管理。</p>
+      <h3 style="margin-top:28px">保证要求影响路由，不能被悄悄降低</h3><p>后端声明支持的变量类型、表达式、导数、warm start、证书类别和资源限制。默认先选择能满足保证要求的后端，再根据规模和预算选择算法。如果只有局部搜索可用，就说明它能提供什么，让用户选择是否接受候选解；严格模式返回“不支持”也比错误的最优声明更好。</p>
+      <div class="split"><div class="panel soft"><h3>服务端执行</h3><p>浏览器保持轻量，Rust worker 处理计算。按任务隔离、资源配额和可取消队列运行；免费示例使用固定的小规模预算。数据保留时间、任务上限和付费边界在使用前说清。</p></div><div class="panel soft"><h3>本地执行</h3><p>桌面应用携带相同核心和 checker。WASM 可用于小型 LP、模型检查或浏览器内证书验算，但须通过算术、兼容性和性能验证；首版不依赖把全部非线性优化搬到浏览器。</p></div></div>
+    </section>
+
+    <section class="section" id="solvers">
+      <div class="section-heading"><div class="eyebrow">SOLVER PORTFOLIO</div><h2>一套平台，多条算法路线</h2><p class="lede">不同时从零打造所有算法。先建立可复用的数值与证书基础，再沿两条主线扩展。</p></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="求解器算法路线"><table class="wide-table"><thead><tr><th style="width:15%">后端</th><th style="width:29%">算法路线</th><th style="width:33%">可承诺的结果与条件</th><th>顺序</th></tr></thead><tbody>
+        <tr><td>LP<br><span class="muted">线性规划</span></td><td>参考级两阶段单纯形；再做 revised simplex、稀疏化与数值稳定性。</td><td>浮点搜索后重建有理证书；检查原始/对偶可行性和界。证书不成立就保留数值状态。</td><td><span class="tag">首先贯通</span></td></tr>
+        <tr><td>凸 QP<br><span class="muted">二次规划</span></td><td>选一个原始对偶内点法主实现，完善 KKT 线性系统与缩放。</td><td>先提供数值解。全局认证需验证凸性依据、原始/对偶条件与 gap；不能只信用户的“凸”标签。</td><td>共享 LP 基础后</td></tr>
+        <tr><td>NLP<br><span class="muted">连续非线性</span></td><td>先选 SQP 或内点法其一；建立稀疏自动微分、线搜索/信赖域，再加入第二算法。</td><td>默认报告候选点与数值 KKT 残差。低残差不证明局部极小；更不证明非凸全局最优。</td><td>Knitro 方向</td></tr>
+        <tr><td>MILP<br><span class="muted">混合整数线性</span></td><td>先做有界整数变量的纯分支定界；用 LP 子问题；随后添加可验证 cuts 与 presolve。</td><td>整数可行解 + 每个节点的有效界/不可行证书 + 完整分支覆盖。超时可给经核验的 gap。</td><td>LP 证书稳定后</td></tr>
+        <tr><td>全局 NLP / MINLP<br><span class="muted">非凸全局优化</span></td><td>先支持有界双线性/多项式子集：区间传播、McCormick 松弛、空间分支定界；再加入整数分支。</td><td>全局 ε 证书需有效定义域、可靠的松弛下界、可行上界和完整区域覆盖。超越子集需另建证明规则。</td><td>BARON 方向 · 后期</td></tr>
+        <tr><td>扩展后端<br><span class="muted">可选生态</span></td><td>外部 LP/NLP/MIP solver 适配器；以后评估锥规划、SAT/CP 等独立模块。</td><td>统一结果格式，但保证强度取决于独立核验。第三方商业许可证只影响自选的扩展后端。</td><td>接口稳定后</td></tr>
+      </tbody></table></div>
+      <div class="callout amber"><strong>性能目标与保证目标分别推进。</strong><p>BARON 面向确定性全局优化，并对变量及非线性表达式的界有条件要求；Knitro 主要面向局部非线性优化，multi-start 也不能保证找到非凸全局最优。以它们为长期参照，不把短期复现功能列表等同于达到成熟商用 solver 的鲁棒性。<a class="cite" href="#ref-baron">[2]</a><a class="cite" href="#ref-knitro">[1]</a></p></div>
+      <p class="small muted">共享底座包括稀疏矩阵、缩放、线性系统求解、自动微分、变量界、表达式 DAG、日志、取消与重启。浮点计算通路和有理数/区间核验通路保留明确边界。</p>
+    </section>
+
+    <section class="section" id="guarantees">
+      <div class="section-heading"><div class="eyebrow">FORMAL GUARANTEES, PRECISELY SCOPED</div><h2>把“保证”拆成可以兑现的声明</h2><p class="lede">结果是否全局最优、证书是否精确核验、核验程序是否经过证明，是三个不同问题。报告必须分别回答。</p></div>
+      <div class="guarantee-stack">
+        <div class="guarantee-row"><div><div class="label">MODEL / 语义层</div><h3>模型表达了什么</h3></div><div><p>单位、类型、索引与定义域由程序检查；业务假设由用户审阅。保留原文到约束的映射。用户确认降低误解风险，不能据此声称任意自然语言到模型的转换已被形式化证明。</p></div></div>
+        <div class="guarantee-row"><div><div class="label">NUMERIC / 数值层</div><h3>计算满足哪些指标</h3></div><div><p>报告可行性残差、平稳性残差、互补性、整数违约和终止原因。这是数值质量信息。多个求解器一致、通过测试或使用 Rust，都不能单独证明数学正确性。</p></div></div>
+        <div class="guarantee-row"><div><div class="label">CERTIFICATE / 结果层</div><h3>这一次结果为何成立</h3></div><div><p>用精确有理数或有保证的区间运算检查证书。LP 可核验原始/对偶解与 Farkas 不可行性证书；MILP 还需验证分支树和剪枝规则。认证针对原模型，模型变换必须有可核验记录。VIPR 提供了可借鉴的 MIP 证书路线。<a class="cite" href="#ref-vipr">[3]</a><a class="cite" href="#ref-scip">[4]</a></p></div></div>
+        <div class="guarantee-row"><div><div class="label">VERIFIED KERNEL / 实现层</div><h3>为什么相信 checker</h3></div><div><p>优先用 Verus 对小型 Rust 验证内核证明：只要它接受证书，声明就在指定数学语义下成立。证明覆盖的函数、算术表示、外部假设和构建版本都必须公开。形式化验证不会自动覆盖整个 Rust 程序、第三方库或编译器。<a class="cite" href="#ref-verus">[5]</a><a class="cite" href="#ref-tcb">[6]</a></p></div></div>
+      </div>
+      <div class="theorem"><div class="eyebrow">核心定理 · 首期目标</div><div class="statement">check(model, certificate) = Accepted(claim)<br>⇒ claim 在 model 的精确定义下成立</div><p>前提包括输入格式和算术前提满足、证明覆盖对应实现，以及列明的可信计算基（TCB）成立。<strong>Soundness</strong> 表示“接受的不会错”；不等于所有真命题都能被接受，也不等于求解器总能按时找到答案。</p></div>
+      <div class="split"><div class="panel"><h3>LP 的第一条可证明规则</h3><p>对 <code>min cᵀx, Ax ≥ b, x ≥ 0</code>：精确检查 <code>Ax ≥ b</code>、<code>x ≥ 0</code>、<code>y ≥ 0</code>、<code>Aᵀy ≤ c</code>。于是有 <code>bᵀy ≤ f* ≤ cᵀx</code>。</p><p>若两端相等，即证明全局最优；若差距不超过规定 ε，则证明相应的最优性误差界。其他约束形式需有已验证的规范化转换，或由 checker 直接处理。</p></div><div class="panel"><h3>非凸全局保证的后期要求</h3><p>最小化问题需已证可行点给出上界 U，已证松弛/区间推导给出下界 L，并覆盖所有尚可能改进的区域。</p><p>只有 <code>U − L ≤ ε_abs + ε_rel · max(1, |U|)</code> 且证书链有效，才按该预先声明的规则报告 ε 全局最优。普通浮点下界不能自动获得认证资格。</p><p>首期非线性认证限定于候选可行性可精确核验的子集；一般非线性等式另行研究存在性证书，不能以小残差替代可行性证明。</p></div></div>
+      <h3>用户看到的状态必须保持诚实</h3>
+      <div class="status-list"><div><code>NumericalCandidate</code><p>找到数值候选；展示残差。可能只满足容差，尚无精确可行性或最优性证书。</p></div><div><code>CertifiedFeasible</code><p>已核验可行；尚未证明最优。可以作为当前已证可行方案。</p></div><div><code>ExactOptimal / EpsilonOptimal</code><p>均需核验原模型的可行性与有效界；精确最优要求上下界相等，ε 最优按预先声明的误差界判断。</p></div><div><code>CertifiedInfeasible / Unbounded</code><p>分别需要矛盾证书，或可行基点和有效无界方向等对应证据。</p></div><div><code>TimeLimit / Unknown</code><p>任务超时或无法得出结论；保留已有候选和已核验界，不推断不存在解。</p></div><div><code>Unsupported / VerificationFailed</code><p>说明缺失的表达式能力、证明规则或核验失败位置，不能显示“已认证”。</p></div></div>
+      <p class="small muted">协议将 <code>termination_reason</code>（完成、超时、取消）、<code>claim</code>（候选、可行、精确最优、ε 最优等）和 <code>verification_level</code>（数值检查 / 精确证书验算 / 经证明内核验算）分别存储。超时可以同时拥有已核验可行解；一次新证书核验失败，也不撤销先前独立成立的可行性或界。</p>
+      <details open><summary>形式化工具与算术：先验证一条窄通路</summary><div><p>第一轮两周技术验证以 Verus 为首选，Creusot 为备选；用同一段有理算术与 LP 弱对偶检查代码评估可表达性、证明维护成本和构建可复现性，再固定一条主工具链。Kani 用于适合的边界性质、有限范围检查及契约验证；它的检查范围取决于 harness、循环处理与契约，不能把一次通过扩大解释成全部算法已证明。<a class="cite" href="#ref-verus">[5]</a><a class="cite" href="#ref-creusot">[7]</a><a class="cite" href="#ref-kani">[8]</a></p><p>首期正式证明可限制为带溢出检查的定宽有理数子集：若输入或中间算术无法精确表示，返回 <code>Unknown</code>，禁止回退为近似“通过”。任意精度有理数适合扩大精确验算范围，但第三方大整数库到数学整数的对应关系也必须被证明，或明确列入 TCB；不能因使用 BigInt 就称全链路已验证。</p><p>后续区间算术须验证包含性与舍入规则；超越函数、平台差异和编译器浮点优化单独审计。优先完成有理 LP 内核，再扩大到整数分支规则和有界多项式松弛。</p></div></details>
+      <details open><summary>可信计算基（TCB）与证书链完整性</summary><div><p>初期 TCB 可能包含输入解析与规范化边界、证明工具与 SMT 求解器、Rust/LLVM 编译器、运行时、操作系统和硬件；未验证的算术库也必须列入。模型哈希用于绑定版本和防止混用，本身不证明解析或模型变换正确。Verus 官方也明确不验证验证器自身及 Rust/LLVM。<a class="cite" href="#ref-verus">[5]</a><a class="cite" href="#ref-tcb">[6]</a></p><p>Presolve、cuts、缩放、变量消元、目标平移等每个改写都可能改变证书需要验证的对象。先禁用没有证明记录的转换，再逐项加入并证明保持相关语义。SCIP 的 exact 模式文档也特别区分预处理前后的证书范围，说明这不是可以跳过的工程细节。<a class="cite" href="#ref-scip">[4]</a></p></div></details>
+    </section>
+
+    <section class="section" id="engineering">
+      <div class="section-heading"><div class="eyebrow">RUST CORE × AUTONOMOUS ENGINEERING</div><h2>让 LLM 承担持续研发，让独立门禁决定发布</h2><p class="lede">LLM 参与用户建模、需求整理和自动研发。按既定规则运行的日常实现与发布无需逐项人工审批；模型的数学正确性由独立的形式语义与核验体系支撑。</p></div>
+      <div class="split"><div><h3>Rust workspace 的建议边界</h3><pre><code>crates/
+  model-ir/          # 语义、表达式、单位、版本
+  model-check/       # 结构与定义域检查
+  numerics/          # 稀疏矩阵、分解、缩放
+  autodiff/          # 可微表达式与稀疏导数
+  solver-api/        # 能力、预算、取消、结果
+  solver-lp/         # 首个自研后端
+  solver-qp/         # 后续凸 QP
+  solver-nlp/        # 后续局部 NLP
+  solver-mip/        # 后续整数分支定界
+  solver-global/     # 后续空间分支定界
+  certificate/       # 证书格式与版本
+  verified-kernel/   # 最小可证明规则
+  checker-cli/       # 独立核验入口
+  service/           # 任务与 API
+  evolution-demand/  # 需求归并、证据与立项
+  evolution-build/   # 隔离研发、修复与预算
+  release-policy/    # 独立门禁与证明要求
+  capability-registry/ # 能力、版本与保证
+  release-controller/  # 发布、观察与回退
+apps/
+  web/               # 默认产品入口
+  desktop/           # 后续独立分发
+benchmarks/ proofs/ examples/</code></pre></div><div><h3>统一接口的原则</h3><p>IR 使用有类型的表达式 DAG，保留变量单位、约束来源、精确常数、稀疏结构和导数需求。不要把任意 Rust/Python 代码作为首期模型交换格式。</p><p>求解请求携带模型标识、保证要求、预算、随机种子和取消信号；结果携带状态、候选解、界、残差、证书与构建信息。能力查询先于运行。</p><p>Rust crate 内可使用 trait；跨版本插件走稳定的进程/JSON 协议或版本化 C ABI，不依赖未承诺稳定的 Rust 动态库 ABI。UI 可使用 Web 技术，Rust 是计算和核验基础语言。</p><div class="callout"><strong>安装体验影响依赖选择。</strong><p>默认发行包必须自带运行所需组件。若使用 BLAS 或其他原生库，作为发行与兼容性责任处理，不能让普通用户自行编译和配置。</p></div></div></div>
+      <h3>自动研发流水线：每个候选都有固定验收条件</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="LLM 研发流程"><table class="wide-table"><thead><tr><th style="width:21%">工作环节</th><th>LLM 可以做</th><th style="width:35%">必须经过的关口</th></tr></thead><tbody>
+        <tr><td>算法与规格</td><td>归纳需求、查阅论文、生成候选规格、不变量和异常路径，并把需求映射到验收契约。</td><td>启动阶段由维护者建立规格模板与允许变更范围；日常候选自动检查适用条件。新的数学声明须提供独立可检查的证明。</td></tr>
+        <tr><td>模块实现</td><td>在隔离分支编写 Rust、参考实现、测试与文档；在任务预算内自动修复失败。</td><td>编译、静态检查、性质测试、数值回归及独立代码检查。实现 agent 不可删除既有回归集或调整发布门槛。</td></tr>
+        <tr><td>对抗性验证</td><td>另一条 agent 流程找反例：退化、病态缩放、NaN、溢出、错误证书与分支遗漏。</td><td>独立参考结果与真实核验规则决定对错；agent 互相同意不是证明。</td></tr>
+        <tr><td>形式化证明</td><td>生成引理、循环不变量、转换证明和脚本，在失败处自动寻找反例或修复。</td><td>固定工具链检查通过；自动比对假设清单与允许规则，拒绝未经批准的新增公理、任意 assume 或跳过证明。</td></tr>
+        <tr><td>共同发布</td><td>准备能力注册、说明、签名包和迁移产物；通过后由发布服务自动部署并逐步全量开放。</td><td>相应的性能、兼容性、安装/升级、交互与证明检查全部通过，并绑定同一构建。常规变更复用既定验收；重大交互变化增加真实用户实测。</td></tr>
+        <tr><td>持续反馈</td><td>比较采用率、任务完成率、认证成功率和计算成本；自动提出下一轮改进或修复。</td><td>独立监测按既定阈值决定扩大范围或回退；保留失败记录和旧版本，不通过修改指标口径隐藏退化。</td></tr>
+      </tbody></table></div>
+      <p class="small muted">固定模型版本、工具链、依赖与 benchmark 版本；将隐藏测试集与调参集分离。LLM 不拥有自动降低保证等级、修改已批准业务约束或绕过发布门槛的权限。</p>
+    </section>
+
+    <section class="section" id="roadmap">
+      <div class="section-heading"><div class="eyebrow">DELIVERY, NOT JUST RESEARCH</div><h2>每个阶段，都交付能使用的东西</h2><p class="lede">加入自动研发、评估与发布后，以下按 8–10 人全职团队估算，月份从项目启动起计算。算法、证明与演进平台并行建设，以验收门槛控制范围；若维持原先 6–8 人投入，应缩小同期算法范围或延长排期。</p></div>
+      <div class="timeline">
+        <div class="phase"><div class="phase-time">第 1–2 周<span>验证关键假设</span></div><div class="phase-body"><h3>先证明“能做”与“会用”</h3><p>访谈 5–10 位曾被优化工具卡住的用户；选一个实际场景。做网页流程原型，冻结最小 IR；手写一份 LP 证书，用 Rust checker 验算；尝试证明一条弱对偶规则及算术实现。同时确定需求计数、价值评分、演进类别与自动发布门禁。</p><div class="gate">通过条件：真实用户能理解模型审阅卡；证明工具能覆盖选定内核。若算术证明阻塞，先缩小正式认证子集。</div></div></div>
+        <div class="phase"><div class="phase-time">第 3–6 周<span>内部 alpha</span></div><div class="phase-body"><h3>浏览器里的第一个自研闭环</h3><p>小型 LP 参考求解器、模板、结构化建模助手、结果解释与独立精确验算联通。提供匿名示例、保存/导出、错误提示和任务取消；加入需求入口与状态页，让 agent 在实验分支实现一个模板改进，演练自动验收。范围刻意很小。</p><div class="gate">通过条件：干净浏览器完成示例，无安装；可在另一进程核验证书。内核证明尚未完成的部分明确标注。</div></div></div>
+        <div class="phase"><div class="phase-time">第 2–4 月<span>窄场景 MVP</span></div><div class="phase-body"><h3>从演示变成可重复使用的工具</h3><p>改进 LP 数值稳定性、稀疏表示、有理重建和状态诊断；加入表格导入、模型差异与重算。完成独立 checker 的回归集、证书篡改测试与审计包。打通模板/导入类需求从自动立项到发布的流程，建立候选预算、能力目录和自动回退。</p><div class="gate">通过条件：首轮新用户易用性达标；支持范围内结果可复现；错误证书拒绝；发布模型规模和失败类型的实测数据；至少一个真实需求通过自动验收后共同发布，另一个失败候选被正确阻止发布。</div></div></div>
+        <div class="phase"><div class="phase-time">第 4–9 月<span>证明与可分发性</span></div><div class="phase-body"><h3>正式认证一个 LP 子集，扩大使用入口</h3><p>完成所声明 LP checker 子集的机器证明、实现对应和 TCB 清单；独立桌面发行包、CLI 与稳定 API。并行搭建凸 QP、自动微分和纯分支定界 MILP；开放既有语义内的搜索策略自动演进，完成版本固定、独立评估与自动更新。</p><div class="gate">通过条件：形式化证明在固定版本 CI 重跑通过；干净机器可安装、启动、升级和卸载；离线模式可求解并核验。</div></div></div>
+        <div class="phase"><div class="phase-time">第 9–18 月<span>多 solver beta</span></div><div class="phase-body"><h3>局部 NLP 与可认证 MILP 分别成熟</h3><p>推出一条可用的 SQP/内点 NLP 路线；扩展 MILP 证书到树覆盖与有效剪枝。建立统一能力路由、导数检查、warm start 和性能剖析；按反馈优化桌面与云端体验；让附带可检查证明的转换、cuts 和新能力逐步进入自动发布范围。</p><div class="gate">通过条件：NLP 报告真实数值状态；MILP 的最优/不可行声明具备完整证书；各后端都通过相同的产品与状态契约测试。</div></div></div>
+        <div class="phase"><div class="phase-time">第 18–30 月+<span>全局优化研究版</span></div><div class="phase-body"><h3>在有界非凸子集上建立全局保证</h3><p>构造有保证的区间传播、凸松弛和空间分支定界；先认证有界双线性/低阶多项式，再按证明规则扩展 MINLP；一般非线性等式的严格可行性另设研究门槛。优化界收缩、并行搜索与证书压缩。</p><div class="gate">通过条件：全局界来自可核验规则；覆盖与剪枝完整；失败时保留正确状态。达到通用 BARON/Knitro 级别的性能与覆盖仍是后续多年目标。</div></div></div>
+      </div>
+      <div class="split"><div class="panel"><h3>建议团队配置</h3><ul><li>2 位优化算法 / 数值计算工程师。</li><li>1 位形式化验证工程师，早期可增加专家合作。</li><li>1–2 位 Rust 系统 / 基础设施工程师。</li><li>1 位全栈 / 产品体验工程师。</li><li>1 位测试 / benchmark / 发布工程师。</li><li>新增 2 位演进平台工程师，分别负责 agent 编排和独立评估 / 自动发布。</li><li>产品负责人和目标用户持续参与模型语义与易用性评审。</li></ul></div><div class="panel soft"><h3>投入假设与缩减方式</h3><p>8–10 人 × 首个 9 个月约为 <strong>72–90 人月</strong>，另计持续研发 agent 的 LLM 调用、实验算力、托管服务、签名证书与测试设备。为每个候选和每月总量设预算，这是投入估算而非成本报价。</p><p>若只有 1–2 人，优先投入浏览器体验、LP、小型 checker，以及仅限模板/导入的自动演进；至少前 6–12 个月不同时推进通用 NLP 和全局 MINLP。时间表需重排，不能假定多开 agent 等于补齐算法与证明专家。</p></div></div>
+      <p class="small muted">首期使用门槛下降与后期算法覆盖扩展是两条验收线。即使全局 MINLP 尚在研究，也应已有可独立使用的 LP 产品。</p>
+    </section>
+
+    <section class="section" id="acceptance">
+      <div class="section-heading"><div class="eyebrow">QUALITY GATES &amp; RISKS</div><h2>把好不好用、算得对不对、证明了什么分开测</h2><p class="lede">测试不能替代证明，证明也不能替代用户体验。每次发布都需要相应的证据。</p></div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="发布验收指标"><table class="wide-table"><thead><tr><th style="width:17%">维度</th><th style="width:42%">验收方法</th><th>发布门槛 / 报告内容</th></tr></thead><tbody>
+        <tr><td>首次使用</td><td>至少 10 位目标用户，无引导完成小型任务；计时并观察理解偏差。</td><td>至少 80% 在 5 分钟内成功；记录任务中位时长和最慢组失败原因。</td></tr>
+        <tr><td>安装与部署</td><td>网页无依赖试用；桌面在无开发环境的干净系统中做安装、冷启动、升级和卸载测试。</td><td>支持矩阵内全部通过；普通路径不要求手动配置原生库、编译器或许可证变量。</td></tr>
+        <tr><td>建模质量</td><td>人工标注需求集，包含歧义、冲突、单位、整数性、数据缺失与模型修改。</td><td>建议首期至少 200 条留出任务；记录语义正确率、关键约束漏失率和澄清轮数，不能只统计 JSON 合法率。</td></tr>
+        <tr><td>数值可靠性</td><td>解析解、精确参考、差分测试、退化/病态实例、变量重排与等价缩放的性质测试。</td><td>正确终止状态；残差与数值异常可追踪；不将 solver 一致当作真值来源。</td></tr>
+        <tr><td>证书与证明</td><td>正常证书、篡改输入、漏分支、错误乘子、溢出与无效松弛；机器证明与假设审计。</td><td>回归集不得接受已知假证书；形式化内核的 soundness 定理必须通过，新增假设必须显式审阅。</td></tr>
+        <tr><td>性能与规模</td><td>LP 自建与公开基准；MILP 用 MIPLIB；NLP 用 CUTEst；后期非凸用 MINLPLib。<a class="cite" href="#ref-bench">[9]</a><a class="cite" href="#ref-cutest">[10]</a><a class="cite" href="#ref-minlplib">[11]</a></td><td>固定版本、硬件、线程、时限和容差；报告求解率、界质量、内存、证书大小与检查时间，包含超时失败。</td></tr>
+        <tr><td>自进化闭环</td><td>用真实需求验证归并、去重、评分、立项、自动实现、门禁、发布与撤回；注入会降低保证或导致回归的候选。</td><td>至少完成 1 项合格需求的自动共同发布和 1 项不合格候选的自动阻断；记录耗时、成本、采用率与回退率。首轮另以发布后 30 天内至少 3 位非原始提交者成功使用为价值验证目标，再按用户规模校准。</td></tr>
+        <tr><td>可复现与运维</td><td>原模型与数据快照、参数/种子、版本、结果、证书打包；断网、取消、配额与队列故障演练。</td><td>独立机器可重放核验；禁止证书串模型。求解时间与证书检查时间分别展示。</td></tr>
+      </tbody></table></div>
+      <div class="risk-grid"><div class="risk"><h4>范围同时爆炸</h4><p>产品、LP、NLP、全局优化、形式化各自都足以成为大项目。每阶段只开放已满足门槛的能力；优先一个真实用户场景和一条认证通路。</p></div><div class="risk"><h4>数值算法“样例能跑，真实问题不稳”</h4><p>退化、病态线性系统和尺度差异需要长期积累。专人负责数值底座；保留参考实现；性能优化不能绕过结果核验。</p></div><div class="risk"><h4>形式化证明停在纸面或数学伪代码</h4><p>要求定理对应发行版中的执行内核；验证算术、错误分支与数据表示。证明工程推进过慢时，缩窄支持范围并如实标注。</p></div><div class="risk"><h4>自然语言把业务意思改了</h4><p>关键假设显式确认；修改展示差异；每条约束可追溯。系统可以解释建议，但不能悄悄把硬约束改成软约束。</p></div><div class="risk"><h4>求解器强了，入口又变复杂</h4><p>每加一个后端都复用“输入—审阅—结果”的产品流程；默认隐藏求解器选项，用易懂的能力和保证说明代替算法参数墙。</p></div><div class="risk"><h4>证明或计算成本失控</h4><p>对任务、证书大小和 checker 资源设上限；逐项记录开销。超出预算返回诚实状态，保留可复查的中间结果。</p></div></div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="section-heading"><div class="eyebrow">START SMALL, KEEP THE AMBITION</div><h2>可以直接启动的前两周清单</h2><p class="lede">先把“用户不被安装卡住”和“一个数学声明确实可核验”做成同一个演示。</p></div>
+      <ul class="checklist"><li><strong>产品：</strong>访谈目标用户，记录 CPLEX/BARON 等工具让他们放弃的具体环节；选定一个真实产量或资源分配任务。</li><li><strong>体验：</strong>制作零安装网页原型：匿名示例、自然语言输入、澄清、模型审阅、结果和修改重算。</li><li><strong>语义：</strong>写下最小 Model IR、精确常数语义、单位规则、支持范围和结果状态协议。</li><li><strong>数学：</strong>定义 LP 最优性证书、不可行性证书和对应检查规则；保留手工可核验的小实例。</li><li><strong>Rust：</strong>实现独立 checker 的第一条执行通路，验证正常证书并拒绝蓄意篡改的证书。</li><li><strong>证明：</strong>用 Verus/备选工具做一次算术与弱对偶 soundness 的完整技术验证，记录所有未证明假设。</li><li><strong>算法：</strong>定义自研 LP 参考求解器与数值测试基线；先保证状态和证书链，再讨论大规模性能。</li><li><strong>自进化：</strong>确定需求卡、去重、意义评分与冷启动规则；选择一个模板或导入需求，演练自动实现、独立验收、发布与撤回，冻结实现 agent 不可修改的门禁。</li><li><strong>发布条件：</strong>冻结首版用户前提、无安装体验目标、任务预算与不能承诺的能力；用访谈和技术验证修订后续排期。</li></ul>
+      <div class="closing"><h3>每个有价值的共同需求，都能成为下一轮能力增长的起点。</h3><p>从一个容易开始、结果可核验的 LP 产品出发，逐步把自动研发扩展到更多算法与证明规则。实现通过既定验收后共同发布，让用户不断受益于其他用户提出的需求。</p></div>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-heading"><div class="eyebrow">PRIMARY SOURCES</div><h2>参考资料与设计依据</h2><p class="small muted">核对日期：2026-11-25。产品定位、团队、时间与验收阈值为本方案建议；以下资料支持算法能力、证明工具边界与基准集选择。</p></div>
+      <div class="references">
+        <div class="reference" id="ref-knitro"><a href="https://www.artelys.com/app/docs/knitro/2_userGuide/specialProblems.html" target="_blank" rel="noopener noreferrer">[1] Artelys Knitro · Global optimization</a><span>官方说明局部优化定位，以及非凸问题中 multi-start 的保证边界。</span></div>
+        <div class="reference" id="ref-baron"><a href="https://www.gams.com/latest/docs/S_BARON.html" target="_blank" rel="noopener noreferrer">[2] GAMS / BARON · Solver manual</a><span>全局 NLP/MINLP、确定性分支定界、变量与表达式有界条件。</span></div>
+        <div class="reference" id="ref-vipr"><a href="https://github.com/scipopt/vipr" target="_blank" rel="noopener noreferrer">[3] VIPR · Verifying Integer Programming Results</a><span>有理数证书格式、分支与割的可核验推导，以及对应研究论文。</span></div>
+        <div class="reference" id="ref-scip"><a href="https://www.scipopt.org/doc/html/FAQ.php" target="_blank" rel="noopener noreferrer">[4] SCIP · Exact solving and certification</a><span>精确求解与独立检查；预处理和未补全 cut 证书的边界。</span></div>
+        <div class="reference" id="ref-verus"><a href="https://verus-lang.github.io/verus/guide/" target="_blank" rel="noopener noreferrer">[5] Verus · Tutorial and Reference</a><span>Rust 功能正确性验证；不覆盖验证器自身、Rust/LLVM 的明确边界。</span></div>
+        <div class="reference" id="ref-tcb"><a href="https://verus-lang.github.io/verus/guide/tcb.html" target="_blank" rel="noopener noreferrer">[6] Verus · Assumptions and trusted components</a><span>assume、external body 等机制如何引入可信假设。</span></div>
+        <div class="reference" id="ref-creusot"><a href="https://creusot.rs/" target="_blank" rel="noopener noreferrer">[7] Creusot · The Rust Verifier</a><span>Rust 演绎验证工具，可用于首期工具链可行性对照。</span></div>
+        <div class="reference" id="ref-kani"><a href="https://model-checking.github.io/kani/" target="_blank" rel="noopener noreferrer">[8] Kani Rust Verifier · Documentation</a><span>Rust 程序性质检查、harness 与契约工具；范围需按具体验证方式解释。</span></div>
+        <div class="reference" id="ref-bench"><a href="https://miplib.zib.de/" target="_blank" rel="noopener noreferrer">[9] MIPLIB 2017</a><span>混合整数线性优化公开测试集；按阶段与难度建立固定评测切片。</span></div>
+        <div class="reference" id="ref-cutest"><a href="https://github.com/ralna/CUTEst" target="_blank" rel="noopener noreferrer">[10] CUTEst</a><span>优化测试环境，可用来评估非线性求解与导数实现。</span></div>
+        <div class="reference" id="ref-minlplib"><a href="https://www.minlplib.org/" target="_blank" rel="noopener noreferrer">[11] MINLPLib</a><span>连续及混合整数非线性问题库，适合后期全局优化评测。</span></div>
+        <div class="reference" id="ref-moi"><a href="https://jump.dev/MathOptInterface.jl/stable/" target="_blank" rel="noopener noreferrer">[12] MathOptInterface · Documentation</a><span>统一模型、后端能力与结果状态接口的设计参考；不要求用户采用 Julia。</span></div>
+      </div>
+    </section>
+    <footer><span>Optimize Anything · 项目计划 Draft 0.2 · 2026-11-25</span><span>独立 HTML · 无外部资源依赖 · 支持打印</span></footer>
+  </main>
+</div>
+<script>
+  (() => {
+    'use strict';
+    document.getElementById('print-button').addEventListener('click', () => window.print());
+    let closedForPrint = [];
+    window.addEventListener('beforeprint', () => {
+      closedForPrint = Array.from(document.querySelectorAll('details:not([open])'));
+      closedForPrint.forEach(detail => { detail.open = true; });
+    });
+    window.addEventListener('afterprint', () => {
+      closedForPrint.forEach(detail => { detail.open = false; });
+      closedForPrint = [];
+    });
+    document.querySelectorAll('[data-tab-group]').forEach(group => {
+      const name = group.dataset.tabGroup;
+      const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('[data-group="' + name + '"]'));
+      const select = tab => {
+        tabs.forEach(item => {
+          const active = item === tab;
+          item.setAttribute('aria-selected', String(active));
+          item.tabIndex = active ? 0 : -1;
+        });
+        panels.forEach(panel => { panel.hidden = panel.id !== tab.dataset.panel; });
+      };
+      tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => select(tab));
+        tab.addEventListener('keydown', event => {
+          let next;
+          if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+          if (event.key === 'ArrowLeft') next = (index - 1 + tabs.length) % tabs.length;
+          if (event.key === 'Home') next = 0;
+          if (event.key === 'End') next = tabs.length - 1;
+          if (next !== undefined) { event.preventDefault(); select(tabs[next]); tabs[next].focus(); }
+        });
+      });
+      select(tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0]);
+    });
+    const links = Array.from(document.querySelectorAll('.rail nav a'));
+    const sections = links.map(link => document.querySelector(link.getAttribute('href')));
+    const progress = document.getElementById('reading-progress');
+    let scheduled = false;
+    const update = () => {
+      const extent = document.documentElement.scrollHeight - window.innerHeight;
+      progress.style.width = (extent > 0 ? Math.min(100, Math.max(0, window.scrollY / extent * 100)) : 100) + '%';
+      let active = sections[0];
+      sections.forEach(section => { if (section.getBoundingClientRect().top <= 150) active = section; });
+      links.forEach(link => {
+        const chosen = link.getAttribute('href') === '#' + active.id;
+        link.classList.toggle('active', chosen);
+        if (chosen) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+      scheduled = false;
+    };
+    const schedule = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', schedule, {passive:true});
+    window.addEventListener('resize', schedule);
+    update();
+  })();
+</script>
+</body>
+</html>
