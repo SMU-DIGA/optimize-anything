@@ -1,5 +1,6 @@
 import { api } from './bridge.js';
 import { EXAMPLES, DEFAULT_EXAMPLE_ID } from './examples.js';
+import { attachVoiceInput } from './voice.js';
 
 const $ = (id) => document.getElementById(id);
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -11,8 +12,9 @@ const CERTIFICATE_FILE_LIMIT = 7 * 1024 * 1024;
 const KIND_LABELS = { continuous: '连续', integer: '整数', binary: '0/1' };
 const OPTIMAL_CLAIMS = new Set(['exact_optimal', 'exact_integer_optimal']);
 const INFEASIBLE_CLAIMS = new Set(['exact_infeasible', 'exact_integer_infeasible']);
-const state = { model: clone(EXAMPLE), exampleId: DEFAULT_EXAMPLE_ID, limits: { variables: 64, constraints: 128 }, health: null, busy: false, bundle: null, lastResult: null, modelVersion: 0, view: 'workspace', requests: [], capabilities: [], threshold: null, evolving: new Set(), autoAttempted: new Set(), poll: null, refreshInFlight: false };
+const state = { model: clone(EXAMPLE), exampleId: DEFAULT_EXAMPLE_ID, limits: { variables: 64, constraints: 128 }, health: null, busy: false, descriptionNeedsModel: false, bundle: null, lastResult: null, modelVersion: 0, view: 'workspace', requests: [], capabilities: [], threshold: null, evolving: new Set(), autoAttempted: new Set(), poll: null, refreshInFlight: false };
 let toastTimer;
+let voiceInput;
 
 function node(tag, text, className) {
   const item = document.createElement(tag);
@@ -36,9 +38,13 @@ function toast(text) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4200);
 }
 function localScope(scope) { return scope === 'browser_local_demo' || scope === 'browser_local' || scope === 'local'; }
+function refreshSolveAvailability() {
+  $('solve-button').disabled = state.busy || state.descriptionNeedsModel || Boolean(voiceInput?.isActive());
+}
 function setView(view, updateHash = true) {
   const valid = ['workspace', 'evolution', 'verify'].includes(view) ? view : 'workspace';
   state.view = valid;
+  if (valid !== 'workspace') voiceInput?.suspend();
   for (const name of ['workspace', 'evolution', 'verify']) $(`view-${name}`).hidden = name !== valid;
   for (const item of document.querySelectorAll('[data-view]')) {
     const active = item.dataset.view === valid; item.classList.toggle('active', active);
@@ -50,6 +56,7 @@ function setView(view, updateHash = true) {
 }
 function setBusy(busy, operation) {
   state.busy = busy;
+  voiceInput?.setDisabled(busy);
   for (const id of ['solve-button', 'build-model', 'load-example', 'example-select', 'apply-json', 'add-variable', 'add-constraint']) $(id).disabled = busy;
   for (const control of $('model-card').querySelectorAll('input,select,textarea,button')) control.disabled = busy;
   $('problem-text').disabled = busy;
@@ -60,6 +67,7 @@ function setBusy(busy, operation) {
     $('add-constraint').disabled = state.model.constraints.length >= state.limits.constraints;
     if (state.model.variables.length === 1) $('variable-rows').querySelector('.remove-row').disabled = true;
   }
+  refreshSolveAvailability();
 }
 function refreshModelSummary() {
   const model = state.model; const integers = model.variables.filter((variable) => ['integer', 'binary'].includes(variable.kind)).length;
@@ -78,6 +86,7 @@ function modelChanged() {
   $('model-confirmed').checked = false;
   $('model-json').value = JSON.stringify(state.model, null, 2);
   refreshModelSummary();
+  refreshSolveAvailability();
   if (state.lastResult) {
     $('result-subtitle').textContent = '模型已修改；请重新求解。';
     $('result-content').hidden = true; $('result-empty').hidden = false;
@@ -139,6 +148,7 @@ function renderModel(confirmed = false) {
   $('model-json').value = JSON.stringify(model, null, 2); $('model-confirmed').checked = confirmed;
   refreshModelSummary();
   $('add-variable').disabled = model.variables.length >= state.limits.variables; $('add-constraint').disabled = model.constraints.length >= state.limits.constraints;
+  refreshSolveAvailability();
 }
 function validateModel(model) {
   if (!model || typeof model !== 'object' || Array.isArray(model)) throw new Error('模型必须是一个 JSON 对象。');
@@ -294,6 +304,7 @@ function fillBundle() { if (state.bundle) { $('certificate-json').value = JSON.s
 
 async function solveModel() {
   if (state.busy) return;
+  if (state.descriptionNeedsModel) { showNotice('model-feedback', '问题描述已更新。请先生成模型，或导入／应用对应的模型 JSON，再求解。', 'warning'); return; }
   if (!$('model-confirmed').checked) { showNotice('model-feedback', '模型已修改。请先确认变量、限制和假设，再开始求解。', 'warning'); $('model-confirmed').focus(); return; }
   try {
     const model = clone(validateModel(state.model)); setBusy(true, 'solve'); showNotice('model-feedback', '');
@@ -310,7 +321,7 @@ async function buildModel() {
   try {
     const response = await api.model(text); const questions = Array.isArray(response.questions) ? response.questions : [];
     $('questions-list').replaceChildren(); questions.forEach((question) => $('questions-list').append(node('li', question))); $('model-questions').hidden = !questions.length;
-    if (response.model) { state.model = clone(validateModel(response.model)); state.exampleId = null; modelChanged(); renderModel(false); setExampleContext(null); showNotice('model-feedback', response.message || '已生成候选模型。请检查下方的变量、限制与假设，并明确确认。'); }
+    if (response.model) { state.model = clone(validateModel(response.model)); state.descriptionNeedsModel = false; state.exampleId = null; modelChanged(); renderModel(false); setExampleContext(null); showNotice('model-feedback', response.message || '已生成候选模型。请检查下方的变量、限制与假设，并明确确认。'); }
     else showNotice('model-feedback', response.message || '信息不足，暂未生成模型。请补齐下列内容后重试。', 'warning');
     if (response.mode === 'template') $('input-mode').textContent = '受限模板 · 非 LLM';
     else if (response.mode) $('input-mode').textContent = providerLabel(response.mode);
@@ -378,7 +389,7 @@ function renderCapabilities() {
     card.append(node('p', `候选来源：${providerLabel(capability.generation_provider || capability.source)}。${localScope(capability.scope) ? '仅当前浏览器可用。' : '连接此服务的用户可用。'}`, 'fine-print'));
     if (capability.evidence?.checks) { const details = node('details'); details.append(node('summary', '查看发布门禁证据'), checksList(capability.evidence.checks), node('p', '精确核验通过不等于检查器已经形式化证明。', 'fine-print')); card.append(details); }
     const use = button('使用这个能力', 'button secondary', () => {
-      try { if (!capability.model) throw new Error('该能力没有返回可载入模型，请刷新后重试。'); state.model = clone(validateModel(capability.model)); state.exampleId = null; modelChanged(); renderModel(false); setExampleContext(null); $('problem-text').value = capability.description || capability.title || '目标平衡模板'; showNotice('model-feedback', '已载入发布模板的模型。可以修改目标和限制；确认业务含义后再求解。'); setView('workspace'); toast('模板已载入工作台，请审阅后求解。'); }
+      try { if (!capability.model) throw new Error('该能力没有返回可载入模型，请刷新后重试。'); voiceInput?.cancel(); state.model = clone(validateModel(capability.model)); state.descriptionNeedsModel = false; state.exampleId = null; modelChanged(); renderModel(false); setExampleContext(null); $('problem-text').value = capability.description || capability.title || '目标平衡模板'; showNotice('model-feedback', '已载入发布模板的模型。可以修改目标和限制；确认业务含义后再求解。'); setView('workspace'); toast('模板已载入工作台，请审阅后求解。'); }
       catch (error) { showNotice('request-feedback', errorMessage(error), 'error'); }
     }); card.append(use); list.append(card);
   }
@@ -453,8 +464,9 @@ function setExampleContext(example) {
   $('load-example').textContent = example ? '重置当前示例' : '载入默认示例';
 }
 function loadExample(id, notify = true) {
+  voiceInput?.cancel();
   const example = EXAMPLES.find((entry) => entry.id === id) || DEFAULT_EXAMPLE;
-  state.exampleId = example.id; state.model = clone(example.model); state.modelVersion++; state.lastResult = null;
+  state.exampleId = example.id; state.model = clone(example.model); state.descriptionNeedsModel = false; state.modelVersion++; state.lastResult = null;
   $('problem-text').value = example.prompt; renderModel(true); setExampleContext(example);
   $('variables-details').open = example.model.variables.length <= 4; $('constraints-details').open = example.model.variables.length <= 4;
   $('result-content').hidden = true; $('result-empty').hidden = false; $('result-loading').hidden = true; $('result-subtitle').textContent = '求解结果会显示在这里。';
@@ -464,11 +476,24 @@ function loadExample(id, notify = true) {
 function importModelText(text, sourceName) {
   if (new Blob([text]).size > MODEL_FILE_LIMIT) throw new Error('模型文件超过 512 KiB，请缩小模型或减少无关内容。');
   let parsed; try { parsed = JSON.parse(text); } catch { throw new Error('模型 JSON 格式不正确，请检查括号、逗号和引号。'); }
-  const model = validateModel(parsed?.model || parsed); state.model = clone(model); state.exampleId = null; modelChanged(); renderModel(false); setExampleContext(null);
+  const model = validateModel(parsed?.model || parsed); voiceInput?.cancel(); state.model = clone(model); state.descriptionNeedsModel = false; state.exampleId = null; modelChanged(); renderModel(false); setExampleContext(null);
+  showNotice('model-feedback', '已应用数学模型。请确认它与当前问题描述一致，再求解。');
   $('model-file-name').textContent = sourceName ? `已导入：${sourceName}。请确认模型后求解。` : '已应用编辑后的模型。请重新确认。';
   $('variables-details').open = model.variables.length <= 4; $('constraints-details').open = model.variables.length <= 4;
 }
 
+voiceInput = attachVoiceInput({
+  problem: $('problem-text'), toggle: $('voice-toggle'), language: $('voice-language'), panel: $('voice-panel'),
+  transcript: $('voice-transcript'), status: $('voice-status'), replace: $('voice-replace'), append: $('voice-append'), cancel: $('voice-cancel'),
+  onActiveChange(active) { $('build-model').disabled = state.busy || active; $('solve-button').disabled = state.busy || active || state.descriptionNeedsModel; },
+  onApply() {
+    showNotice('model-feedback', '语音已填入问题描述，现有数学模型尚未更新。请点击“生成模型”，或导入／应用对应的模型 JSON，再核对变量和限制。', 'warning');
+  },
+});
+$('problem-text').addEventListener('input', () => {
+  state.descriptionNeedsModel = true; modelChanged(); $('model-questions').hidden = true;
+  showNotice('model-feedback', '问题描述已修改。请生成模型，或导入／应用对应的模型 JSON，再求解。', 'warning');
+});
 for (const example of EXAMPLES) { const option = node('option', example.title); option.value = example.id; $('example-select').append(option); }
 const customOption = node('option', '自定义模型'); customOption.value = 'custom'; customOption.disabled = true; $('example-select').append(customOption);
 document.querySelectorAll('[data-view]').forEach((item) => item.addEventListener('click', () => setView(item.dataset.view)));
