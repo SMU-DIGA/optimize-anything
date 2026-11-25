@@ -146,8 +146,17 @@ async function localEvolve(id) {
 
 export const api = {
   health,
-  async model(text) {
-    return (await health()).transport === 'server' ? http('/api/model', { text }) : invoke({ action: 'parse', text });
+  async model(text, context) {
+    const payload = context === undefined ? { text } : { text, context };
+    if ((await health()).transport === 'server') return http('/api/model', payload);
+    if (context !== undefined) {
+      return {
+        mode: 'template', model: null,
+        questions: ['浏览器受限模板不能结合历史修改模型。请连接已配置 Codex、Claude 或兼容 API 的本地服务后继续；也可以直接编辑当前模型或导入模型 JSON。'],
+        message: '本轮没有生成替代模型，也没有更改当前模型；没有把历史需求重新拼成模板来假装完成修改。',
+      };
+    }
+    return invoke({ action: 'parse', text });
   },
   async solve(model, options) {
     return (await health()).transport === 'server' ? http('/api/solve', { model, options }, 120000) : invoke({ action: 'solve', model, options });

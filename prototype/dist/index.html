@@ -33,12 +33,13 @@
         <div class="workspace-grid">
           <div class="model-column">
             <section class="card">
-              <div class="card-heading"><div class="step-label">01</div><div><h2>说清你的问题</h2><p>业务实例已附完整模型，可直接求解；也可以描述自己的问题。</p></div><span class="badge neutral" id="input-mode">模式待检查</span></div>
-              <label class="sr-only" for="problem-text">业务问题</label>
+              <div class="card-heading"><div class="step-label">01</div><div><h2>一起把问题说清楚</h2><p>先说一个大概，再逐步补充目标、数字和限制，不必一次说完整。</p></div><span class="badge neutral" id="input-mode">模式待检查</span></div>
+              <label class="fine-print" for="problem-text">问题的起点</label>
               <textarea id="problem-text" rows="5" spellcheck="false">甲、乙两种产品，每吨利润分别为 3 千元、2 千元。每天最多处理 4 吨，设备最多运行 5 小时；甲每吨占用 2 小时，乙每吨占用 1 小时。产量允许小数，全部可以售出，两个资源上限都必须满足。怎样安排利润最高？</textarea>
               <div class="voice-toolbar">
                 <button type="button" class="button secondary voice-toggle" id="voice-toggle" aria-pressed="false" aria-controls="voice-panel" aria-describedby="voice-status"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M8 22h8"/></svg><span data-voice-label>语音输入</span></button>
                 <label class="voice-language" for="voice-language">识别语言<select id="voice-language"><option value="zh-CN">普通话</option><option value="en-US">English</option></select></label>
+                <label class="voice-language" for="voice-destination">填入<select id="voice-destination"><option value="problem">问题起点</option><option value="refinement">继续补充</option></select></label>
               </div>
               <p id="voice-status" class="voice-status" role="status" aria-live="polite">正在检查语音输入支持…</p>
               <p class="voice-privacy">浏览器可能联网处理音频；本应用不保存录音。</p>
@@ -49,7 +50,18 @@
               </section>
               <div class="input-footer"><p id="modeling-hint">正在确认自然语言建模能力。</p><button class="button secondary" id="build-model">生成模型</button></div>
               <div id="model-feedback" class="notice" role="status" hidden></div>
-              <div id="model-questions" class="question-box" hidden><h3>还需要明确</h3><ul id="questions-list"></ul><p>把答案补充到上方描述，再生成模型。</p></div>
+              <div id="model-questions" class="question-box" hidden><h3>还需要明确</h3><ul id="questions-list"></ul><p>在下方直接回答，可以分几次补充，已有内容会一起考虑。</p></div>
+              <section class="refinement-section" aria-label="逐步完善问题">
+                <div class="refinement-heading"><h3>继续完善这个问题</h3><span id="revision-current" class="badge neutral"></span></div>
+                <p class="fine-print">只说要改什么即可。新要求会连同已有定义和当前模型一起考虑。</p>
+                <details id="conversation-details" class="conversation-details"><summary>查看这次讨论 <span id="conversation-count"></span></summary><ol id="model-conversation" class="model-conversation"></ol></details>
+                <label class="sr-only" for="refinement-text">补充、修改要求或回答问题</label>
+                <textarea id="refinement-text" rows="3" maxlength="8000" placeholder="例如：预算改成 10 万；再加一个限制，甲至少生产 2 吨。也可以直接回答上面的追问。"></textarea>
+                <div class="refinement-actions"><button type="button" id="refinement-voice" class="button secondary small">语音补充</button><button type="button" id="refine-model" class="button primary small">更新问题与模型</button></div>
+                <p class="fine-print">每次修改后都需重新确认模型。讨论与版本保留在当前页面，刷新后不会保留。</p>
+                <section id="model-diff" class="model-diff" hidden aria-label="本轮模型变化"><h3>本轮改了什么</h3><ul id="model-diff-list"></ul><p class="fine-print">这是模型数据的比较，业务含义仍需你确认。</p></section>
+                <details id="revision-details" class="revision-details"><summary>可恢复的模型版本 <span id="revision-count"></span></summary><p class="fine-print">保留最近 20 个版本；恢复时同时恢复对应的描述和讨论。</p><ol id="model-revisions"></ol></details>
+              </section>
             </section>
 
             <section class="card" id="model-card">
@@ -64,7 +76,7 @@
               <div class="constraint-list" id="constraint-rows"></div>
               <button class="text-button compact" id="add-constraint">＋ 添加限制 <span id="constraint-limit">最多 128 条</span></button></details>
               <div class="assumptions"><h3>本次采用的假设</h3><ul id="assumptions-list"></ul><p class="fine-print" id="model-limit-info">支持有界线性模型，以及整数和 0/1 决策。达到计算预算时会明确报告，不能把候选方案当作最优解。</p></div>
-              <details class="advanced-editor"><summary>高级：查看或编辑模型 JSON</summary><label for="model-json" class="fine-print">数值用字符串保存，支持整数、有限小数和分数。变量 kind 可为 continuous、integer 或 binary。</label><textarea id="model-json" rows="10" spellcheck="false" class="code-input"></textarea><button class="button secondary small" id="apply-json">应用 JSON</button><p id="json-feedback" class="inline-feedback" role="status"></p></details>
+              <details class="advanced-editor"><summary>高级：查看或编辑模型 JSON</summary><label for="model-json" class="fine-print">数值用字符串保存，支持整数、有限小数和分数。变量 kind 可为 continuous、integer 或 binary。</label><textarea id="model-json" rows="10" spellcheck="false" class="code-input"></textarea><button class="button secondary small" id="apply-json">应用 JSON</button><button class="text-button" id="discard-json" hidden>放弃 JSON 草稿</button><p id="json-feedback" class="inline-feedback" role="status"></p></details>
               <label class="confirmation"><input type="checkbox" id="model-confirmed" checked><span>我确认变量、限制和假设符合这次问题。</span></label>
               <div class="solve-footer"><span id="model-summary">12 个变量 · 7 条业务限制</span><button class="button primary" id="solve-button">求解并核验</button></div>
             </section>

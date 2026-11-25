@@ -1,6 +1,6 @@
 // Browser-provided speech recognition. Audio is never recorded or uploaded by this app.
 // A separate draft prevents recognition events from overwriting an existing problem.
-export function attachVoiceInput({ problem, toggle, language, panel, transcript, status, replace, append, cancel, onApply, onActiveChange }) {
+export function attachVoiceInput({ problem, refinement, destination, toggle, language, panel, transcript, status, replace, append, cancel, onApply, onActiveChange }) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const supported = typeof Recognition === 'function' && window.isSecureContext;
   let session = null;
@@ -29,6 +29,7 @@ export function attachVoiceInput({ problem, toggle, language, panel, transcript,
     toggle.setAttribute('aria-pressed', String(running));
     toggle.classList.toggle('listening', running);
     language.disabled = !supported || disabled || running;
+    if (destination) destination.disabled = disabled || running;
     transcript.readOnly = running;
     replace.disabled = append.disabled = disabled || running || !transcript.value.trim();
     cancel.disabled = disabled;
@@ -127,18 +128,23 @@ export function attachVoiceInput({ problem, toggle, language, panel, transcript,
   function apply(mode) {
     if (disabled || active()) return;
     const text = transcript.value.trim(); if (!text) return;
-    problem.value = mode === 'replace' ? text : [problem.value.trimEnd(), text].filter(Boolean).join('\n');
+    const target = destination?.value === 'refinement' && refinement ? refinement : problem;
+    target.value = mode === 'replace' ? text : [target.value.trimEnd(), text].filter(Boolean).join('\n');
     reset();
-    problem.dispatchEvent(new Event('input', { bubbles: true }));
-    onApply?.();
-    problem.focus(); problem.setSelectionRange(problem.value.length, problem.value.length);
-    message('语音草稿已填入问题。请点击“生成模型”，核对模型后再求解。');
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+    onApply?.(target);
+    target.focus(); target.setSelectionRange(target.value.length, target.value.length);
+    message(target === refinement ? '语音已填入补充要求。请点击“更新问题与模型”，审阅修改后再求解。' : '语音草稿已填入问题。请点击“生成模型”，核对模型后再求解。');
   }
   toggle.addEventListener('click', () => active() ? stop() : start());
   cancel.addEventListener('click', reset);
   replace.addEventListener('click', () => apply('replace'));
   append.addEventListener('click', () => apply('append'));
   transcript.addEventListener('input', render);
+  destination?.addEventListener('change', () => {
+    const suffix = destination.value === 'refinement' ? '补充' : '问题';
+    replace.textContent = `替换${suffix}`; append.textContent = `追加到${suffix}`;
+  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) suspend(); });
   window.addEventListener('pagehide', suspend);
   message(supported ? idleHint : unsupportedHint); render();
