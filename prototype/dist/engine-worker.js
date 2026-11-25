@@ -18,7 +18,7 @@ self.onmessage = async ({ data }) => {
   try {
     const wasm = await engine();
     const bytes = encoder.encode(JSON.stringify(data.request));
-    if (bytes.length > 65536) throw new Error('请求超过 64 KiB。');
+    if (bytes.length > 8 * 1024 * 1024) throw new Error('请求超过 8 MiB。');
     const input = wasm.oa_alloc(bytes.length);
     let output = 0, length = 0;
     let result;
@@ -27,7 +27,7 @@ self.onmessage = async ({ data }) => {
       const packed = wasm.oa_invoke(input, bytes.length);
       output = Number(packed & 0xffffffffn);
       length = Number(packed >> 32n);
-      if (length > 1024 * 1024) throw new Error('引擎响应超过上限。');
+      if (length > 16 * 1024 * 1024) throw new Error('引擎响应超过 16 MiB 上限。');
       result = JSON.parse(decoder.decode(new Uint8Array(wasm.memory.buffer, output, length)));
     } finally {
       wasm.oa_free(input, bytes.length);

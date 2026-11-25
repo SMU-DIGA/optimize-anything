@@ -64,15 +64,16 @@ fn degenerate_single_point_and_zero_objective_have_certificates() {
     assert!(zero.certificate.unwrap().dual.iter().all(|y| y == "0"));
 }
 #[test]
-fn inconsistent_constraints_do_not_claim_certified_infeasibility() {
+fn inconsistent_constraints_produce_a_certificate_candidate() {
     let mut input = production();
     input.constraints[0].rhs = "-1".into();
     let result = solve(&input);
-    assert_eq!(result.status, "no_feasible_vertex");
+    assert_eq!(result.status, "infeasible_candidate");
     assert!(result.certificate.is_none());
+    assert!(result.infeasibility_certificate.is_some());
     input.constraints.clear();
     input.variables[0].lower = "5".into();
-    assert_eq!(solve(&input).status, "no_feasible_vertex");
+    assert_eq!(solve(&input).status, "infeasible_candidate");
 }
 #[test]
 fn decimals_and_fractions_stay_exact() {

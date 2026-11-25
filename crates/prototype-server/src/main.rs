@@ -18,7 +18,9 @@ async fn run() -> Result<(), String> {
         .await
         .map_err(|_| format!("无法监听 {addr}。"))?;
     println!("Optimize Anything prototype: http://{addr}");
-    println!("原型服务：受限 LP、独立证书检查、共享声明式模板。验证内核尚未形式化证明。");
+    println!(
+        "Rust 优化工作台 v0.2：连续 / 整数 / 0-1 线性模型，独立证书检查。验证内核尚未形式化证明。"
+    );
     axum::serve(
         listener,
         prototype_server::app(state, root.join("prototype/dist")),

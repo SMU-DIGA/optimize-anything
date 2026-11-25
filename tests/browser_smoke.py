@@ -11,6 +11,7 @@ browser-local capability publication flow; native mode leaves shared demands alo
 from __future__ import annotations
 
 import json
+import csv
 import os
 import re
 from fractions import Fraction
@@ -76,7 +77,7 @@ def screenshot(page: Page, name: str) -> None:
 def verify_export_and_tampering(page: Page) -> None:
     # Download the artifact through the result UI, then use its file import path.
     with page.expect_download() as event:
-        page.locator("#result-content .result-actions .button").click()
+        page.get_by_role("button", name="导出模型与证据", exact=True).click()
     artifact = OUTPUT / "certificate-bundle.json"
     event.value.save_as(str(artifact))
     bundle = json.loads(artifact.read_text(encoding="utf-8"))
@@ -161,6 +162,61 @@ def check_responsive_views(page: Page) -> None:
             screenshot(page, f"{view}-{width}")
 
 
+def test_business_examples(page: Page) -> None:
+    solve(page, 140)
+    expect(page.locator("#model-summary")).to_contain_text("12 个变量")
+    expect(page.locator("#result-content .result-meta").first).to_contain_text("两阶段单纯形")
+    screenshot(page, "transport-solved")
+    with page.expect_download() as event:
+        page.locator("#export-model").click()
+    exported = OUTPUT / "transport.model.json"
+    event.value.save_as(str(exported))
+    assert len(json.loads(exported.read_text())["variables"]) == 12
+
+    page.locator("#example-select").select_option("production")
+    solve(page, Fraction(15095, 11))
+    screenshot(page, "production-solved")
+    page.locator("#example-select").select_option("projects")
+    solve(page, 70)
+    expect(page.locator("#result-content")).to_contain_text("整数全局最优")
+    expect(page.locator("#result-content .result-meta").first).to_contain_text("分支定界")
+    with page.expect_download() as event:
+        page.get_by_role("button", name="导出变量解 CSV", exact=True).click()
+    csv_path = OUTPUT / "projects.solution.csv"
+    event.value.save_as(str(csv_path))
+    rows = list(csv.DictReader(csv_path.read_text(encoding="utf-8-sig").splitlines()))
+    assert len(rows) == 12
+    assert all(row["精确值"] in ("0", "1") for row in rows)
+    assert all(row["核验声明"] == "exact_integer_optimal" for row in rows)
+    with page.expect_download() as event:
+        page.get_by_role("button", name="导出模型与证据", exact=True).click()
+    proof_path = OUTPUT / "projects.certificate.json"
+    event.value.save_as(str(proof_path))
+    proof = json.loads(proof_path.read_text())
+    assert proof["schema_version"] == 2 and len(proof["mip_certificate"]["nodes"]) > 1
+    navigate(page, "verify")
+    page.locator("#certificate-file").set_input_files(str(proof_path))
+    page.locator("#verify-button").click()
+    expect(page.locator("#verification-output")).to_contain_text("exact_integer_optimal", timeout=TIMEOUT)
+    proof["mip_certificate"]["incumbent"][0] = "1/2"
+    page.locator("#certificate-json").fill(json.dumps(proof, ensure_ascii=False))
+    page.locator("#verify-button").click()
+    expect(page.locator("#verification-output")).to_contain_text("unverified", timeout=TIMEOUT)
+    navigate(page, "workspace")
+    page.locator("#example-select").select_option("facility")
+    solve(page, 160)
+    expect(page.locator("#model-summary")).to_contain_text("28 个变量")
+    expect(page.locator("#result-content")).to_contain_text("整数全局最优")
+    screenshot(page, "facility-solved")
+    check_responsive_views(page)
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    navigate(page, "workspace")
+    page.locator("#model-file").set_input_files(str(exported))
+    expect(page.locator("#model-name")).to_have_value("三仓四店 · 最低配送成本")
+    expect(page.locator("#model-confirmed")).not_to_be_checked()
+    solve(page, 140)
+
+
 def main() -> None:
     OUTPUT.mkdir(parents=True, exist_ok=True)
     errors: list[str] = []
@@ -180,12 +236,20 @@ def main() -> None:
             runtime = page.locator("#engine-badge").text_content() or ""
             static_mode = "WebAssembly" in runtime
 
+            test_business_examples(page)
+            page.locator("#example-select").select_option("small-production")
             solve(page, 9)
             assert_no_horizontal_overflow(page, "default@1440")
             screenshot(page, "default-solved-desktop")
 
             # Change a real form field: capacity 4 -> 3 changes the exact optimum 9 -> 8.
-            rhs = page.locator("#constraint-rows .constraint-row").first.locator("input").last
+            constraints = page.locator("#constraints-details")
+            if constraints.get_attribute("open") is None:
+                constraints.locator(":scope > summary").click()
+            first_constraint = page.locator("#constraint-rows .constraint-editor").first
+            if first_constraint.get_attribute("open") is None:
+                first_constraint.locator(":scope > summary").click()
+            rhs = page.get_by_label("每日处理量右侧值", exact=True)
             rhs.fill("3")
             rhs.press("Tab")
             expect(page.locator("#model-confirmed")).not_to_be_checked()

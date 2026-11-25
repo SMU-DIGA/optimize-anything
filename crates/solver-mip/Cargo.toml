@@ -1,0 +1,13 @@
+[package]
+name = "solver-mip"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+solver-core = { path = "../solver-core" }
+solver-checker = { path = "../solver-checker" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

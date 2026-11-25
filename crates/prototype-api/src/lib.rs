@@ -1,20 +1,25 @@
 //! Shared native/WASM boundary. Generated text is data, never executable code.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use solver_checker::{verify, Verification};
-use solver_core::{solve, Certificate, Model, SolveResult};
+pub use solver_checker::CertificateBundle as Bundle;
+use solver_checker::{
+    has_discrete, verify, verify_feasible, verify_infeasibility, verify_mip, Verification,
+};
+use solver_core::{
+    solve_lp, solve_lp_with_limit, Model, SolveResult, MAX_CONSTRAINTS, MAX_VARIABLES,
+};
+pub use solver_mip::SolveOptions;
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Bundle {
-    pub schema_version: u32,
-    pub model: Model,
-    pub certificate: Certificate,
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+pub enum UnifiedSolveResult {
+    Lp(SolveResult),
+    Mip(solver_mip::SolveResult),
 }
 
 #[derive(Debug, Serialize)]
 pub struct SolveEnvelope {
-    pub result: SolveResult,
+    pub result: UnifiedSolveResult,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verification: Option<Verification>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -32,28 +37,64 @@ pub struct ModelResponse {
 }
 
 pub fn solve_model(model: &Model) -> SolveEnvelope {
-    let result = solve(model);
-    let verification = result
-        .certificate
-        .as_ref()
-        .map(|certificate| verify(model, certificate));
-    let bundle = result.certificate.as_ref().map(|certificate| Bundle {
-        schema_version: 1,
-        model: model.clone(),
-        certificate: certificate.clone(),
-    });
-    SolveEnvelope {
-        result,
-        verification,
-        bundle,
+    solve_model_with_options(model, None)
+}
+
+pub fn solve_model_with_options(model: &Model, options: Option<&SolveOptions>) -> SolveEnvelope {
+    if has_discrete(model) {
+        let result =
+            solver_mip::solve_with_options(model, options.unwrap_or(&SolveOptions::default()));
+        let mut bundle = Bundle::new(model);
+        let verification = if let Some(certificate) = &result.mip_certificate {
+            bundle.mip_certificate = Some(certificate.clone());
+            Some(verify_mip(model, certificate))
+        } else if let Some(solution) = &result.solution {
+            bundle.feasible_solution = Some(solution.clone());
+            Some(verify_feasible(model, solution))
+        } else {
+            None
+        };
+        let bundle = if verification.is_some() {
+            Some(bundle)
+        } else {
+            None
+        };
+        SolveEnvelope {
+            result: UnifiedSolveResult::Mip(result),
+            verification,
+            bundle,
+        }
+    } else {
+        let result = match options {
+            None => solve_lp(model),
+            Some(options) => solve_lp_with_limit(model, options.iteration_limit.min(100_000)),
+        };
+        let mut bundle = Bundle::new(model);
+        let verification = if let Some(certificate) = &result.certificate {
+            bundle.schema_version = 1;
+            bundle.certificate = Some(certificate.clone());
+            Some(verify(model, certificate))
+        } else if let Some(certificate) = &result.infeasibility_certificate {
+            bundle.infeasibility_certificate = Some(certificate.clone());
+            Some(verify_infeasibility(model, certificate))
+        } else {
+            None
+        };
+        let bundle = if verification.is_some() {
+            Some(bundle)
+        } else {
+            None
+        };
+        SolveEnvelope {
+            result: UnifiedSolveResult::Lp(result),
+            verification,
+            bundle,
+        }
     }
 }
 
 pub fn verify_bundle(bundle: &Bundle) -> Result<Verification, String> {
-    if bundle.schema_version != 1 {
-        return Err("不支持的证书包版本；仅支持 schema_version=1。".into());
-    }
-    Ok(verify(&bundle.model, &bundle.certificate))
+    solver_checker::verify_bundle(bundle)
 }
 
 /// Explicit, limited field extraction. Missing fields never receive invented values.
@@ -168,12 +209,14 @@ fn extract_number(text: &str, key: &str) -> Option<String> {
 pub fn validate_model_input(model: &Model) -> Result<(), String> {
     let value = serde_json::to_value(model).map_err(|_| "模型编码失败")?;
     let variables = value["variables"].as_array().ok_or("缺少变量")?;
-    if variables.is_empty() || variables.len() > 4 {
-        return Err("当前原型只支持 1–4 个连续变量。".into());
+    if variables.is_empty() || variables.len() > MAX_VARIABLES {
+        return Err(format!(
+            "当前后端支持 1–{MAX_VARIABLES} 个连续、整数或二元变量。"
+        ));
     }
     let constraints = value["constraints"].as_array().ok_or("缺少约束")?;
-    if constraints.len() > 12 {
-        return Err("当前原型最多支持 12 条显式约束。".into());
+    if constraints.len() > MAX_CONSTRAINTS {
+        return Err(format!("当前后端最多支持 {MAX_CONSTRAINTS} 条显式约束。"));
     }
     if value["name"].as_str().unwrap_or("").len() > 200 {
         return Err("模型名称过长。".into());
@@ -350,23 +393,34 @@ fn rational_equals_integer(text: &str, expected: i64) -> bool {
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
 enum Invocation {
-    Solve { model: Model },
-    Verify { bundle: Bundle },
-    Parse { text: String },
-    ValidateCapability { spec: CapabilitySpec },
+    Solve {
+        model: Model,
+        #[serde(default)]
+        options: Option<SolveOptions>,
+    },
+    Verify {
+        bundle: Bundle,
+    },
+    Parse {
+        text: String,
+    },
+    ValidateCapability {
+        spec: CapabilitySpec,
+    },
 }
 
 pub fn invoke(input: &str) -> String {
     let result: Result<Value, String> = (|| {
-        if input.len() > 65_536 {
-            return Err("请求超过 64 KiB 限制。".into());
+        if input.len() > 8_388_608 {
+            return Err("请求超过 8 MiB 限制。".into());
         }
         let request: Invocation =
             serde_json::from_str(input).map_err(|_| "请求 JSON 或字段不符合协议。")?;
         match request {
-            Invocation::Solve { model } => {
+            Invocation::Solve { model, options } => {
                 validate_model_input(&model)?;
-                serde_json::to_value(solve_model(&model)).map_err(|_| "结果编码失败。".into())
+                serde_json::to_value(solve_model_with_options(&model, options.as_ref()))
+                    .map_err(|_| "结果编码失败。".into())
             }
             Invocation::Verify { bundle } => {
                 serde_json::to_value(verify_bundle(&bundle)?).map_err(|_| "结果编码失败。".into())
@@ -421,7 +475,7 @@ mod tests {
         let solved = solve_model(&model);
         assert!(solved.verification.unwrap().accepted);
         let mut bundle = solved.bundle.unwrap();
-        bundle.schema_version = 2;
+        bundle.schema_version = 99;
         assert!(verify_bundle(&bundle).is_err());
     }
     #[test]
@@ -458,5 +512,39 @@ mod tests {
         assert!(output.get("error").is_none(), "{output}");
         assert_eq!(output["evidence"]["checks"].as_array().unwrap().len(), 6);
         assert_eq!(output["evidence"]["kernel_formally_verified"], false);
+    }
+    #[test]
+    fn integer_api_separates_complete_proof_from_budgeted_feasibility() {
+        let model = json!({"name":"binary","sense":"max","variables":[{"name":"a","kind":"binary","lower":"0","upper":"1"},{"name":"b","kind":"binary","lower":"0","upper":"1"}],"objective":["3","2"],"constraints":[{"name":"budget","coefficients":["2","2"],"relation":"le","rhs":"3"}]});
+        let complete: Value = serde_json::from_str(&invoke(
+            &json!({"action":"solve","model":model}).to_string(),
+        ))
+        .unwrap();
+        assert_eq!(complete["verification"]["claim"], "exact_integer_optimal");
+        assert_eq!(complete["result"]["objective"], "3");
+        assert!(complete["bundle"].get("mip_certificate").is_some());
+        let checked: Value = serde_json::from_str(&invoke(
+            &json!({"action":"verify","bundle":complete["bundle"]}).to_string(),
+        ))
+        .unwrap();
+        assert_eq!(checked["accepted"], true);
+        let partial: Value = serde_json::from_str(&invoke(
+            &json!({"action":"solve","model":model,"options":{"node_limit":1}}).to_string(),
+        ))
+        .unwrap();
+        assert_eq!(partial["result"]["status"], "node_limit");
+        assert_eq!(partial["verification"]["claim"], "exact_feasible");
+        assert!(partial["bundle"].get("mip_certificate").is_none());
+        assert!(partial["bundle"].get("feasible_solution").is_some());
+        let mut ambiguous = complete["bundle"].clone();
+        ambiguous["feasible_solution"] = json!(["1", "0"]);
+        let rejected: Value = serde_json::from_str(&invoke(
+            &json!({"action":"verify","bundle":ambiguous}).to_string(),
+        ))
+        .unwrap();
+        assert!(
+            rejected.get("error").is_some(),
+            "ambiguous proof bundles must fail closed"
+        );
     }
 }

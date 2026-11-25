@@ -6,5 +6,6 @@ edition = "2021"
 [dependencies]
 solver-core = { path = "../solver-core" }
 solver-checker = { path = "../solver-checker" }
+solver-mip = { path = "../solver-mip" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -96,3 +96,19 @@ fn independent_checker_rejects_missing_bound_multipliers() {
     };
     assert!(!verify(&model, &missing).accepted);
 }
+
+#[test]
+fn handwritten_farkas_certificate_checks_without_optimization() {
+    use solver_checker::verify_infeasibility;
+    use solver_core::InfeasibilityCertificate;
+    let model:Model=serde_json::from_value(json!({"name":"contradiction","sense":"max","variables":[{"name":"x","lower":"0","upper":"1"}],"objective":["1"],"constraints":[{"name":"too_large","coefficients":["1"],"relation":"ge","rhs":"2"}]})).unwrap();
+    let mut certificate = InfeasibilityCertificate {
+        version: 1,
+        dual: vec!["1".into(), "1".into(), "0".into()],
+    };
+    let report = verify_infeasibility(&model, &certificate);
+    assert!(report.accepted, "{}", report.message);
+    assert_eq!(report.claim, "exact_infeasible");
+    certificate.dual[1] = "0".into();
+    assert!(!verify_infeasibility(&model, &certificate).accepted);
+}

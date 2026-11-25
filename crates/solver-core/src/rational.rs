@@ -44,6 +44,31 @@ impl Rational {
     pub fn is_negative(self) -> bool {
         self.numerator < 0
     }
+    pub fn is_integer(self) -> bool {
+        self.denominator == 1
+    }
+    pub fn numerator(self) -> i128 {
+        self.numerator
+    }
+    pub fn denominator(self) -> i128 {
+        self.denominator
+    }
+    pub fn floor(self) -> Result<i128, ModelError> {
+        let q = self.numerator / self.denominator;
+        if self.numerator < 0 && self.numerator % self.denominator != 0 {
+            q.checked_sub(1).ok_or_else(limit)
+        } else {
+            Ok(q)
+        }
+    }
+    pub fn ceil(self) -> Result<i128, ModelError> {
+        let q = self.numerator / self.denominator;
+        if self.numerator > 0 && self.numerator % self.denominator != 0 {
+            q.checked_add(1).ok_or_else(limit)
+        } else {
+            Ok(q)
+        }
+    }
     pub fn checked_neg(self) -> Result<Self, ModelError> {
         Self::new(
             self.numerator.checked_neg().ok_or_else(limit)?,
@@ -51,6 +76,12 @@ impl Rational {
         )
     }
     pub fn checked_add(self, rhs: Self) -> Result<Self, ModelError> {
+        if self.is_zero() {
+            return Ok(rhs);
+        }
+        if rhs.is_zero() {
+            return Ok(self);
+        }
         let g = gcd(self.denominator, rhs.denominator);
         let left = self
             .numerator
@@ -70,6 +101,15 @@ impl Rational {
         self.checked_add(rhs.checked_neg()?)
     }
     pub fn checked_mul(self, rhs: Self) -> Result<Self, ModelError> {
+        if self.is_zero() || rhs.is_zero() {
+            return Ok(Self::ZERO);
+        }
+        if self == Self::ONE {
+            return Ok(rhs);
+        }
+        if rhs == Self::ONE {
+            return Ok(self);
+        }
         let g1 = gcd(
             self.numerator.checked_abs().ok_or_else(limit)?,
             rhs.denominator,

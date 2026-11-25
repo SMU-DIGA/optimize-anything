@@ -1,46 +1,122 @@
-# Exact bounded LP prototype
+# Exact two-phase simplex
 
-The solver is implemented in Rust and does not wrap another optimization solver.
-It enumerates sets of active constraints, solves their linear equations using exact
-Gaussian elimination, checks primal feasibility, and seeks nonnegative dual
-multipliers on the same active set. This is a deliberately small reference solver,
-not a scalable simplex, interior-point, or nonlinear solver.
+This crate implements an exact two-phase primal simplex algorithm in Rust. It does
+not wrap another optimization solver. Phase I constructs feasibility using
+artificial variables; Phase II optimizes the original objective. Bland's entering
+and leaving rules handle degenerate bases without cycling. The algorithmic basis
+is standard linear programming; see [MIT linear programming lecture notes](https://math.mit.edu/~shor/18.310/lpnotes310.pdf).
 
-`solve(&Model)` supports 1–4 continuous variables, at most 12 explicit linear
-constraints, and finite lower/upper bounds for every variable. Decimal and integer
-fraction strings have exact rational semantics. Scientific notation is unsupported.
-Arithmetic uses reduced fractions and checked `i128`; exceeding an intermediate
-arithmetic range returns `arithmetic_limit` with no certificate. It never silently
-switches to floating point. A small model can still exceed these arithmetic limits.
+`solve_lp(&Model)` supports 1–64 variables, at most 128 explicit linear constraints,
+and finite lower/upper bounds for every variable. `MAX_VARIABLES` and
+`MAX_CONSTRAINTS` expose these limits. Equalities become two canonical inequalities.
+A contradictory bound pair is retained and can produce a Farkas certificate rather
+than being silently repaired.
+
+Variables have `kind: "continuous" | "integer" | "binary"`; omission defaults to
+`continuous`. **This crate solves their continuous LP relaxation.** The separate
+MIP layer enforces integrality. Binary bounds must each be in `[0,1]`; no rounding
+or clipping occurs. `solve` is a compatibility alias for `solve_lp`.
+
+## Exact arithmetic and resource limits
+
+Integer, decimal, and integer-fraction strings have exact rational semantics.
+Scientific notation, NaN, and infinite bounds are unsupported. Arithmetic uses
+reduced fractions and checked `i128`. An intermediate operation outside that range
+returns `arithmetic_limit`; it never switches to floating point. Large denominators
+can exhaust the range even in a small model.
+
+`solve_lp_with_limit(&Model, usize)` accepts an explicit pivot budget. The default
+is `DEFAULT_LP_ITERATIONS = 10_000`. Phase I, artificial-variable cleanup, and Phase
+II share that budget. A zero budget can still accept a model whose initial basis
+already proves optimality or infeasibility, but cannot perform a pivot. `iterations`
+reports completed pivots. `algorithm` is `exact_two_phase_simplex`; deprecated
+`vertices_checked` remains zero.
+
+The implementation uses a dense tableau. Supporting 64 variables does not imply
+every model of that size will finish within the pivot or arithmetic budget, or
+that this is competitive with mature sparse LP solvers.
 
 ## Certificate version 1
 
 The canonical problem is `max cᵀx` subject to `Ax ≤ b`, with free variables `x`.
-For `sense = min`, negate the original objective to obtain `c`. The reported
-objective value retains the original objective sign.
+For `sense = min`, negate the original objective to obtain `c`. The result's
+`objective` field retains the original objective sign.
 
-Canonical rows are ordered as follows:
+Canonical rows retain a stable order:
 
 1. Each explicit constraint, in input order: `le` unchanged; `ge` with all
    coefficients and the right-hand side negated; `eq` first unchanged, then negated.
-2. Each variable, in input order: its upper-bound row `xᵢ ≤ upper`, followed by
-   its lower-bound row `−xᵢ ≤ −lower`.
+2. Each variable, in input order: upper bound `xᵢ ≤ upper`, then lower bound
+   `−xᵢ ≤ −lower`.
+
+Internally, the solver substitutes `x = lower + z`, `z ≥ 0`. Negative shifted
+right-hand sides receive artificial variables. Slack reduced costs recover
+canonical row multipliers; reduced costs for `z ≥ 0` are transferred to the existing
+lower-bound rows. Certificates therefore refer to the original canonical model,
+not the temporary tableau or its variable shift.
+
+### Optimality
 
 `Certificate { version: 1, primal, dual }` contains exact rational strings. The
-dual vector has one entry for every canonical row, including bound rows.
-The separate checker verifies `Ax ≤ b`, `y ≥ 0`, `Aᵀy = c`, and `cᵀx = bᵀy`.
-The free-variable convention requires equality in the dual constraint.
+dual has one entry for every canonical row, including bound rows. Check:
 
-`optimal_candidate` means a certificate candidate exists; consumers should call
-the independent checker before displaying an accepted optimality statement.
-`no_feasible_vertex` has no infeasibility certificate and must not be displayed as
-certified infeasibility. No unboundedness claim is provided; bounds are mandatory.
+```text
+Ax ≤ b
+y ≥ 0
+Aᵀy = c
+cᵀx = bᵀy
+```
 
-## Trust boundary
+The free-variable convention requires equality in the dual constraint. For models
+with integer/binary variables, this LP certificate alone does not establish an
+integer optimum unless the primal point also meets their domains or a complete
+MIP proof is checked by the MIP verification layer.
 
-The checker does not invoke enumeration or Gaussian elimination. It shares model
-parsing, canonicalization, rational arithmetic, and dot products with this crate;
-these are explicitly part of its trusted computing base. Neither crate currently
-has a machine-checked correctness proof. Exact certificate checking is not an
-end-to-end formal verification claim, nor does it establish that a user's natural
-language description was modeled correctly.
+### Infeasibility
+
+`InfeasibilityCertificate { version: 1, dual }` uses the same row order. Check:
+
+```text
+y ≥ 0
+Aᵀy = 0
+bᵀy < 0
+```
+
+These Farkas multipliers contradict feasibility of the original linear system.
+LP infeasibility also implies infeasibility of any integer subset; the converse
+does not hold, so integer-only infeasibility needs the MIP proof machinery.
+
+## Result states
+
+| Status | Meaning |
+| --- | --- |
+| `optimal_candidate` | Primal/dual LP certificate candidate; independently check before accepting. |
+| `infeasible_candidate` | Farkas certificate candidate; independently check before accepting. |
+| `iteration_limit` | Pivot budget exhausted; no optimality or infeasibility certificate is claimed. |
+| `arithmetic_limit` | A checked exact arithmetic operation exceeded the implementation range. |
+| `unsupported` | Model dimensions, numeric syntax, or variable domain is outside the contract. |
+| `unknown` | An unexpected internal simplex condition prevented a defensible conclusion. |
+
+Only optimality returns `solution`, `objective`, and `certificate`. Infeasibility
+returns `infeasibility_certificate`. Limits and unknown states carry neither proof;
+they are not infeasibility claims. With required finite bounds there is no public
+unboundedness claim.
+
+## Trust boundary and tests
+
+The independent checker does not invoke simplex or Gaussian elimination. It shares
+model parsing, canonicalization, rational arithmetic, and dot products with this
+crate; these are explicitly part of its trusted computing base. There is no
+machine-checked correctness proof of this Rust implementation. Exact certificate
+checking is not end-to-end formal verification or proof of natural-language intent.
+
+Tests include 180 deterministic random two-dimensional LPs compared with a separate
+Cramer's-rule vertex oracle, exact certificate equations for optimal and infeasible
+cases, the classical degenerate cycling example, negative and contradictory bounds,
+equalities, minimization, zero objectives, fractions, overflow, iteration limits,
+64-variable transportation, 128 explicit constraints, and the user-facing production
+and transportation examples.
+
+```sh
+cargo test --offline -p solver-core
+```

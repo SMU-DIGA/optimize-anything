@@ -1,5 +1,4 @@
-use solver_checker::verify;
-use solver_core::CertificateBundle;
+use solver_checker::{verify_bundle, CertificateBundle};
 use std::{
     fs::File,
     io::{self, Read},
@@ -17,18 +16,15 @@ fn run() -> Result<bool, String> {
     };
     let mut bytes = Vec::new();
     input
-        .take(1_048_577)
+        .take(8_388_609)
         .read_to_end(&mut bytes)
         .map_err(|e| e.to_string())?;
-    if bytes.len() > 1_048_576 {
-        return Err("证书包超过 1 MiB 输入限制。".into());
+    if bytes.len() > 8_388_608 {
+        return Err("证书包超过 8 MiB 输入限制。".into());
     }
     let bundle: CertificateBundle =
         serde_json::from_slice(&bytes).map_err(|e| format!("无效证书包：{e}"))?;
-    if bundle.schema_version != 1 {
-        return Err("不支持的证书包版本；需要 schema_version=1。".into());
-    }
-    let result = verify(&bundle.model, &bundle.certificate);
+    let result = verify_bundle(&bundle)?;
     println!(
         "{}",
         serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?

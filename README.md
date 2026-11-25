@@ -2,7 +2,9 @@
 
 一个可以实际运行的优化工具原型：在网页中描述或编辑问题，调用自研 Rust 线性规划内核，并用独立检查器核验结果证书。它还演示了“需求收集 → 声明式候选 → 数学检查 → 注册可复用模板”的流程。
 
-目前支持 **1–4 个连续变量、最多 12 条显式线性约束、每个变量都有有限上下界的 LP**。这是小规模参考实现，尚不是 BARON、Knitro 或 CPLEX 的替代品。完整产品与研发路线见 [solver-plan.html](solver-plan.html)。
+v0.2 支持 **最多 64 个变量、128 条显式线性约束**，变量可以是连续、整数或 0/1。连续模型使用自研精确两阶段单纯形，混合整数模型使用自研分支定界；每个变量需要有限上下界。这仍是有明确计算预算的早期实现，尚未覆盖非线性与工业规模优化。完整产品与研发路线见 [solver-plan.html](solver-plan.html)。
+
+工作台提供可编辑的运输分配、生产组合、项目选择和仓库选址实例，可以导入/导出模型 JSON、导出变量解 CSV，并独立复验最优性、不可行性或仅可行性证据。
 
 ## 先运行一个例子
 
@@ -20,7 +22,7 @@ rustup target add wasm32-unknown-unknown
 python3 -m http.server 8788 --bind 127.0.0.1 --directory prototype/dist
 ```
 
-打开 <http://127.0.0.1:8788>，点击“求解并核验”。默认产量例子的目标值应为 **9**，结果应显示精确证书核验通过。修改限制后可以重新确认、求解和导出证书。
+打开 <http://127.0.0.1:8788>，点击“求解并核验”。默认 12 变量运输例子的目标值应为 **140**；生产组合的精确目标为 **15095/11**，12 项目 0/1 选择为 **70**，28 变量仓库选址与配送为 **160**。这些值用于验收，页面实际执行 Rust 求解后才显示结果。修改限制后可以重新确认、求解和导出证据。
 
 `build-web.sh` 会把编译得到的内核复制到 `prototype/dist/core.wasm`。部署时应包含整个 `prototype/dist`；请通过 HTTP(S) 访问，直接双击 `index.html` 的 `file://` 方式不在支持范围内。
 
@@ -32,7 +34,7 @@ python3 -m http.server 8788 --bind 127.0.0.1 --directory prototype/dist
 ./scripts/start.sh
 ```
 
-打开 <http://127.0.0.1:8787>。该脚本在仓库根目录编译并启动 `prototype-server`，网页会自动采用原生 Rust API。启动本机服务不要求先构建 WASM。默认未配置 LLM 时，建模走受限模板；原生求解和独立证书检查依然可用。
+打开 <http://127.0.0.1:8787>。该脚本在仓库根目录以 release 模式编译并启动 `prototype-server`，网页会自动采用原生 Rust API。启动本机服务不要求先构建 WASM。默认未配置 LLM 时，建模走受限模板；原生求解和独立证书检查依然可用。
 
 服务默认仅监听 `127.0.0.1:8787`。可以通过 `PROTOTYPE_ADDR` 改变监听地址，通过 `PROTOTYPE_ROOT` 指定仓库根目录。该原型没有完整的账号、权限和生产运维能力；当前“共享”指连接同一个本机服务的浏览器，不表示已经发布到公共互联网。
 
@@ -108,20 +110,22 @@ export LLM_API_KEY='替换为自己的密钥'
 
 ## 数学范围与保证
 
-- 支持 `max` / `min`、线性目标、`le` / `ge` / `eq` 约束及有限变量上下界；变量为连续量。
-- 系数和界用字符串表示，支持整数、有限十进制和整数分数，例如 `"0.1"`、`"2/3"`。不支持科学计数法、无穷大、整数决策或非线性表达式。
-- 自研核心枚举活跃约束集合，用精确高斯消元产生候选。它是小规模参考算法，不是面向大规模模型的单纯形或内点法实现。
+- 支持 `max` / `min`、线性目标、`le` / `ge` / `eq` 约束及有限变量上下界；`kind` 为 `continuous`、`integer` 或 `binary`，旧模型省略时默认连续。
+- 系数和界用字符串表示，支持整数、有限十进制和整数分数，例如 `"0.1"`、`"2/3"`。不支持科学计数法、无穷大或非线性表达式。0/1 变量的显式边界必须在 `[0,1]` 内。
+- 连续内核使用两阶段单纯形和 Bland 规则；整数层对连续松弛进行分支定界，整数要求不会被静默丢弃。求解运行时不依赖第三方 solver、Python 或 SciPy。
 - 有理数算术采用约分和 checked `i128`。任何所需中间运算超出范围会返回 `arithmetic_limit`，不会偷偷使用浮点数近似后继续认证。
-- 独立 checker 重算原始可行性、对偶可行性及目标相等。通过表示证书支持**包内形式模型的精确最优性**；不表示自然语言与业务现实已经被证明一致。
-- `optimal_candidate` 仍需 checker 接受。`no_feasible_vertex` 不带不可行性证书，不能解释为“已认证无解”。
+- LP checker 重算原始可行性、对偶可行性及目标相等；MIP checker 另外核验整数可行解、完整分支覆盖及每个叶节点的精确界或矛盾证书。通过最优性检查表示证据支持**包内模型的精确全局最优性**，不表示自然语言与业务现实已被证明一致。
+- 无解需要 Farkas 矛盾证书，整数无解需要完整树覆盖。`optimal_candidate` / `infeasible_candidate` 仍需 checker 接受；搜索未完成不得解释为已证明最优或无解。
 
-**精确证书核验不等于检查器实现已经形式化证明。** 当前所有核验报告均明确返回 `kernel_formally_verified: false`。checker 不调用求解搜索或高斯消元，但与核心共享解析、模型规范化和有理算术；这些代码属于当前可信计算基。
+默认 LP 预算为 10000 次枢轴迭代；MIP 为 512 个节点、总计 20000 次 LP 枢轴。HTTP 或 WASM 的求解请求可传 `options: {"node_limit":512,"iteration_limit":20000}`；MIP 上限分别为 4095 和 100000。达到预算后，有可行方案时只返回 `exact_feasible` 证据，没有完整最优性证明。浏览器计算另有 120 秒等待上限。模型规模上限是输入预算，不能保证每个该规模实例都能在预算内求完。
+
+**精确证书核验不等于检查器实现已经形式化证明。** 当前所有核验报告均明确返回 `kernel_formally_verified: false`。checker 不调用单纯形或分支搜索，但与核心共享解析、模型规范化和有理算术；这些代码属于当前可信计算基。
 
 证书版本、规范化约束顺序、最小化转换和边界条件详见 [solver-core 说明](crates/solver-core/README.md)。
 
 ## 导出与独立核验
 
-在求解结果中点击“导出模型与证书”，得到包含 `schema_version`、`model` 和 `certificate` 的 JSON。可以在网页“核验证书”入口导入，也可以用单独的 Rust 命令检查：
+在求解结果中点击“导出模型与证据”，得到包含 `schema_version`、`model` 和一种证据的 JSON。旧版 v1 LP 证书仍可复验；v2 支持 MIP 证明树、不可行证据或仅可行方案，检查报告用 `claim` 区分。可以在网页“核验证书”入口导入，也可以用单独的 Rust 命令检查：
 
 ```sh
 cargo run --locked -p solver-checker --bin oa-check -- optimization-certificate.json
@@ -133,7 +137,7 @@ cargo run --locked -p solver-checker --bin oa-check -- optimization-certificate.
 cargo run --locked -p solver-checker --bin oa-check -- - < optimization-certificate.json
 ```
 
-`oa-check` 接受时退出码为 0；拒绝、输入错误或不支持的版本均退出 1。CLI 的证书包大小上限为 1 MiB；网页/WASM/API 的实际输入预算还受各入口限制。核验针对包内模型，调用者仍应确认它就是自己想解决的问题。
+`oa-check` 接受时退出码为 0；拒绝、输入错误或不支持的版本均退出 1。退出 0 表示报告中的 `claim` 成立；`exact_feasible` 不等于最优。CLI、WASM/API 输入上限 8 MiB；网页证据文件上限 7 MiB、模型文件上限 512 KiB。核验针对包内模型，调用者仍应确认它就是自己想解决的问题。
 
 ## 开发与验证
 
@@ -165,25 +169,34 @@ OA_SCREENSHOT_DIR=/tmp/oa-native-smoke \
 python3 tests/browser_smoke.py
 ```
 
-脚本不启动服务器、不模拟求解 API。它验证真实求解、修改后重算、分数最小化、证书导出重验和篡改拒绝；静态模式另测模板自动发布、支持去重和不支持需求。它检查 1440、390、320 像素布局及未捕获 JavaScript 错误，保存截图和 Playwright trace。
+脚本不启动服务器、不模拟求解 API。它验证业务实例、修改后重算、模型导入导出、变量 CSV、LP/MIP 证据导出重验和篡改拒绝；静态模式另测模板自动发布、支持去重和不支持需求。它检查 1440、390、320 像素布局及未捕获 JavaScript 错误，保存截图和 Playwright trace。
+
+另有独立数值对照测试，开发测试环境需要 NumPy/SciPy。它使用 [SciPy/HiGHS](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html) 作为测试参照，并用精确分数重算返回解的约束、调用独立证书核验。HiGHS 的浮点数值对照本身不构成形式化保证：
+
+```sh
+OA_TEST_URL=http://127.0.0.1:8787 python3 tests/solver_integration.py
+```
 
 当前验证记录：
 
 | 项目 | 已知状态 |
 | --- | --- |
-| Rust 核心、checker 与 `oa-check` | 21 项测试已通过，覆盖退化、分数、最小化、溢出、证书篡改与 CLI 退出码。 |
-| Codex CLI | 真实本机服务端到端通过：中文建模、Rust 最优值 9、证书复验；2 个测试浏览器 ID 自动触发候选、通过门禁并注册共享能力，载入后再次求解核验成功。 |
+| 全 workspace | 54 项 Rust 测试通过；其中随机对照还覆盖 180 个小 LP 与 24 个二元穷举案例。 |
+| 精确 LP 内核 | 21 项测试通过；包含 180 个固定种子小 LP 的独立顶点对照、64 变量运输、128 约束、退化循环、负界、分数、Farkas 与迭代预算。 |
+| 独立求解对照 | 64 变量运输、28 变量混合选址、16 个随机 LP、16 个随机 MILP、4 个不可行案例与 HiGHS 一致，证据逐个独立复验。 |
+| Codex CLI | v0.2 真实中文项目选择需求产生 binary 模型，Rust 求得 21，整数最优性核验通过；原有需求触发模板发布链路保留。 |
 | Claude CLI | 当前环境未安装，未做真实提供方调用验证。 |
 | OpenAI 兼容 HTTP 提供方 | 本机 HTTP mock 实测请求传输、建模、求解与核验通过；没有可用密钥，未做真实远程调用验证。 |
-| 全 workspace | 35 项 Rust 测试通过，含取消请求、持久化失败后恢复与重试。 |
+| 证明边界 | 回归覆盖整数证明树篡改、分支遗漏、整数性、计算预算停止、取消请求、持久化失败后恢复与重试。 |
 | 浏览器 | 静态 WASM 与原生服务两模式端到端通过；1440 / 390 / 320px 无页面横向溢出，无未捕获 JavaScript 错误。静态模式的模板发布、去重、不支持需求也通过。 |
 
 ## 代码结构与 API
 
 ```text
 crates/
-  solver-core/        精确有理数、Model 协议、自研 LP 搜索
-  solver-checker/     独立证书核验库和 oa-check CLI
+  solver-core/        精确有理数、Model 协议、两阶段单纯形
+  solver-mip/         有限预算整数分支定界、完整证明树生成
+  solver-checker/     独立 LP/MIP/不可行证据核验与 oa-check CLI
   prototype-api/      原生/WASM 共用边界、受限模板、发布检查
   prototype-server/   HTTP 服务、真实提供方接入、需求与能力存储
   prototype-wasm/     浏览器 WASM JSON ABI
@@ -199,7 +212,7 @@ solver-plan.html     长期产品与研发计划
 | --- | --- |
 | `GET /api/health` | 当前运行模式、提供方与能力限制。 |
 | `POST /api/model` | `{ "text": "…" }`，生成待审阅模型或澄清问题。 |
-| `POST /api/solve` | `{ "model": … }`，求解并返回核验结果与证书包。 |
+| `POST /api/solve` | `{ "model": …, "options": {"node_limit":512,"iteration_limit":20000} }`，options 可省略；自动路由 LP/MIP 并返回核验及证据包。 |
 | `POST /api/verify` | `{ "bundle": … }`，独立核验证书包。 |
 | `GET /api/requests`、`POST /api/requests` | 列出需求；提交 `{ "text": "…", "visitor_id": "…" }`。 |
 | `POST /api/requests/{id}/support` | 按 `visitor_id` 记录支持。 |

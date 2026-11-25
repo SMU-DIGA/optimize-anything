@@ -52,7 +52,9 @@ async function health() {
           ok: true, runtime: 'rust_wasm', engine: 'Rust · WebAssembly', transport: 'wasm',
           mode: 'template', provider: 'template', evolution_mode: 'builtin_recipe', llm_configured: false,
           scope: 'browser_local_demo', kernel_formally_verified: false,
-          limits: { variables: 4, constraints: 12 },
+          solver_version: '0.2.0',
+          limits: { max_variables: 64, max_constraints: 128, mip_node_limit: 512 },
+          solvers: [{ id: 'exact_simplex', name: '精确两阶段单纯形', problems: ['lp'] }, { id: 'exact_branch_and_bound', name: '精确分支定界', problems: ['milp', 'binary'] }],
           message: '浏览器内真实 Rust 求解与精确核验；自然语言为受限模板，未调用 LLM。需求和演进只保存在当前浏览器，单人门槛仅用于演示。真实 Codex / Claude / API 和共享能力请启动本地服务。',
         };
       }
@@ -80,7 +82,7 @@ function invoke(request) {
   }
   return new Promise((resolve, reject) => {
     const id = nextId++;
-    const timer = setTimeout(() => resetWorker(new Error('计算超过 30 秒，已停止；没有产生已认证结果。')), 30000);
+    const timer = setTimeout(() => resetWorker(new Error('计算超过 120 秒，已停止。可缩小模型后重试；此任务未返回已核验结果。')), 120000);
     pending.set(id, { resolve, reject, timer });
     worker.postMessage({ id, request });
   });
@@ -147,11 +149,11 @@ export const api = {
   async model(text) {
     return (await health()).transport === 'server' ? http('/api/model', { text }) : invoke({ action: 'parse', text });
   },
-  async solve(model) {
-    return (await health()).transport === 'server' ? http('/api/solve', { model }, 30000) : invoke({ action: 'solve', model });
+  async solve(model, options) {
+    return (await health()).transport === 'server' ? http('/api/solve', { model, options }, 120000) : invoke({ action: 'solve', model, options });
   },
   async verify(bundle) {
-    return (await health()).transport === 'server' ? http('/api/verify', { bundle }, 30000) : invoke({ action: 'verify', bundle });
+    return (await health()).transport === 'server' ? http('/api/verify', { bundle }, 120000) : invoke({ action: 'verify', bundle });
   },
   async requests() {
     return (await health()).transport === 'server' ? http('/api/requests') : { requests: readState().requests, threshold: 1, identity_notice: identityNotice };

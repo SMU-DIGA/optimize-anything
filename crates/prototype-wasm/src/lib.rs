@@ -23,8 +23,8 @@ pub unsafe extern "C" fn oa_free(pointer: *mut u8, length: usize) {
 /// `pointer` must reference `length` initialized bytes in the module's linear memory.
 #[no_mangle]
 pub unsafe extern "C" fn oa_invoke(pointer: *const u8, length: usize) -> u64 {
-    let response = if length > 256 * 1024 {
-        "{\"error\":\"Input exceeds 256 KiB\"}".to_owned()
+    let response = if length > 8 * 1024 * 1024 {
+        "{\"error\":\"Input exceeds 8 MiB\"}".to_owned()
     } else {
         match std::str::from_utf8(std::slice::from_raw_parts(pointer, length)) {
             Ok(input) => prototype_api::invoke(input),

@@ -8,9 +8,18 @@
 //! are shared with the checker and belong to its trusted computing base (TCB).
 
 mod rational;
+mod simplex;
 pub use rational::Rational;
 use serde::{Deserialize, Serialize};
 use std::fmt;
+
+pub const MAX_VARIABLES: usize = 64;
+pub const MAX_CONSTRAINTS: usize = 128;
+pub const DEFAULT_LP_ITERATIONS: usize = 10_000;
+
+fn continuous_kind() -> String {
+    "continuous".into()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ErrorKind {
@@ -63,6 +72,8 @@ pub struct Variable {
     pub name: String,
     pub lower: String,
     pub upper: String,
+    #[serde(default = "continuous_kind")]
+    pub kind: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
 }
@@ -79,6 +90,14 @@ pub struct Constraint {
 pub struct Certificate {
     pub version: u32,
     pub primal: Vec<String>,
+    pub dual: Vec<String>,
+}
+/// Farkas multipliers for the original canonical Ax <= b with free x.
+/// A valid certificate has y >= 0, A^T y = 0 and b^T y < 0.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InfeasibilityCertificate {
+    pub version: u32,
     pub dual: Vec<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -98,6 +117,14 @@ pub struct SolveResult {
     pub objective: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub certificate: Option<Certificate>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub infeasibility_certificate: Option<InfeasibilityCertificate>,
+    #[serde(default)]
+    pub algorithm: String,
+    #[serde(default)]
+    pub iterations: usize,
+    /// Deprecated compatibility field; simplex does not enumerate vertices.
+    #[serde(default)]
     pub vertices_checked: usize,
 }
 #[derive(Clone, Debug)]
@@ -111,11 +138,15 @@ pub struct CanonicalModel {
 /// Validate and normalize without running any optimization algorithm.
 pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
     let n = model.variables.len();
-    if !(1..=4).contains(&n) {
-        return Err(ModelError::unsupported("仅支持 1–4 个连续变量。"));
+    if !(1..=MAX_VARIABLES).contains(&n) {
+        return Err(ModelError::unsupported(format!(
+            "仅支持 1–{MAX_VARIABLES} 个变量。"
+        )));
     }
-    if model.constraints.len() > 12 {
-        return Err(ModelError::unsupported("仅支持最多 12 条原始线性约束。"));
+    if model.constraints.len() > MAX_CONSTRAINTS {
+        return Err(ModelError::unsupported(format!(
+            "仅支持最多 {MAX_CONSTRAINTS} 条原始线性约束。"
+        )));
     }
     if model.sense != "max" && model.sense != "min" {
         return Err(ModelError::unsupported("目标方向必须为 max 或 min。"));
@@ -129,6 +160,11 @@ pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
     for (i, var) in model.variables.iter().enumerate() {
         if model.variables[..i].iter().any(|v| v.name == var.name) {
             return Err(ModelError::unsupported("变量名称必须唯一。"));
+        }
+        if !matches!(var.kind.as_str(), "continuous" | "integer" | "binary") {
+            return Err(ModelError::unsupported(
+                "变量 kind 必须为 continuous、integer 或 binary。",
+            ));
         }
     }
     let original_objective = parse_vector(&model.objective)?;
@@ -169,6 +205,16 @@ pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
     for (i, variable) in model.variables.iter().enumerate() {
         let lower: Rational = variable.lower.parse()?;
         let upper: Rational = variable.upper.parse()?;
+        if variable.kind == "binary"
+            && (lower.checked_cmp(Rational::ZERO)?.is_lt()
+                || lower.checked_cmp(Rational::ONE)?.is_gt()
+                || upper.checked_cmp(Rational::ZERO)?.is_lt()
+                || upper.checked_cmp(Rational::ONE)?.is_gt())
+        {
+            return Err(ModelError::unsupported(
+                "binary 变量必须显式提供位于 [0,1] 内的上下界；不会截断或取整。",
+            ));
+        }
         let mut row = vec![Rational::ZERO; n];
         row[i] = Rational::ONE;
         a.push(row.clone());
@@ -202,123 +248,18 @@ pub fn dot(left: &[Rational], right: &[Rational]) -> Result<Rational, ModelError
         })
 }
 
-pub fn solve(model: &Model) -> SolveResult {
-    let mut checked = 0;
-    match solve_inner(model, &mut checked) {
-        Ok(Some((solution, objective, certificate))) => SolveResult {
-            status: "optimal_candidate".into(),
-            message: "找到精确原始/对偶候选；须由独立 checker 核验后接受最优声明。".into(),
-            solution: Some(solution),
-            objective: Some(objective),
-            certificate: Some(certificate),
-            vertices_checked: checked,
-        },
-        Ok(None) => SolveResult {
-            status: "no_feasible_vertex".into(),
-            message: "未找到可行顶点；此原型不产生不可行性证书，因此不声明已认证不可行。".into(),
-            solution: None,
-            objective: None,
-            certificate: None,
-            vertices_checked: checked,
-        },
-        Err(error) => SolveResult {
-            status: match error.kind {
-                ErrorKind::Unsupported => "unsupported",
-                ErrorKind::ArithmeticLimit => "arithmetic_limit",
-            }
-            .into(),
-            message: error.message,
-            solution: None,
-            objective: None,
-            certificate: None,
-            vertices_checked: checked,
-        },
-    }
-}
-type Candidate = (Vec<String>, String, Certificate);
-fn solve_inner(model: &Model, checked: &mut usize) -> Result<Option<Candidate>, ModelError> {
-    let canonical = validate_model(model)?;
-    let n = canonical.objective.len();
-    let m = canonical.a.len();
-    let mut basis: Vec<usize> = (0..n).collect();
-    loop {
-        let matrix: Vec<Vec<Rational>> = basis.iter().map(|&i| canonical.a[i].clone()).collect();
-        let rhs: Vec<Rational> = basis.iter().map(|&i| canonical.b[i]).collect();
-        if let Some(primal) = gaussian(matrix.clone(), rhs)? {
-            *checked += 1;
-            let mut feasible = true;
-            for (row, rhs) in canonical.a.iter().zip(&canonical.b) {
-                if dot(row, &primal)?.checked_cmp(*rhs)?.is_gt() {
-                    feasible = false;
-                    break;
-                }
-            }
-            if feasible {
-                let transpose: Vec<Vec<Rational>> = (0..n)
-                    .map(|i| (0..n).map(|j| matrix[j][i]).collect())
-                    .collect();
-                if let Some(multipliers) = gaussian(transpose, canonical.objective.clone())? {
-                    if multipliers.iter().all(|y| !y.is_negative()) {
-                        let mut dual = vec![Rational::ZERO; m];
-                        for (i, value) in basis.iter().zip(multipliers) {
-                            dual[*i] = value;
-                        }
-                        let solution: Vec<String> =
-                            primal.iter().map(ToString::to_string).collect();
-                        let objective = dot(&canonical.original_objective, &primal)?.to_string();
-                        let certificate = Certificate {
-                            version: 1,
-                            primal: solution.clone(),
-                            dual: dual.iter().map(ToString::to_string).collect(),
-                        };
-                        return Ok(Some((solution, objective, certificate)));
-                    }
-                }
-            }
-        }
-        let pivot = (0..n).rev().find(|&i| basis[i] < m - n + i);
-        match pivot {
-            None => break,
-            Some(i) => {
-                basis[i] += 1;
-                for j in i + 1..n {
-                    basis[j] = basis[j - 1] + 1;
-                }
-            }
-        }
-    }
-    Ok(None)
+/// Solve the continuous LP relaxation. Integer/binary kinds are retained in the
+/// model but integrality is deliberately enforced by the separate MIP layer.
+pub fn solve_lp(model: &Model) -> SolveResult {
+    solve_lp_with_limit(model, DEFAULT_LP_ITERATIONS)
 }
 
-fn gaussian(
-    mut a: Vec<Vec<Rational>>,
-    mut b: Vec<Rational>,
-) -> Result<Option<Vec<Rational>>, ModelError> {
-    let n = b.len();
-    for col in 0..n {
-        let Some(pivot) = (col..n).find(|&row| !a[row][col].is_zero()) else {
-            return Ok(None);
-        };
-        a.swap(col, pivot);
-        b.swap(col, pivot);
-        let divisor = a[col][col];
-        for j in col..n {
-            a[col][j] = a[col][j].checked_div(divisor)?;
-        }
-        b[col] = b[col].checked_div(divisor)?;
-        for row in 0..n {
-            if row == col {
-                continue;
-            }
-            let factor = a[row][col];
-            if factor.is_zero() {
-                continue;
-            }
-            for j in col..n {
-                a[row][j] = a[row][j].checked_sub(factor.checked_mul(a[col][j])?)?;
-            }
-            b[row] = b[row].checked_sub(factor.checked_mul(b[col])?)?;
-        }
-    }
-    Ok(Some(b))
+/// Explicit pivot budget, shared across Phase I, artificial cleanup, and Phase II.
+pub fn solve_lp_with_limit(model: &Model, max_iterations: usize) -> SolveResult {
+    simplex::solve(model, max_iterations)
+}
+
+/// Compatibility alias; this crate solves an LP relaxation, not a mixed integer LP.
+pub fn solve(model: &Model) -> SolveResult {
+    solve_lp(model)
 }

@@ -2,6 +2,7 @@
 members = [
   "crates/solver-core",
   "crates/solver-checker",
+  "crates/solver-mip",
   "crates/prototype-api",
   "crates/prototype-server",
   "crates/prototype-wasm",
