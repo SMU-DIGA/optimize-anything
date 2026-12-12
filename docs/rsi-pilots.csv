@@ -1,0 +1,13 @@
+id,method,train_n,holdout_n,repeats,train_before_ms,train_after_ms,holdout_before_ms,holdout_after_ms,accepted
+first-policy-search,Bland → Dantzig 策略初测,13,13,7,95.023998,96.953250,95.450375,,0
+policy-search-precise-timing,Bland → Dantzig 精细计时,13,13,11,63.629123,64.016170,58.704750,,0
+lean-policy-search,Lean 核验下的 Bland → Dantzig 初测,3,3,3,11.724626,11.628083,12.962208,,0
+lean-audited-policy-search,Lean 审计下的 Bland → Dantzig 复测,3,3,3,15.404375,16.426458,16.357334,,0
+policy-search-final,Bland → Dantzig 策略复测,13,13,11,44.607374,44.213209,40.141500,,0
+lean-final-policy-search,Lean 核验下的 Bland → Dantzig 终测,3,3,3,11.037209,11.186666,11.662002,,0
+lean-final-quiet-policy-search,Lean 核验下的 Bland → Dantzig 静默复测,3,3,7,10.546376,11.370083,11.836207,,0
+real-codex-001,Codex 优化有理数取负（Lean 核验）,13,13,11,60.701166,69.604792,55.693000,,0
+multifamily-local-20261212,五类单次试跑（Bland → Dantzig）,5,5,1,313.298169,248.112668,70.589000,68.778126,1
+codex-multifamily-20261212-01,五类 Codex 枢轴行倒数复用,16,16,5,53.520916,60.763706,50.732959,,0
+public-v1-20261213-01,公开集 Bland → Dantzig 初测,7,6,5,875.324999,866.639872,1749.786417,,0
+public-v1-20261213-verification,公开集 Bland → Dantzig 复测,7,6,5,844.153209,859.991126,1728.545958,,0
