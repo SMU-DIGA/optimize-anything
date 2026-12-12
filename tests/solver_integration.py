@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Differential integration checks against SciPy/HiGHS, a test-only oracle.
 
-Start the native service first, then run:
-    OA_TEST_URL=http://127.0.0.1:8789 python3 tests/solver_integration.py
+Build the terminal executable first, then run:
+    cargo build --locked -j1 -p optimize-cli --bin optimize-anything
+    python3 tests/solver_integration.py
+Optional: OA_BIN=/absolute/path/to/optimize-anything
+Requires NumPy and SciPy in the test environment. No HTTP server is needed.
 The application's solver never invokes SciPy or HiGHS.
 """
 from __future__ import annotations
@@ -10,8 +13,9 @@ from __future__ import annotations
 import json
 import os
 import random
+import subprocess
+import tempfile
 import time
-import urllib.request
 from fractions import Fraction
 from pathlib import Path
 
@@ -19,18 +23,35 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 
 
-BASE = os.environ.get("OA_TEST_URL", "http://127.0.0.1:8789").rstrip("/")
+ROOT = Path(__file__).resolve().parents[1]
+BINARY = Path(os.environ.get("OA_BIN", ROOT / "target/debug/optimize-anything")).expanduser().resolve()
 OUTPUT = Path(os.environ.get("OA_VALIDATION_REPORT", "/tmp/oa-v2-validation.json"))
+CLI_TIMEOUT = 180
 
 
-def api(path, payload=None):
-    request = urllib.request.Request(
-        BASE + path,
-        data=None if payload is None else json.dumps(payload, ensure_ascii=False).encode(),
-        headers={"Content-Type": "application/json"},
+def cli(*arguments):
+    command = [str(BINARY), *map(str, arguments)]
+    result = subprocess.run(
+        command, capture_output=True, text=True, encoding="utf-8", timeout=CLI_TIMEOUT,
     )
-    with urllib.request.urlopen(request, timeout=180) as response:
-        return json.load(response)
+    assert result.returncode == 0, (command, result.returncode, result.stderr, result.stdout)
+    return json.loads(result.stdout)
+
+
+def solve_and_recheck(model):
+    # A separate process replays the exported original-model certificate. All
+    # temporary inputs/evidence are removed even if solving or replay fails.
+    with tempfile.TemporaryDirectory(prefix="oa-solver-oracle-") as temporary:
+        directory = Path(temporary)
+        model_path = directory / "model.json"
+        evidence_path = directory / "evidence.json"
+        model_path.write_text(json.dumps(model, ensure_ascii=False), encoding="utf-8")
+        started = time.perf_counter()
+        actual = cli("solve", model_path, "--json", "--output", evidence_path)
+        elapsed = time.perf_counter() - started
+        assert json.loads(evidence_path.read_text(encoding="utf-8")) == actual["bundle"], actual
+        rechecked = cli("verify", evidence_path, "--json")
+        return actual, rechecked, elapsed
 
 
 def number(value):
@@ -58,9 +79,7 @@ def oracle(model):
 def check(model):
     expected, sign = oracle(model)
     assert expected.status in (0, 2), (model["name"], "oracle inconclusive", expected.message)
-    started = time.perf_counter()
-    actual = api("/api/solve", {"model": model})
-    elapsed = time.perf_counter() - started
+    actual, rechecked, elapsed = solve_and_recheck(model)
     result, verification = actual["result"], actual.get("verification", {})
     assert verification.get("accepted") is True, (model["name"], actual)
     if expected.status == 2:
@@ -81,7 +100,6 @@ def check(model):
             value = sum(Fraction(c) * x for c, x in zip(row["coefficients"], solution))
             rhs = Fraction(row["rhs"])
             assert {"le": value <= rhs, "ge": value >= rhs, "eq": value == rhs}[row["relation"]]
-    rechecked = api("/api/verify", {"bundle": actual["bundle"]})
     assert rechecked["accepted"] and rechecked["claim"] == verification["claim"], rechecked
     assert rechecked["kernel_formally_verified"] is False
     record = {
@@ -171,8 +189,7 @@ def infeasible_models():
 
 
 def main():
-    health = api("/api/health")
-    assert health["limits"]["max_variables"] >= 64, health
+    assert BINARY.is_file(), f"Build the terminal executable first; missing {BINARY}"
     cases = [transport(), facility_location()]
     for mixed in (False, True):
         cases.extend(random_model(seed, mixed) for seed in range(16))

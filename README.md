@@ -1,6 +1,6 @@
 # Optimize Anything
 
-`optimize-anything`（快捷命令 `oa`）是一个在终端里工作的优化助手：描述目标，逐步补充约束，审阅数学模型，再求解并核验结果。交互采用全屏工作台与斜杠命令；主流程直接运行本机 Rust 内核，无需启动网页或 HTTP 服务。
+`optimize-anything`（快捷命令 `oa`）是一个在终端里工作的优化助手：描述目标，逐步补充约束，审阅数学模型，再求解并核验结果。交互采用全屏工作台与斜杠命令；直接运行本机 Rust 内核。产品仅提供终端入口，已移除网页前端、网页部署配置和独立 HTTP 服务器启动入口。
 
 自然语言建模可接入已登录的 Codex / Claude CLI，或 OpenAI 兼容服务。统一入口自动调度精确 LP / MIP、凸二次和有界多项式全局求解，也支持背包、指派和旅行商。独立检查器核验可导出的证据，明确区分全局最优、已认证误差、不可行和仅可行。当前面向小规模问题，实际支持的子类、上限及可信代码边界见 [优化范围与保证](docs/optimization-guarantees.md)。尚不能声称覆盖任意优化模型或已证明全部实现。
 
@@ -280,7 +280,7 @@ crates/solver-global/    有界多项式搜索与独立区间树检查
 crates/solver-checker/   LP/MIP 独立证书检查与旧 oa-check
 crates/solver-lab/       研发候选入口与全类型 oa-check-all
 crates/prototype-api/    自动调度、原始问题证据、组合转换、受限模板
-crates/prototype-server/ 共用建模提供方与原网页 HTTP 接口
+crates/prototype-server/ 终端内嵌建模服务库，无独立服务器可执行文件
 tools/rsi/              内部候选开发、评测与发布验收
 examples/               可直接加载的模型 JSON
 scripts/start.sh        终端入口
@@ -314,4 +314,4 @@ python3 tests/rsi_registry_smoke.py
 
 安装器回归运行 `python3 tests/binary_install_smoke.py` 和 `python3 tests/install_smoke.py`，分别检查无需 Rust 的安装路径和开发者源码路径，包括平台选择、下载校验、命令冲突、升级与 PATH 提示。测试使用临时目录，不修改用户的实际安装。
 
-原网页原型保留为历史演示，通过 `./scripts/start-web.sh` 显式启动，默认地址为 `http://127.0.0.1:8787`。浏览器 WASM 构建脚本仍为 `scripts/build-web.sh`；网页与语音相关测试只覆盖原浏览器入口。终端是当前产品主入口。
+可选的数值对照测试 `python3 tests/solver_integration.py` 直接调用本地终端程序，与 SciPy/HiGHS 比较结果；需要额外安装 NumPy 和 SciPy，仅用于开发测试。可用 `OA_BIN` 指定程序路径，测试不启动网页或 HTTP 服务。

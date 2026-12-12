@@ -1,4 +1,4 @@
-//! Shared native/WASM boundary. Generated text is data, never executable code.
+//! Shared native JSON boundary. Generated text is data, never executable code.
 pub mod optimization;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

@@ -8,7 +8,6 @@ members = [
   "crates/solver-global",
   "crates/prototype-api",
   "crates/prototype-server",
-  "crates/prototype-wasm",
   "crates/optimize-cli",
 ]
 default-members = ["crates/optimize-cli"]
@@ -27,6 +26,3 @@ serde_json = "1.0.154"
 lto = true
 codegen-units = 1
 strip = true
-
-[profile.release.package.prototype-wasm]
-opt-level = "s"
