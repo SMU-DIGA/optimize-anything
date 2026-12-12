@@ -1,7 +1,7 @@
 use serde_json::json;
 use solver_core::{
-    dot, parse_vector, solve_lp, solve_lp_with_limit, validate_model, Model, Rational, SolveResult,
-    MAX_CONSTRAINTS, MAX_VARIABLES,
+    dot, parse_vector, solve_lp, solve_lp_with_rule, validate_model, Model, PivotRule, Rational,
+    SolveResult, MAX_CONSTRAINTS, MAX_VARIABLES,
 };
 
 fn checked_certificate(model: &Model, result: &SolveResult) {
@@ -61,7 +61,7 @@ fn phase_one_handles_negative_bounds_equalities_and_contradictions() {
 }
 
 #[test]
-fn degenerate_cycling_example_terminates_with_bland_rule() {
+fn degenerate_cycling_example_terminates_with_bland_and_dantzig_fallback() {
     // Classical cycling coefficients; finite upper bounds leave its optimum intact.
     let model = parse(json!({"name":"cycling","sense":"max","variables":[
         {"name":"x1","lower":"0","upper":"100"},{"name":"x2","lower":"0","upper":"100"},
@@ -70,10 +70,16 @@ fn degenerate_cycling_example_terminates_with_bland_rule() {
         {"name":"degenerate1","coefficients":["1/2","-11/2","-5/2","9"],"relation":"le","rhs":"0"},
         {"name":"degenerate2","coefficients":["1/2","-3/2","-1/2","1"],"relation":"le","rhs":"0"},
         {"name":"limit","coefficients":["1","0","0","0"],"relation":"le","rhs":"1"}]}));
-    let result = solve_lp_with_limit(&model, 100);
-    assert_eq!(result.objective.as_deref(), Some("1"));
-    assert!(result.iterations < 100);
-    checked_certificate(&model, &result);
+    for rule in [PivotRule::Bland, PivotRule::Dantzig] {
+        let result = solve_lp_with_rule(&model, 100, rule);
+        assert_eq!(
+            result.objective.as_deref(),
+            Some("1"),
+            "{rule:?}: {result:?}"
+        );
+        assert!(result.iterations < 100);
+        checked_certificate(&model, &result);
+    }
 }
 
 #[test]
@@ -81,12 +87,14 @@ fn iteration_budget_is_shared_by_both_phases_and_has_no_fake_proof() {
     let model = parse(
         json!({"name":"budget","sense":"max","variables":[{"name":"x","lower":"0","upper":"10"}],"objective":["1"],"constraints":[{"name":"floor","coefficients":["1"],"relation":"ge","rhs":"2"}]}),
     );
-    for limit in [0, 1] {
-        let result = solve_lp_with_limit(&model, limit);
-        assert_eq!(result.status, "iteration_limit");
-        assert!(result.iterations <= limit);
-        assert!(result.certificate.is_none());
-        assert!(result.infeasibility_certificate.is_none());
+    for rule in [PivotRule::Bland, PivotRule::Dantzig] {
+        for limit in [0, 1] {
+            let result = solve_lp_with_rule(&model, limit, rule);
+            assert_eq!(result.status, "iteration_limit");
+            assert!(result.iterations <= limit);
+            assert!(result.certificate.is_none());
+            assert!(result.infeasibility_certificate.is_none());
+        }
     }
     checked_certificate(&model, &solve_lp(&model));
 }
@@ -286,27 +294,45 @@ fn deterministic_random_small_lps_match_independent_vertex_oracle() {
             json!({"name":format!("random{case}"),"sense":sense,"variables":[{"name":"x","lower":"-3","upper":"4"},{"name":"y","lower":"-2","upper":"5"}],"objective":objective,"constraints":constraints}),
         );
         let expected = vertex_optimum(&model);
-        let result = solve_lp(&model);
-        match expected {
-            Some(expected) => {
-                let actual: Rational = result
-                    .objective
-                    .as_ref()
-                    .unwrap_or_else(|| panic!("case {case}: {result:?}"))
-                    .parse()
-                    .unwrap();
-                let signed = if sense == "min" {
-                    actual.checked_neg().unwrap()
-                } else {
-                    actual
-                };
-                assert_eq!(signed, expected, "case {case}");
+        for rule in [PivotRule::Bland, PivotRule::Dantzig] {
+            let result = solve_lp_with_rule(&model, 10_000, rule);
+            match expected {
+                Some(expected) => {
+                    let actual: Rational = result
+                        .objective
+                        .as_ref()
+                        .unwrap_or_else(|| panic!("case {case}: {result:?}"))
+                        .parse()
+                        .unwrap();
+                    let signed = if sense == "min" {
+                        actual.checked_neg().unwrap()
+                    } else {
+                        actual
+                    };
+                    assert_eq!(signed, expected, "case {case}");
+                }
+                None => assert_eq!(
+                    result.status, "infeasible_candidate",
+                    "case {case}: {result:?}"
+                ),
             }
-            None => assert_eq!(
-                result.status, "infeasible_candidate",
-                "case {case}: {result:?}"
-            ),
+            checked_certificate(&model, &result);
         }
-        checked_certificate(&model, &result);
     }
+}
+
+#[test]
+fn dantzig_candidate_reduces_pivots_without_changing_exact_optimum() {
+    let model = parse(json!({
+        "name": "ranked allocations", "sense": "max",
+        "variables": (1..=8).map(|i| json!({"name":format!("x{i}"), "lower":"0", "upper":"1"})).collect::<Vec<_>>(),
+        "objective": (1..=8).map(|i| i.to_string()).collect::<Vec<_>>(),
+        "constraints": [{"name":"capacity", "coefficients": vec!["1";8], "relation":"le", "rhs":"1"}]
+    }));
+    let baseline = solve_lp(&model);
+    let candidate = solve_lp_with_rule(&model, 10_000, PivotRule::Dantzig);
+    assert_eq!(baseline.objective.as_deref(), Some("8"));
+    assert_eq!(candidate.objective, baseline.objective);
+    assert!(candidate.iterations < baseline.iterations);
+    checked_certificate(&model, &candidate);
 }

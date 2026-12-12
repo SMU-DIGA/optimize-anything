@@ -1,0 +1,149 @@
+name: Release binaries
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            runner: macos-15
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+    env:
+      RELEASE_TARGET: ${{ matrix.target }}
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+      CC_x86_64_unknown_linux_musl: musl-gcc
+      CC_aarch64_unknown_linux_musl: musl-gcc
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check release version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          version = tomllib.loads(Path('Cargo.toml').read_text())['workspace']['package']['version']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?', version):
+              raise SystemExit(f'Unsupported release version: {version}')
+          if os.environ['REF_TYPE'] == 'tag' and os.environ['REF_NAME'] != f'v{version}':
+              raise SystemExit(f'Tag must match Cargo.toml version v{version}')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'version={version}\n')
+          PY
+      - name: Install native musl toolchain
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes musl-tools
+      - name: Install Rust target
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add "$RELEASE_TARGET"
+      - name: Test command behavior
+        run: cargo test --locked --workspace --target "$RELEASE_TARGET"
+      - name: Test installers
+        run: |
+          python3 tests/install_smoke.py
+          python3 tests/binary_install_smoke.py
+      - name: Build release binary
+        run: cargo build --locked --release -p optimize-cli --bin optimize-anything --target "$RELEASE_TARGET"
+      - name: Test actual terminal
+        env:
+          OA_BIN: target/${{ matrix.target }}/release/optimize-anything
+        run: |
+          python3 tests/terminal_smoke.py
+          python3 tests/dashboard_smoke.py
+      - name: Check Linux static linkage
+        if: runner.os == 'Linux'
+        run: |
+          file "target/$RELEASE_TARGET/release/optimize-anything"
+          program_headers="$(readelf -l "target/$RELEASE_TARGET/release/optimize-anything")"
+          if [[ "$program_headers" == *INTERP* ]]; then
+            printf '%s\n' 'Expected a static musl binary with no ELF interpreter.' >&2
+            exit 1
+          fi
+      - name: Package binary and checksum
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: ./scripts/package-release.sh "$RELEASE_TARGET" "$RELEASE_VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.target }}
+          path: artifacts/release/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: Publish GitHub release
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: artifacts/release
+      - name: Validate all release assets
+        run: |
+          cd artifacts/release
+          for target in aarch64-apple-darwin x86_64-apple-darwin x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
+            sha256sum --check "optimize-anything-$target.tar.gz.sha256"
+          done
+          cp ../../scripts/install.sh install.sh
+          sha256sum install.sh > install.sh.sha256
+      - name: Publish complete release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          # Upload to a draft first, so latest/download never exposes partial assets.
+          gh release create "$RELEASE_TAG" artifacts/release/* \
+            --verify-tag --draft --title "Optimize Anything $RELEASE_TAG" --generate-notes
+          if [[ "$RELEASE_TAG" == *-* ]]; then
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease
+          else
+            gh release edit "$RELEASE_TAG" --draft=false --latest
+          fi

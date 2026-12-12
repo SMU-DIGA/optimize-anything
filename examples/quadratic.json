@@ -1,0 +1,48 @@
+{
+  "kind": "quadratic",
+  "model": {
+    "linear": {
+      "name": "二次资源分配",
+      "sense": "min",
+      "variables": [
+        {
+          "name": "x",
+          "lower": "0",
+          "upper": "4",
+          "kind": "continuous"
+        },
+        {
+          "name": "y",
+          "lower": "0",
+          "upper": "4",
+          "kind": "continuous"
+        }
+      ],
+      "objective": [
+        "-2",
+        "-4"
+      ],
+      "constraints": [
+        {
+          "name": "总量",
+          "coefficients": [
+            "1",
+            "1"
+          ],
+          "relation": "le",
+          "rhs": "2"
+        }
+      ]
+    },
+    "quadratic": [
+      [
+        "2",
+        "0"
+      ],
+      [
+        "0",
+        "2"
+      ]
+    ]
+  }
+}

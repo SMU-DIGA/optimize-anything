@@ -1,0 +1,28 @@
+name: Formal certificate proofs
+on:
+  # Formal work is paused. Running this experimental workflow is an explicit action.
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: proofs
+          auto-config: false
+          build: true
+          leanchecker: true
+          use-mathlib-cache: false
+      - name: Build solver for concrete certificate tests
+        run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
+      - name: Check general theorems, actual solver output and rejected mutations
+        run: |
+          python3 tests/lean_smoke.py
+          python3 tests/mip_lean_smoke.py
+          python3 tests/rsi_smoke.py
+          python3 tests/rsi_agent_smoke.py

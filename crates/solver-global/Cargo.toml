@@ -1,0 +1,13 @@
+[package]
+name = "solver-global"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Bounded polynomial optimization with exact interval tree certificates"
+
+[dependencies]
+solver-core = { path = "../solver-core" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

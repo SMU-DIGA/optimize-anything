@@ -1,0 +1,602 @@
+use serde_json::Value;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+
+struct Workspace(PathBuf);
+
+impl Workspace {
+    fn new() -> Self {
+        let directory = std::env::temp_dir().join(format!(
+            "oa-cli-test-{}-{}",
+            std::process::id(),
+            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
+        ));
+        fs::create_dir(&directory).unwrap();
+        Self(directory)
+    }
+
+    fn command(&self, args: &[&str]) -> Command {
+        self.command_for(env!("CARGO_BIN_EXE_oa"), args)
+    }
+
+    fn command_for(&self, binary: &str, args: &[&str]) -> Command {
+        let mut command = Command::new(binary);
+        command
+            .args(args)
+            .current_dir(&self.0)
+            .env_remove("OA_AGENT")
+            .env_remove("OA_AGENT_MODEL")
+            .env_remove("LLM_BASE_URL")
+            .env_remove("LLM_MODEL")
+            .env_remove("LLM_API_KEY")
+            .env("NO_COLOR", "1")
+            .env("TERM", "dumb")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        command
+    }
+
+    fn run(&self, args: &[&str], input: &str) -> Output {
+        run_command(self.command(args), input)
+    }
+
+    fn read(&self, name: &str) -> Value {
+        serde_json::from_slice(&fs::read(self.0.join(name)).unwrap()).unwrap()
+    }
+
+    fn exists(&self, name: &str) -> bool {
+        self.0.join(name).exists()
+    }
+
+    fn example(&self, name: &str, destination: &str) {
+        let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples")
+            .join(format!("{name}.json"));
+        fs::copy(source, self.0.join(destination)).unwrap();
+    }
+}
+
+fn run_command(mut command: Command, input: &str) -> Output {
+    let mut child = command.spawn().unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(input.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+impl Drop for Workspace {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn assert_success(output: &Output) {
+    assert!(
+        output.status.success(),
+        "exit: {:?}\nstdout: {}\nstderr: {}",
+        output.status.code(),
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+fn json_stdout(output: &Output) -> Value {
+    serde_json::from_slice(&output.stdout).unwrap_or_else(|error| {
+        panic!(
+            "stdout must contain one JSON value: {error}\nstdout: {}\nstderr: {}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        )
+    })
+}
+
+#[test]
+fn canonical_and_short_commands_share_help_version_and_solver() {
+    let workspace = Workspace::new();
+    workspace.example("production", "model.json");
+    let canonical = env!("CARGO_BIN_EXE_optimize-anything");
+    for args in [vec!["--help"], vec!["--version"]] {
+        let long = run_command(workspace.command_for(canonical, &args), "");
+        let short = workspace.run(&args, "");
+        assert_success(&long);
+        assert_success(&short);
+        assert_eq!(long.stdout, short.stdout);
+        assert!(String::from_utf8_lossy(&long.stdout).contains("optimize-anything"));
+    }
+    let args = ["solve", "model.json", "--json"];
+    let long = run_command(workspace.command_for(canonical, &args), "");
+    let short = workspace.run(&args, "");
+    assert_success(&long);
+    assert_success(&short);
+    assert_eq!(json_stdout(&long), json_stdout(&short));
+    let started = run_command(workspace.command_for(canonical, &[]), "/quit\n");
+    assert_success(&started);
+    assert!(String::from_utf8_lossy(&started.stdout).contains("Optimize Anything"));
+}
+
+#[test]
+fn batch_examples_produce_known_optima_and_correct_verification_claims() {
+    let workspace = Workspace::new();
+    for (example, objective, claim) in [
+        ("production", "9", "exact_optimal"),
+        ("transport", "140", "exact_optimal"),
+        ("projects", "70", "exact_integer_optimal"),
+        ("facility", "160", "exact_integer_optimal"),
+    ] {
+        workspace.example(example, "model.json");
+        let output = workspace.run(&["solve", "model.json", "--json"], "");
+        assert_success(&output);
+        let envelope = json_stdout(&output);
+        assert_eq!(envelope["result"]["objective"], objective, "{example}");
+        assert_eq!(envelope["verification"]["accepted"], true, "{example}");
+        assert_eq!(envelope["verification"]["claim"], claim, "{example}");
+        assert_eq!(envelope["verification"]["kernel_formally_verified"], false);
+        assert!(envelope["bundle"]["model"].is_object());
+    }
+}
+
+#[test]
+fn advanced_models_export_and_replay_evidence_against_original_input() {
+    let workspace = Workspace::new();
+    for example in [
+        "quadratic",
+        "nonconvex",
+        "integer-quadratic",
+        "knapsack",
+        "assignment",
+        "tsp",
+    ] {
+        workspace.example(example, "advanced.json");
+        let original = workspace.read("advanced.json");
+        let output = workspace.run(
+            &[
+                "solve",
+                "advanced.json",
+                "--json",
+                "--output",
+                "advanced-proof.json",
+            ],
+            "",
+        );
+        assert_success(&output);
+        let solved = json_stdout(&output);
+        assert_eq!(solved["verification"]["accepted"], true, "{example}");
+        assert_eq!(solved["verification"]["kernel_formally_verified"], false);
+        assert_eq!(solved["bundle"]["problem"], original);
+        let replay = workspace.run(&["verify", "advanced-proof.json", "--json"], "");
+        assert_success(&replay);
+        assert_eq!(
+            json_stdout(&replay)["claim"],
+            solved["verification"]["claim"]
+        );
+        if example == "quadratic" {
+            assert_eq!(
+                solved["verification"]["claim"],
+                "exact_convex_quadratic_optimal"
+            );
+            assert_eq!(solved["result"]["objective"], "-9/2");
+        }
+    }
+}
+
+#[test]
+fn advanced_interactive_model_is_visible_and_pending_sessions_remain_safe() {
+    let workspace = Workspace::new();
+    let output = workspace.run(&["--no-color", "--demo", "quadratic"],
+        "/model\n/solve\n/export qp-proof.json\n修改总量\n/save qp-pending.json\n/export stale-qp.json\n/quit\n");
+    assert_success(&output);
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("1/2 xᵀ Q x"));
+    assert!(text.contains("Q 矩阵"));
+    assert!(!workspace.exists("stale-qp.json"));
+    assert_eq!(
+        workspace.read("qp-pending.json")["model"]["kind"],
+        "quadratic"
+    );
+    let output = workspace.run(
+        &["--no-color", "--load", "qp-pending.json"],
+        "/solve\n/undo\n/solve\n/export qp-restored.json\n/quit\n",
+    );
+    assert_success(&output);
+    assert_eq!(
+        workspace.read("qp-restored.json")["problem"],
+        workspace.read("qp-proof.json")["problem"]
+    );
+}
+
+#[test]
+fn exported_certificate_verifies_and_tampering_is_a_nonzero_json_rejection() {
+    let workspace = Workspace::new();
+    workspace.example("production", "model with spaces.json");
+    let output = workspace.run(
+        &[
+            "solve",
+            "model with spaces.json",
+            "--json",
+            "--output",
+            "certificate with spaces.json",
+        ],
+        "",
+    );
+    assert_success(&output);
+    let envelope = json_stdout(&output);
+    let mut bundle = workspace.read("certificate with spaces.json");
+    assert_eq!(bundle, envelope["bundle"]);
+
+    let verified = workspace.run(&["verify", "certificate with spaces.json", "--json"], "");
+    assert_success(&verified);
+    assert_eq!(json_stdout(&verified)["accepted"], true);
+
+    bundle["certificate"]["primal"][0] = Value::String("999".into());
+    fs::write(
+        workspace.0.join("tampered.json"),
+        serde_json::to_vec(&bundle).unwrap(),
+    )
+    .unwrap();
+    let rejected = workspace.run(&["verify", "tampered.json", "--json"], "");
+    assert!(!rejected.status.success());
+    let report = json_stdout(&rejected);
+    assert_eq!(report["accepted"], false);
+    assert_eq!(report["claim"], "unverified");
+}
+
+#[test]
+fn pending_revision_stays_blocked_after_save_load_and_undo_restores_the_model() {
+    let workspace = Workspace::new();
+    let initial = workspace.run(
+        &["--no-color", "--demo", "production"],
+        "/solve\n/export initial certificate.json\n/save ready session.json\n总产量改成3\n/export stale certificate.json\n/save pending session.json\n/quit\n",
+    );
+    assert_success(&initial);
+    assert!(
+        !initial.stdout.contains(&0x1b),
+        "piped output should have no ANSI escapes"
+    );
+    let original = workspace.read("initial certificate.json");
+    let ready = workspace.read("ready session.json");
+    let pending = workspace.read("pending session.json");
+    assert_eq!(ready["pending"], false);
+    assert_eq!(pending["pending"], true);
+    assert_eq!(pending["model"], original["model"]);
+    assert!(pending["history"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|turn| { turn["role"] == "user" && turn["content"] == "总产量改成3" }));
+    assert!(!workspace.exists("stale certificate.json"));
+
+    let resumed = workspace.run(
+        &["--no-color", "--load", "pending session.json"],
+        "/solve\n/export still stale.json\n/undo\n/solve\n/export restored certificate.json\n/save restored session.json\n/quit\n",
+    );
+    assert_success(&resumed);
+    assert!(!workspace.exists("still stale.json"));
+    assert_eq!(
+        workspace.read("restored certificate.json")["model"],
+        original["model"]
+    );
+    let restored = workspace.read("restored session.json");
+    assert_eq!(restored["pending"], false);
+    assert_eq!(restored["history"], ready["history"]);
+    let verified = workspace.run(&["verify", "restored certificate.json", "--json"], "");
+    assert_success(&verified);
+    assert_eq!(json_stdout(&verified)["accepted"], true);
+}
+
+#[test]
+fn new_clears_model_and_result_and_slash_load_accepts_a_model() {
+    let workspace = Workspace::new();
+    workspace.example("production", "model with spaces.json");
+    let output = workspace.run(
+        &["--no-color", "--load", "model with spaces.json"],
+        "/solve\n/new\n/solve\n/export cleared.json\n/save empty session.json\n/load model with spaces.json\n/solve\n/export loaded certificate.json\n/quit\n",
+    );
+    assert_success(&output);
+    assert!(!workspace.exists("cleared.json"));
+    let empty = workspace.read("empty session.json");
+    assert!(empty["model"].is_null());
+    assert_eq!(empty["history"], serde_json::json!([]));
+    assert_eq!(empty["revisions"], serde_json::json!([]));
+    let verified = workspace.run(&["verify", "loaded certificate.json", "--json"], "");
+    assert_success(&verified);
+    assert_eq!(json_stdout(&verified)["claim"], "exact_optimal");
+}
+
+#[test]
+fn malformed_arguments_and_files_fail_without_a_certificate() {
+    let workspace = Workspace::new();
+    fs::write(workspace.0.join("malformed.json"), "{not json}").unwrap();
+    workspace.example("production", "model.json");
+    for args in [
+        vec!["--unknown"],
+        vec!["solve"],
+        vec!["verify"],
+        vec!["solve", "model.json", "--unknown"],
+        vec!["solve", "missing.json", "--json"],
+        vec!["solve", "malformed.json", "--output", "bad.json"],
+        vec!["verify", "malformed.json", "--json"],
+        vec!["--load", "malformed.json"],
+    ] {
+        let output = workspace.run(&args, "");
+        assert!(
+            !output.status.success(),
+            "arguments unexpectedly accepted: {args:?}"
+        );
+        assert!(!output.stderr.is_empty() || !output.stdout.is_empty());
+    }
+    assert!(!workspace.exists("bad.json"));
+}
+
+fn capacity_lines(output: &Output) -> Vec<String> {
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|line| {
+            line.chars()
+                .filter(|c| !c.is_whitespace())
+                .collect::<String>()
+        })
+        .filter(|line| line.contains("已用4/上限4") || line.contains("已用5/上限5"))
+        .collect()
+}
+
+#[test]
+fn resource_view_reports_real_solution_usage_and_clear_preserves_the_solution() {
+    let workspace = Workspace::new();
+    let output = workspace.run(
+        &["--no-color", "--demo", "production"],
+        "/status\n/resources\n/solve\n/resources\n/clear\n/status\n/export after clear.json\n/quit\n",
+    );
+    assert_success(&output);
+    assert!(!output.stdout.contains(&0x1b));
+    assert!(!output.stderr.contains(&0x1b));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("请先 /solve"));
+    let rows = capacity_lines(&output);
+    assert!(rows.iter().any(|line| line.contains("已用4/上限4")));
+    assert!(rows.iter().any(|line| line.contains("已用5/上限5")));
+    assert!(rows
+        .iter()
+        .all(|line| line.contains("剩余0") && line.contains("已用满")));
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for constraint in ["每日处理量", "设备运行时间"] {
+        assert!(stdout
+            .lines()
+            .any(|line| line.contains(constraint) && line.contains("100.0%")));
+    }
+    assert!(stdout.contains("运行状态"));
+    assert!(stdout.contains("仅统计 oa 进程"));
+    assert!(stdout.contains("不包含 Codex / Claude 子进程与远程服务"));
+    #[cfg(unix)]
+    {
+        let cpu_values: Vec<f64> = stdout
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("CPU  "))
+            .filter_map(|line| {
+                line.split_whitespace()
+                    .next()?
+                    .strip_suffix('%')?
+                    .parse()
+                    .ok()
+            })
+            .collect();
+        assert!(
+            !cpu_values.is_empty(),
+            "a sample after solving must contain a measured CPU rate"
+        );
+        assert!(cpu_values
+            .iter()
+            .all(|value| value.is_finite() && *value >= 0.0));
+    }
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    {
+        let resident_values: Vec<f64> = stdout
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("RSS  "))
+            .filter_map(|line| line.split_whitespace().next()?.parse().ok())
+            .collect();
+        assert!(
+            !resident_values.is_empty(),
+            "supported platforms must show resident memory"
+        );
+        assert!(resident_values
+            .iter()
+            .all(|value| value.is_finite() && *value > 0.0));
+    }
+
+    let checked = workspace.run(&["verify", "after clear.json", "--json"], "");
+    assert_success(&checked);
+    assert_eq!(json_stdout(&checked)["claim"], "exact_optimal");
+    assert_eq!(
+        workspace.read("after clear.json")["certificate"]["primal"],
+        serde_json::json!(["1", "3"])
+    );
+}
+
+#[test]
+fn pending_revision_cannot_display_stale_resource_usage() {
+    let workspace = Workspace::new();
+    let baseline = workspace.run(&["--no-color", "--demo", "production"], "/solve\n/quit\n");
+    assert_success(&baseline);
+    assert!(!capacity_lines(&baseline).is_empty());
+    let pending = workspace.run(
+        &["--no-color", "--demo", "production"],
+        "/solve\n总产量改成3\n/resources\n/quit\n",
+    );
+    assert_success(&pending);
+    assert!(String::from_utf8_lossy(&pending.stderr).contains("最新需求尚未形成模型"));
+    assert_eq!(
+        capacity_lines(&pending),
+        capacity_lines(&baseline),
+        "the unanswered revision must not add a report for the previous solution"
+    );
+}
+
+#[test]
+fn infeasibility_certificate_does_not_imply_resource_utilization() {
+    let workspace = Workspace::new();
+    workspace.example("production", "infeasible.json");
+    let mut model = workspace.read("infeasible.json");
+    model["constraints"][0]["rhs"] = Value::String("-1".into());
+    fs::write(
+        workspace.0.join("infeasible.json"),
+        serde_json::to_vec(&model).unwrap(),
+    )
+    .unwrap();
+    let output = workspace.run(
+        &["--no-color", "--load", "infeasible.json"],
+        "/solve\n/resources\n/export infeasible certificate.json\n/quit\n",
+    );
+    assert_success(&output);
+    assert!(capacity_lines(&output).is_empty());
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("当前结果没有可行方案，无法计算资源占用")
+    );
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        if line.contains("每日处理量") || line.contains("设备运行时间") {
+            assert!(
+                !line.contains('%'),
+                "no solution exists for a usage percentage: {line}"
+            );
+        }
+    }
+    let checked = workspace.run(&["verify", "infeasible certificate.json", "--json"], "");
+    assert_success(&checked);
+    assert_eq!(json_stdout(&checked)["claim"], "exact_infeasible");
+}
+
+#[cfg(unix)]
+#[test]
+fn scripted_provider_clarifies_models_retries_and_restores_matching_conversation() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let workspace = Workspace::new();
+    workspace.example("production", "model.json");
+    let original_model = workspace.read("model.json");
+    let mut revised_model = original_model.clone();
+    revised_model["constraints"][0]["rhs"] = Value::String("3".into());
+    let question = "每天最多处理多少吨，设备最多运行多少小时？";
+    for (number, response) in [
+        (
+            1,
+            serde_json::json!({"model":null,"questions":[question],"message":"需要补充容量"}),
+        ),
+        (
+            2,
+            serde_json::json!({"model":original_model,"questions":[],"message":"已生成生产模型"}),
+        ),
+        (
+            4,
+            serde_json::json!({"model":revised_model,"questions":[],"message":"总产量上限已改为3"}),
+        ),
+    ] {
+        fs::write(
+            workspace.0.join(format!("response-{number}.json")),
+            serde_json::to_vec(&response).unwrap(),
+        )
+        .unwrap();
+    }
+
+    // Exercise the real CLI adapter and its stdin/output-file protocol, without
+    // an installed provider, credentials, shell interpolation, or network access.
+    let script = workspace.0.join("codex");
+    fs::write(
+        &script,
+        r#"#!/bin/sh
+set -eu
+output=
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --output-last-message) output=$2; shift 2 ;;
+        *) shift ;;
+    esac
+done
+count=0
+if [ -f "$OA_TEST_FIXTURES/calls" ]; then
+    count=$(cat "$OA_TEST_FIXTURES/calls")
+fi
+count=$((count + 1))
+printf '%s' "$count" > "$OA_TEST_FIXTURES/calls"
+cat > "$OA_TEST_FIXTURES/prompt-$count.txt"
+if [ "$count" -eq 3 ]; then
+    exit 17
+fi
+test -n "$output"
+cp "$OA_TEST_FIXTURES/response-$count.json" "$output"
+"#,
+    )
+    .unwrap();
+    fs::set_permissions(&script, fs::Permissions::from_mode(0o700)).unwrap();
+    let mut paths = vec![workspace.0.clone()];
+    paths.extend(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    ));
+    let mut command = workspace.command(&["--no-color"]);
+    command
+        .env("PATH", std::env::join_paths(paths).unwrap())
+        .env("OA_AGENT", "codex")
+        .env("OA_AGENT_RUNS_DIR", workspace.0.join("runs"))
+        .env("OA_TEST_FIXTURES", &workspace.0)
+        .env_remove("OA_KEEP_AGENT_RUNS");
+    let output = run_command(
+        command,
+        "优化甲乙每天生产量，利润分别为3和2，工时分别为2和1。\n/solve\n/export incomplete.json\n总产量最多4吨，设备每天最多5小时，产量允许小数。\n/solve\n/export initial.json\n/save first session.json\n总产量改成3\n/solve\n/export failed.json\n/save failed session.json\n/retry\n/solve\n/export revised.json\n/save revised session.json\n/undo\n/solve\n/export restored.json\n/save restored session.json\n/quit\n",
+    );
+    assert_success(&output);
+    assert_eq!(fs::read_to_string(workspace.0.join("calls")).unwrap(), "4");
+    assert!(!workspace.exists("incomplete.json"));
+    assert!(!workspace.exists("failed.json"));
+    assert_eq!(workspace.read("failed session.json")["pending"], true);
+    assert_eq!(workspace.read("initial.json")["model"], original_model);
+    assert_eq!(workspace.read("revised.json")["model"], revised_model);
+    assert_eq!(workspace.read("restored.json")["model"], original_model);
+    assert_eq!(
+        workspace.read("initial.json")["certificate"]["primal"],
+        serde_json::json!(["1", "3"])
+    );
+    assert_eq!(
+        workspace.read("revised.json")["certificate"]["primal"],
+        serde_json::json!(["2", "1"])
+    );
+
+    let first = workspace.read("first session.json");
+    let revised = workspace.read("revised session.json");
+    let restored = workspace.read("restored session.json");
+    assert_eq!(first["history"].as_array().unwrap().len(), 4);
+    assert_eq!(revised["history"].as_array().unwrap().len(), 6);
+    assert_eq!(revised["pending"], false);
+    assert_eq!(restored["history"], first["history"]);
+    assert_eq!(restored["revisions"], first["revisions"]);
+    assert_eq!(restored["pending"], false);
+
+    let request = |number| -> Value {
+        let prompt = fs::read_to_string(workspace.0.join(format!("prompt-{number}.txt"))).unwrap();
+        let encoded = prompt.split_once("USER REQUIREMENT DATA:\n").unwrap().1;
+        let serialized: String = serde_json::from_str(encoded).unwrap();
+        serde_json::from_str(&serialized).unwrap()
+    };
+    assert!(request(1).get("context").is_none());
+    let completed = request(2);
+    assert!(completed["context"]["current_model"].is_null());
+    assert!(completed["context"]["history"][1]["content"]
+        .as_str()
+        .unwrap()
+        .contains(question));
+    let refinement = request(3);
+    assert_eq!(refinement["context"]["current_model"], original_model);
+    assert_eq!(refinement["context"]["history"], first["history"]);
+    assert_eq!(request(4), refinement, "retry must reuse the same turn");
+
+    for certificate in ["initial.json", "revised.json", "restored.json"] {
+        let checked = workspace.run(&["verify", certificate, "--json"], "");
+        assert_success(&checked);
+        assert_eq!(json_stdout(&checked)["accepted"], true);
+    }
+}

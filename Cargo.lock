@@ -542,6 +542,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
+name = "optimize-cli"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "prototype-api",
+ "prototype-server",
+ "serde",
+ "serde_json",
+ "solver-core",
+ "tokio",
+ "unicode-width",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -579,7 +593,9 @@ dependencies = [
  "serde_json",
  "solver-checker",
  "solver-core",
+ "solver-global",
  "solver-mip",
+ "solver-quadratic",
 ]
 
 [[package]]
@@ -587,6 +603,7 @@ name = "prototype-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "libc",
  "prototype-api",
  "reqwest",
  "serde",
@@ -929,12 +946,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "solver-global"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "solver-core",
+]
+
+[[package]]
+name = "solver-lab"
+version = "0.1.0"
+dependencies = [
+ "prototype-api",
+ "serde_json",
+ "solver-checker",
+ "solver-core",
+]
+
+[[package]]
 name = "solver-mip"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
  "solver-checker",
+ "solver-core",
+]
+
+[[package]]
+name = "solver-quadratic"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
  "solver-core",
 ]
 
@@ -1159,6 +1204,12 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-width"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
 
 [[package]]
 name = "untrusted"

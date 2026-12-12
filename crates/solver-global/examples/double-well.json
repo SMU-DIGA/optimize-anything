@@ -1,0 +1,10 @@
+{
+  "name": "Double-well quartic",
+  "sense": "min",
+  "variables": [{"name": "x", "lower": "-2", "upper": "2", "kind": "continuous"}],
+  "objective": [
+    {"coefficient": "1", "powers": [4]},
+    {"coefficient": "-2", "powers": [2]}
+  ],
+  "constraints": []
+}

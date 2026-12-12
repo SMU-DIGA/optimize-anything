@@ -1,12 +1,17 @@
 [workspace]
 members = [
   "crates/solver-core",
+  "crates/solver-lab",
   "crates/solver-checker",
   "crates/solver-mip",
+  "crates/solver-quadratic",
+  "crates/solver-global",
   "crates/prototype-api",
   "crates/prototype-server",
   "crates/prototype-wasm",
+  "crates/optimize-cli",
 ]
+default-members = ["crates/optimize-cli"]
 resolver = "2"
 
 [workspace.package]

@@ -1,0 +1,9 @@
+name = "optimizeProofs"
+version = "0.1.0"
+defaultTargets = ["OptimizeProofs"]
+
+[leanOptions]
+autoImplicit = false
+
+[[lean_lib]]
+name = "OptimizeProofs"

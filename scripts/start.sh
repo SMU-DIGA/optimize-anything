@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/.."
-cargo build --locked --release -p prototype-server
-exec target/release/prototype-server "$@"
+project_root="$(cd "$(dirname "$0")/.." && pwd)"
+cargo build --locked --release --manifest-path "$project_root/Cargo.toml" \
+  --target-dir "$project_root/target" -p optimize-cli --bin optimize-anything
+exec "$project_root/target/release/optimize-anything" "$@"

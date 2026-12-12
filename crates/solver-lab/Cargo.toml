@@ -1,0 +1,20 @@
+[package]
+name = "solver-lab"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Development-only exact solver policy candidates for RSI evaluation"
+
+[[bin]]
+name = "oa-solver-lab"
+path = "src/main.rs"
+
+[[bin]]
+name = "oa-check-all"
+path = "src/check_all.rs"
+
+[dependencies]
+prototype-api = { path = "../prototype-api" }
+solver-core = { path = "../solver-core" }
+solver-checker = { path = "../solver-checker" }
+serde_json.workspace = true

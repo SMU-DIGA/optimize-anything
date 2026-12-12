@@ -12,10 +12,22 @@ mod simplex;
 pub use rational::Rational;
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use std::sync::atomic::AtomicBool;
 
 pub const MAX_VARIABLES: usize = 64;
 pub const MAX_CONSTRAINTS: usize = 128;
 pub const DEFAULT_LP_ITERATIONS: usize = 10_000;
+
+/// Experimental entering-variable policies. Production calls retain Bland.
+/// Every policy produces candidate certificates that still require verification.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PivotRule {
+    #[default]
+    Bland,
+    /// Largest positive reduced cost; repeated bases permanently switch to Bland
+    /// for the current phase. Ratio ties always use Bland's leaving rule.
+    Dantzig,
+}
 
 fn continuous_kind() -> String {
     "continuous".into()
@@ -256,7 +268,35 @@ pub fn solve_lp(model: &Model) -> SolveResult {
 
 /// Explicit pivot budget, shared across Phase I, artificial cleanup, and Phase II.
 pub fn solve_lp_with_limit(model: &Model, max_iterations: usize) -> SolveResult {
-    simplex::solve(model, max_iterations)
+    solve_lp_with_rule(model, max_iterations, PivotRule::Bland)
+}
+
+/// Development entry point for comparing exact pivot policies. This does not
+/// change model semantics, certificate requirements, or the shared pivot budget.
+pub fn solve_lp_with_rule(model: &Model, max_iterations: usize, rule: PivotRule) -> SolveResult {
+    solve_lp_with_rule_and_cancellation(model, max_iterations, rule, None)
+}
+
+/// Solve with Bland's rule and an optional cross-thread cancellation flag.
+/// A flag set to true stops at the next iteration boundary and returns `cancelled`
+/// without a candidate certificate. Keep the flag set until the call returns.
+pub fn solve_lp_with_limit_and_cancellation(
+    model: &Model,
+    max_iterations: usize,
+    cancellation: Option<&AtomicBool>,
+) -> SolveResult {
+    solve_lp_with_rule_and_cancellation(model, max_iterations, PivotRule::Bland, cancellation)
+}
+
+/// Cancellable version of the development pivot-policy entry point.
+/// Cancellation does not change the pivot policy or reset the shared budget.
+pub fn solve_lp_with_rule_and_cancellation(
+    model: &Model,
+    max_iterations: usize,
+    rule: PivotRule,
+    cancellation: Option<&AtomicBool>,
+) -> SolveResult {
+    simplex::solve(model, max_iterations, rule, cancellation)
 }
 
 /// Compatibility alias; this crate solves an LP relaxation, not a mixed integer LP.

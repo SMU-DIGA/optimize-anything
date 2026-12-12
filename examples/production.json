@@ -1,0 +1,51 @@
+{
+  "name": "每日产量规划",
+  "sense": "max",
+  "variables": [
+    {
+      "name": "甲产量",
+      "lower": "0",
+      "upper": "4",
+      "unit": "吨/天",
+      "kind": "continuous"
+    },
+    {
+      "name": "乙产量",
+      "lower": "0",
+      "upper": "4",
+      "unit": "吨/天",
+      "kind": "continuous"
+    }
+  ],
+  "objective": [
+    "3",
+    "2"
+  ],
+  "constraints": [
+    {
+      "name": "每日处理量",
+      "coefficients": [
+        "1",
+        "1"
+      ],
+      "relation": "le",
+      "rhs": "4"
+    },
+    {
+      "name": "设备运行时间",
+      "coefficients": [
+        "2",
+        "1"
+      ],
+      "relation": "le",
+      "rhs": "5"
+    }
+  ],
+  "objective_unit": "千元/天",
+  "assumptions": [
+    "产量允许小数；全部产品可以售出。",
+    "利润为恒定净利润；模型覆盖一天。",
+    "处理量与设备时间都是必须满足的硬限制。",
+    "所有输入数字按精确值理解。"
+  ]
+}

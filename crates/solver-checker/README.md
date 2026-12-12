@@ -62,3 +62,11 @@ The verifier limits trees to 4095 nodes and depth 1024. All arithmetic is checke
 Parsing, canonicalization, arithmetic, compiler/runtime and this unproved checker
 remain in the trusted computing base. The certificate is not a machine-checked
 proof of the Rust implementation.
+
+## External Lean certificate proofs
+
+Canonical rational LP certificates and complete mixed-integer certificate trees
+have Lean soundness theorems and a concrete witness exporter; see
+[formal verification](../../docs/formal-verification.md). Each exported witness
+must pass the Lean kernel check. This does not prove this Rust implementation or
+the JSON-to-model/tree translation. `kernel_formally_verified` remains false.

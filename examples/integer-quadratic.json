@@ -1,0 +1,26 @@
+{
+  "kind": "quadratic",
+  "model": {
+    "linear": {
+      "name": "整数二次：x²−3x",
+      "sense": "min",
+      "variables": [
+        {
+          "name": "x",
+          "lower": "0",
+          "upper": "4",
+          "kind": "integer"
+        }
+      ],
+      "objective": [
+        "-3"
+      ],
+      "constraints": []
+    },
+    "quadratic": [
+      [
+        "2"
+      ]
+    ]
+  }
+}

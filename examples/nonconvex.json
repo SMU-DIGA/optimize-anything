@@ -1,0 +1,30 @@
+{
+  "kind": "polynomial",
+  "model": {
+    "name": "非凸双阱：x⁴−2x²",
+    "sense": "min",
+    "variables": [
+      {
+        "name": "x",
+        "lower": "-2",
+        "upper": "2",
+        "kind": "continuous"
+      }
+    ],
+    "objective": [
+      {
+        "coefficient": "1",
+        "powers": [
+          4
+        ]
+      },
+      {
+        "coefficient": "-2",
+        "powers": [
+          2
+        ]
+      }
+    ],
+    "constraints": []
+  }
+}

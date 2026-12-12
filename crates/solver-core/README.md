@@ -36,6 +36,14 @@ The implementation uses a dense tableau. Supporting 64 variables does not imply
 every model of that size will finish within the pivot or arithmetic budget, or
 that this is competitive with mature sparse LP solvers.
 
+The opt-in development entry point `solve_lp_with_rule(model, budget, PivotRule)`
+also supports `Dantzig`: the largest positive reduced cost enters, ties use the
+smallest index, and a repeated exact basis switches the current phase permanently
+to Bland. Leaving ties remain Bland. This policy is exposed by the development
+[`solver-lab`](../solver-lab/README.md) executable for independent RSI evaluation;
+the production default is unchanged. The alternative is a candidate, not a
+performance guarantee or a new correctness claim.
+
 ## Certificate version 1
 
 The canonical problem is `max cᵀx` subject to `Ax ≤ b`, with free variables `x`.
@@ -120,3 +128,11 @@ and transportation examples.
 ```sh
 cargo test --offline -p solver-core
 ```
+
+## External Lean certificate proofs
+
+Canonical rational LP certificates and complete mixed-integer certificate trees
+have Lean soundness theorems and a concrete witness exporter; see
+[formal verification](../../docs/formal-verification.md). Each exported witness
+must pass the Lean kernel check. This does not prove this Rust implementation or
+the JSON-to-model/tree translation. `kernel_formally_verified` remains false.

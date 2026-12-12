@@ -1,0 +1,17 @@
+{
+  "name": "Rosenbrock on a finite box",
+  "sense": "min",
+  "variables": [
+    {"name": "x", "lower": "0", "upper": "1", "kind": "continuous"},
+    {"name": "y", "lower": "0", "upper": "1", "kind": "continuous"}
+  ],
+  "objective": [
+    {"coefficient": "100", "powers": [0, 2]},
+    {"coefficient": "-200", "powers": [2, 1]},
+    {"coefficient": "100", "powers": [4, 0]},
+    {"coefficient": "1", "powers": [2, 0]},
+    {"coefficient": "-2", "powers": [1, 0]},
+    {"coefficient": "1", "powers": [0, 0]}
+  ],
+  "constraints": []
+}

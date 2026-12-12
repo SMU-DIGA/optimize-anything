@@ -1,4 +1,5 @@
 //! Shared native/WASM boundary. Generated text is data, never executable code.
+pub mod optimization;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 pub use solver_checker::CertificateBundle as Bundle;
@@ -6,9 +7,11 @@ use solver_checker::{
     has_discrete, verify, verify_feasible, verify_infeasibility, verify_mip, Verification,
 };
 use solver_core::{
-    solve_lp, solve_lp_with_limit, Model, SolveResult, MAX_CONSTRAINTS, MAX_VARIABLES,
+    solve_lp_with_limit_and_cancellation, Model, SolveResult, DEFAULT_LP_ITERATIONS,
+    MAX_CONSTRAINTS, MAX_VARIABLES,
 };
 pub use solver_mip::SolveOptions;
+use std::sync::atomic::AtomicBool;
 
 #[derive(Debug, Serialize)]
 #[serde(untagged)]
@@ -41,9 +44,21 @@ pub fn solve_model(model: &Model) -> SolveEnvelope {
 }
 
 pub fn solve_model_with_options(model: &Model, options: Option<&SolveOptions>) -> SolveEnvelope {
+    solve_model_with_cancellation(model, options, None)
+}
+
+/// Optional cooperative cancellation never turns an unfinished search into a proof.
+pub fn solve_model_with_cancellation(
+    model: &Model,
+    options: Option<&SolveOptions>,
+    cancellation: Option<&AtomicBool>,
+) -> SolveEnvelope {
     if has_discrete(model) {
-        let result =
-            solver_mip::solve_with_options(model, options.unwrap_or(&SolveOptions::default()));
+        let result = solver_mip::solve_with_options_and_cancellation(
+            model,
+            options.unwrap_or(&SolveOptions::default()),
+            cancellation,
+        );
         let mut bundle = Bundle::new(model);
         let verification = if let Some(certificate) = &result.mip_certificate {
             bundle.mip_certificate = Some(certificate.clone());
@@ -65,10 +80,10 @@ pub fn solve_model_with_options(model: &Model, options: Option<&SolveOptions>) -
             bundle,
         }
     } else {
-        let result = match options {
-            None => solve_lp(model),
-            Some(options) => solve_lp_with_limit(model, options.iteration_limit.min(100_000)),
-        };
+        let limit = options.map_or(DEFAULT_LP_ITERATIONS, |options| {
+            options.iteration_limit.min(100_000)
+        });
+        let result = solve_lp_with_limit_and_cancellation(model, limit, cancellation);
         let mut bundle = Bundle::new(model);
         let verification = if let Some(certificate) = &result.certificate {
             bundle.schema_version = 1;
@@ -443,6 +458,26 @@ pub fn invoke(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cancelled_requests_do_not_produce_verified_claims() {
+        let cancellation = AtomicBool::new(true);
+        for kind in ["continuous", "integer", "binary"] {
+            let model: Model = serde_json::from_value(json!({
+                "name": "cancelled", "sense": "max",
+                "variables": [{"name": "x", "kind": kind, "lower": "0", "upper": "1"}],
+                "objective": ["1"], "constraints": []
+            }))
+            .unwrap();
+            let cancelled = solve_model_with_cancellation(&model, None, Some(&cancellation));
+            assert!(cancelled.verification.is_none());
+            assert!(cancelled.bundle.is_none());
+            assert_eq!(
+                serde_json::to_value(cancelled.result).unwrap()["status"],
+                "cancelled"
+            );
+        }
+    }
+
     #[test]
     fn parser_does_not_invent_missing_fields() {
         let response = parse_template("甲利润=3；乙利润=2");

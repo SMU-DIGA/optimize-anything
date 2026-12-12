@@ -1,0 +1,40 @@
+name: Application checks
+on:
+  push:
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tests/**', '.github/workflows/checks.yml']
+  pull_request:
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tests/**', '.github/workflows/checks.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_BUILD_JOBS: '1'
+      RUST_TEST_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build executable fixtures
+        run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
+      - name: Test Rust workspace
+        run: cargo test --locked --workspace
+      - name: Test terminal and bounded RSI processes
+        run: |
+          python3 tests/terminal_smoke.py
+          python3 tests/dashboard_smoke.py
+          python3 tests/optimization_smoke.py
+          python3 tests/rsi_process_smoke.py
+          python3 tests/rsi_agent_smoke.py
+          python3 tests/rsi_smoke.py
+          python3 tests/rsi_protocol_smoke.py
+          python3 tests/rsi_registry_smoke.py
+      - name: Test installation without Rust
+        run: |
+          python3 tests/binary_install_smoke.py
+          python3 tests/install_smoke.py

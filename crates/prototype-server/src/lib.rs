@@ -1,4 +1,6 @@
 mod cli_provider;
+mod planning;
+pub use planning::{PlanningContext, PlanningInput};
 
 use axum::{
     extract::{DefaultBodyLimit, Path, Request, State},
@@ -356,39 +358,69 @@ async fn health(State(state): State<AppState>) -> Json<Value> {
     )
 }
 
-#[derive(Serialize, Deserialize)]
+/// A modeling turn, shared by the terminal client and HTTP adapter.
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ModelingInput {
-    text: String,
+pub struct ModelingInput {
+    pub text: String,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         deserialize_with = "deserialize_modeling_context"
     )]
-    context: Option<ModelingContext>,
+    pub context: Option<ModelingContext>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ModelingContext {
-    history: Vec<ModelingMessage>,
+pub struct ModelingContext {
+    pub history: Vec<ModelingMessage>,
     // This field is required, but an explicit null is a valid initial/clarification state.
     #[serde(deserialize_with = "deserialize_current_model")]
-    current_model: Option<Model>,
+    pub current_model: Option<Model>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ModelingMessage {
-    role: ModelingRole,
-    content: String,
+pub struct ModelingMessage {
+    pub role: ModelingRole,
+    pub content: String,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum ModelingRole {
+pub enum ModelingRole {
     User,
     Assistant,
+}
+
+/// In-process access to the configured modeling provider. Constructing this
+/// service neither starts an HTTP listener nor reads or writes shared app state.
+#[derive(Clone)]
+pub struct ModelingService {
+    provider: Provider,
+}
+
+impl ModelingService {
+    pub fn from_env() -> Result<Self, String> {
+        Ok(Self {
+            provider: Provider::from_env()?,
+        })
+    }
+
+    pub fn provider_label(&self) -> &str {
+        self.provider.label()
+    }
+
+    pub fn configured(&self) -> bool {
+        self.provider.configured()
+    }
+
+    /// Returns a validated draft or clarification questions, never a solved model.
+    /// A missing provider supports only initial, explicitly limited templates.
+    pub async fn generate(&self, input: ModelingInput) -> Result<ModelResponse, String> {
+        generate_model(&self.provider, input).await
+    }
 }
 
 fn deserialize_modeling_context<'de, D>(
@@ -458,29 +490,33 @@ async fn model(
 ) -> Result<Json<Value>, ApiError> {
     let Json(input) =
         input.map_err(|_| bad("建模请求包含未知字段、无效角色、错误类型或缺失字段。"))?;
-    validate_modeling_input(&input).map_err(bad)?;
-    if !state.provider.configured() {
+    Ok(Json(model_response_value(
+        generate_model(&state.provider, input).await.map_err(bad)?,
+    )))
+}
+
+async fn generate_model(
+    provider: &Provider,
+    input: ModelingInput,
+) -> Result<ModelResponse, String> {
+    validate_modeling_input(&input)?;
+    if !provider.configured() {
         if input.context.is_some() {
-            return Ok(Json(json!({
-                "mode":"template", "model":null,
-                "questions":["当前未配置真实建模提供方。请配置 Codex、Claude 或兼容 API 后继续对话建模；也可以直接编辑当前模型或导入对应的模型 JSON。"],
-                "message":"受限模板不支持结合历史修改模型。本轮没有生成替代模型，也没有更改当前模型。"
-            })));
+            return Ok(ModelResponse {
+                mode: "template".into(),
+                model: None,
+                questions: vec!["当前未配置真实建模提供方。请配置 Codex、Claude 或兼容 API 后继续对话建模；也可以直接编辑当前模型或导入对应的模型 JSON。".into()],
+                message: "受限模板不支持结合历史修改模型。本轮没有生成替代模型，也没有更改当前模型。".into(),
+            });
         }
-        return Ok(Json(model_response_value(prototype_api::parse_template(
-            &input.text,
-        ))));
+        return Ok(prototype_api::parse_template(&input.text));
     }
     let system = format!("{MODEL_SYSTEM}\n{MODEL_CONTEXT_SYSTEM}");
-    let user = serde_json::to_string(&input).map_err(|_| internal("建模上下文编码失败。"))?;
-    let value = state
-        .provider
+    let user = serde_json::to_string(&input).map_err(|_| "建模上下文编码失败。".to_string())?;
+    let value = provider
         .generate_json(&system, &user, &model_schema())
-        .await
-        .map_err(bad)?;
-    Ok(Json(model_response_value(
-        validate_model_draft(value).map_err(bad)?,
-    )))
+        .await?;
+    validate_model_draft(value)
 }
 
 fn validate_model_draft(value: Value) -> Result<ModelResponse, String> {
@@ -887,11 +923,11 @@ fn capability_schema() -> Value {
 mod tests {
     use super::*;
 
-    fn modeling_fixture(
+    pub(super) fn modeling_service_fixture(
         response: Option<Value>,
         cli: Option<&str>,
     ) -> (
-        Router,
+        ModelingService,
         Arc<std::sync::atomic::AtomicUsize>,
         Arc<std::sync::Mutex<Vec<Value>>>,
     ) {
@@ -907,12 +943,89 @@ mod tests {
             mock_response: response.map(|value| (value, calls.clone(), Duration::ZERO)),
             mock_prompts: Some(prompts.clone()),
         };
+        (ModelingService { provider }, calls, prompts)
+    }
+
+    fn modeling_fixture(
+        response: Option<Value>,
+        cli: Option<&str>,
+    ) -> (
+        Router,
+        Arc<std::sync::atomic::AtomicUsize>,
+        Arc<std::sync::Mutex<Vec<Value>>>,
+    ) {
+        let (service, calls, prompts) = modeling_service_fixture(response, cli);
         let state = AppState {
-            provider,
+            provider: service.provider,
             persistence: PathBuf::from("unused"),
             data: Arc::new(Mutex::new(Persisted::default())),
         };
         (app(state, PathBuf::from("prototype/dist")), calls, prompts)
+    }
+
+    #[tokio::test]
+    async fn in_process_service_supports_initial_templates_and_explicit_revision_limits() {
+        let (service, _, _) = modeling_service_fixture(None, None);
+        assert_eq!(service.provider_label(), "template");
+        assert!(!service.configured());
+        let initial = service
+            .generate(ModelingInput {
+                text: "甲利润=3；乙利润=2；总产量=4；甲工时=2；乙工时=1；总工时=5".into(),
+                context: None,
+            })
+            .await
+            .unwrap();
+        assert!(initial.model.is_some());
+        let clarification = service
+            .generate(ModelingInput {
+                text: "总工时改成6".into(),
+                context: Some(ModelingContext {
+                    history: vec![],
+                    current_model: initial.model,
+                }),
+            })
+            .await
+            .unwrap();
+        assert!(clarification.model.is_none());
+        assert!(!clarification.questions.is_empty());
+    }
+
+    #[tokio::test]
+    async fn in_process_service_validates_before_provider_and_preserves_typed_context() {
+        let (service, calls, prompts) = modeling_service_fixture(
+            Some(json!({"model":manual_model(),"questions":[],"message":"已生成模型"})),
+            Some("codex"),
+        );
+        assert_eq!(service.provider_label(), "codex_cli");
+        assert!(service.configured());
+        assert!(service
+            .generate(ModelingInput {
+                text: " ".into(),
+                context: None
+            })
+            .await
+            .is_err());
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+        let input = ModelingInput {
+            text: "保留现有模型".into(),
+            context: Some(ModelingContext {
+                history: vec![ModelingMessage {
+                    role: ModelingRole::User,
+                    content: "甲利润改为11".into(),
+                }],
+                current_model: Some(serde_json::from_value(manual_model()).unwrap()),
+            }),
+        };
+        let response = service.generate(input.clone()).await.unwrap();
+        assert_eq!(
+            serde_json::to_value(response.model).unwrap(),
+            manual_model()
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let captured = prompts.lock().unwrap();
+        let sent: Value = serde_json::from_str(captured[0]["user"].as_str().unwrap()).unwrap();
+        assert_eq!(sent, serde_json::to_value(input).unwrap());
     }
 
     fn manual_model() -> Value {

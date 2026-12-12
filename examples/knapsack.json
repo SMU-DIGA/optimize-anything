@@ -1,0 +1,25 @@
+{
+  "kind": "combinatorial",
+  "model": {
+    "type": "knapsack",
+    "name": "预算内选择项目",
+    "items": [
+      {
+        "name": "A",
+        "value": "6",
+        "weight": "2"
+      },
+      {
+        "name": "B",
+        "value": "10",
+        "weight": "3"
+      },
+      {
+        "name": "C",
+        "value": "12",
+        "weight": "4"
+      }
+    ],
+    "capacity": "5"
+  }
+}

@@ -24,22 +24,30 @@ pub fn configured_provider() -> Option<String> {
 
 pub async fn generate_json(system: &str, user: &str, schema: &Value) -> Result<Value, String> {
     let provider = configured_provider().ok_or("OA_AGENT must be codex or claude")?;
-    let run_dir = create_run_directory().await?;
-    let result = run_agent(&provider, &run_dir, system, user, schema).await;
-    // These contain user requirements. Retain only when the operator explicitly opts in.
-    if std::env::var("OA_KEEP_AGENT_RUNS").as_deref() != Ok("1") {
-        let _ = tokio::fs::remove_dir_all(&run_dir).await;
-    }
-    result
+    let run_dir = create_run_directory()?;
+    run_agent(&provider, &run_dir.path, system, user, schema).await
 }
 
-async fn create_run_directory() -> Result<PathBuf, String> {
+struct RunDirectory {
+    path: PathBuf,
+    keep: bool,
+}
+
+impl Drop for RunDirectory {
+    fn drop(&mut self) {
+        // Also runs when a request future is cancelled. These files contain
+        // user requirements and are retained only with an explicit opt-in.
+        if !self.keep {
+            let _ = std::fs::remove_dir_all(&self.path);
+        }
+    }
+}
+
+fn create_run_directory() -> Result<RunDirectory, String> {
     let parent = std::env::var_os("OA_AGENT_RUNS_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| std::env::temp_dir().join("optimize-anything-agent"));
-    tokio::fs::create_dir_all(&parent)
-        .await
-        .map_err(|e| format!("Cannot create agent workspace: {e}"))?;
+    std::fs::create_dir_all(&parent).map_err(|e| format!("Cannot create agent workspace: {e}"))?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| "Invalid system clock")?
@@ -50,17 +58,32 @@ async fn create_run_directory() -> Result<PathBuf, String> {
         now,
         NEXT_RUN.fetch_add(1, Ordering::Relaxed)
     ));
-    tokio::fs::create_dir(&path)
-        .await
-        .map_err(|e| format!("Cannot create agent run: {e}"))?;
+    std::fs::create_dir(&path).map_err(|e| format!("Cannot create agent run: {e}"))?;
+    let directory = RunDirectory {
+        path,
+        keep: std::env::var("OA_KEEP_AGENT_RUNS").as_deref() == Ok("1"),
+    };
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        tokio::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o700))
-            .await
+        std::fs::set_permissions(&directory.path, std::fs::Permissions::from_mode(0o700))
             .map_err(|e| e.to_string())?;
     }
-    Ok(path)
+    Ok(directory)
+}
+
+#[cfg(unix)]
+struct AgentProcessGroup(u32);
+
+#[cfg(unix)]
+impl Drop for AgentProcessGroup {
+    fn drop(&mut self) {
+        // The child is launched into its own group; never signal oa's group.
+        // This also closes pipes held by grandchildren on cancellation/timeout.
+        unsafe {
+            libc::kill(-(self.0 as libc::pid_t), libc::SIGKILL);
+        }
+    }
 }
 
 async fn run_agent(
@@ -90,6 +113,8 @@ async fn run_agent(
         .await
         .map_err(|e| e.to_string())?;
     let mut command = Command::new(provider);
+    #[cfg(unix)]
+    command.process_group(0);
     command
         .current_dir(directory)
         .kill_on_drop(true)
@@ -134,38 +159,58 @@ async fn run_agent(
         }
     }
     let mut child = command.spawn().map_err(|e| format!("Cannot start {provider}: {e}. Install and sign in to the CLI, or configure an OpenAI-compatible provider."))?;
+    #[cfg(unix)]
+    let _process_group = child.id().map(AgentProcessGroup);
     let mut stdin = child.stdin.take().ok_or("Agent stdin unavailable")?;
+    let stdout = child.stdout.take();
     let timeout_seconds = std::env::var("OA_AGENT_TIMEOUT_SECONDS")
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(180)
         .clamp(5, 600);
     let execution = async {
-        use tokio::io::AsyncWriteExt;
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
         stdin
             .write_all(prompt.as_bytes())
             .await
             .map_err(|e| e.to_string())?;
         drop(stdin);
-        let output = child.wait_with_output().await.map_err(|e| e.to_string())?;
-        if !output.status.success() {
-            return Err(format!("{provider} exited with {}. Check CLI login, model access, and local permissions; no candidate was published.", output.status));
+        let read_output = async {
+            let mut bytes = Vec::new();
+            if let Some(stdout) = stdout {
+                stdout
+                    .take(256 * 1024 + 1)
+                    .read_to_end(&mut bytes)
+                    .await
+                    .map_err(|e| e.to_string())?;
+                if bytes.len() > 256 * 1024 {
+                    return Err("Agent output exceeds 256 KiB".to_owned());
+                }
+            }
+            Ok(bytes)
+        };
+        let (status, stdout) = tokio::try_join!(
+            async { child.wait().await.map_err(|e| e.to_string()) },
+            read_output,
+        )?;
+        if !status.success() {
+            return Err(format!("{provider} exited with {status}. Check CLI login, model access, and local permissions; no candidate was published."));
         }
         let bytes = if provider == "codex" {
-            let metadata = tokio::fs::metadata(&response_path)
+            let file = tokio::fs::File::open(&response_path)
                 .await
                 .map_err(|_| "Codex returned no structured candidate".to_owned())?;
-            if metadata.len() > 256 * 1024 {
-                return Err("Agent output exceeds 256 KiB".into());
-            }
-            tokio::fs::read(&response_path)
+            let mut bytes = Vec::new();
+            file.take(256 * 1024 + 1)
+                .read_to_end(&mut bytes)
                 .await
-                .map_err(|e| e.to_string())?
-        } else {
-            if output.stdout.len() > 256 * 1024 {
+                .map_err(|e| e.to_string())?;
+            if bytes.len() > 256 * 1024 {
                 return Err("Agent output exceeds 256 KiB".into());
             }
-            output.stdout
+            bytes
+        } else {
+            stdout
         };
         decode_output(provider, &bytes)
     };

@@ -1,0 +1,12 @@
+[package]
+name = "solver-quadratic"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+solver-core = { path = "../solver-core" }
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
