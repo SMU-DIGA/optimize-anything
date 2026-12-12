@@ -1,6 +1,10 @@
+#[cfg(unix)]
+mod dictation;
+
 use crate::dashboard::{Dashboard, View};
 use crate::metrics::{format_bytes, format_duration, ResourceMonitor, ResourceSample};
 use crate::presentation::{self, ResultView};
+use crate::session::Session;
 use prototype_api::optimization::{OptimizationResult, Problem};
 use solver_core::Model;
 use std::io::{self, IsTerminal, Write};
@@ -26,7 +30,7 @@ pub struct SessionContext {
     pub history_messages: usize,
     pub history_bytes: usize,
     pub pending: bool,
-    pub solved: bool,
+    pub has_result: bool,
 }
 
 #[derive(Clone)]
@@ -98,7 +102,26 @@ impl Terminal {
         }
     }
 
-    pub fn set_context(&mut self, context: SessionContext) {
+    pub fn sync_session(&mut self, session: &Session) {
+        let context = SessionContext {
+            revision: session.revisions.len(),
+            variables: session
+                .model
+                .as_ref()
+                .map_or(0, |model| model.variables().len()),
+            constraints: session
+                .model
+                .as_ref()
+                .map_or(0, |model| model.constraint_count()),
+            history_messages: session.history.len(),
+            history_bytes: session
+                .history
+                .iter()
+                .map(|message| message.content.len())
+                .sum(),
+            pending: session.pending,
+            has_result: session.result.is_some(),
+        };
         if let Some(board) = &self.dashboard {
             board
                 .lock()
@@ -192,7 +215,7 @@ impl Terminal {
                 (" ▄██▄   ▄██▄ ", "Optimize Anything"),
                 ("██  ██ ██  ██", "把目标变成可验证的方案。"),
                 ("██  ██ ██████", provider.as_str()),
-                (" ▀██▀  ██  ██", "LP / 二次 / 多项式 / 组合 · 证据核验"),
+                (" ▀██▀  ██  ██", "先说你在纠结什么，细节可以慢慢补。"),
             ] {
                 println!(
                     "  {}   {}",
@@ -213,7 +236,7 @@ impl Terminal {
                 &[
                     "把目标变成可验证的方案。".into(),
                     format!("建模 · {}", provider_name(provider)),
-                    "LP / 二次 / 多项式 / 组合 · 证据核验".into(),
+                    "先说你在纠结什么，细节可以慢慢补。".into(),
                 ],
                 CYAN,
             );
@@ -221,8 +244,12 @@ impl Terminal {
         println!();
         self.workflow(0);
         println!();
+        self.line(
+            2,
+            "比如「周末店里排班总是忙不过来」 · /guide 帮你起步",
+            Some(CYAN),
+        );
         if self.width() >= 72 {
-            self.line(2, "从一个问题开始，或选择示例：", Some(SLATE));
             self.render(crate::visual::tiles(
                 self.width(),
                 self.color,
@@ -253,6 +280,16 @@ impl Terminal {
         println!();
     }
 
+    pub fn conversation(&self, text: &str) {
+        self.message(text);
+        if let Some(board) = &self.dashboard {
+            board
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .select(View::Conversation);
+        }
+    }
+
     pub fn error(&self, text: &str) {
         if let Some(board) = &self.dashboard {
             let mut board = board.lock().unwrap_or_else(|e| e.into_inner());
@@ -274,14 +311,24 @@ impl Terminal {
         eprintln!();
     }
 
-    pub fn model(&self, problem: &Problem, revision: usize) {
+    pub fn model(&self, problem: &Problem, revision: usize, pending: bool, review: Option<&str>) {
         if let Some(board) = &self.dashboard {
-            board
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .model(problem, revision);
+            let mut board = board.lock().unwrap_or_else(|e| e.into_inner());
+            board.model(problem, revision);
+            board.review(review);
+            if let Some(text) = review {
+                board.message("助手", text);
+            }
             return;
         }
+        if let Some(text) = review {
+            self.message(text);
+        }
+        let next_step = if pending {
+            "↳ 上一版模型 · 补充需求或用 /undo 恢复"
+        } else {
+            "↳ /solve 确认并求解 · 或直接描述修改要求"
+        };
         let Some(model) = problem.as_linear() else {
             self.section(
                 &format!("◇ 模型 · v{revision} · {}", problem.name()),
@@ -299,7 +346,7 @@ impl Terminal {
                 &presentation::review_lines(problem),
                 PURPLE,
             );
-            self.line(2, "↳ /solve 确认并求解 · 或直接描述修改要求", Some(CYAN));
+            self.line(2, next_step, Some(CYAN));
             println!();
             return;
         };
@@ -389,7 +436,7 @@ impl Terminal {
             );
         }
         println!();
-        self.line(2, "↳ /solve 确认并求解 · 或直接描述修改要求", Some(CYAN));
+        self.line(2, next_step, Some(CYAN));
         println!();
     }
 
@@ -702,8 +749,8 @@ impl Terminal {
             self.current_status.split('·').next().unwrap_or("").trim()
         } else if self.context.pending {
             "待补充"
-        } else if self.context.solved {
-            "已求解"
+        } else if self.context.has_result {
+            "已有求解结果"
         } else if self.context.variables > 0 {
             "待审阅"
         } else {
@@ -772,6 +819,8 @@ impl Terminal {
                         "production / quadratic / nonconvex / integer-quadratic / knapsack / assignment / tsp",
                     ),
                     ("/model", "查看完整模型与假设"),
+                    ("/guide", "从一句话开始，随时回顾需求和待补信息"),
+                    ("/voice 或 F8", "录音，F8 或 Enter 发给 Codex 转写，Esc 取消。核对草稿后再提交。"),
                     ("/solve", "确认模型，求解并核验"),
                     ("/retry", "重试未完成的建模请求"),
                 ],
@@ -791,7 +840,7 @@ impl Terminal {
                     ("/save PATH", "保存会话"),
                     ("/load PATH", "载入会话或模型 JSON"),
                     ("/history", "查看模型版本"),
-                    ("/undo", "恢复上一版本"),
+                    ("/undo", "撤回上次回答或恢复上一模型"),
                     ("/new", "开始新问题"),
                 ],
             ),
@@ -824,11 +873,11 @@ impl Terminal {
         println!();
     }
 
-    pub fn read_line(&mut self, status: &str) -> io::Result<Option<String>> {
+    pub async fn read_line(&mut self, status: &str) -> io::Result<Option<String>> {
         self.current_status = status.to_owned();
         #[cfg(unix)]
         if self.interactive {
-            return self.read_interactive(status);
+            return self.read_interactive(status).await;
         }
         if self.interactive {
             print!("{} ", self.style(CYAN, "›"));
@@ -1183,7 +1232,7 @@ const INPUT_LIMIT: usize = 64_000;
 
 #[cfg(unix)]
 impl Terminal {
-    fn read_interactive(&mut self, status: &str) -> io::Result<Option<String>> {
+    async fn read_interactive(&mut self, status: &str) -> io::Result<Option<String>> {
         let raw = RawTerminal::enter()?;
         // Reserve four rows, leaving the cursor on the input row. This tiny
         // composer stays below the transcript and never owns the full screen.
@@ -1194,12 +1243,13 @@ impl Terminal {
         let mut cursor = 0;
         let mut history_index = self.history.len();
         let mut draft = Vec::new();
+        let mut notice = None;
         loop {
             if crate::interrupt::take() {
                 self.clear_composer()?;
                 return Ok(Some(String::new()));
             }
-            self.redraw(status, &buffer, cursor)?;
+            self.redraw(status, &buffer, cursor, notice.as_ref())?;
             // A bounded poll lets resource figures and terminal width update
             // while idle. Sampling itself is cached for at least 750 ms.
             if !byte_ready(500)? {
@@ -1210,9 +1260,16 @@ impl Terminal {
                 drop(raw);
                 return Ok(None);
             };
+            notice = None;
             match byte {
                 b'\r' | b'\n' => {
                     let line: String = buffer.iter().collect();
+                    if line.trim() == "/voice" {
+                        buffer.clear();
+                        cursor = 0;
+                        notice = Some(self.dictate(&mut buffer, &mut cursor).await?);
+                        continue;
+                    }
                     self.clear_composer()?;
                     drop(raw);
                     if let Some(board) = &self.dashboard {
@@ -1302,6 +1359,7 @@ impl Terminal {
                     }
                 }
                 27 => match escape_sequence()?.as_str() {
+                    "[19~" => notice = Some(self.dictate(&mut buffer, &mut cursor).await?),
                     key @ ("OP" | "[11~" | "OQ" | "[12~" | "OR" | "[13~" | "OS" | "[14~"
                     | "[15~" | "[17~" | "[5~" | "[6~" | "[Z")
                         if self.dashboard.is_some() =>
@@ -1385,7 +1443,16 @@ impl Terminal {
         stdout.flush()
     }
 
-    fn redraw(&self, status: &str, buffer: &[char], cursor: usize) -> io::Result<()> {
+    fn redraw(
+        &self,
+        status: &str,
+        buffer: &[char],
+        cursor: usize,
+        notice: Option<&dictation::Notice>,
+    ) -> io::Result<()> {
+        let input: String = buffer.iter().collect();
+        let status = notice.map_or(status, |note| note.status.as_str());
+        let hint = notice.map_or_else(|| command_hint(&input), |note| note.hint.clone());
         if let Some(board) = &self.dashboard {
             let sample = self
                 .diagnostics
@@ -1397,14 +1464,10 @@ impl Terminal {
                 cpu_label(sample.cpu_percent),
                 bytes_label(sample.resident_bytes)
             );
-            let input: String = buffer.iter().collect();
-            return board.lock().unwrap_or_else(|e| e.into_inner()).draw(
-                status,
-                buffer,
-                cursor,
-                &metrics,
-                &command_hint(&input),
-            );
+            return board
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .draw(status, buffer, cursor, &metrics, &hint);
         }
         let width = terminal_width().max(8);
         let available = width.saturating_sub(9).max(1);
@@ -1432,8 +1495,7 @@ impl Terminal {
             end += 1;
         }
         let text: String = visible[start..end].iter().collect();
-        let input: String = buffer.iter().collect();
-        let status = if self.context.variables > 0 {
+        let status = if self.context.variables > 0 && notice.is_none() {
             // The caller knows the verified claim. Do not flatten infeasible,
             // merely feasible, or unverified results into a generic success.
             let state = status.split('·').next().unwrap_or(status).trim();
@@ -1444,7 +1506,6 @@ impl Terminal {
         } else {
             format!("● {status}")
         };
-        let hint = command_hint(&input);
         let sample = self
             .diagnostics
             .lock()
@@ -1465,10 +1526,12 @@ impl Terminal {
                 format_bytes(self.context.history_bytes as u64)
             ));
         }
-        let placeholder = if self.context.variables > 0 {
+        let placeholder = if self.context.pending {
+            "直接回答，知道多少说多少"
+        } else if self.context.variables > 0 {
             "继续描述修改，或 /solve 求解"
         } else {
-            "描述你的目标，或输入 / 查看命令"
+            "先说说你在纠结什么，或输入 /guide"
         };
         let shown = if buffer.is_empty() {
             clip(placeholder, available)
@@ -1677,6 +1740,8 @@ fn read_paste() -> io::Result<String> {
 }
 
 const COMMANDS: &[(&str, &str)] = &[
+    ("/guide", "整理和回顾需求"),
+    ("/voice", "录音并用 Codex 转写 · F8"),
     ("/demo", "载入内置示例"),
     ("/model", "查看当前模型"),
     ("/solve", "确认模型、求解与核验"),
@@ -1685,7 +1750,7 @@ const COMMANDS: &[(&str, &str)] = &[
     ("/retry", "重试建模"),
     ("/new", "开始新问题"),
     ("/history", "查看版本"),
-    ("/undo", "恢复上一版本"),
+    ("/undo", "撤回回答或恢复上一模型"),
     ("/save", "保存会话：/save PATH"),
     ("/load", "载入会话：/load PATH"),
     ("/export", "导出证据：/export PATH"),
@@ -1718,7 +1783,7 @@ fn command_hint(text: &str) -> String {
     }
     let first = text.split_whitespace().next().unwrap_or("");
     if !first.starts_with('/') {
-        return "Enter 发送 · / 命令 · ↑↓ 历史".into();
+        return "Enter 发送 · F8 语音 · / 命令 · ↑↓ 历史".into();
     }
     let matches: Vec<_> = COMMANDS
         .iter()
@@ -1772,6 +1837,8 @@ mod tests {
     #[test]
     fn completion_requires_an_unambiguous_command() {
         assert_eq!(complete_command("/mod"), Some("/model".into()));
+        assert_eq!(complete_command("/vo"), Some("/voice".into()));
+        assert_eq!(complete_command("/v"), None);
         assert_eq!(complete_command("/s"), None);
         assert_eq!(complete_command("/save file"), None);
     }

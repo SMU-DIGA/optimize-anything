@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,12 +28,30 @@ jobs:
         run: |
           python3 tests/terminal_smoke.py
           python3 tests/dashboard_smoke.py
+          python3 tests/voice_smoke.py
           python3 tests/optimization_smoke.py
+          python3 tests/scaling_smoke.py
           python3 tests/rsi_process_smoke.py
           python3 tests/rsi_agent_smoke.py
           python3 tests/rsi_smoke.py
+          python3 tests/rsi_mps_smoke.py
+          python3 tests/rsi_functions_smoke.py
+          python3 tests/rsi_sos_smoke.py
+          python3 tests/rsi_public_smoke.py
           python3 tests/rsi_protocol_smoke.py
           python3 tests/rsi_registry_smoke.py
+      - name: Rebuild and verify the experimental search on generated models
+        run: |
+          python3 tools/rsi/build_search.py --output artifacts/rsi/ci-search
+          python3 tests/rsi_search_candidate.py --baseline artifacts/rsi/ci-search/baseline \
+            --candidate artifacts/rsi/ci-search/candidate --checker artifacts/rsi/ci-search/oa-check-all
+      - name: Compare v2 pruning with the retained v1 search and replay certificates
+        run: |
+          python3 tools/rsi/build_search.py --version v2 --output artifacts/rsi/ci-v2
+          for suite in tests/rsi_search_candidate.py tests/rsi_pruning_candidate.py; do
+            python3 "$suite" --baseline artifacts/rsi/ci-v2/baseline \
+              --candidate artifacts/rsi/ci-v2/candidate --checker artifacts/rsi/ci-v2/oa-check-all
+          done
       - name: Test installation without Rust
         run: |
           python3 tests/binary_install_smoke.py

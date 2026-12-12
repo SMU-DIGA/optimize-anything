@@ -22,10 +22,14 @@ pub fn configured_provider() -> Option<String> {
     }
 }
 
-pub async fn generate_json(system: &str, user: &str, schema: &Value) -> Result<Value, String> {
-    let provider = configured_provider().ok_or("OA_AGENT must be codex or claude")?;
+pub async fn generate_json(
+    provider: &str,
+    system: &str,
+    user: &str,
+    schema: &Value,
+) -> Result<Value, String> {
     let run_dir = create_run_directory()?;
-    run_agent(&provider, &run_dir.path, system, user, schema).await
+    run_agent(provider, &run_dir.path, system, user, schema).await
 }
 
 struct RunDirectory {
@@ -101,10 +105,11 @@ async fn run_agent(
          USER REQUIREMENT DATA:\n{}",
         serde_json::to_string(user).map_err(|e| e.to_string())?
     );
-    let schema_path = directory.join("schema.json");
-    let response_path = directory.join("response.json");
+    // The child runs inside this directory, even when OA_AGENT_RUNS_DIR is relative.
+    let schema_path = "schema.json";
+    let response_path = "response.json";
     tokio::fs::write(
-        &schema_path,
+        directory.join(schema_path),
         serde_json::to_vec(schema).map_err(|e| e.to_string())?,
     )
     .await
@@ -134,9 +139,9 @@ async fn run_agent(
                 "never",
             ])
             .arg("--output-schema")
-            .arg(&schema_path)
+            .arg(schema_path)
             .arg("--output-last-message")
-            .arg(&response_path)
+            .arg(response_path)
             .arg("-")
             .stdout(Stdio::null());
     } else {
@@ -197,7 +202,7 @@ async fn run_agent(
             return Err(format!("{provider} exited with {status}. Check CLI login, model access, and local permissions; no candidate was published."));
         }
         let bytes = if provider == "codex" {
-            let file = tokio::fs::File::open(&response_path)
+            let file = tokio::fs::File::open(directory.join(response_path))
                 .await
                 .map_err(|_| "Codex returned no structured candidate".to_owned())?;
             let mut bytes = Vec::new();

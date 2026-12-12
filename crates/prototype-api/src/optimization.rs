@@ -238,6 +238,30 @@ fn verify_evidence_details_with_cancel(
     }
     Ok(details)
 }
+
+/// Only the checker can supply the solution and bounds shown to callers.
+fn apply_verification(
+    result: &mut Value,
+    checked: Result<VerifiedDetails, String>,
+) -> Verification {
+    let rejected = match checked {
+        Ok(details) if details.verification.accepted => {
+            result["solution"] = json!(details.solution);
+            result["objective"] = json!(details.objective);
+            result["global_bound"] = json!(details.global_bound);
+            result["absolute_gap"] = json!(details.absolute_gap);
+            return details.verification;
+        }
+        Ok(details) => details.verification,
+        Err(error) => report(false, "unverified", &error),
+    };
+    result["status"] = json!("verification_failed");
+    for field in ["solution", "objective", "global_bound", "absolute_gap"] {
+        result[field] = Value::Null;
+    }
+    rejected
+}
+
 impl From<SolveEnvelope> for OptimizationResult {
     fn from(value: SolveEnvelope) -> Self {
         let mut output = Self {
@@ -246,19 +270,10 @@ impl From<SolveEnvelope> for OptimizationResult {
             bundle: value.bundle.map(EvidenceBundle::Legacy),
         };
         if let Some(bundle) = &output.bundle {
-            match verify_evidence_details(bundle) {
-                Ok(details) => {
-                    output.result["solution"] = json!(details.solution);
-                    output.result["objective"] = json!(details.objective);
-                    output.verification = Some(details.verification);
-                }
-                Err(error) => output.verification = Some(report(false, "unverified", &error)),
-            }
-            if !output.verification.as_ref().is_some_and(|v| v.accepted) {
-                output.result["status"] = json!("verification_failed");
-                output.result["solution"] = Value::Null;
-                output.result["objective"] = Value::Null;
-            }
+            output.verification = Some(apply_verification(
+                &mut output.result,
+                verify_evidence_details(bundle),
+            ));
         }
         output
     }
@@ -395,39 +410,19 @@ fn finish(
             evidence,
         })
     });
-    let verification =
-        bundle
-            .as_ref()
-            .map(|b| match verify_evidence_details_with_cancel(b, cancel) {
-                Ok(details) => {
-                    if details.verification.accepted {
-                        result["status"] = json!(match details.verification.claim.as_str() {
-                            "exact_optimal"
-                            | "exact_integer_optimal"
-                            | "exact_convex_quadratic_optimal" => "optimal",
-                            "exact_infeasible" | "exact_integer_infeasible" => "infeasible",
-                            "certified_global_gap" => "proven_gap",
-                            "exact_feasible" => "feasible",
-                            _ => "unknown",
-                        });
-                        result["message"] = json!(details.verification.message);
-                        result["solution"] = json!(details.solution);
-                        result["objective"] = json!(details.objective);
-                        result["global_bound"] = json!(details.global_bound);
-                        result["absolute_gap"] = json!(details.absolute_gap);
-                    }
-                    details.verification
-                }
-                Err(e) => report(false, "unverified", &e),
-            });
-    if let Some(v) = &verification {
-        if !v.accepted {
-            result["status"] = json!("verification_failed");
-            result["solution"] = Value::Null;
-            result["objective"] = Value::Null;
-            result["global_bound"] = Value::Null;
-            result["absolute_gap"] = Value::Null;
-        }
+    let verification = bundle
+        .as_ref()
+        .map(|b| apply_verification(&mut result, verify_evidence_details_with_cancel(b, cancel)));
+    if let Some(v) = verification.as_ref().filter(|v| v.accepted) {
+        result["status"] = json!(match v.claim.as_str() {
+            "exact_optimal" | "exact_integer_optimal" | "exact_convex_quadratic_optimal" =>
+                "optimal",
+            "exact_infeasible" | "exact_integer_infeasible" => "infeasible",
+            "certified_global_gap" => "proven_gap",
+            "exact_feasible" => "feasible",
+            _ => "unknown",
+        });
+        result["message"] = json!(v.message);
     }
     if cancel.load(Ordering::Relaxed) {
         return unresolved("cancelled", "求解已取消");

@@ -79,6 +79,18 @@ class RsiTests(unittest.TestCase):
         self.assertFalse(score['eligible'])
         self.assertIn('model differs', score['rejection'])
 
+    def test_reference_cannot_override_checker_or_create_a_proof(self):
+        self.case['reference'] = {'minimum': '999', 'tolerance': '0'}
+        score = self.evaluate(self.valid)
+        self.assertFalse(score['eligible'])
+        self.assertIn('published minimum', score['rejection'])
+        score = self.evaluate({'result': {'status': 'node_limit'}})
+        self.assertTrue(score['eligible'])
+        row = score['cases'][0]
+        self.assertEqual(row['claim'], 'no_claim')
+        self.assertIsNone(row['reference_error'])
+        self.assertIsNone(row['checked_objective'])
+
     def test_rejects_ui_result_that_disagrees_with_certificate(self):
         for mutation in ('objective', 'solution', 'status'):
             with self.subTest(mutation=mutation):
@@ -251,6 +263,8 @@ class RsiTests(unittest.TestCase):
         proposer = self.directory / 'proposer.py'
         context_log = self.directory / 'contexts.jsonl'
         proposer.write_text('import json, sys\nfrom pathlib import Path\ncontext=json.load(sys.stdin)\n'
+                            'assert not Path("holdout").exists()\n'
+                            'assert "corpus_manifest" not in json.loads(Path("report.json").read_text())\n'
                             'with Path(' + repr(str(context_log)) + ').open("a") as out: out.write(json.dumps(context)+"\\n")\n'
                             'print(json.dumps({"stop":True} if context["previous_rounds"] else '
                             '{"name":"remove-fixture-delay","command":' + repr([str(self.solver)]) + '}))\n')
@@ -274,6 +288,9 @@ class RsiTests(unittest.TestCase):
         self.assertEqual(len(report['rounds']), 1)
         self.assertFalse(report['production_modified'])
         self.assertTrue(report['finalist_holdout']['eligible'])
+        self.assertEqual(report['split_sizes'], {'train': 1, 'holdout': 1})
+        self.assertEqual(report['corpus_sha256'], rsi.manifest_digest(report['corpus_manifest']))
+        self.assertEqual(len(list((destination / 'holdout').glob('*.json'))), 1)
         contexts = [json.loads(line) for line in context_log.read_text().splitlines()]
         self.assertEqual(len(contexts), 2)
         self.assertTrue(all('holdout' not in context for context in contexts))

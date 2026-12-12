@@ -191,6 +191,7 @@ pub struct Dashboard {
     pub view: View,
     provider: String,
     model: Option<Problem>,
+    review: Option<String>,
     outcome: Option<Outcome>,
     messages: Vec<(String, String)>,
     scroll: usize,
@@ -205,6 +206,7 @@ impl Dashboard {
             view: View::Overview,
             provider: String::new(),
             model: None,
+            review: None,
             outcome: None,
             messages: Vec::new(),
             scroll: 0,
@@ -222,9 +224,12 @@ impl Dashboard {
                 self.select(View::Overview);
             }
             self.model = None;
+            self.review = None;
             self.outcome = None;
         }
-        if context.pending {
+        // Reloading the same model starts a fresh session. Its JSON cannot
+        // distinguish a reload from simply viewing the current model again.
+        if context.pending || !context.has_result {
             self.outcome = None;
         }
         self.context = context;
@@ -237,14 +242,23 @@ impl Dashboard {
         let index = VIEWS.iter().position(|v| *v == self.view).unwrap_or(0);
         self.select(VIEWS[(index + if backwards { 5 } else { 1 }) % 6]);
     }
+    // Measure scroll from the bottom for conversations so that zero always
+    // follows the latest question, including after the terminal is resized.
+    fn scroll_from_end(&self) -> bool {
+        self.view == View::Conversation
+            || (self.view == View::Overview && self.model.is_none() && self.context.pending)
+    }
     pub fn page(&mut self, down: bool) {
-        self.scroll = if down {
+        self.scroll = if down != self.scroll_from_end() {
             self.scroll.saturating_add(8)
         } else {
             self.scroll.saturating_sub(8)
         };
     }
     pub fn message(&mut self, role: &str, text: &str) {
+        if self.scroll_from_end() {
+            self.scroll = 0;
+        }
         self.messages.push((role.into(), text.into()));
         if self.messages.len() > 200 {
             self.messages.remove(0);
@@ -255,17 +269,16 @@ impl Dashboard {
         self.scroll = 0;
     }
     pub fn model(&mut self, model: &Problem, revision: usize) {
-        if self
-            .model
-            .as_ref()
-            .and_then(|m| serde_json::to_string(m).ok())
-            != serde_json::to_string(model).ok()
-        {
-            self.outcome = None;
-        }
         self.model = Some(model.clone());
+        self.review = None;
         self.context.revision = revision;
         self.select(View::Model);
+    }
+    pub fn review(&mut self, explanation: Option<&str>) {
+        self.review = explanation
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned);
     }
     pub fn result(&mut self, model: &Problem, envelope: &OptimizationResult) {
         self.model = Some(model.clone());
@@ -303,10 +316,10 @@ impl Dashboard {
         let mut out = Content::new(width);
         match view {
             View::Overview => {
-                out.add("把目标变成可执行的方案。", Tone::Title);
-                out.add("描述问题 → 审阅模型 → 精确求解与核验", Tone::Muted);
-                out.gap();
                 if let Some(model) = &self.model {
+                    out.add("把目标变成可执行的方案。", Tone::Title);
+                    out.add("描述问题 → 审阅模型 → 精确求解与核验", Tone::Muted);
+                    out.gap();
                     out.add(format!("当前模型   {}", model.name()), Tone::Accent);
                     out.add(
                         format!(
@@ -325,23 +338,22 @@ impl Dashboard {
                                 Tone::Good,
                             );
                         }
+                    } else if self.context.pending {
+                        out.add(
+                            "最新需求尚未形成模型，可继续补充或用 /undo 恢复。",
+                            Tone::Warn,
+                        );
                     } else {
                         out.add("下一步  /solve 确认并求解", Tone::Muted);
                     }
-                } else {
-                    out.add("从一个例子开始", Tone::Accent);
-                    out.add("/demo production     生产规划", Tone::Base);
-                    out.add("/demo transport      运输调度", Tone::Base);
-                    out.add("/demo projects       项目选择", Tone::Base);
-                    out.add("/demo facility       设施选址", Tone::Base);
-                    out.add("/demo quadratic      凸二次规划", Tone::Base);
-                    out.add("/demo nonconvex      非凸全局界", Tone::Base);
-                    out.add("/demo integer-quadratic  整数二次", Tone::Base);
-                    out.add("/demo knapsack / assignment / tsp", Tone::Base);
+                } else if !self.context.pending {
+                    out.add("你正在纠结什么决定？", Tone::Title);
+                    out.add("比如「明天出摊，两种面包各做多少合适？」", Tone::Base);
+                    out.add("先说个大概，数字可以慢慢补。", Tone::Muted);
+                    out.add("/guide  在本地一步步整理需求", Tone::Accent);
                 }
-                out.section("最近对话");
-                if self.messages.is_empty() {
-                    out.add("在下方输入目标、资源和约束。", Tone::Muted);
+                if !self.messages.is_empty() {
+                    out.section("最近对话");
                 }
                 for (role, text) in self
                     .messages
@@ -361,14 +373,39 @@ impl Dashboard {
                         },
                     );
                 }
+                if self.model.is_none() && !self.context.pending {
+                    out.section("试试现成的例子");
+                    out.add("/demo production     生产规划", Tone::Base);
+                    out.add("/demo transport      运输调度", Tone::Base);
+                    out.add("/demo projects       项目选择", Tone::Base);
+                    out.add("/demo facility       设施选址", Tone::Base);
+                    out.add("/demo quadratic      凸二次规划", Tone::Base);
+                    out.add("/demo nonconvex      非凸全局界", Tone::Base);
+                    out.add("/demo integer-quadratic  整数二次", Tone::Base);
+                    out.add("/demo knapsack / assignment / tsp", Tone::Base);
+                }
             }
             View::Model => {
                 if let Some(problem) = &self.model {
+                    let next_step = if self.context.pending {
+                        "上一版模型 · 补充需求或用 /undo 恢复"
+                    } else {
+                        "/solve 确认求解 · 或输入修改要求"
+                    };
+                    if self.context.pending {
+                        out.add("最新需求尚未形成模型，以下为上一版。", Tone::Warn);
+                    } else if let Some(review) = &self.review {
+                        // Keep the formula in view even when the explanation is long.
+                        out.add(
+                            clip(review, width.saturating_mul(2).saturating_sub(1)),
+                            Tone::Accent,
+                        );
+                    }
                     let Some(model) = problem.as_linear() else {
                         for line in presentation::review_lines(problem) {
                             out.add(line, Tone::Base);
                         }
-                        out.section("/solve 确认求解 · 或输入修改要求");
+                        out.section(next_step);
                         return out;
                     };
                     out.add(
@@ -425,7 +462,7 @@ impl Dashboard {
                     for text in &model.assumptions {
                         out.add(format!("· {text}"), Tone::Muted);
                     }
-                    out.section("/solve 确认求解 · 或输入修改要求");
+                    out.section(next_step);
                 } else {
                     out.add("还没有模型。描述你的问题，或输入 /demo。", Tone::Muted);
                 }
@@ -510,6 +547,8 @@ impl Dashboard {
                         }
                     }
                     out.section("F4 查看核验证据 · /export PATH 导出");
+                } else if self.context.pending {
+                    out.add("最新需求尚未形成模型，请查看对话并继续补充。", Tone::Warn);
                 } else {
                     out.add("尚无当前模型的结果。审阅模型后输入 /solve。", Tone::Muted);
                 }
@@ -546,7 +585,10 @@ impl Dashboard {
                 if self.messages.is_empty() {
                     out.add("对话从下方开始。", Tone::Muted);
                 }
-                for (role, text) in &self.messages {
+                for (index, (role, text)) in self.messages.iter().enumerate() {
+                    if index > 0 {
+                        out.gap();
+                    }
                     out.add(
                         role,
                         if role == "错误" {
@@ -558,7 +600,6 @@ impl Dashboard {
                     for line in text.lines() {
                         out.add(line, Tone::Base);
                     }
-                    out.gap();
                 }
             }
             View::Help => {
@@ -574,6 +615,8 @@ impl Dashboard {
                         "Ctrl-A/E 行首尾 · Ctrl-U/K 删除 · Ctrl-C 清空 · Ctrl-D 空行退出",
                     ),
                     ("取消", "建模或求解时 Ctrl-C 取消当前任务，保留会话。"),
+                    ("起步", "/guide 在本地一步步整理需求"),
+                    ("语音", "F8 或 /voice 开始录音，F8 或 Enter 发给 Codex 转写，Esc 取消。核对草稿后再提交。"),
                     (
                         "建模",
                         "/demo [名称] · /model · /solve · /retry · /undo · /new",
@@ -597,8 +640,7 @@ impl Dashboard {
     }
     fn frame(
         &mut self,
-        width: usize,
-        height: usize,
+        (width, height): (usize, usize),
         status: &str,
         input: &[char],
         cursor: usize,
@@ -609,9 +651,17 @@ impl Dashboard {
         let h = height.max(1);
         let mut canvas = Canvas::new(w, h);
         if w < 24 || h < 12 {
-            canvas.text(0, 0, "Optimize Anything", Tone::Title, w);
-            canvas.text(2, 0, "请放大窗口（至少 25×12）", Tone::Warn, w);
-            canvas.text(4, 0, "Ctrl-D 退出 · 输入仍保留", Tone::Muted, w);
+            // A resize must never hide an active microphone behind branding.
+            canvas.text(
+                0,
+                0,
+                self.busy.as_deref().unwrap_or(status),
+                Tone::Accent,
+                w,
+            );
+            canvas.text(1, 0, hint, Tone::Muted, w);
+            canvas.text(3, 0, "请放大窗口（至少 25×12）", Tone::Warn, w);
+            canvas.text(5, 0, "输入仍保留", Tone::Muted, w);
             return (canvas, None);
         }
         canvas.fill(0, 0, w, Tone::Panel);
@@ -687,7 +737,7 @@ impl Dashboard {
             .model
             .as_ref()
             .map(|m| m.name())
-            .unwrap_or("一个问题，一份可验证的方案。");
+            .unwrap_or("把目标变成可执行的方案。");
         canvas.text(
             5,
             x,
@@ -714,6 +764,11 @@ impl Dashboard {
             .max(right.as_ref().map_or(0, |c| c.lines.len()));
         let maximum = line_count.saturating_sub(visible_height.max(1));
         self.scroll = self.scroll.min(maximum);
+        let first_line = if self.scroll_from_end() {
+            maximum - self.scroll
+        } else {
+            self.scroll
+        };
         if split {
             canvas.text(4, x, "模型", Tone::Title, left_width);
             canvas.text(
@@ -737,7 +792,7 @@ impl Dashboard {
         for (offset, line) in content
             .lines
             .iter()
-            .skip(self.scroll)
+            .skip(first_line)
             .take(visible_height)
             .enumerate()
         {
@@ -747,7 +802,7 @@ impl Dashboard {
             for (offset, line) in right
                 .lines
                 .iter()
-                .skip(self.scroll)
+                .skip(first_line)
                 .take(visible_height)
                 .enumerate()
             {
@@ -766,8 +821,8 @@ impl Dashboard {
                 x,
                 &format!(
                     "{}–{} / {}  · PgUp / PgDn",
-                    self.scroll + 1,
-                    (self.scroll + visible_height).min(line_count),
+                    first_line + 1,
+                    (first_line + visible_height).min(line_count),
                     line_count
                 ),
                 Tone::Muted,
@@ -808,10 +863,14 @@ impl Dashboard {
             input_top + 2,
             4,
             &clip(
-                if input.is_empty() {
-                    "描述目标，或输入 / 查看命令"
-                } else {
+                if !input.is_empty() {
                     &text
+                } else if self.context.pending {
+                    "直接回答，知道多少说多少"
+                } else if self.model.is_none() {
+                    "先说说你在纠结什么，或输入 /guide"
+                } else {
+                    "说说想改的地方，或输入 /solve 求解"
                 },
                 available,
             ),
@@ -839,8 +898,7 @@ impl Dashboard {
         metrics: &str,
         hint: &str,
     ) -> io::Result<()> {
-        let (width, height) = dimensions();
-        let (canvas, cursor) = self.frame(width, height, status, input, cursor, metrics, hint);
+        let (canvas, cursor) = self.frame(dimensions(), status, input, cursor, metrics, hint);
         let mut stdout = io::stdout().lock();
         if !self.active {
             write!(stdout, "\x1b[?1049h\x1b[2J")?;
@@ -886,6 +944,86 @@ fn dimensions() -> (usize, usize) {
 mod tests {
     use super::*;
     use crate::terminal::display_width;
+
+    fn screen(board: &mut Dashboard, width: usize) -> String {
+        board
+            .frame((width, 24), "", &[], 0, "", "")
+            .0
+            .rows(false)
+            .join("\n")
+    }
+
+    #[test]
+    fn conversation_follows_new_questions_and_allows_paging_back() {
+        let mut board = Dashboard::new(false);
+        for _ in 0..8 {
+            board.message("你", "我每天都要出摊。");
+        }
+        let question = "每天能做多少个面包？";
+        board.message("助手", question);
+        board.select(View::Conversation);
+        assert!(screen(&mut board, 80).contains(question));
+        board.page(false);
+        let earlier = screen(&mut board, 80);
+        assert!(!earlier.contains(question));
+        assert_eq!(earlier, screen(&mut board, 80));
+        board.page(true);
+        assert!(screen(&mut board, 80).contains(question));
+        board.page(false);
+        board.select(View::Conversation);
+        assert!(screen(&mut board, 40).contains(question));
+        board.page(false);
+        board.message("助手", "烤箱一次能放几个？");
+        assert!(screen(&mut board, 40).contains("烤箱一次能放几个？"));
+    }
+
+    #[test]
+    fn overview_puts_clarifications_ahead_of_the_starting_examples() {
+        let mut board = Dashboard::new(false);
+        let opening = screen(&mut board, 80);
+        assert!(opening.contains("你正在纠结什么决定"));
+        assert!(opening.contains("/guide"));
+        assert!(opening.contains("/demo production"));
+        board.context(SessionContext {
+            pending: true,
+            ..Default::default()
+        });
+        board.message("你", &"出摊卖面包".repeat(100));
+        board.message("助手", "每天能做多少个面包？");
+        let pending = screen(&mut board, 40);
+        assert!(pending.contains("每天能做多少个面包？"));
+        assert!(!pending.contains("/demo production"));
+    }
+
+    #[test]
+    fn model_review_leaves_room_for_the_formula_and_hides_stale_explanations() {
+        let model: Problem =
+            serde_json::from_str(include_str!("../../../examples/production.json")).unwrap();
+        let mut board = Dashboard::new(false);
+        board.model(&model, 1);
+        board.review(Some("  "));
+        assert!(board.content(40).lines[0].text.starts_with("MAX"));
+        board.review(Some(&"按每天的利润安排产量。".repeat(20)));
+        let content = board.content(40);
+        assert!(content.lines[0].text.starts_with("按每天的利润"));
+        assert!(content.lines[2].text.starts_with("MAX"));
+        board.context(SessionContext {
+            variables: 2,
+            pending: true,
+            ..Default::default()
+        });
+        assert!(!screen(&mut board, 80).contains("按每天的利润"));
+    }
+
+    #[test]
+    fn recording_status_stays_visible_after_a_resize() {
+        let mut board = Dashboard::new(false);
+        let (frame, _) = board.frame((20, 2), "录音中", &[], 0, "", "Esc 取消");
+        let rows = frame.rows(false);
+        assert!(rows[0].contains("录音中"));
+        assert!(rows[1].contains("Esc 取消"));
+    }
+
     #[test]
     fn every_view_fits_small_and_large_screens_with_chinese_input() {
         let model: Problem =
@@ -898,8 +1036,7 @@ mod tests {
             for view in VIEWS {
                 board.select(view);
                 let (frame, cursor) = board.frame(
-                    width,
-                    height,
+                    (width, height),
                     "已核验",
                     &input,
                     input.len(),
@@ -935,5 +1072,16 @@ mod tests {
             ..Default::default()
         });
         assert!(board.outcome.is_none());
+        for view in [View::Overview, View::Model, View::Result] {
+            let content = board.content_for(view, 80);
+            assert!(content
+                .lines
+                .iter()
+                .any(|line| line.text.contains("尚未形成模型")));
+            assert!(content
+                .lines
+                .iter()
+                .all(|line| !line.text.contains("/solve")));
+        }
     }
 }

@@ -1,0 +1,183 @@
+--- a/crates/solver-core/src/simplex.rs
++++ b/crates/solver-core/src/simplex.rs
+@@ -1,6 +1,6 @@
+ //! Exact two-phase primal simplex with Bland's entering/leaving rules.
+ //!
+-//! We substitute x = lower + z, z >= 0. Original canonical inequality rows stay
++//! We substitute x = lower + z, z >= 0. Retained canonical inequality rows stay
+ //! in the same order and each receives a slack column. A row with negative shifted
+ //! RHS is multiplied by -1 and receives an artificial basic variable for Phase I.
+ //! Slack reduced costs recover multipliers for the original canonical rows.
+@@ -77,12 +77,22 @@
+     )?;
+     let n = lower.len();
+     let m = canonical.b.len();
+-    let mut tableau = Tableau::new(&canonical, &lower)?;
++    let relaxation = model.variables.iter().any(|v| v.kind != "continuous");
++    let source_rows = match presolve(&canonical, &lower, relaxation)? {
++        Reduction::Rows(rows) => rows,
++        Reduction::Conflict(certificate) => {
++            result.status = "infeasible_candidate".into();
++            result.message = "一条约束与变量边界矛盾，Farkas 证书须由独立 checker 核验。".into();
++            result.infeasibility_certificate = Some(certificate);
++            return Ok(());
++        }
++    };
++    let mut tableau = Tableau::new(&canonical, &lower, source_rows)?;
+     if cancellation_requested(cancellation) {
+         set_cancelled(result);
+         return Ok(());
+     }
+-    let structural_columns = n + m;
++    let structural_columns = n + tableau.rows.len();
+     if tableau.columns() > structural_columns {
+         let mut costs = vec![Rational::ZERO; tableau.columns()];
+         costs[structural_columns..].fill(Rational::NEG_ONE);
+@@ -218,7 +228,78 @@
+     Cancelled,
+ }
+
++// Exact min/max of b - a.x over a box. Overflow leaves this row in the LP.
++// Subtract in canonical variable order, just as the checker computes b^T y.
++fn slack_range(
++    lp: &CanonicalModel,
++    lower: &[Rational],
++    row: usize,
++) -> Result<(Rational, Rational), ModelError> {
++    let bounds = lp.b.len() - 2 * lower.len();
++    let mut min = lp.b[row];
++    let mut max = min;
++    for (j, &a) in lp.a[row].iter().enumerate() {
++        if a.is_zero() {
++            continue;
++        }
++        let (lo, hi) = (lower[j], lp.b[bounds + 2 * j]);
++        let (small, large) = if a.is_negative() { (hi, lo) } else { (lo, hi) };
++        min = min.checked_sub(a.checked_mul(large)?)?;
++        max = max.checked_sub(a.checked_mul(small)?)?;
++    }
++    Ok((min, max))
++}
++
++enum Reduction {
++    Rows(Vec<usize>),
++    Conflict(InfeasibilityCertificate),
++}
++
++fn presolve(
++    lp: &CanonicalModel,
++    lower: &[Rational],
++    relaxation: bool,
++) -> Result<Reduction, ModelError> {
++    let bounds = lp.b.len() - 2 * lower.len();
++    let mut rows = Vec::with_capacity(bounds + lower.len());
++    for i in 0..bounds {
++        // Only branch-and-bound relaxations use box pruning. Standalone LPs
++        // retain the original explicit-row pivot and cancellation boundaries.
++        if !relaxation {
++            rows.push(i);
++            continue;
++        }
++        if let Ok((min, max)) = slack_range(lp, lower, i) {
++            if max.is_negative() {
++                // Add bound rows to cancel a, giving 0 <= b - min(a.x) < 0.
++                let mut dual = vec!["0".to_owned(); lp.b.len()];
++                dual[i] = "1".into();
++                for (j, &a) in lp.a[i].iter().enumerate() {
++                    if a.is_negative() {
++                        dual[bounds + 2 * j] = a.checked_neg()?.to_string();
++                    } else if !a.is_zero() {
++                        dual[bounds + 2 * j + 1] = a.to_string();
++                    }
++                }
++                return Ok(Reduction::Conflict(InfeasibilityCertificate {
++                    version: 1,
++                    dual,
++                }));
++            }
++            if !min.is_negative() {
++                continue; // Redundant on the box. Lift with a zero multiplier.
++            }
++        }
++        rows.push(i);
++    }
++    // Lower bounds become z >= 0. Keep all upper bounds even in empty boxes.
++    rows.extend((bounds..lp.b.len()).step_by(2));
++    Ok(Reduction::Rows(rows))
++}
++
+ struct Tableau {
++    // Slack index -> row in the original, unmodified canonical system.
++    source_rows: Vec<usize>,
+     rows: Vec<Vec<Rational>>,
+     rhs: Vec<Rational>,
+     basis: Vec<usize>,
+@@ -226,14 +307,16 @@
+     value: Rational,
+ }
+ impl Tableau {
+-    fn new(canonical: &CanonicalModel, lower: &[Rational]) -> Result<Self, ModelError> {
++    fn new(
++        canonical: &CanonicalModel,
++        lower: &[Rational],
++        source_rows: Vec<usize>,
++    ) -> Result<Self, ModelError> {
+         let n = lower.len();
+-        let m = canonical.b.len();
+-        let shifted: Vec<Rational> = canonical
+-            .a
++        let m = source_rows.len();
++        let shifted: Vec<Rational> = source_rows
+             .iter()
+-            .zip(&canonical.b)
+-            .map(|(row, &b)| b.checked_sub(dot(row, lower)?))
++            .map(|&i| canonical.b[i].checked_sub(dot(&canonical.a[i], lower)?))
+             .collect::<Result<_, _>>()?;
+         let artificial_count = shifted.iter().filter(|b| b.is_negative()).count();
+         let columns = n + m + artificial_count;
+@@ -241,13 +324,13 @@
+         let mut rhs = shifted;
+         let mut basis = Vec::with_capacity(m);
+         let mut next_artificial = n + m;
+-        for i in 0..m {
++        for (i, &source) in source_rows.iter().enumerate() {
+             let negative = rhs[i].is_negative();
+             for j in 0..n {
+                 rows[i][j] = if negative {
+-                    canonical.a[i][j].checked_neg()?
++                    canonical.a[source][j].checked_neg()?
+                 } else {
+-                    canonical.a[i][j]
++                    canonical.a[source][j]
+                 };
+             }
+             rows[i][n + i] = if negative {
+@@ -265,6 +348,7 @@
+             }
+         }
+         Ok(Self {
++            source_rows,
+             rows,
+             rhs,
+             basis,
+@@ -425,15 +509,13 @@
+         variables: usize,
+         canonical_rows: usize,
+     ) -> Result<Vec<Rational>, ModelError> {
+-        let mut dual: Vec<Rational> = self.reduced[variables..variables + canonical_rows]
+-            .iter()
+-            .map(|r| r.checked_neg())
+-            .collect::<Result<_, _>>()?;
++        let mut dual = vec![Rational::ZERO; canonical_rows];
++        for (i, &source) in self.source_rows.iter().enumerate() {
++            dual[source] = self.reduced[variables + i].checked_neg()?;
++        }
+         let bound_start = canonical_rows - 2 * variables;
+         for j in 0..variables {
+-            let lower_multiplier = self.reduced[j].checked_neg()?;
+-            let lower_row = bound_start + 2 * j + 1;
+-            dual[lower_row] = dual[lower_row].checked_add(lower_multiplier)?;
++            dual[bound_start + 2 * j + 1] = self.reduced[j].checked_neg()?;
+         }
+         Ok(dual)
+     }

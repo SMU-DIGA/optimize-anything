@@ -17,7 +17,7 @@ cargo build --locked --release -j1 -p solver-lab --bins
 python3 tools/rsi/run.py --output artifacts/rsi/my-first-run
 ```
 
-默认仅一轮、每组 3 个实例、每实例 1 次，适合先检查流程，不能据此判断稳定性能，也不能通过发布门槛。完整语料每组 16 个实例，覆盖 `linear_program`、`mixed_integer_linear`、`convex_quadratic`、`bounded_polynomial`、`combinatorial`；维护者需要完整测量时显式增加 `--cases-per-split 16 --repeats 5`。每次实验使用一个新的输出目录。结果在 `report.json`，保留的候选及可复现命令在 `champion.json`；本机原生可执行文件会被复制到该实验的 `executables/` 目录。
+默认仅一轮、每组 3 个实例、每实例 1 次，适合先检查流程，不能据此判断稳定性能，也不能通过发布门槛。完整内置语料每组 16 个实例，覆盖 `linear_program`、`mixed_integer_linear`、`convex_quadratic`、`bounded_polynomial`、`combinatorial`。可用 `--cases-per-split 16 --repeats 5` 测量全部内置实例。每次实验使用一个新的输出目录。结果在 `report.json`，保留的候选及可复现命令在 `champion.json`。本机原生可执行文件会被复制到该实验的 `executables/` 目录。
 
 默认检查器为开发包中的 `oa-check-all`，可核验旧 LP/MIP 包及 `schema_version: 3` 的原始问题证据包。旧 `oa-check` 继续服务旧 LP/MIP 协议；它不能用来验收扩展问题。实验参数中的 Bland/Dantzig 只控制 LP 候选，其他问题仍走各自的内置求解路径。
 
@@ -33,6 +33,195 @@ python3 tools/rsi/run.py \
 ```
 
 runner 在命令后追加 `solve MODEL.json --json`。可以多次提供 `--candidate`，或使用 `--proposer` 在每轮后提出下一个候选。每次最多 20 轮、每实例最多重复 20 次；solver/proposer 有独立超时，runner 监控其标准输出与错误输出的 8 MiB 上限，并在超时后终止作业进程组。Lean 仅在显式启用时运行，也有独立超时。
+
+## 公开基准
+
+`--corpus public` 使用固定的 7 题训练集和 6 题留出集。`--corpus combined` 加入全部 32 道内置题，合计 23 题训练、22 题留出。这两个模式都禁止用 `--cases-per-split` 截短。`--corpus builtin` 保留原来的离线默认行为。
+
+| 来源 | 训练 | 留出 |
+| --- | --- | --- |
+| [Netlib LP](https://netlib.org/lp/data/readme) | SC50A、SC50B | AFIRO |
+| [MIPLIB 3.0](https://miplib2010.zib.de/miplib3/miplib3.html) | P0033、STEIN27 | FLUGPL、[MARKSHARE1](https://miplib.zib.de/instance_details_markshare1.html) |
+| [SFU 测试函数库](https://www.sfu.ca/~ssurjano/optimization.html) | Matyas、Rosenbrock（二维）、Beale | Booth、Three-Hump Camel、Goldstein–Price |
+
+这些是按当前建模能力选取的小型子集，不能代表全库成绩。线性模型上限为 64 变量、128 条约束。例如 Netlib 的 ADLITTLE 有 97 列，[AIR03](https://miplib.zib.de/instance_details_air03.html) 有 10,757 列，均超出上限。[Branin](https://www.sfu.ca/~ssurjano/branin.html) 有余弦项，当前多项式接口无法无损表示。未对这些题截断、降维或作近似替代。若要观察规模随变量数的变化，可另看[合成实例的规模曲线](scaling/README.md)。
+
+### 复现实验
+
+```sh
+cargo build --locked --release -j1 -p solver-lab --bins
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 tools/rsi/run.py --corpus public --repeats 5 --output artifacts/rsi/public-001
+
+# 在线调用已登录的 Codex。双方固定使用 Dantzig，单独测代码改动。
+python3 tools/rsi/run.py --corpus combined --agent codex \
+  --baseline '["target/release/oa-solver-lab","--rule","dantzig"]' \
+  --rounds 1 --repeats 5 --output artifacts/rsi/combined-codex-001
+```
+
+[下载清单](../tools/rsi/public_benchmarks.py)固定了 [COIN-OR Netlib](https://github.com/coin-or-tools/Data-Netlib) 与 [MIPLIB 3.0](https://github.com/coin-or-tools/Data-miplib3) 数据仓库的提交、压缩文件 SHA-256、维度和参考值。仅 `--fetch` 会下载缺失文件。原始模型留在本机 `artifacts/rsi/sources/`，不随代码分发。离线机器也可以把已校验的缓存交给 `--benchmark-cache PATH`。缺文件、摘要不符或转换失败会终止实验。
+
+[MPS 读取器](../tools/rsi/benchmark_mps.py)只支持这批文件需要的格式。它保留固定列、整数标记、原始行列顺序和系数，以有理数运算从原约束推导缺失的有限上界，推不出来就拒绝。约束行数不包括目标行。[SFU 函数](../tools/rsi/benchmark_functions.py)按原定义域展开，保留目标常数项。测试用另一种表达式逐点核对多项式和已知最小值。
+
+实验开始前对规范化的数学模型、分组、来源和参考区间计算 `corpus_sha256`，并检查同一模型不能换名跨组。SC50A 和 SC50B 同属训练集。训练期间只写训练模型，所有提案结束后才生成留出目录并公开 `corpus_manifest`。公开题目及仓库文件仍可被本地程序读取。反复针对留出结果调参会污染后续评测。
+
+### 评分与首轮实测
+
+求解器输入不含参考答案。独立 checker 验证后，`checked_objective` 记录已核验的目标值。13 题都求最小值，`reference_error` 是 `max(0, 已核验目标值 − 公开最小值 − 舍入容差)`。Netlib 允许公告末位半个单位的舍入，其他题容差为零。MARKSHARE1 的等式右端和二元项为整数，每行另一松弛量固定为零，所以目标为整数，采用公开数值对应的 1。
+
+与公开最小值矛盾的证书、重复运行目标值不一致、任一题的 `reference_error` 增大都会使候选失去晋级资格。`no_claim` 的目标和误差留空。零误差只表示数值吻合。证书等级相同时，单靠更接近参考值也不能绕过原有的速度门槛。
+
+2026-12-13，Apple M2 Pro 上运行发布构建，每题 5 次。下表取混合集的 Dantzig 基线。**公开题共 4 题证明最优、8 题仅证可行、1 题无结论。** [CSV](rsi-public-v1.csv) 包含 45 题基线和 23 题候选训练的全部 340 次耗时。停止原因由求解器报告，证书结论由独立 checker 给出。内置题没有公开参考值，CSV 中相关列留空。
+
+| 公开实例 | 变量 × 约束 | 已核验目标 | 公开最小值 | 证书结论 |
+| --- | ---: | ---: | ---: | --- |
+| SC50A | 48 × 50 | −146650/2271 | ≈ −64.575077059 | 最优 |
+| SC50B | 48 × 50 | −70 | −70 | 最优 |
+| AFIRO | 32 × 27 | −406659/875 | ≈ −464.75314286 | 最优 |
+| P0033 | 33 × 16 | 3089 | 3089 | 可行 |
+| STEIN27 | 27 × 118 | 19 | 18 | 可行 |
+| FLUGPL | 18 × 18 | — | 1201500 | 节点上限，无结论 |
+| MARKSHARE1 | 62 × 6 | 104 | 1 | 可行 |
+| Matyas | 2 × 0 | 0 | 0 | 最优 |
+| Rosenbrock | 2 × 0 | 81/16 | 0 | 可行 |
+| Beale | 2 × 0 | 909/64 | 0 | 可行 |
+| Booth | 2 × 0 | 261/4 | 0 | 可行 |
+| Three-Hump Camel | 2 × 0 | 0 | 0 | 可行 |
+| Goldstein–Price | 2 × 0 | 278 | 3 | 可行 |
+
+另用 HiGHS 1.16.1 独立读取七个原始 MPS，核对变量类型、原有边界、目标和约束矩阵。单线程、每题 10 秒、MIP 相对和绝对 gap 设为 0 时，六题数值最优值与公开结果吻合。MARKSHARE1 在时限内只得到约 32，未独立复现最优值 1。这项浮点对照不参与证书评分。
+
+本轮 Codex 候选让单纯形枢轴行共用一次倒数计算，遇到单位枢轴跳过归一化。训练集基线与候选均有 19/23 个精确结论，逐题耗时中位数之和从 897.021 ms 降至 865.046 ms，降低 3.56%，未达到 5% 门槛。只有基线进入留出集，得到 17/22 个精确结论。保留基线，未修改产品求解器。混合集摘要为 `c90f4518a352306a0044ad22663f0cc6d4a5f6f5a5c4a900f01e660d253d7f26`。重新调用 Codex 可能提出不同改动。
+
+## 整数搜索与全局优化实验
+
+2026-12-13 在同一台 Apple M2 Pro 上，用上述 45 题混合集比较原始代码和[固定候选补丁](../tools/rsi/candidates/search-v1.patch)。两次构建都通过了训练选择和留出验收。**暂时只保留实验候选，产品求解器未更换。** 这是开发者显式传入的 `--candidate`，没有扩大普通 Codex proposer 可修改的文件范围。
+
+![两轮训练和留出耗时，以及公开题的最优性证书与目标值吻合情况](rsi-search-v1.png)
+
+| 运行 | 训练集 23 题，基线 → 候选 | 训练耗时降幅 | 留出集 22 题，基线 → 候选 | 留出耗时降幅 |
+| --- | ---: | ---: | ---: | ---: |
+| 首次构建，每题 9 次 | 889.38 → 590.92 ms | 33.56% | 1768.34 → 1514.25 ms | 14.37% |
+| 独立重建，每题 7 次 | 906.75 → 648.28 ms | 28.51% | 1894.64 → 1616.34 ms | 14.69% |
+
+[两轮原始数据](rsi-search-v1.csv)记录了 1,440 次求解。`samples_seconds` 是每次的墙钟秒数，`reported_termination` 按相同顺序记录自报的停止原因。每题先取中位数，再在组内相加。两轮共用同一批题目，重建用于检查复现性。公开留出题在前一次实验中已公开，不能视为全新盲测。速度改善主要来自整数搜索。第一轮的留出多项式组从 470.7 ms 增至 486.3 ms，第二轮从 546.4 ms 降至 491.8 ms，未见稳定加速。
+
+| 新达到参考值的题 | 分组 | 基线 → 候选 | 候选停止原因 |
+| --- | --- | ---: | --- |
+| STEIN27 | 训练 | 19 → 18 | LP 迭代上限 |
+| Rosenbrock | 训练 | 81/16 → 0 | 节点上限 |
+| Beale | 训练 | 909/64 → 0 | 算术范围上限 |
+| Booth | 留出 | 261/4 → 0 | 节点上限 |
+
+四题的证书都只能证明可行。公开题仍为 4 题证明最优、8 题仅证明可行、1 题无结论。MARKSHARE1 仍为 104，参考值 1。Goldstein–Price 仍为 278，参考值 3。FLUGPL 仍无可核验解。混合集的精确结论数量保持训练 19/23、留出 17/22，包括内置不可行题。
+
+### 候选的改动
+
+- 单纯形消元每行只对乘数取负一次，枢轴行共用精确倒数。连续 LP 双方均指定 Dantzig，整数节点的 LP 松弛仍用 Bland。
+- 整数搜索复用节点模型，只更新上下界。舍入点先按目标和原约束筛选，进入当前最佳解前仍须通过独立可行性检查。对于单位成本的二元集合覆盖或打包，轮换起始列做贪心初解。STEIN27 从 512 个节点、19,547 次枢轴变成 265 个节点、20,000 次枢轴，触及的预算从节点数变为迭代次数。
+- 多项式证明树因节点数、深度或精确算术范围受限时，在剩余的算术工作预算内最多检查 512 个有理网格点。完整证明树不受这一步影响。额外点只用于改进可行解，耗尽算术工作预算时不会再启动网格搜索。
+
+节点、迭代、算术工作和超时上限保持不变。每次构建都先冻结原始检查器。候选通过 98 项 Rust 测试。[独立生成的回归题](../tests/rsi_search_candidate.py)含 24 个二元问题、10 个 LP 和 5 个平移平方和模型，二元题用穷举核对，LP 分别跑两种枢轴规则。49 组比较中 3 组多项式可行值改善，46 组持平，没有证书或解质量下降。
+
+### 重建和复测
+
+先用 `cargo build --locked -p solver-lab --bins` 准备依赖。下列脚本要求 Git、Python 和 Rust，每次指定新目录。构建阶段在源码副本中离线编译，先保存基线和检查器，再应用固定补丁，验收只允许三个搜索实现发生变化。`manifest.json` 记录前后源码及二进制摘要。补丁 SHA-256 为 `4c5f1fbc38350888315129e6afec125f194e9690555d7ad1c91b12195e710951`。
+
+```sh
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 tools/rsi/build_search.py --output artifacts/rsi/search-build
+python3 tests/rsi_search_candidate.py \
+  --baseline artifacts/rsi/search-build/baseline \
+  --candidate artifacts/rsi/search-build/candidate \
+  --checker artifacts/rsi/search-build/oa-check-all
+python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats 9 \
+  --baseline '["artifacts/rsi/search-build/baseline","--rule","dantzig"]' \
+  --candidate '["artifacts/rsi/search-build/candidate","--rule","dantzig"]' \
+  --checker artifacts/rsi/search-build/oa-check-all \
+  --output artifacts/rsi/search-run-01
+```
+
+在新目录重新构建，替换对应的可执行文件路径并用 `--repeats 7 --output artifacts/rsi/search-run-02` 复测。两轮都保留候选后，可用 [导出脚本](../tools/rsi/search_report.py) 重新检查报告并绘图，绘图需 Matplotlib 和中文字体。
+
+```sh
+python3 tools/rsi/search_report.py artifacts/rsi/search-run-01/report.json \
+  artifacts/rsi/search-run-02/report.json --output artifacts/rsi/search-comparison
+```
+
+## 整数分支预处理与平方和证明
+
+2026-12-13 的第二轮 RSI 以上一轮保留的 v1 为基线。两次独立构建均保留了 [v2 补丁](../tools/rsi/candidates/search-v2.patch)，没有改动生产求解器、检查器、算术实现、预算或验收门槛。首测直接使用上一轮保留的 v1 二进制和冻结检查器。复测从原始源码依次应用 v1、v2，两份候选源码与首测逐文件一致。
+
+![v1 与 v2 的训练和留出耗时，以及原 Rust 检查器的证书类别](rsi-search-v2.png)
+
+| 每个版本每题重复 | 训练集 23 题，v1 → v2 | 降幅 | 留出集 22 题，v1 → v2 | 降幅 |
+| --- | ---: | ---: | ---: | ---: |
+| 9 次 | 586.90 → 457.97 ms | 21.97% | 1490.35 → 1269.77 ms | 14.80% |
+| 重建后 7 次 | 589.67 → 469.66 ms | 20.35% | 1509.50 → 1300.31 ms | 13.86% |
+
+[1,440 次测量](rsi-search-v2.csv)使用同一台 Apple M2 Pro 和相同的 45 题。每组取逐题耗时中位数之和，不含独立复验及后续代数验算。两版逐题的 Rust 证书类别、已认证 gap 和公开题目标值保持一致。留出集曾在前轮使用，复测衡量同一批题上的可重复性。首测留出集净节省约 221 ms，其中约 205 ms 来自 MARKSHARE1，目标值仍为 104，公开最优值为 1。FLUGPL 仍无可核验解。结果不足以推出任意 MIP 的提速比例。
+
+### 如何权衡证明和实测
+
+先看一次剪枝能否给出有效证据，再看节点、迭代和实际时间。启发式可以帮助寻找可行解，不能凭猜测排除区域。训练阶段比较了省去重复下界、筛掉冗余约束和直接给出不可行证书。单独在 MIP 层提前检查矛盾，对训练集整体帮助很小。最终方案在松弛问题上一次计算约束两端的界，同时处理冗余与矛盾。与只筛冗余的试验相比，P0033 少了 156 次枢轴，但这一步单独未显示稳定的时间收益。保留它的依据是能直接给出可复验的矛盾证书，整个候选也通过了原有速度门槛。
+
+连续 LP 若也在开始前直接判矛盾，会跳过已有取消测试等待的第一个枢轴。该试验未通过回归。最终版把逐行的冗余和矛盾判断限于含整数变量的松弛问题，连续 LP 仍保留输入的显式约束。两者都使用下述等价变量平移。
+
+### 为什么这些剪枝是安全的
+
+对规范化约束 $a^T x \le b$，当前节点的变量界为 $\ell \le x \le u$。在非空盒子上，左端的精确最小值和最大值为
+
+$$
+L=\sum_{a_j\ge0} a_j\ell_j+\sum_{a_j<0}a_j u_j,\qquad
+U=\sum_{a_j\ge0} a_j u_j+\sum_{a_j<0}a_j\ell_j .
+$$
+
+- **冗余。** 当 $U\le b$ 时，盒子内所有点都满足该行。在松弛问题中省去这一行，恢复对偶证书时为它填零。等式先按原规范化规则拆为两行。
+- **矛盾。** 当 $L>b$ 时，取该行乘子 1。正系数 $a_j$ 对应下界行 $-x_j\le-\ell_j$ 的乘子 $a_j$，负系数对应上界行 $x_j\le u_j$ 的乘子 $-a_j$。相加得到 $0\le b-L<0$。这组非负乘子构成 Farkas 证书。等号 $L=b$ 不能用来判矛盾。
+- **下界。** 写成 $x=\ell+z$ 后，$z\ge0$ 已实现原下界。设保留的行含全部上界，记作 $A_R,b_R$，内部最大化目标系数为 $c$。若平移问题对偶乘子为 $y$，令 $s=A_R^Ty-c\ge0$。把 $s$ 填到下界行，便有 $A_R^Ty-s=c$，且 $b_R^Ty-\ell^Ts=(b_R-A_R\ell)^Ty+c^T\ell$。求不可行证书时取 $c=0$。原检查器始终在未删行的规范化模型上验算。
+
+遇到界计算溢出就保留原行。上界与下界相互矛盾时，保留的上界和非负性仍会反映空域。以上推导说明等价性与单步剪枝条件，不能保证分支树总是更小，也不能保证固定预算下一定完成证明。
+
+### 四份额外的全局最优证明
+
+对最小化问题，若可行点 $x_*$ 满足恒等式
+
+$$
+f(x)-f(x_*)=\sum_i w_i q_i(x)^2,\qquad w_i>0,
+$$
+
+则任何实数点都不可能更优。最大化问题反转左端符号。例如 Rosenbrock 在 $(1,1)$ 的目标为 0，差值是 $100(x^2-y)^2+(x-1)^2$。
+
+[配方搜索](../tools/rsi/sos_propose.py)只接收由原目标和已验证可行值构成的差多项式，最多探索 256 个状态。搜索可能失败。[独立验算](../tools/rsi/sos_audit.py)用有理数重新检查变量域、原约束和点值，再逐项展开所有平方，要求每个系数完全相同。找不到恒等式时保留原结论。
+
+| 多项式 | 可行点 | 已证最小值 | 平方项数 |
+| --- | --- | ---: | ---: |
+| Rosenbrock | (1, 1) | 0 | 2 |
+| Beale | (3, 1/2) | 0 | 3 |
+| Booth | (1, 3) | 0 | 2 |
+| Three-Hump Camel | (0, 0) | 0 | 3 |
+
+两次构建的 v1 和 v2 都可生成并通过同样的[平方和证明](rsi-search-v2-sos.json)。Goldstein–Price 的可行值 278 没有通过这一证明。原 Rust 检查器仍报告公开题 4 道最优、8 道可行、1 道无结论。另有上述 4 道具备独立代数证明。验算器没有经过形式化验证，结果不回写原报告，也不参与发布评分。
+
+### 复核 v2
+
+两次构建均通过 98 项 Rust 测试。原 39 个生成模型的 49 组比较无退步。另用 [48 个独立枚举的小模型](../tests/rsi_pruning_candidate.py)复核，两个版本均得到 21 个精确最优和 27 个精确不可行，节点总数同为 82，枢轴总数从 158 降到 120。每版 44 个 Farkas 叶节点分别做乘子清零和反号两种篡改，每版 88 份损坏证书均遭拒绝。
+
+仅复验已保存的恒等式可离线运行 `python3 tools/rsi/sos_audit.py --verify docs/rsi-search-v2-sos.json`。完整重建需先按上文准备 Cargo 依赖和公开题缓存。v2 补丁摘要为 `c9940fc74ad66aa2011e57c3201f42798926add6788eddab988cd74da6773ea3`。
+
+```sh
+python3 tools/rsi/build_search.py --version v2 --output artifacts/rsi/v2-build
+python3 tests/rsi_pruning_candidate.py --baseline artifacts/rsi/v2-build/baseline \
+  --candidate artifacts/rsi/v2-build/candidate --checker artifacts/rsi/v2-build/oa-check-all
+python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats 9 \
+  --baseline '["artifacts/rsi/v2-build/baseline","--rule","dantzig"]' \
+  --candidate '["artifacts/rsi/v2-build/candidate","--rule","dantzig"]' \
+  --checker artifacts/rsi/v2-build/oa-check-all --output artifacts/rsi/v2-run-01
+python3 tools/rsi/sos_audit.py --report artifacts/rsi/v2-run-01/report.json > artifacts/rsi/v2-proofs.json
+python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
+```
+
+在另一个新目录重建并用 7 次重复生成第二份报告。向上文的 `search_report.py` 加入 `--version v2` 并指定这两份报告，即可导出对照图和原始样本。
 
 ## 正确性门槛
 
@@ -126,6 +315,21 @@ python3 tools/rsi/registry.py prepare \
 
 基线的 13 个训练和 13 个 holdout 实例共生成 **26 份**不同的 LP/MIP 证据，全部通过具体 Lean 检查，包含 79 节点的项目投资证明树和 17 节点的设施选址证明树。候选的训练证据与已有证据相同时，按完整摘要复用对应证明。报告和源码改动在本机 `artifacts/rsi/real-codex-001/`，其中 `execution-receipt.json` 汇总实际调用，`evaluation/report.json` 保存测量和证明路径；这些实验产物不纳入源码仓库。
 
+### 多类问题的 Codex 实验（2026-12-12）
+
+这轮只比较实现改动。Codex 适配器使用 Dantzig 规则，因此基线也指定相同规则。基线和候选都使用 release 构建，训练集和留出集各 16 例，每例重复 5 次。
+
+```sh
+python3 tools/rsi/run.py --agent codex \
+  --baseline '["target/release/oa-solver-lab","--rule","dantzig"]' \
+  --cases-per-split 16 --rounds 1 --repeats 5 \
+  --output artifacts/rsi/codex-multifamily-20261212-01
+```
+
+Codex 在 `simplex.rs` 中让同一枢轴行共用一次精确倒数计算，除数为 1 时跳过归一化。训练集上两者均有 16 个通过独立检查的精确结论。逐例耗时中位数之和为基线 **53.521 ms**、候选 **60.764 ms**。本次候选慢约 13.5%，未达到训练改进门槛。只有基线进入留出集评估，16 例全部通过。保留基线，产品求解器未改动。耗时包含进程启动，单轮结果不足以判断其他工作负载的性能。
+
+本机报告为上述输出目录的 `report.json`，代码差异为 `proposals/round-0001/diff.patch`。复跑时请更换输出目录。
+
 ## 启用真正的 Codex 编码循环
 
 需要本机安装并登录 Codex，且上述 Cargo 基线构建已经完成；不需要 Lean。显式运行：
@@ -176,7 +380,12 @@ python3 tests/rsi_protocol_smoke.py
 python3 tests/rsi_registry_smoke.py
 python3 tests/rsi_smoke.py
 python3 tests/rsi_agent_smoke.py
+python3 tests/rsi_mps_smoke.py
+python3 tests/rsi_functions_smoke.py
+python3 tests/rsi_public_smoke.py
 ```
+
+公开基准测试默认离线运行。缓存就绪时还会验证完整训练和留出清单。如本地另有 `highspy`，会用 HiGHS 逐项对读原始 MPS。运行 RSI 本身不依赖 HiGHS。
 
 测试覆盖：伪造自报验证、真实 checker 拒绝、模型替换、结果与证据不一致、证明缺失、输入变化、崩溃/超时/超限、性能/覆盖率门槛，以及 proposer → 反馈 → 停止 → holdout → 保留的完整流程。
 

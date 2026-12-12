@@ -1,0 +1,334 @@
+--- a/crates/solver-core/src/simplex.rs
++++ b/crates/solver-core/src/simplex.rs
+@@ -342,7 +342,11 @@
+                 if a.is_zero() || a.is_negative() {
+                     continue;
+                 }
+-                let ratio = self.rhs[i].checked_div(a)?;
++                let ratio = if a == Rational::ONE || self.rhs[i].is_zero() {
++                    self.rhs[i]
++                } else {
++                    self.rhs[i].checked_div(a)?
++                };
+                 let replace = match leaving {
+                     None => true,
+                     Some((old, old_ratio)) => {
+@@ -368,18 +372,24 @@
+     }
+     fn pivot(&mut self, leaving: usize, entering: usize) -> Result<(), ModelError> {
+         let divisor = self.rows[leaving][entering];
+-        for cell in &mut self.rows[leaving] {
+-            if !cell.is_zero() {
+-                *cell = cell.checked_div(divisor)?;
+-            }
+-        }
+-        self.rhs[leaving] = self.rhs[leaving].checked_div(divisor)?;
++        if divisor != Rational::ONE {
++            let inverse = Rational::ONE.checked_div(divisor)?;
++            for cell in &mut self.rows[leaving] {
++                if !cell.is_zero() {
++                    *cell = cell.checked_mul(inverse)?;
++                }
++            }
++            self.rhs[leaving] = self.rhs[leaving].checked_mul(inverse)?;
++        }
+         let nonzero: Vec<(usize, Rational)> = self.rows[leaving]
+             .iter()
+             .copied()
+             .enumerate()
+             .filter(|(_, value)| !value.is_zero())
+             .collect();
++        // Negate the row multiplier once. Rationals exclude i128::MIN, so
++        // changing the sign before multiplication preserves overflow checks.
++        let pivot_rhs = self.rhs[leaving];
+         for row in 0..self.rows.len() {
+             if row == leaving {
+                 continue;
+@@ -388,15 +398,20 @@
+             if factor.is_zero() {
+                 continue;
+             }
++            let multiplier = factor.checked_neg()?;
++            let target = &mut self.rows[row];
+             for &(j, value) in &nonzero {
+-                self.rows[row][j] = self.rows[row][j].checked_sub(factor.checked_mul(value)?)?;
+-            }
+-            self.rhs[row] = self.rhs[row].checked_sub(factor.checked_mul(self.rhs[leaving])?)?;
++                target[j] = target[j].checked_add(multiplier.checked_mul(value)?)?;
++            }
++            if !pivot_rhs.is_zero() {
++                self.rhs[row] = self.rhs[row].checked_add(multiplier.checked_mul(pivot_rhs)?)?;
++            }
+         }
+         let factor = self.reduced[entering];
+         if !factor.is_zero() {
++            let multiplier = factor.checked_neg()?;
+             for &(j, value) in &nonzero {
+-                self.reduced[j] = self.reduced[j].checked_sub(factor.checked_mul(value)?)?;
++                self.reduced[j] = self.reduced[j].checked_add(multiplier.checked_mul(value)?)?;
+             }
+             self.value = self
+                 .value
+--- a/crates/solver-mip/src/lib.rs
++++ b/crates/solver-mip/src/lib.rs
+@@ -7,8 +7,8 @@
+     MipNode, MAX_PROOF_NODES,
+ };
+ use solver_core::{
+-    dot, parse_vector, solve_lp_with_limit_and_cancellation, validate_model, Model, ModelError,
+-    Rational,
++    dot, parse_vector, solve_lp_with_limit_and_cancellation, validate_model, CanonicalModel, Model,
++    ModelError, Rational,
+ };
+ use std::sync::atomic::{AtomicBool, Ordering};
+
+@@ -187,6 +187,65 @@
+     cancellation.is_some_and(|flag| flag.load(Ordering::Relaxed))
+ }
+
++/// Seed a unit-cost packing or covering problem. Complementing a cover turns
++/// dropping redundant columns into packing, with the same cardinality score.
++fn cardinality_seed(
++    model: &Model,
++    lp: &CanonicalModel,
++    cancellation: Option<&AtomicBool>,
++) -> Option<Vec<String>> {
++    let n = model.variables.len();
++    let sign = lp.objective[0];
++    if n > u64::BITS as usize
++        || model.variables.iter().any(|v| v.kind != "binary")
++        || !matches!(sign, Rational::ONE | Rational::NEG_ONE)
++        || lp.objective.iter().any(|&c| c != sign)
++    {
++        return None;
++    }
++    let cover = sign.is_negative();
++    let mut rows = Vec::new();
++    // The final two rows per variable are its bounds. The independent
++    // feasibility check below still enforces these, including fixed bits.
++    for (row, rhs) in lp.a.iter().zip(&lp.b).take(lp.b.len() - 2 * n) {
++        let mut mask = 0u64;
++        for (i, &a) in row.iter().enumerate() {
++            if a == sign {
++                mask |= 1 << i;
++            } else if !a.is_zero() {
++                return None;
++            }
++        }
++        let offset = if cover { mask.count_ones() } else { 0 };
++        rows.push((mask, rhs.floor().ok()?.checked_add(i128::from(offset))?));
++    }
++    // Rotate the insertion order to avoid always favoring the first column.
++    let mut best = 0u64;
++    for start in 0..n {
++        if cancellation_requested(cancellation) {
++            return None;
++        }
++        let mut packed = 0u64;
++        for i in start..start + n {
++            let next = packed | (1 << (i % n));
++            if rows
++                .iter()
++                .all(|&(mask, cap)| i128::from((mask & next).count_ones()) <= cap)
++            {
++                packed = next;
++            }
++        }
++        if packed.count_ones() > best.count_ones() {
++            best = packed;
++        }
++    }
++    Some(
++        (0..n)
++            .map(|i| u8::from((best & (1 << i) != 0) ^ cover).to_string())
++            .collect(),
++    )
++}
++
+ fn run(
+     model: &Model,
+     options: &SolveOptions,
+@@ -211,6 +270,11 @@
+             "MIP 预算需为 1–{MAX_PROOF_NODES} 个节点，1–100000 次总 LP 枢轴。"
+         )));
+     }
++    if let Some(candidate) = cardinality_seed(model, &canonical, cancellation) {
++        update_incumbent(model, &canonical.objective, candidate, search)?;
++    }
++    // Node bounds are the only mutable part of the relaxation.
++    let mut node_model = model.clone();
+     while !search.pending.is_empty() {
+         if cancellation_requested(cancellation) {
+             return Ok("cancelled");
+@@ -223,10 +287,9 @@
+         }
+         let (index, bounds) = search.pending.pop().unwrap();
+         search.unfinished = true;
+-        let mut node_model = model.clone();
+         for (v, (lower, upper)) in node_model.variables.iter_mut().zip(&bounds) {
+-            v.lower = lower.clone();
+-            v.upper = upper.clone();
++            v.lower.clone_from(lower);
++            v.upper.clone_from(upper);
+         }
+         search.nodes_explored += 1;
+         let relaxation = solve_lp_with_limit_and_cancellation(
+@@ -273,30 +336,27 @@
+                         dual: certificate.dual,
+                     });
+                 } else {
+-                    // Rounding is only a candidate heuristic; every candidate is independently checked.
+-                    for round_up in [false, true] {
+-                        if cancellation_requested(cancellation) {
+-                            return Ok("cancelled");
+-                        }
+-                        let mut rounded = certificate.primal.clone();
+-                        for (j, var) in model.variables.iter().enumerate() {
+-                            if var.kind != "continuous" {
+-                                rounded[j] = if round_up {
+-                                    primal[j].ceil()?
+-                                } else {
+-                                    primal[j].floor()?
+-                                }
+-                                .to_string();
+-                            }
+-                        }
+-                        update_incumbent(model, &canonical.objective, rounded, search)?;
+-                    }
+                     let fractional = model
+                         .variables
+                         .iter()
+                         .zip(&primal)
+                         .position(|(v, x)| v.kind != "continuous" && !x.is_integer());
+                     if let Some(variable) = fractional {
++                        for round_up in [false, true] {
++                            if cancellation_requested(cancellation) {
++                                return Ok("cancelled");
++                            }
++                            let mut rounded = primal.clone();
++                            for (x, var) in rounded.iter_mut().zip(&model.variables) {
++                                if var.kind != "continuous" && !x.is_integer() {
++                                    *x = Rational::new(
++                                        if round_up { x.ceil()? } else { x.floor()? },
++                                        1,
++                                    )?;
++                                }
++                            }
++                            consider_rounded(model, &canonical, &rounded, search)?;
++                        }
+                         let floor = Rational::new(primal[variable].floor()?, 1)?;
+                         let ceil = floor.checked_add(Rational::ONE)?;
+                         let lower: Rational = bounds[variable].0.parse()?;
+@@ -350,6 +410,38 @@
+     }
+ }
+
++// Reject unpromising rounded points before serializing them and running a
++// full independent verification. This filter never certifies or prunes a node.
++fn consider_rounded(
++    model: &Model,
++    canonical: &CanonicalModel,
++    point: &[Rational],
++    search: &mut Search,
++) -> Result<(), ModelError> {
++    if let Some(best) = search.incumbent_objective {
++        if dot(&canonical.objective, point)
++            .and_then(|v| v.checked_cmp(best))
++            .is_ok_and(|order| !order.is_gt())
++        {
++            return Ok(());
++        }
++    }
++    for (row, rhs) in canonical.a.iter().zip(&canonical.b) {
++        if dot(row, point)
++            .and_then(|v| v.checked_cmp(*rhs))
++            .is_ok_and(|order| order.is_gt())
++        {
++            return Ok(());
++        }
++    }
++    update_incumbent(
++        model,
++        &canonical.objective,
++        point.iter().map(ToString::to_string).collect(),
++        search,
++    )
++}
++
+ fn update_incumbent(
+     model: &Model,
+     objective: &[Rational],
+--- a/crates/solver-global/src/search.rs
++++ b/crates/solver-global/src/search.rs
+@@ -33,7 +33,15 @@
+         }
+         let epsilon = interval::epsilon(&options.epsilon)?;
+         let parsed = interval::parse(problem)?;
+-        search.run(&parsed, options, epsilon, &mut budget)
++        let result = search.run(&parsed, options, epsilon, &mut budget);
++        // Only spend leftover work on incumbents. Never displace a complete tree.
++        if matches!(
++            result,
++            Err(Failure::Arithmetic(_) | Failure::Limit("node_limit" | "depth_limit"))
++        ) {
++            search.mesh(&parsed, &mut budget)?;
++        }
++        result
+     })();
+     search.stats.arithmetic_steps = budget.steps;
+     if let Ok(certificate) = &outcome {
+@@ -102,6 +110,54 @@
+ }
+
+ impl Search {
++    fn mesh(&mut self, parsed: &Parsed, budget: &mut Budget<'_>) -> Calc<()> {
++        // Bound the Cartesian product by 512 points, including existing corners.
++        let n = parsed.bounds.len();
++        let mut cap = 2i128;
++        while cap < 32 && (cap + 1).pow(n as u32) <= 512 {
++            cap += 1;
++        }
++        if cap == 2 {
++            return Ok(());
++        }
++        let mut axes = Vec::new();
++        let mut count = 1;
++        for (i, bound) in parsed.bounds.iter().enumerate() {
++            budget.spend(2)?;
++            let width = bound.hi.checked_sub(bound.lo)?;
++            // Start with unit-scale intervals and bisect on continuous axes.
++            let mut cuts = width.ceil()?.clamp(1, cap - 1);
++            while !parsed.discrete[i] && 2 * cuts < cap {
++                cuts *= 2;
++            }
++            let mut axis = vec![bound.lo];
++            if !width.is_zero() {
++                for k in 1..=cuts {
++                    budget.spend(3)?;
++                    let x = bound
++                        .lo
++                        .checked_add(width.checked_mul(Rational::new(k, cuts)?)?)?;
++                    axis.push(if parsed.discrete[i] {
++                        Rational::new(x.floor()?, 1)?
++                    } else {
++                        x
++                    });
++                }
++            }
++            count *= axis.len();
++            axes.push(axis);
++        }
++        for mut code in 0..count {
++            let mut point = Vec::with_capacity(n);
++            for axis in &axes {
++                point.push(axis[code % axis.len()]);
++                code /= axis.len();
++            }
++            self.consider(parsed, point, budget)?;
++        }
++        Ok(())
++    }
++
+     fn consider(
+         &mut self,
+         parsed: &Parsed,

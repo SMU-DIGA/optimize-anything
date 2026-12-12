@@ -6,6 +6,8 @@ mod resources;
 mod session;
 mod terminal;
 mod visual;
+#[cfg(unix)]
+mod voice;
 
 use prototype_api::optimization::{
     verify_evidence_details, EvidenceBundle, OptimizationResult, Problem, VerifiedDetails,
@@ -16,7 +18,7 @@ use session::Session;
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use terminal::{SessionContext, Terminal};
+use terminal::Terminal;
 
 const FILE_LIMIT: u64 = 8 * 1024 * 1024;
 const USAGE: &str = "Optimize Anything — 终端优化助手
@@ -33,7 +35,9 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
 
 若已安装短命令，oa 与 optimize-anything 等效。
 
-在会话中输入 /help 查看命令。自然语言建模可配置 OA_AGENT=codex、
+不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
+交互终端按 F8 或输入 /voice 录音，停止后由 Codex 转写，核对文字后再提交。
+自然语言建模可配置 OA_AGENT=codex、
 OA_AGENT=claude 或 LLM_BASE_URL / LLM_MODEL / LLM_API_KEY。
 未配置时仍可运行本地示例、导入模型并求解。";
 
@@ -94,64 +98,19 @@ async fn run() -> Result<(), String> {
     let service = ModelingService::from_env()?;
     terminal.banner(service.provider_label());
     if !service.configured() {
-        terminal.message("当前为本地模板模式。/demo 可直接体验；自由对话请在启动时设置 OA_AGENT=codex 或 OA_AGENT=claude。");
+        terminal.message("本地模式可整理需求、填写产量模板或运行 /demo。\n自由对话建模可设置 OA_AGENT=codex 或 OA_AGENT=claude。");
     }
     show_model(&terminal, &session);
     if let Some(text) = initial {
-        if let Err(error) = generate(&terminal, &service, &mut session, Some(text)).await {
+        if let Err(error) = generate(&mut terminal, &service, &mut session, Some(text)).await {
             terminal.error(&error);
         }
     }
     loop {
-        terminal.set_context(SessionContext {
-            revision: session.revisions.len(),
-            variables: session
-                .model
-                .as_ref()
-                .map_or(0, |model| model.variables().len()),
-            constraints: session
-                .model
-                .as_ref()
-                .map_or(0, |model| model.constraint_count()),
-            history_messages: session.history.len(),
-            history_bytes: session
-                .history
-                .iter()
-                .map(|message| message.content.len())
-                .sum(),
-            pending: session.pending,
-            solved: session
-                .result
-                .as_ref()
-                .and_then(|result| result.verification.as_ref())
-                .is_some_and(|report| report.accepted),
-        });
-        let status = if session.pending {
-            "待补充需求"
-        } else if let Some(result) = &session.result {
-            match result
-                .verification
-                .as_ref()
-                .filter(|report| report.accepted)
-                .map(|report| report.claim.as_str())
-            {
-                Some(
-                    "exact_optimal" | "exact_integer_optimal" | "exact_convex_quadratic_optimal",
-                ) => "已核验最优 · 可继续修改",
-                Some("exact_feasible") => "已核验可行 · 尚未证明最优",
-                Some("certified_global_gap") => "已核验全局界与误差 · 可继续修改",
-                Some("exact_infeasible" | "exact_integer_infeasible") => {
-                    "已核验不可行 · 可修改约束"
-                }
-                _ => "尚无已核验结论 · 可修改后重试",
-            }
-        } else if session.model.is_some() {
-            "模型待审阅 · /solve 求解"
-        } else {
-            "描述目标、资源与约束 · /help 帮助"
-        };
+        terminal.sync_session(&session);
         let Some(line) = terminal
-            .read_line(status)
+            .read_line(prompt_status(&session))
+            .await
             .map_err(|e| format!("读取终端失败：{e}"))?
         else {
             break;
@@ -161,7 +120,8 @@ async fn run() -> Result<(), String> {
             continue;
         }
         if !line.starts_with('/') {
-            if let Err(error) = generate(&terminal, &service, &mut session, Some(line.into())).await
+            if let Err(error) =
+                generate(&mut terminal, &service, &mut session, Some(line.into())).await
             {
                 terminal.error(&error);
             }
@@ -174,7 +134,7 @@ async fn run() -> Result<(), String> {
         }
         let outcome = match command {
             "/retry" if argument.is_empty() => {
-                generate(&terminal, &service, &mut session, None).await
+                generate(&mut terminal, &service, &mut session, None).await
             }
             "/solve" if argument.is_empty() => solve_interactive(&terminal, &mut session).await,
             _ => command_sync(&terminal, &mut session, command, argument),
@@ -187,6 +147,33 @@ async fn run() -> Result<(), String> {
     Ok(())
 }
 
+fn prompt_status(session: &Session) -> &'static str {
+    if session.unanswered_turn().is_some() {
+        "请求未完成 · /retry 重试"
+    } else if session.pending {
+        "待补充需求"
+    } else if let Some(result) = &session.result {
+        match result
+            .verification
+            .as_ref()
+            .filter(|report| report.accepted)
+            .map(|report| report.claim.as_str())
+        {
+            Some("exact_optimal" | "exact_integer_optimal" | "exact_convex_quadratic_optimal") => {
+                "已核验最优 · 可继续修改"
+            }
+            Some("exact_feasible") => "已核验可行 · 尚未证明最优",
+            Some("certified_global_gap") => "已核验全局界与误差 · 可继续修改",
+            Some("exact_infeasible" | "exact_integer_infeasible") => "已核验不可行 · 可修改约束",
+            _ => "尚无已核验结论 · 可修改后重试",
+        }
+    } else if session.model.is_some() {
+        "模型待审阅 · /solve 求解"
+    } else {
+        "先说一件想决定的事 · /guide 帮助起步"
+    }
+}
+
 fn command_sync(
     terminal: &Terminal,
     session: &mut Session,
@@ -195,6 +182,8 @@ fn command_sync(
 ) -> Result<(), String> {
     match command {
         "/help" if argument.is_empty() => terminal.help(),
+        "/guide" if argument.is_empty() => terminal.conversation(&session.guide()),
+        "/voice" if argument.is_empty() => return Err("/voice 仅支持交互终端。".into()),
         "/status" if argument.is_empty() => terminal.status(),
         "/clear" if argument.is_empty() => terminal.clear(),
         "/resources" if argument.is_empty() => {
@@ -207,7 +196,7 @@ fn command_sync(
         }
         "/new" if argument.is_empty() => {
             *session = Session::default();
-            terminal.message("已开始新问题。描述你希望优化的目标和限制。");
+            terminal.message("已开始新问题。说说你想做什么决定，细节可以后补。");
         }
         "/demo" => {
             *session = Session::from_model(demo(if argument.is_empty() {
@@ -225,7 +214,11 @@ fn command_sync(
         }
         "/undo" if argument.is_empty() => {
             session.undo()?;
-            terminal.message("已恢复模型和对应的对话。请审阅后 /solve。");
+            if session.model.is_none() {
+                terminal.conversation("已撤回上一轮，可以重新回答。");
+            } else {
+                terminal.message("已恢复模型和对应的对话。请审阅后 /solve。");
+            }
             show_model(terminal, session);
         }
         "/history" if argument.is_empty() => {
@@ -241,8 +234,10 @@ fn command_sync(
                     revision.model.constraint_count()
                 ));
             }
-            if session.pending {
+            if session.pending && session.model.is_some() {
                 terminal.message("最新需求尚未落实；/undo 可恢复上一个模型及其对话。");
+            } else if session.pending {
+                terminal.conversation(&session.guide());
             }
         }
         "/save" => {
@@ -319,25 +314,25 @@ async fn solve_interactive(terminal: &Terminal, session: &mut Session) -> Result
 }
 
 async fn generate(
-    terminal: &Terminal,
+    terminal: &mut Terminal,
     service: &ModelingService,
     session: &mut Session,
     text: Option<String>,
 ) -> Result<(), String> {
     let input = match text {
         Some(text) => session.begin(text)?,
-        None => session
-            .retry
-            .clone()
-            .ok_or("没有待重试的失败请求；请直接补充需求。")?,
+        None => session.retry()?,
     };
-    let progress = terminal.progress("正在整理目标与约束 · Ctrl-C 取消");
-    let response = if terminal.interactive() {
+    terminal.sync_session(session);
+    let progress = service
+        .configured()
+        .then(|| terminal.progress("正在整理需求 · Ctrl-C 取消"));
+    let response = if terminal.interactive() && service.configured() {
         tokio::select! {
             biased;
             _ = interrupt::cancelled() => {
                 drop(progress);
-                terminal.message("已取消建模请求。需求已保留，可用 /retry 重试，或 /undo 恢复上一版。");
+                terminal.conversation("已取消建模请求。需求已保留，可用 /retry 重试或直接补充。");
                 return Ok(());
             }
             response = service.plan(input) => response,
@@ -346,25 +341,27 @@ async fn generate(
         service.plan(input).await
     };
     drop(progress);
-    let response =
-        response.map_err(|e| format!("{e}\n可用 /retry 重试；/undo 恢复上一个模型。"))?;
+    let response = response.map_err(|e| format!("{e}\n可用 /retry 重试，或用 /undo 撤回。"))?;
     session.accept(&response);
-    terminal.message(&response.message);
-    for (index, question) in response.questions.iter().enumerate() {
-        terminal.message(&format!("{}. {question}", index + 1));
-    }
     if response.model.is_some() {
         show_model(terminal, session);
+    } else if let Some(reply) = session.last_reply() {
+        terminal.conversation(reply);
     }
     Ok(())
 }
 
 fn show_model(terminal: &Terminal, session: &Session) {
-    if session.pending {
-        terminal.message("最新需求尚未完成建模；下方保留的是上一版模型。继续补充，或 /undo 恢复。");
-    }
     if let Some(model) = &session.model {
-        terminal.model(model, session.revisions.len());
+        let review = session.last_reply().filter(|_| !session.pending);
+        terminal.model(model, session.revisions.len(), session.pending, review);
+    }
+    if session.pending {
+        if session.unanswered_turn().is_some() {
+            terminal.conversation("上次建模请求未完成，可用 /retry 重试或直接补充需求。");
+        } else if let Some(reply) = session.last_reply() {
+            terminal.conversation(reply);
+        }
     }
 }
 
@@ -373,6 +370,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
     let path = args
         .get(1)
         .filter(|s| !s.starts_with('-'))
+        .map(Path::new)
         .ok_or("缺少 JSON 文件路径。运行 optimize-anything --help 查看用法。")?;
     let mut json = false;
     let mut output: Option<PathBuf> = None;
@@ -393,7 +391,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         index += 1;
     }
     if operation == "verify" {
-        let bundle: EvidenceBundle = read_json(Path::new(path))?;
+        let bundle: EvidenceBundle = read_json(path)?;
         let details = verify_evidence_details(&bundle)?;
         let report = &details.verification;
         if json {
@@ -405,7 +403,13 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             return Err("证书未通过独立核验。".into());
         }
     } else {
-        let model: Problem = read_json(Path::new(path))?;
+        let model: Problem = read_json(path)?;
+        if let Some(target) = &output {
+            if same_file(path, target).map_err(|e| format!("无法检查证书输出路径：{e}"))?
+            {
+                return Err("--output 不能覆盖输入模型，请指定另一个证书文件。".into());
+            }
+        }
         prototype_api::optimization::validate_problem(&model)?;
         let progress = (!json).then(|| terminal.progress("正在求解并独立核验证书"));
         let result = prototype_api::optimization::solve_problem(&model);
@@ -424,6 +428,24 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+fn same_file(input: &Path, output: &Path) -> std::io::Result<bool> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let target = match output.metadata() {
+            Ok(target) => target,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(e) => return Err(e),
+        };
+        let source = input.metadata()?;
+        Ok(source.dev() == target.dev() && source.ino() == target.ino())
+    }
+    #[cfg(not(unix))]
+    {
+        Ok(output.try_exists()? && input.canonicalize()? == output.canonicalize()?)
+    }
 }
 
 fn show_verification(terminal: &Terminal, bundle: &EvidenceBundle, details: &VerifiedDetails) {
@@ -568,11 +590,12 @@ fn save_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
 }
 
 fn print_json(value: &impl Serialize) -> Result<(), String> {
-    println!(
-        "{}",
-        serde_json::to_string_pretty(value).map_err(|e| e.to_string())?
-    );
-    Ok(())
+    let json = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    match writeln!(std::io::stdout().lock(), "{json}") {
+        // An early-exiting pipe reader must not prevent a requested file export.
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+        result => result.map_err(|e| format!("输出 JSON 失败：{e}")),
+    }
 }
 
 fn safe_text(text: &str) -> String {

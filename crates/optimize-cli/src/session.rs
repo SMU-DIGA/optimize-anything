@@ -1,7 +1,10 @@
 use prototype_api::optimization::{
     validate_problem, OptimizationResult, PlanningResponse, Problem,
 };
-use prototype_server::{ModelingMessage, ModelingRole, PlanningContext, PlanningInput};
+use prototype_server::{
+    validate_history, validate_text, ModelingMessage, ModelingRole, PlanningContext, PlanningInput,
+    MODEL_HISTORY_BYTES_LIMIT, MODEL_HISTORY_LIMIT, MODEL_TEXT_LIMIT,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -21,8 +24,6 @@ pub struct Session {
     pub pending: bool,
     #[serde(skip)]
     pub result: Option<OptimizationResult>,
-    #[serde(skip)]
-    pub retry: Option<PlanningInput>,
 }
 
 impl Default for Session {
@@ -34,7 +35,6 @@ impl Default for Session {
             revisions: Vec::new(),
             pending: false,
             result: None,
-            retry: None,
         }
     }
 }
@@ -63,47 +63,120 @@ impl Session {
         Ok(())
     }
 
-    pub fn begin(&mut self, text: String) -> Result<PlanningInput, String> {
-        if text.trim().is_empty() || text.len() > 8_000 {
-            return Err("每次描述需为 1–8000 个 UTF-8 字节。".into());
-        }
+    fn planning_input(
+        &self,
+        text: &str,
+        history: &[ModelingMessage],
+    ) -> Result<PlanningInput, String> {
+        validate_text(text)?;
         // Leave room for both this request and the assistant's response. Never
         // silently discard unresolved requirements to fit the provider budget.
-        if self.history.len() > 38
-            || self.history.iter().map(|m| m.content.len()).sum::<usize>() + text.len() > 56_000
+        let history_bytes = history.iter().map(|m| m.content.len()).sum::<usize>();
+        if history.len() + 2 > MODEL_HISTORY_LIMIT
+            || history_bytes + text.len() + MODEL_TEXT_LIMIT > MODEL_HISTORY_BYTES_LIMIT
         {
             return Err("本轮会话已达到上下文预算。请 /save 保存，使用 /new 开始新问题。".into());
         }
-        let context = if self.history.is_empty() && self.model.is_none() {
+        let context = if history.is_empty() && self.model.is_none() {
             None
         } else {
             Some(PlanningContext {
-                history: self.history.clone(),
+                history: history.to_vec(),
                 current_model: self.model.clone(),
             })
         };
-        let input = PlanningInput { text, context };
+        Ok(PlanningInput {
+            text: text.into(),
+            context,
+        })
+    }
+
+    pub fn begin(&mut self, text: String) -> Result<PlanningInput, String> {
+        let input = self.planning_input(&text, &self.history)?;
         self.history.push(ModelingMessage {
             role: ModelingRole::User,
-            content: input.text.clone(),
+            content: text,
         });
         self.pending = true;
         self.result = None;
-        self.retry = Some(input.clone());
         Ok(input)
+    }
+
+    /// A clarification also leaves the session pending, but ends with an
+    /// assistant message. Only an unanswered user turn can be retried.
+    pub fn unanswered_turn(&self) -> Option<(&str, &[ModelingMessage])> {
+        let (last, history) = self.history.split_last()?;
+        (self.pending && last.role == ModelingRole::User)
+            .then_some((last.content.as_str(), history))
+    }
+
+    pub fn retry(&self) -> Result<PlanningInput, String> {
+        let (text, history) = self
+            .unanswered_turn()
+            .ok_or("没有待重试的失败请求，请直接补充需求。")?;
+        self.planning_input(text, history)
+    }
+
+    pub fn guide(&self) -> String {
+        if self.history.is_empty() {
+            return if self.model.is_some() {
+                "这个方案哪里不合适？可以先说一处想改的地方，比如「周末不能加班」。"
+            } else {
+                "你现在拿不准的是哪件事？\n比如「周末店里排班总是忙不过来」。先用自己的话说，数字和细节可以后补。"
+            }.into();
+        }
+        // Pair short answers with their actual question. Never reinterpret
+        // examples or options suggested by the assistant as user statements.
+        let mut lines = vec!["需求回顾 · 按你说的顺序记录，修改以最新说明为准".to_string()];
+        let mut question = None;
+        for message in &self.history {
+            match message.role {
+                ModelingRole::User => {
+                    if let Some(prompt) = question.take() {
+                        lines.push(format!("问  {prompt}"));
+                    }
+                    lines.push(format!("你  {}", message.content));
+                }
+                ModelingRole::Assistant => {
+                    question = message
+                        .content
+                        .lines()
+                        .last()
+                        .filter(|line| line.contains(['？', '?']));
+                }
+            }
+        }
+        if self.unanswered_turn().is_some() {
+            lines.push("上次请求未完成，用 /retry 重试或继续补充。".into());
+        } else if self.pending {
+            if let Some(reply) = self.history.last() {
+                lines.push(reply.content.clone());
+            }
+        } else {
+            lines.push("用 /model 核对方案。哪里理解得不对，可以直接说明。".into());
+        }
+        lines.join("\n")
+    }
+
+    pub fn last_reply(&self) -> Option<&str> {
+        self.history
+            .last()
+            .filter(|m| m.role == ModelingRole::Assistant)
+            .map(|m| m.content.as_str())
     }
 
     pub fn accept(&mut self, response: &PlanningResponse) {
         let mut content = response.message.clone();
         for question in &response.questions {
-            content.push('\n');
+            if !content.is_empty() {
+                content.push('\n');
+            }
             content.push_str(question);
         }
         self.history.push(ModelingMessage {
             role: ModelingRole::Assistant,
             content,
         });
-        self.retry = None;
         if let Some(model) = &response.model {
             self.commit(model.clone());
         }
@@ -124,7 +197,7 @@ impl Session {
 
     pub fn solvable_model(&self) -> Result<&Problem, String> {
         if self.pending {
-            return Err("最新需求尚未形成模型。请继续回答追问、/retry 重试失败请求，或 /undo 恢复上一个模型。".into());
+            return Err("最新需求尚未形成模型。请继续补充，或用 /guide 回顾已说的内容。".into());
         }
         self.model
             .as_ref()
@@ -133,6 +206,17 @@ impl Session {
 
     pub fn undo(&mut self) -> Result<(), String> {
         if self.revisions.is_empty() {
+            if self.pending && self.model.is_none() {
+                if let Some(start) = self
+                    .history
+                    .iter()
+                    .rposition(|m| m.role == ModelingRole::User)
+                {
+                    self.history.truncate(start);
+                    self.pending = !self.history.is_empty();
+                    return Ok(());
+                }
+            }
             return Err("没有可恢复的模型；可使用 /new 开始新问题。".into());
         }
         if !self.pending {
@@ -145,20 +229,9 @@ impl Session {
         self.model = Some(revision.model.clone());
         self.history = revision.history.clone();
         self.pending = false;
-        self.retry = None;
         self.result = None;
         Ok(())
     }
-}
-
-fn validate_history(history: &[ModelingMessage]) -> Result<(), String> {
-    if history.len() > 40
-        || history.iter().any(|m| m.content.len() > 8_000)
-        || history.iter().map(|m| m.content.len()).sum::<usize>() > 64_000
-    {
-        return Err("会话历史超过大小限制。".into());
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -167,6 +240,17 @@ mod tests {
 
     fn example() -> solver_core::Model {
         serde_json::from_str(include_str!("../../../examples/production.json")).unwrap()
+    }
+
+    #[test]
+    fn first_request_retries_without_context_or_duplicate_history() {
+        let mut session = Session::default();
+        assert!(session.retry().is_err());
+        let original = session.begin("安排每天的产量".into()).unwrap();
+        let retry = session.retry().unwrap();
+        assert_eq!(retry.text, original.text);
+        assert!(retry.context.is_none());
+        assert_eq!(session.history.len(), 1);
     }
 
     #[test]
@@ -185,6 +269,7 @@ mod tests {
             questions: vec!["其他约束是否保持？".into()],
             message: "需要澄清".into(),
         });
+        assert!(session.retry().is_err());
         assert!(session.solvable_model().is_err());
         session.undo().unwrap();
         assert!(session.solvable_model().is_ok());
@@ -220,12 +305,16 @@ mod tests {
     }
 
     #[test]
-    fn saved_pending_session_stays_blocked_after_reload() {
+    fn saved_failed_request_can_retry_but_cannot_solve_after_reload() {
         let mut session = Session::from_model(example()).unwrap();
-        session.begin("预算还需要确认".into()).unwrap();
+        let original = session.begin("预算还需要确认".into()).unwrap();
         let loaded: Session =
             serde_json::from_str(&serde_json::to_string(&session).unwrap()).unwrap();
         loaded.validate().unwrap();
+        assert_eq!(
+            serde_json::to_value(loaded.retry().unwrap()).unwrap(),
+            serde_json::to_value(original).unwrap()
+        );
         assert!(loaded.solvable_model().is_err());
         assert!(loaded.result.is_none());
     }

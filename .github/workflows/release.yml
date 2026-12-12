@@ -88,6 +88,7 @@ jobs:
         run: |
           python3 tests/terminal_smoke.py
           python3 tests/dashboard_smoke.py
+          python3 tests/voice_smoke.py
       - name: Check Linux static linkage
         if: runner.os == 'Linux'
         run: |

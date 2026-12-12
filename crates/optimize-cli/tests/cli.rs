@@ -100,6 +100,21 @@ fn json_stdout(output: &Output) -> Value {
 }
 
 #[test]
+fn piped_voice_command_never_opens_a_microphone_or_adds_a_turn() {
+    let workspace = Workspace::new();
+    let output = workspace.run(
+        &["--demo", "production"],
+        "/voice\n/save voice.json\n/quit\n",
+    );
+    assert_success(&output);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("/voice 仅支持交互终端"));
+    assert_eq!(
+        workspace.read("voice.json")["history"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
 fn canonical_and_short_commands_share_help_version_and_solver() {
     let workspace = Workspace::new();
     workspace.example("production", "model.json");
@@ -250,6 +265,67 @@ fn exported_certificate_verifies_and_tampering_is_a_nonzero_json_rejection() {
 }
 
 #[test]
+fn vague_problem_can_be_explored_and_revised_without_faking_a_model() {
+    let workspace = Workspace::new();
+    let first = workspace.run(
+        &["周末排班总觉得不合理"],
+        "/guide\n忙时没人接单\n/save draft.json\n/solve\n/export too-early.json\n/quit\n",
+    );
+    assert_success(&first);
+    let text = String::from_utf8_lossy(&first.stdout);
+    assert!(text.contains("忙时缺人"));
+    assert!(!text.contains("甲利润"));
+    let draft = workspace.read("draft.json");
+    assert_eq!(draft["pending"], true);
+    assert!(draft["model"].is_null());
+    assert_eq!(draft["history"].as_array().unwrap().len(), 4);
+    assert!(!workspace.exists("too-early.json"));
+    let resumed = workspace.run(
+        &["--load", "draft.json"],
+        concat!(
+            "每班三个人\n/undo\n每班至少两个人\n周六周日都能来\n不确定\n",
+            "/guide\n/save updated.json\n/solve\n/quit\n",
+        ),
+    );
+    assert_success(&resumed);
+    let text = String::from_utf8_lossy(&resumed.stdout);
+    let (_, recap) = text.split_once("需求回顾").unwrap();
+    assert!(recap.contains("忙时没人接单"));
+    assert!(recap.contains("每班至少两个人"));
+    assert!(!recap.contains("每班三个人"));
+    assert!(recap.contains("尚未生成数学模型"));
+    let updated = workspace.read("updated.json");
+    assert_eq!(updated["history"].as_array().unwrap().len(), 10);
+    assert!(updated["model"].is_null());
+    assert!(updated["revisions"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn local_template_answers_resume_after_reload_and_recover_from_mistakes() {
+    let workspace = Workspace::new();
+    let first = workspace.run(&[], "甲利润=3；乙利润=2\n4\n/save partial.json\n/quit\n");
+    assert_success(&first);
+    let partial = workspace.read("partial.json");
+    assert!(partial["history"][3]["content"]
+        .as_str()
+        .unwrap()
+        .contains("甲工时"));
+    let resumed = workspace.run(
+        &["--load", "partial.json"],
+        concat!(
+            "2\n乙工时=1；总工时=5；甲必须是整数\n/solve\n/export stale.json\n",
+            "/undo\n1\n5\n/solve\n/export proof.json\n/quit\n",
+        ),
+    );
+    assert_success(&resumed);
+    assert!(!workspace.exists("stale.json"));
+    assert_eq!(
+        workspace.read("proof.json")["certificate"]["primal"],
+        serde_json::json!(["1", "3"])
+    );
+}
+
+#[test]
 fn pending_revision_stays_blocked_after_save_load_and_undo_restores_the_model() {
     let workspace = Workspace::new();
     let initial = workspace.run(
@@ -309,6 +385,43 @@ fn new_clears_model_and_result_and_slash_load_accepts_a_model() {
     let verified = workspace.run(&["verify", "loaded certificate.json", "--json"], "");
     assert_success(&verified);
     assert_eq!(json_stdout(&verified)["claim"], "exact_optimal");
+}
+
+#[test]
+fn batch_output_cannot_overwrite_the_input_model() {
+    let workspace = Workspace::new();
+    workspace.example("production", "model.json");
+    let path = workspace.0.join("model.json");
+    let original = fs::read(&path).unwrap();
+    let assert_protected = |target: &str| {
+        let output = workspace.run(&["solve", "model.json", "--json", "--output", target], "");
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains("--output"));
+        assert_eq!(fs::read(workspace.0.join(target)).unwrap(), original);
+    };
+    assert_protected("model.json");
+    assert_protected("./model.json");
+    #[cfg(unix)]
+    {
+        fs::hard_link(&path, workspace.0.join("alias.json")).unwrap();
+        assert_protected("alias.json");
+        std::os::unix::fs::symlink(&path, workspace.0.join("link.json")).unwrap();
+        assert_protected("link.json");
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn closing_the_json_pipe_still_allows_certificate_export() {
+    let workspace = Workspace::new();
+    workspace.example("projects", "model.json");
+    let mut child = workspace
+        .command(&["solve", "model.json", "--json", "--output", "proof.json"])
+        .spawn()
+        .unwrap();
+    drop(child.stdout.take());
+    assert_success(&child.wait_with_output().unwrap());
+    assert_success(&workspace.run(&["verify", "proof.json", "--json"], ""));
 }
 
 #[test]
@@ -512,12 +625,15 @@ fn scripted_provider_clarifies_models_retries_and_restores_matching_conversation
         r#"#!/bin/sh
 set -eu
 output=
+schema=
 while [ "$#" -gt 0 ]; do
     case "$1" in
+        --output-schema) schema=$2; shift 2 ;;
         --output-last-message) output=$2; shift 2 ;;
         *) shift ;;
     esac
 done
+test -s "$schema"
 count=0
 if [ -f "$OA_TEST_FIXTURES/calls" ]; then
     count=$(cat "$OA_TEST_FIXTURES/calls")
@@ -542,12 +658,18 @@ cp "$OA_TEST_FIXTURES/response-$count.json" "$output"
     command
         .env("PATH", std::env::join_paths(paths).unwrap())
         .env("OA_AGENT", "codex")
-        .env("OA_AGENT_RUNS_DIR", workspace.0.join("runs"))
+        .env("OA_AGENT_RUNS_DIR", "runs")
         .env("OA_TEST_FIXTURES", &workspace.0)
         .env_remove("OA_KEEP_AGENT_RUNS");
     let output = run_command(
         command,
-        "优化甲乙每天生产量，利润分别为3和2，工时分别为2和1。\n/solve\n/export incomplete.json\n总产量最多4吨，设备每天最多5小时，产量允许小数。\n/solve\n/export initial.json\n/save first session.json\n总产量改成3\n/solve\n/export failed.json\n/save failed session.json\n/retry\n/solve\n/export revised.json\n/save revised session.json\n/undo\n/solve\n/export restored.json\n/save restored session.json\n/quit\n",
+        concat!(
+            "优化甲乙每天生产量，利润分别为3和2，工时分别为2和1。\n/solve\n/export incomplete.json\n",
+            "总产量最多4吨，设备每天最多5小时，产量允许小数。\n/solve\n/export initial.json\n/save first session.json\n",
+            "总产量改成3\n/solve\n/export failed.json\n/save failed session.json\n",
+            "/new\n/load failed session.json\n/retry\n/solve\n/export revised.json\n/save revised session.json\n",
+            "/undo\n/solve\n/export restored.json\n/save restored session.json\n/quit\n",
+        ),
     );
     assert_success(&output);
     assert_eq!(fs::read_to_string(workspace.0.join("calls")).unwrap(), "4");

@@ -16,12 +16,15 @@ path = "src/bin/oa.rs"
 
 [dependencies]
 prototype-api = { path = "../prototype-api" }
-prototype-server = { path = "../prototype-server" }
+prototype-server = { path = "../prototype-server", default-features = false }
 solver-core = { path = "../solver-core" }
 serde.workspace = true
 serde_json.workspace = true
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "time", "process", "io-util", "sync"] }
 unicode-width = "0.2"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[build-dependencies]
+cc = "1"

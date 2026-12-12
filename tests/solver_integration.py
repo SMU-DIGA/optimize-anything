@@ -82,16 +82,24 @@ def check(model):
     actual, rechecked, elapsed = solve_and_recheck(model)
     result, verification = actual["result"], actual.get("verification", {})
     assert verification.get("accepted") is True, (model["name"], actual)
+    assert rechecked["accepted"] and rechecked["claim"] == verification["claim"], rechecked
+    assert rechecked["kernel_formally_verified"] is False
+    fields = ("solution", "objective", "global_bound", "absolute_gap")
+    for field in fields:
+        assert result[field] == rechecked[field], (model["name"], field, result[field], rechecked[field])
     if expected.status == 2:
         assert verification["claim"] in ("exact_infeasible", "exact_integer_infeasible"), actual
-        assert result.get("solution") is None, actual
+        assert all(result[field] is None for field in fields), actual
     else:
         assert verification["claim"] in ("exact_optimal", "exact_integer_optimal"), actual
         reported = Fraction(result["objective"])
+        assert Fraction(result["global_bound"]) == reported and Fraction(result["absolute_gap"]) == 0, actual
         assert abs(float(reported) - sign * expected.fun) <= 1e-7 * max(1, abs(expected.fun)), (
             model["name"], reported, sign * expected.fun, actual,
         )
         solution = [Fraction(x) for x in result["solution"]]
+        assert len(solution) == len(model["variables"]) == len(model["objective"]), actual
+        assert sum(Fraction(c) * x for c, x in zip(model["objective"], solution)) == reported, actual
         for variable, value in zip(model["variables"], solution):
             assert Fraction(variable["lower"]) <= value <= Fraction(variable["upper"])
             if variable.get("kind", "continuous") != "continuous":
@@ -100,8 +108,6 @@ def check(model):
             value = sum(Fraction(c) * x for c, x in zip(row["coefficients"], solution))
             rhs = Fraction(row["rhs"])
             assert {"le": value <= rhs, "ge": value >= rhs, "eq": value == rhs}[row["relation"]]
-    assert rechecked["accepted"] and rechecked["claim"] == verification["claim"], rechecked
-    assert rechecked["kernel_formally_verified"] is False
     record = {
         "name": model["name"], "variables": len(model["variables"]),
         "constraints": len(model["constraints"]), "claim": verification["claim"],

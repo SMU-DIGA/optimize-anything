@@ -181,6 +181,59 @@ fn displayed_values_come_from_checker_even_if_solver_summary_lies() {
 }
 
 #[test]
+fn linear_and_mixed_integer_results_match_replayed_bounds() {
+    for (name, objective) in [("production", "9"), ("projects", "70")] {
+        let solved = solve_problem(&problem(name));
+        let replay = verify_evidence_details(solved.bundle.as_ref().unwrap()).unwrap();
+        assert!(replay.verification.accepted);
+        assert_eq!(solved.result["status"], "optimal_candidate");
+        assert_eq!(solved.result["global_bound"], objective);
+        assert_eq!(solved.result["absolute_gap"], "0");
+        let replay = serde_json::to_value(replay).unwrap();
+        for field in ["solution", "objective", "global_bound", "absolute_gap"] {
+            assert_eq!(solved.result[field], replay[field], "{name}: {field}");
+        }
+    }
+}
+
+#[test]
+fn feasible_only_evidence_does_not_supply_optimal_bounds() {
+    let model = serde_json::from_value(json!({
+        "name": "limited", "sense": "max",
+        "variables": [{"name": "x", "kind": "binary", "lower": "0", "upper": "1"}],
+        "objective": ["1"],
+        "constraints": [{"name": "budget", "coefficients": ["2"], "relation": "le", "rhs": "1"}]
+    }))
+    .unwrap();
+    let options = prototype_api::SolveOptions {
+        node_limit: 1,
+        ..Default::default()
+    };
+    let feasible: OptimizationResult =
+        prototype_api::solve_model_with_options(&model, Some(&options)).into();
+    assert_eq!(feasible.verification.unwrap().claim, "exact_feasible");
+    assert_eq!(feasible.result["status"], "node_limit");
+    assert_eq!(feasible.result["solution"], json!(["0"]));
+    assert_eq!(feasible.result["objective"], "0");
+    assert!(feasible.result["global_bound"].is_null());
+    assert!(feasible.result["absolute_gap"].is_null());
+}
+
+#[test]
+fn rejected_evidence_clears_solver_values() {
+    let model = problem("production");
+    let mut envelope = prototype_api::solve_model(model.as_linear().unwrap());
+    let bundle = envelope.bundle.as_mut().unwrap();
+    bundle.certificate.as_mut().unwrap().primal[0] = "999".into();
+    let rejected: OptimizationResult = envelope.into();
+    assert!(!rejected.verification.unwrap().accepted);
+    assert_eq!(rejected.result["status"], "verification_failed");
+    for field in ["solution", "objective", "global_bound", "absolute_gap"] {
+        assert!(rejected.result[field].is_null(), "{field}");
+    }
+}
+
+#[test]
 fn tsp_excludes_cheap_disjoint_cycles_and_matches_directed_tour_oracle() {
     for costs in [
         vec![

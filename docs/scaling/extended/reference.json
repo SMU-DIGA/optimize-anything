@@ -1,0 +1,1 @@
+{"checked": 25, "outcomes": {"exact": 25, "bounded": 0, "feasible": 0}, "skipped": {"timeout": 0, "unproven": 3}, "feasible_matching_optimum": 0, "scipy": "1.15.3", "highs_absolute_tolerance": 1e-06}

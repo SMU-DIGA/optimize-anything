@@ -166,6 +166,9 @@ certificate semantics. Do not inspect directories outside this source workspace.
 Do not run Cargo or downloads: the adapter will run the unchanged tests and release build
 AFTER it audits your edits. Only inspect the copied source and edit the allowed code.
 Prefer a targeted optimization of redundant work rather than changing mathematical claims.
+Never special-case benchmark names, dimensions, coefficients, or known answers.
+For public cases reference_error measures excess over a published minimum allowing
+for rounding. Do not worsen it. Zero error alone does not establish optimality.
 Finish with a concise summary of the change, expected benefit and any limitations.
 If you have no justified improvement, leave the files unchanged and explain why.
 The experimental command will use --rule dantzig. The production source is never overwritten.

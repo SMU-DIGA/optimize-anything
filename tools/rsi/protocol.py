@@ -60,6 +60,14 @@ def rank(claim):
 
 def no_weaker(before, after):
     old, new = before['claim'], after['claim']
+    # Public minimization cases also measure the checked incumbent. A faster
+    # search must not discard a better solution, even at the same proof level.
+    if before.get('reference_error') is not None:
+        try:
+            if not 0 <= Fraction(after['reference_error']) <= Fraction(before['reference_error']):
+                return False
+        except (ValueError, TypeError, KeyError, ZeroDivisionError):
+            return False
     if old in EXACT:
         return old == new or {old, new} <= {'exact_optimal', 'exact_convex_quadratic_optimal'}
     if old == GAP:

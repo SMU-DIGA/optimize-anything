@@ -26,7 +26,7 @@ from terminal_smoke import TerminalSession, ROOT, SGR, cell_width, plain, provid
 
 
 FRAME_START = b"\x1b[1;1H"
-POSITIONED_ROW = re.compile(r"\x1b\[(\d+);1H([^\x1b]*)")
+POSITIONED_ROW = re.compile(r"\x1b\[(\d+);1H([^\x1b]*)\x1b\[K")
 CURSOR_POSITION = re.compile(rb"\x1b\[(\d+);(\d+)H")
 
 
@@ -39,7 +39,11 @@ def snapshot(terminal, offset=0):
         rows = {}
         for row, content in POSITIONED_ROW.findall(text):
             rows[int(row)] = content
-        if all(row in rows for row in range(1, terminal.rows + 1)):
+        # A resize can leave a complete old frame queued in the PTY. The
+        # canvas reserves the last column, so its first row identifies width.
+        if (len(rows) == terminal.rows
+                and cell_width(rows.get(1, "")) == terminal.columns - 1
+                and all(row in rows for row in range(1, terminal.rows + 1))):
             return [rows[row] for row in range(1, terminal.rows + 1)], frame
     return None
 
@@ -129,6 +133,16 @@ def dashboard_checks(terminal):
     )
     require(json.loads(checked.stdout)["accepted"] is True, "exported result was not independently verified")
 
+    # Viewing the current model keeps its result. Reloading identical model data
+    # creates a fresh session, which has no result or evidence until /solve.
+    terminal.submit("/model")
+    navigate(terminal, b"\x1bOR", "已核验最优方案")
+    terminal.submit("/load 预算甲乙.json")
+    navigate(terminal, b"\x1bOR", "尚无当前模型的结果")
+    navigate(terminal, b"\x1bOS", "求解后这里会显示实际核验项目")
+    terminal.submit("/solve")
+    wait_frame(terminal, contains="已核验最优方案")
+
     # Keep a long CJK draft while changing both width and height, including the
     # compact layout where almost all screen space belongs to the input area.
     for columns, rows in ((40, 32), (100, 32), (120, 32), (40, 12), (100, 32)):
@@ -154,6 +168,20 @@ def dashboard_checks(terminal):
             "/new did not clear authoritative session state")
     terminal.submit("/export stale.json")
     require(not (terminal.directory / "stale.json").exists(), "/new allowed exporting a stale result")
+    terminal.resize(80, 24)
+    terminal.submit("/guide")
+    wait_frame(terminal, contains="你现在拿不准的是哪件事")
+    terminal.submit("周末排班总觉得不合理")
+    wait_frame(terminal, contains="忙时缺人")
+    terminal.submit("忙时一直没人接单")
+    wait_frame(terminal, contains="每班至少几个人")
+    terminal.submit("/save notes.json")
+    terminal.submit("/new")
+    terminal.submit("/load notes.json")
+    wait_frame(terminal, contains="每班至少几个人")
+    terminal.submit("每班至少两人")
+    wait_frame(terminal, contains="现有排班表")
+    navigate(terminal, b"\x1b[15~", "现有排班表")
     require(b"\x1b[?1049l" not in terminal.data,
             "dashboard left full-screen between command turns")
 

@@ -21,6 +21,8 @@ from fractions import Fraction
 from corpus import corpus
 from process_control import Cancelled, run_bounded
 from protocol import EXACT, GAP, better_guarantee, family, no_weaker, original_problem, validate_advanced
+from public_benchmarks import CACHE, manifest_digest, public_cases, reference_error, validate_public_manifest
+from registry import NAME, model_scope
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_OUTPUT = 8 * 1024 * 1024
@@ -197,6 +199,9 @@ def evaluate(candidate, cases, checker, protected, directory, args):
         claims = []
         gaps = []
         work = []
+        observations = []
+        polynomial_point = None
+        reasons = []
         for repetition in range(args.repeats):
             try:
                 assert_unchanged({**protected, **candidate["files"]})
@@ -210,6 +215,8 @@ def evaluate(candidate, cases, checker, protected, directory, args):
                     raise ValueError('solver result must contain a string status')
                 bundle = envelope.get("bundle")
                 status = result['status']
+                reason = result.get('termination_reason') or result.get('termination')
+                reasons.append(reason if isinstance(reason, str) and 0 < len(reason) <= 64 else status[:64])
                 if bundle is None:
                     if code not in (0, 1):
                         raise ValueError(f'candidate failed with abnormal exit {code}')
@@ -219,6 +226,7 @@ def evaluate(candidate, cases, checker, protected, directory, args):
                         raise ValueError("solution or objective without a certificate")
                     claims.append("no_claim")
                     gaps.append(None)
+                    observations.append((None, None))
                 else:
                     if code != 0:
                         raise ValueError(f"candidate failed with exit {code}")
@@ -234,11 +242,17 @@ def evaluate(candidate, cases, checker, protected, directory, args):
                         raise ValueError("checker returned unsupported claim")
                     if bundle.get('schema_version') == 3:
                         gaps.append(validate_advanced(envelope, case['model'], verified))
+                        if repetition == 0 and case['model'].get('kind') == 'polynomial':
+                            # Retain the checked witness for optional post-run algebraic audits.
+                            polynomial_point = verified.get('solution')
                     else:
                         if claim == GAP:
                             raise ValueError('legacy certificate cannot establish a global gap')
                         validate_result(envelope, case["model"], claim)
                         gaps.append(None)
+                    if case.get('reference'):
+                        error = reference_error(case['reference'], verified)
+                        observations.append((str(Fraction(verified['objective'])), error))
                     if getattr(args, 'require_lean', False):
                         if bundle.get('schema_version') == 3:
                             raise ValueError('Lean experiment does not support advanced problem families')
@@ -250,10 +264,19 @@ def evaluate(candidate, cases, checker, protected, directory, args):
                 return {"eligible": False, "rejection": f'{case["name"]}: {error}', "cases": rows}
         if len(set(claims)) != 1 or len(set(gaps)) != 1:
             return {"eligible": False, "rejection": f'{case["name"]}: inconsistent repeated claims', "cases": rows}
+        if case.get('reference') and len(set(observations)) != 1:
+            return {"eligible": False, "rejection": f'{case["name"]}: inconsistent checked objectives', "cases": rows}
         rows.append({"name": case["name"], "family": family(case['model']), "claim": claims[0],
                      "absolute_gap": gaps[0], "median_seconds": statistics.median(elapsed),
                      "samples_seconds": elapsed, "reported_pivots": work,
+                     "reported_termination": reasons,
                      "lean_checked": bool(getattr(args, 'require_lean', False) and claims[0] in PROVEN)})
+        if polynomial_point is not None:
+            rows[-1]['checked_solution'] = polynomial_point
+        if case.get('reference'):
+            objective, error = observations[0]
+            rows[-1].update(checked_objective=objective, reference_minimum=case['reference']['minimum'],
+                            reference_error=error)
     return {"eligible": True, "proven": sum(row["claim"] in PROVEN for row in rows),
             "median_total_seconds": sum(row["median_seconds"] for row in rows), "cases": rows}
 
@@ -276,6 +299,41 @@ def write_report(path, report):
     temporary.replace(path)
 
 
+def select_cases(args):
+    selected = {'train': [], 'holdout': []}
+    if args.corpus != 'public':
+        for split, items in corpus(ROOT).items():
+            for name, model in items[:args.cases_per_split]:
+                selected[split].append({'name': name, 'model': model})
+    if args.corpus != 'builtin':
+        for split, name, model, reference in public_cases(args.benchmark_cache):
+            selected[split].append(dict(name=name, model=model, reference=reference))
+    seen = set()
+    manifest = []
+    for split, items in selected.items():
+        for case in items:
+            name = case['name']
+            _, semantic = model_scope(case['model'])
+            if not NAME.fullmatch(name) or name in seen or semantic in seen:
+                raise ValueError(f'duplicate or invalid benchmark: {name}')
+            seen.update((name, semantic))
+            manifest.append(dict(split=split, name=name, semantic_sha256=semantic,
+                                 reference=case.get('reference')))
+    if args.corpus != 'builtin':
+        validate_public_manifest(manifest)
+    return selected, manifest
+
+
+def freeze_split(directory, items, protected):
+    directory.mkdir()
+    for case in items:
+        path = directory / (case['name'] + '.json')
+        path.write_text(json.dumps(case['model'], indent=2) + '\n')
+        path.chmod(0o400)
+        protected[str(path)] = digest(path)
+        case['path'] = path
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     lab = str(ROOT / 'target/release/oa-solver-lab')
@@ -294,9 +352,16 @@ def main(argv=None):
     parser.add_argument('--require-lean', action='store_true', help='every accepted LP/MIP proof also checked by Lean')
     parser.add_argument('--lean-timeout', type=float, default=180)
     parser.add_argument('--lean-exporter', type=Path, default=ROOT / 'scripts/export-lean-certificate.py')
-    parser.add_argument('--cases-per-split', type=int, default=3, help='bounded fixed prefix of each corpus split; default 3 for development')
+    parser.add_argument('--corpus', choices=['builtin', 'public', 'combined'], default='builtin',
+                        help='built-in development cases, fixed public benchmarks, or both full sets')
+    parser.add_argument('--benchmark-cache', type=Path, default=CACHE, help='offline COIN-OR archive directory')
+    parser.add_argument('--cases-per-split', type=int, help='prefix length for builtin only (default 3)')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.corpus == 'builtin' and args.cases_per_split is None:
+        args.cases_per_split = 3
+    if args.corpus != 'builtin' and args.cases_per_split is not None:
+        parser.error('public and combined use fixed full splits; omit --cases-per-split')
     if args.proposer_timeout is None:
         args.proposer_timeout = 600 if args.agent else 120
     if args.agent == 'codex':
@@ -307,9 +372,11 @@ def main(argv=None):
         parser.error('timeouts must be positive and bounded (300s solver / 600s proposer)')
     if not 0 <= args.min_speedup < 1 or not 0 <= args.max_holdout_slowdown < 1:
         parser.error('speedup and slowdown thresholds must be in [0, 1)')
-    if not 1 <= args.cases_per_split <= 100 or not 0 < args.lean_timeout <= 600:
+    if (args.cases_per_split is not None and not 1 <= args.cases_per_split <= 100) or not 0 < args.lean_timeout <= 600:
         parser.error('cases-per-split must be 1–100; Lean timeout must be 0–600s')
     args.lean_exporter = args.lean_exporter.resolve()
+    args.benchmark_cache = args.benchmark_cache.resolve()
+    cases, manifest = select_cases(args)
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     binaries = args.output / 'executables'
@@ -345,17 +412,7 @@ def main(argv=None):
         lean_directory = args.output / 'lean'
         lean_directory.mkdir()
         args._lean_context = {'exporter': str(args.lean_exporter), 'directory': str(lean_directory), 'cache': {}}
-    cases = {}
-    for split, models in corpus(ROOT).items():
-        directory = args.output / split
-        directory.mkdir()
-        cases[split] = []
-        for name, model in models[:args.cases_per_split]:
-            path = directory / f'{name}.json'
-            path.write_text(json.dumps(model, indent=2) + '\n')
-            path.chmod(0o400)
-            protected[str(path)] = digest(path)
-            cases[split].append({'name': name, 'model': model, 'path': path})
+    freeze_split(args.output / 'train', cases['train'], protected)
     baseline = snapshot_command(args.baseline, binaries, 'baseline')
     candidate_queue = list(args.candidate)
     if not candidate_queue and not args.proposer:
@@ -363,6 +420,8 @@ def main(argv=None):
     report = {'schema_version': 1, 'config': {key: str(value) if isinstance(value, Path) else value
                                             for key, value in vars(args).items() if not key.startswith('_')},
               'checker_sha256': digest(checker), 'protected_inputs_sha256': dict(protected),
+              'corpus_sha256': manifest_digest(manifest),
+              'split_sizes': {split: len(items) for split, items in cases.items()},
               'trust': 'Rust checker is independently executed but not formally verified; candidates execute as local user, not in an OS security sandbox.',
               'status': 'running', 'production_modified': False,
               'rounds': []}
@@ -403,6 +462,10 @@ def main(argv=None):
         except (ValueError, OSError, KeyError) as error:
             report['rounds'].append({'proposal_error': str(error), 'selected_on_train': False})
         write_report(args.output / 'report.json', report)
+    # Commit to the entire split before training, but only materialize holdout
+    # inputs and reference values once all proposal rounds have finished.
+    freeze_split(args.output / 'holdout', cases['holdout'], protected)
+    report.update(corpus_manifest=manifest, protected_inputs_sha256=dict(protected))
     baseline_holdout = evaluate(baseline, cases['holdout'], checker, protected, args.output, args)
     report['baseline_holdout'] = baseline_holdout
     if not baseline_holdout['eligible']:

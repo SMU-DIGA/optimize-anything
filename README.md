@@ -30,6 +30,12 @@ cargo run --locked -j1 -- --demo quadratic
 
 这些是已实现的优化子类，尚不包括任意锥规划、半正定规划、超越或黑盒函数、无界变量，以及随机/鲁棒优化的专门输入语言。受支持的模型也可能因预算或算术上限而返回“尚无结论”。完整限制及证据的数学依据见 [范围与保证](docs/optimization-guarantees.md)。
 
+### 实测能解多大
+
+在 M2 Pro 上对发布构建做了 1,090 次测试，每个规模 10 次，每次限时 2 秒。64 个变量、128 条成对约束的 LP 全部证明最优，同样规模的稠密 LP 全部超时。将这 10 个稠密实例放宽到 10 秒后，9 个证明最优。三条资源约束的全二元项目选择问题在 24、32、48、64 个变量时，分别有 10、9、1、0 个证明最优。
+
+[查看规模曲线、内存、原始数据与复现命令](docs/scaling/README.md)。曲线覆盖特定合成实例，不能外推为任意同规模模型的成功率。
+
 ## 安装与启动
 
 普通用户使用预编译安装包，**不需要安装 Rust、Cargo 或 Node.js，也不需要克隆源码**。支持 macOS（Apple Silicon / Intel）与 Linux（ARM64 / x86-64）。
@@ -82,17 +88,45 @@ cargo install --path crates/optimize-cli --locked -j1 --bin optimize-anything
 
 ## 在终端里定义问题
 
-配置真实提供方后，可以直接输入需求，也可以将第一句话放在启动参数中：
+先说一件拿不准的事。普通的一句话就够了，不需要先写公式或整理表格。配置好建模提供方后，可以在工作台直接输入，也可以把第一句话放在启动参数里。
 
 ```sh
-OA_AGENT=codex optimize-anything '我想安排两种产品的产量，让利润最高。'
+OA_AGENT=codex optimize-anything '周末排班总觉得不太合理，能帮我看看吗？'
 ```
 
-助手会追问缺少的数据。继续输入单位利润、资源上限等信息，形成模型后审阅并输入 `/solve`。之后可以继续说“总工时改成 8 小时”“甲至少生产 2 吨”，生成新的模型版本，再求解。自然语言解释与数学模型是否一致仍需使用者审阅；证书核验针对模型本身。
+“合理”可能指忙时不缺人，也可能指周末班分得公平。助手会先问影响决定的一个问题，再根据你的回答确认下一步。一段排班对话可以这样开始。
+
+> **助手**　你最想解决忙时人手不够、总是同几个人值班，还是别的问题？
+>
+> **你**　最怕中午客人多的时候没人接单。
+>
+> **助手**　中午最忙的时候，至少需要几个人同时接单？
+>
+> **你**　周六、周日各一个午班，每班至少两人。小林、小李、小陈两天都能来，每人每天最多一班，每班工资分别是 100、120、150 元。人手够的前提下，总工资越低越好。
+
+回答可以很短，也可以直接贴现有记录。不确定时可以说“不知道”，让助手帮你找一个容易查到的数据。条件齐全时会直接生成模型。检查模型中“至少两人”有没有被理解成“恰好两人”，再输入 `/solve`。如果小林周日不能来，直接补充这句话就能修改模型。证书只核验数学模型，现实需求仍需你确认。
+
+**暂时没配置建模提供方也能开始。** 输入 `/guide` 查看起步提示，或直接描述困境。本地引导会依次询问希望改善的事、必须满足的条件、能调整的安排和已有数据。用 `/guide` 回看自己的原话，用 `/undo` 撤回刚才的回答。通用引导只记录需求。若要继续自动建模，先用 `/save session.json` 保存，再运行 `OA_AGENT=codex oa --load session.json` 并输入“请根据前面的回答继续建模”。
+
+### 口述需求
+
+在全屏工作台或 `--inline` 模式下，按 **F8** 或输入 `/voice` 并回车。等到显示“录音中”再说话，例如“周六至少要两个人，每个人最多上四小时，预算六百元”。可以只说当前问题的答案。
+
+1. 按 **F8** 或 **Enter** 停止录音并发送给 Codex 转写。录满 60 秒会自动停止，等你按键确认后才发送。
+2. 文字会插到光标处。用方向键修改，或按 **F8** 继续补充。特别留意“最多”和“至少”、数字、单位及否定词。
+3. 核对后再按 **Enter** 提交文字。录音或转写期间按 **Esc** 或 **Ctrl-C** 取消，已有草稿和求解结果会保留。转写已开始时，取消无法撤回已发送的音频。
+
+语音转写需要安装 Codex CLI，用 `codex login` 登录 ChatGPT，且账号有可接收音频的模型。每次转写通过 `codex app-server` 发起一次临时请求，使用 Codex 额度。即使没有设置 `OA_AGENT`，确认转写也会发送录音给 Codex。提交文字后的建模仍由原来的提供方配置决定。临时 WAV 放在仅当前用户可访问的目录中，转写完成、失败或取消后清理。会话只保存提交的文字。
+
+macOS 首次使用时需允许终端访问麦克风。Linux 通过 `arecord`（通常由 `alsa-utils` 提供）录音。如需接入其他录音程序，可将 `OA_VOICE_RECORDER` 设为可信可执行文件的绝对路径。程序不接收参数，向标准输出连续写入 16 kHz 单声道、16 位小端有符号 PCM 原始音频。
+
+### 命令速查
 
 | 命令 | 用途 |
 | --- | --- |
 | `/help` | 查看终端命令。 |
+| `/guide` | 查看起步提示或回顾已说的需求和当前追问，不调用模型。 |
+| `/voice` 或 **F8** | 录音，交给 Codex 转写为可编辑的草稿。 |
 | `/demo production` | 还支持 `transport`、`projects`、`facility`、`quadratic`、`nonconvex`、`integer-quadratic`、`knapsack`、`assignment`、`tsp`。 |
 | `/model` | 查看当前模型、变量边界和假设。 |
 | `/solve` | 求解当前模型并核验结果。 |
@@ -101,7 +135,7 @@ OA_AGENT=codex optimize-anything '我想安排两种产品的产量，让利润�
 | `/clear` | 清理当前屏幕，保留会话和求解结果。 |
 | `/retry` | 重试失败的建模请求。 |
 | `/history` | 查看模型版本。 |
-| `/undo` | 撤回待澄清或失败的修改，或恢复上一模型版本及其对话。 |
+| `/undo` | 生成首个模型前撤回一轮回答。已有模型时撤回待处理的修改，或恢复上一模型版本及其对话。 |
 | `/new` | 开始一个新问题。 |
 | `/save session.json` | 保存会话，便于继续处理。 |
 | `/load session.json` | 载入会话或模型 JSON。 |
@@ -121,7 +155,9 @@ OA_AGENT=codex optimize-anything '我想安排两种产品的产量，让利润�
 
 LP/MILP 和二次模型求解后，可查看其原始线性约束的实际用量与余量，也可用 `/resources` 再看一次。非负容量上限会显示用量比例；最低需求、等式平衡和依赖关系按各自约束显示。数值由实际解重算，余量为零的约束标为紧约束。多项式和组合模型暂不提供通用资源余量图，可在模型、结果及证据页审阅对应条件。
 
-会话保留最近 20 个模型版本；需要继续使用时请主动 `/save`，不会自动保存。尚有待澄清或失败的修改时，`/solve` 会阻止使用旧模型作答；可以继续补充、`/retry`，或用 `/undo` 恢复对应模型与对话。
+会话保留最近 20 个模型版本。退出前请用 `/save` 保存模型与对话，程序不会自动保存。用 `/load` 或 `--load` 恢复后，需要重新 `/solve` 才能查看结果或导出证书。
+
+修改尚未完成时，`/solve` 会阻止使用旧模型作答。上次请求失败或被取消时，即使已保存并重新载入会话，也可以用 `/retry` 重发原请求。若助手已提出澄清问题，请直接回答。已有模型时，可用 `/undo` 撤回尚未完成的修改。
 
 没有配置提供方时，可以加载示例、导入模型 JSON、求解和核验。初次建模还支持一个明确标注的六字段产量模板：
 
@@ -129,7 +165,7 @@ LP/MILP 和二次模型求解后，可查看其原始线性约束的实际用量
 甲利润=3；乙利润=2；总产量=4；甲工时=2；乙工时=1；总工时=5。
 ```
 
-模板没有调用 LLM，只识别这些命名字段，不能理解任意自然语言或结合历史修改模型。多轮对话建模需要配置真实提供方。
+也可以先输入 `甲利润=3；乙利润=2`，接着按追问分别回答 `4`、`2`、`1`、`5`。本地模板支持单个数值和多个命名字段，不会把额外要求自动塞进连续产量模型。已有模型的自然语言修改需要配置建模提供方。
 
 ## 结果与正确性保证
 
@@ -162,7 +198,16 @@ cargo build --locked --release -j1 -p solver-lab --bins
 python3 tools/rsi/run.py --output artifacts/rsi/first-run
 ```
 
-默认只有 1 轮、每组 3 个实例、每实例 1 次，使用冻结的 `oa-check-all` 检查证据。这适合检查流程，不能据此宣称稳定性能优势或通过发布门槛。完整语料每组 16 个实例；实例数、重复次数和验收方式见 [RSI 文档](docs/rsi.md)。
+默认只有 1 轮、每组 3 个实例、每实例 1 次，使用冻结的 `oa-check-all` 检查证据。这适合检查流程，不能据此宣称稳定性能优势或通过发布门槛。完整内置语料每组 16 个实例。
+
+维护者可另加 **13 个公开基准**，来自 Netlib LP、MIPLIB 3.0 和 SFU 测试函数库。混合集共 45 题，23 题用于训练，22 题留出。首次运行需显式下载 7 个压缩模型，之后可离线复测。参见 [基准来源、评分与实测](docs/rsi.md#公开基准) 和 [逐次耗时](docs/rsi-public-v1.csv)。
+
+```sh
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 tools/rsi/run.py --corpus combined --repeats 5 --output artifacts/rsi/combined-001
+```
+
+[第一轮搜索实验](docs/rsi.md#整数搜索与全局优化实验)把 13 道公开题中与参考值吻合的题数从 6 道提高到 10 道。[第二轮预处理实验](docs/rsi.md#整数分支预处理与平方和证明)相对第一轮又将 22 道留出题的耗时降低 14.8% 和 13.9%。原 Rust 检查器仍证明 4 题最优，另有 4 题可用独立的有理数平方和恒等式证明。两种验算分别记录。候选只在开发副本中启用，产品求解器保持原样。
 
 内置候选是 Bland/Dantzig 线性策略比较，不调用 LLM。显式增加 `--agent codex` 才会使用已登录的 Codex 修改独立源码副本、构建候选并读取上一轮反馈；这会调用在线服务。实验通过后还需独立 CI 回归和发布验收，`registry.py` 生成的认证清单不等于已发布，也不会更新用户安装。CI 认证说明记录来源，不是数学证明。
 
@@ -180,7 +225,9 @@ oa solve examples/nonconvex.json --json --output nonlinear-certificate.json
 oa verify nonlinear-certificate.json --json
 ```
 
-`--json` 适合脚本读取，`--output` 保存证书包。`verify --json` 还返回独立重算的方案、目标值和适用的全局界、误差。应同时检查 `accepted`、`claim` 与误差，不应只看是否有一个数值结果。`examples/` 路径属于源码仓库；预编译安装后可以用 `--demo` 加载内置示例，或传入自己的 JSON 路径。
+`--output` 保存证书包，输出路径须与输入模型指向不同文件。`examples/` 路径属于源码仓库。预编译安装后可以用 `--demo` 加载内置示例，或传入自己的 JSON 路径。
+
+脚本读取 `solve --json` 时，先检查 `verification.accepted` 和 `verification.claim`，再读取 `result` 下的 `solution`、`objective`、`global_bound` 和 `absolute_gap`。`verify --json` 在顶层返回核验结论和独立复算的相同字段。精确最优解的误差为 `"0"`，仅证明可行时全局界和误差均为 `null`。
 
 JSON 文件输入上限为 8 MiB。`oa solve` 和 `oa verify` 遇到输入错误、核验拒绝或未获核验的结果时返回非零退出码。
 
@@ -266,10 +313,13 @@ export LLM_API_KEY='替换为自己的密钥'
 
 ```sh
 cargo test --locked --workspace -j1 -- --test-threads=1
+cargo test --locked -p prototype-server --no-default-features
 cargo run --locked -j1 -- --demo production
 ```
 
-日常检查不运行 Lean。依赖已缓存时可为 Cargo 命令加 `--offline`。主要代码结构：
+日常检查不运行 Lean。依赖已缓存时可为 Cargo 命令加 `--offline`。`prototype-server` 库默认保留 `legacy-http` 特性以兼容旧调用方。终端构建关闭该特性，直接调用内嵌建模服务，仍可连接 OpenAI 兼容的 HTTP 提供方。
+
+### 主要代码结构
 
 ```text
 crates/optimize-cli/     oa 终端交互、会话与批处理入口
@@ -297,10 +347,11 @@ macOS / Linux 的真实终端交互回归仅需 Python 标准库：
 cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
 python3 tests/terminal_smoke.py
 python3 tests/dashboard_smoke.py
+python3 tests/voice_smoke.py
 python3 tests/optimization_smoke.py
 ```
 
-脚本通过 PTY 检查中文编辑、历史、粘贴、窗口缩放、资源输出、非线性会话和终端状态恢复。取消测试使用本地模拟 HTTP/CLI 提供方，不联系外部模型。可设置 `OA_BIN` 指定待测二进制，或 `OA_TERMINAL_LOG=/tmp/oa-terminal.txt` 保存滚动模式记录。
+脚本通过 PTY 检查中文编辑、历史、粘贴、窗口缩放、资源输出、非线性会话和终端状态恢复。语音测试使用合成 PCM 和模拟 Codex，检查编辑后提交、取消和临时文件清理，全程不打开麦克风。取消测试使用本地模拟 HTTP/CLI 提供方，不联系外部模型。可设置 `OA_BIN` 指定待测二进制，或 `OA_TERMINAL_LOG=/tmp/oa-terminal.txt` 保存滚动模式记录。
 
 内部 RSI 回归使用上述开发二进制或模拟程序，不调用真实编码模型或证明工具：
 
@@ -308,6 +359,9 @@ python3 tests/optimization_smoke.py
 python3 tests/rsi_process_smoke.py
 python3 tests/rsi_agent_smoke.py
 python3 tests/rsi_smoke.py
+python3 tests/rsi_mps_smoke.py
+python3 tests/rsi_functions_smoke.py
+python3 tests/rsi_public_smoke.py
 python3 tests/rsi_protocol_smoke.py
 python3 tests/rsi_registry_smoke.py
 ```

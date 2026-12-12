@@ -18,6 +18,7 @@ import statistics
 import sys
 from fractions import Fraction
 from protocol import EXACT, GAP, better_guarantee, family as problem_family, no_weaker
+from public_benchmarks import manifest_digest, reference_error, validate_public_manifest
 
 LIMIT = 8 * 1024 * 1024
 SUPPORTED = {'linear_program', 'mixed_integer_linear', 'convex_quadratic', 'bounded_polynomial', 'combinatorial'}
@@ -248,12 +249,50 @@ def checked_score(score, models, repeats):
         require(type(case.get('median_seconds')) in (int, float) and
                 math.isclose(case['median_seconds'], median, rel_tol=1e-9, abs_tol=1e-12), 'inconsistent case median')
         checked[case['name']] = {**model, 'claim': claim, 'absolute_gap': gap, 'median_seconds': median}
+        if 'reference' in model:
+            reference = model['reference']
+            require(case.get('reference_minimum') == reference['minimum'], 'published minimum changed')
+            error = None
+            if claim != 'no_claim':
+                objective = rational(case.get('checked_objective'))
+                evidence = dict(claim=claim, objective=objective)
+                if claim == GAP:
+                    evidence['global_bound'] = str(Fraction(objective) - Fraction(gap))
+                error = reference_error(reference, evidence)
+            else:
+                require(case.get('checked_objective') is None, 'no_claim cannot carry an objective')
+            require(case.get('reference_error') == error, 'inconsistent reference error')
+            checked[case['name']]['reference_error'] = error
     total = sum(case['median_seconds'] for case in checked.values())
     proven = sum(case['claim'] in PROVEN for case in checked.values())
     require(type(score.get('proven')) is int and score['proven'] == proven, 'inconsistent coverage count')
     require(type(score.get('median_total_seconds')) in (int, float) and
             math.isclose(score['median_total_seconds'], total, rel_tol=1e-9, abs_tol=1e-12), 'inconsistent total median')
     return {'cases': checked, 'proven': proven, 'seconds': total}
+
+
+def check_manifest(report, models):
+    corpus = report['config'].get('corpus', 'builtin')
+    require(corpus in ('builtin', 'public', 'combined'), 'unrecognized corpus')
+    if corpus == 'builtin' and 'corpus_sha256' not in report:
+        return  # Legacy reports predate public benchmarks.
+    manifest = report.get('corpus_manifest')
+    require(isinstance(manifest, list) and all(isinstance(row, dict) for row in manifest)
+            and manifest_digest(manifest) == report.get('corpus_sha256'), 'invalid corpus manifest')
+    if corpus != 'builtin':
+        validate_public_manifest(manifest)
+    expected = {(split, name): model for split, items in models.items() for name, model in items.items()}
+    for row in manifest:
+        split, name = row.get('split'), row.get('name')
+        require(isinstance(split, str) and isinstance(name, str), 'invalid corpus entry')
+        model = expected.pop((split, name), None)
+        require(model and model['semantic_sha256'] == row.get('semantic_sha256'), 'corpus model mismatch')
+        if row.get('reference') is not None:
+            require(corpus != 'builtin', 'unexpected benchmark reference')
+            model['reference'] = row['reference']
+        else:
+            require(corpus != 'public', 'missing benchmark reference')
+    require(not expected, 'incomplete corpus manifest')
 
 
 def inspect_report(path):
@@ -291,6 +330,7 @@ def inspect_report(path):
             require(NAME.fullmatch(name), 'invalid case name')
             family, semantic_hash = model_scope(load(filename))
             models[split][name] = {'family': family, 'model_sha256': expected, 'semantic_sha256': semantic_hash}
+    check_manifest(report, models)
     train_hashes = {value['semantic_sha256'] for value in models['train'].values()}
     holdout_hashes = {value['semantic_sha256'] for value in models['holdout'].values()}
     require(len(train_hashes) == len(models['train']) and len(holdout_hashes) == len(models['holdout']) and
@@ -369,7 +409,8 @@ def prepare(report_path, receipt_path, key, *, solver_id, families, claims, prev
         require(families <= {row['family'] for row in rows.values()}, f'{split} does not cover requested families')
         observed = {row['claim'] for row in rows.values() if row['family'] in families}
         require(claims <= observed, f'{split} does not support requested claims')
-        guarantees[split] = {row['semantic_sha256']: {'family': row['family'], 'claim': row['claim'], 'absolute_gap': row['absolute_gap']}
+        guarantees[split] = {row['semantic_sha256']: {key: row[key] for key in
+                             ('family', 'claim', 'absolute_gap', 'reference_error') if key in row}
                              for row in rows.values() if row['family'] in families}
     for family in sorted(families):
         observed = []

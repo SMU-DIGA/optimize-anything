@@ -1,0 +1,12 @@
+{
+  "binary_sha256": "e3fdb6e67d0ea09666a270bd18f6c9be81fa02c58d870a1cb777160aa4f2717a",
+  "cases_sha256": "4b951d4f4071778f09ce9f6c385694f93d4c2ea53555014e0b5223ce17d94f76",
+  "platform": "macOS-15.7.9-arm64-arm-64bit",
+  "python": "3.10.10",
+  "seeds": 10,
+  "timeout_seconds": 2,
+  "total": 1090,
+  "shuffle_seed": 713,
+  "command": "oa solve MODEL --json",
+  "replay": "oa verify BUNDLE --json"
+}

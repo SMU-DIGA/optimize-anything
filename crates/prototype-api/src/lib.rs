@@ -112,20 +112,19 @@ pub fn verify_bundle(bundle: &Bundle) -> Result<Verification, String> {
     solver_checker::verify_bundle(bundle)
 }
 
-/// Explicit, limited field extraction. Missing fields never receive invented values.
-pub fn parse_template(text: &str) -> ModelResponse {
-    let mut response = ModelResponse {
-        mode: "template".into(), model: None, questions: vec![],
-        message: "受限产量模板解析；未调用 LLM。只识别六个命名数值字段，其他限制未解析；请逐项审阅并确认模型覆盖全部需求后再求解。".into(),
-    };
-    if text.len() > 8_000 || text.trim().is_empty() {
-        response
-            .questions
-            .push("请输入 1–8000 字节的产量规划描述。".into());
-        return response;
-    }
+// The order also determines which question a bare numeric reply answers.
+const TEMPLATE_FIELDS: [(&str, &str, &str); 6] = [
+    ("甲利润", "甲每吨利润", "每生产一单位甲能赚多少？"),
+    ("乙利润", "乙每吨利润", "每生产一单位乙能赚多少？"),
+    ("总产量", "每天最多处理", "甲和乙加起来最多能生产多少？"),
+    ("甲工时", "甲每吨占用", "每生产一单位甲需要多少工时？"),
+    ("乙工时", "乙每吨占用", "每生产一单位乙需要多少工时？"),
+    ("总工时", "设备最多运行", "一共能用多少工时？"),
+];
+
+fn unsupported_template(text: &str) -> bool {
     let lowered = text.to_lowercase();
-    if [
+    [
         "整数",
         "二进制",
         "非线性",
@@ -138,20 +137,27 @@ pub fn parse_template(text: &str) -> ModelResponse {
     ]
     .iter()
     .any(|word| lowered.contains(word))
-    {
+}
+
+/// Explicit, limited field extraction. Missing fields never receive invented values.
+pub fn parse_template(text: &str) -> ModelResponse {
+    let mut response = ModelResponse {
+        mode: "template".into(), model: None, questions: vec![],
+        message: "受限产量模板解析；未调用 LLM。只识别六个命名数值字段，其他限制未解析；请逐项审阅并确认模型覆盖全部需求后再求解。".into(),
+    };
+    if text.len() > 8_000 || text.trim().is_empty() {
+        response
+            .questions
+            .push("请输入 1–8000 字节的产量规划描述。".into());
+        return response;
+    }
+    if unsupported_template(text) {
         response.questions.push("当前模板只支持连续线性产量规划；描述涉及整数或非线性条件，不能直接替换成连续模型。请使用支持该条件的后端或澄清需求。".into());
         return response;
     }
-    let fields: [(&str, &[&str]); 6] = [
-        ("甲利润", &["甲每吨利润", "甲利润"]),
-        ("乙利润", &["乙每吨利润", "乙利润"]),
-        ("总产量", &["总产量", "每天最多处理"]),
-        ("甲工时", &["甲每吨占用", "甲工时"]),
-        ("乙工时", &["乙每吨占用", "乙工时"]),
-        ("总工时", &["设备最多运行", "总工时"]),
-    ];
     let mut values = Vec::new();
-    for (name, aliases) in fields {
+    for (name, alias, _) in TEMPLATE_FIELDS {
+        let aliases = [name, alias];
         if aliases
             .iter()
             .map(|key| text.match_indices(key).count())
@@ -218,6 +224,129 @@ fn extract_number(text: &str, key: &str) -> Option<String> {
     } else {
         Some(value)
     }
+}
+
+/// Replay user messages only. A conversation must start with a named value
+/// before a bare number can be interpreted as an answer to a template question.
+pub fn parse_template_turns(turns: &[&str]) -> Option<ModelResponse> {
+    let first = turns.first()?.trim_start();
+    // A note such as “周末排班，总工时=8” is not a production request.
+    if !TEMPLATE_FIELDS.iter().any(|&(name, alias, _)| {
+        [name, alias]
+            .iter()
+            .any(|key| first.starts_with(key) && extract_number(first, key).is_some())
+    }) {
+        return None;
+    }
+
+    let mut values = [None; TEMPLATE_FIELDS.len()];
+    for turn in turns {
+        if let Err(message) = read_template_turn(turn, &mut values) {
+            return Some(ModelResponse {
+                mode: "template".into(),
+                model: None,
+                message,
+                questions: vec![
+                    "可用 /undo 撤回这轮再答，或用 /new 重新填写。如有其他要求，可用 /load 导入完整模型。".into(),
+                ],
+            });
+        }
+    }
+    let known = values
+        .iter()
+        .zip(TEMPLATE_FIELDS)
+        .filter_map(|(value, (name, _, _))| value.map(|number| format!("{name}={number}")))
+        .collect::<Vec<_>>()
+        .join("；");
+    if let Some(index) = values.iter().position(Option::is_none) {
+        let (name, _, question) = TEMPLATE_FIELDS[index];
+        let help = if turns.last().is_some_and(|t| uncertain(t.trim())) {
+            match name {
+                "甲利润" | "乙利润" => {
+                    "可以查单价和每单位成本，用两者的差额。拿不准就先填别的字段。"
+                }
+                "甲工时" | "乙工时" => "可以查生产记录，用一批的设备用时除以实际产量。",
+                "总产量" => "可以查当天的处理上限。没有这个上限时，请勿随意填一个大数。",
+                _ => "可以查当天设备可用时间，扣掉停机和维修时间。",
+            }
+        } else {
+            "直接答一个数，或一次补充多个“字段=数值”。"
+        };
+        return Some(ModelResponse {
+            mode: "template".into(),
+            model: None,
+            message: format!("本地产量模板已记录 {known}。{help}"),
+            questions: vec![format!("{name} · {question}")],
+        });
+    }
+    // Reuse the original model construction, assumptions and exact validation.
+    Some(parse_template(&known))
+}
+
+fn uncertain(text: &str) -> bool {
+    matches!(text, "不知道" | "不确定" | "暂时不知道" | "还不清楚")
+}
+
+fn read_template_turn<'a>(
+    turn: &'a str,
+    values: &mut [Option<&'a str>; TEMPLATE_FIELDS.len()],
+) -> Result<(), String> {
+    let mut text = turn.trim();
+    if text.is_empty() || turn.len() > 8_000 || values.iter().all(Option::is_some) {
+        return Err("本地产量模板无法合并这条输入。".into());
+    }
+    if unsupported_template(text) {
+        return Err("本地产量模板只支持连续线性产量规划，无法处理整数或非线性要求。".into());
+    }
+    let number = |s: &str| {
+        s.len() <= 48
+            && !s.contains(char::is_whitespace)
+            && s.parse::<solver_core::Rational>().is_ok()
+    };
+    if number(text) {
+        if let Some(slot) = values.iter_mut().find(|v| v.is_none()) {
+            *slot = Some(text);
+        }
+        return Ok(());
+    }
+    if uncertain(text) {
+        return Ok(());
+    }
+
+    // Consume the entire turn. Extracting only recognized substrings could
+    // silently drop an extra constraint or take the numbers from an example.
+    let separator = |c: char| c.is_whitespace() || "；;，,、。".contains(c);
+    while !text.is_empty() {
+        let Some((index, rest)) =
+            TEMPLATE_FIELDS
+                .iter()
+                .enumerate()
+                .find_map(|(i, &(name, alias, _))| {
+                    text.strip_prefix(name)
+                        .or_else(|| text.strip_prefix(alias))
+                        .map(|rest| (i, rest.trim_start()))
+                })
+        else {
+            return Err("有内容无法用本地产量模板表示，未生成模型。".into());
+        };
+        let rest = rest
+            .strip_prefix(['=', ':', '：', '为', '是'])
+            .unwrap_or(rest)
+            .trim_start();
+        let (value, tail) = rest.split_at(rest.find(separator).unwrap_or(rest.len()));
+        let name = TEMPLATE_FIELDS[index].0;
+        if !number(value) {
+            return Err(format!(
+                "“{name}”需要一个明确的整数、小数或分数，请勿附加单位或条件。"
+            ));
+        }
+        if values[index].is_some() {
+            return Err(format!("“{name}”出现多次，无法确定使用哪个值。"));
+        }
+        values[index] = Some(value);
+        text = tail.trim_start_matches(separator);
+    }
+    Ok(())
 }
 
 /// Schema/size checks precede core validation to constrain generated model inputs.
@@ -484,6 +613,85 @@ mod tests {
         assert!(response.model.is_none());
         assert_eq!(response.questions.len(), 4);
     }
+
+    #[test]
+    fn template_turns_require_an_initial_named_value() {
+        assert!(parse_template_turns(&[]).is_none());
+        for first in [
+            "帮我安排周末排班",
+            "周末排班，总工时=8",
+            "甲利润和乙利润还没算",
+            "3",
+        ] {
+            assert!(parse_template_turns(&[first, "甲利润=3", "2", "4", "2", "1", "5"]).is_none());
+        }
+    }
+
+    #[test]
+    fn template_turns_ask_one_missing_question_and_reuse_exact_values() {
+        let turns = [
+            "乙利润=2，总产量=4",
+            "不知道",
+            "3",
+            "乙每吨占用为 1；甲工时=2",
+            "5",
+        ];
+        for (n, field) in [(1, "甲利润"), (2, "甲利润"), (3, "甲工时"), (4, "总工时")] {
+            let response = parse_template_turns(&turns[..n]).unwrap();
+            assert!(response.model.is_none());
+            assert_eq!(response.questions.len(), 1);
+            assert!(response.questions[0].contains(field));
+        }
+        let completed = parse_template_turns(&turns).unwrap();
+        assert!(parse_template_turns(&turns[..2])
+            .unwrap()
+            .message
+            .contains("单价"));
+        let input = "甲利润=3；乙利润=2；总产量=4；甲工时=2；乙工时=1；总工时=5。";
+        let legacy = parse_template(input);
+        assert!(completed.model.is_some());
+        assert!(completed.questions.is_empty());
+        assert_eq!(json!(completed), json!(legacy));
+        assert_eq!(
+            json!(parse_template_turns(&[input]).unwrap()),
+            json!(legacy)
+        );
+        let fractional = parse_template_turns(&["甲利润=1.5", "7/3", "4", "2", "1", "5"])
+            .unwrap()
+            .model
+            .unwrap();
+        assert_eq!(fractional.objective, ["1.5", "7/3"]);
+    }
+
+    #[test]
+    fn template_turns_do_not_drop_unsupported_input_or_overwrite_values() {
+        let partial = "甲利润=3；乙利润=2；总产量=4；甲工时=2；乙工时=1";
+        for reply in [
+            "总工时=5；甲利润=3",
+            "甲每吨利润=9 总工时=5",
+            "总工时=5；产量只能是整数",
+            "总工时=5，甲至少生产一吨",
+            "总工时=5吨",
+            "示例：总工时=5",
+            "总工时=未知",
+            "总工时=1,000",
+            "1/0",
+            "5e2",
+            "5 6",
+            "5或6",
+        ] {
+            let response = parse_template_turns(&[partial, reply]).unwrap();
+            assert!(response.model.is_none(), "{reply}");
+            assert_eq!(response.questions.len(), 1);
+            assert!(response.questions[0].contains("/new"));
+        }
+        let conflict = parse_template_turns(&[partial, "甲利润=9", "5"]).unwrap();
+        assert!(conflict.model.is_none());
+        assert!(conflict.message.contains("甲利润"));
+        let example = format!("比如{partial}；总工时=5");
+        assert!(parse_template_turns(&[&example]).is_none());
+    }
+
     #[test]
     fn parser_rejects_integer_requirements_duplicates_and_truncated_numbers() {
         let input = "甲利润=3；乙利润=2；总产量=4；甲工时=2；乙工时=1；总工时=5";

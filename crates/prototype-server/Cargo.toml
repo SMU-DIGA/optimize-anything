@@ -1,18 +1,23 @@
 [package]
 name = "prototype-server"
-version = "0.1.0"
-edition = "2021"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Preserve the original library API for existing consumers. The terminal opts out.
+default = ["legacy-http"]
+legacy-http = ["dep:axum", "dep:solver-core", "dep:tower-http", "tokio/sync"]
 
 [dependencies]
 prototype-api = { path = "../prototype-api" }
-solver-core = { path = "../solver-core" }
-solver-checker = { path = "../solver-checker" }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-axum = "0.8"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "fs", "sync", "time", "process", "io-util"] }
+solver-core = { path = "../solver-core", optional = true }
+serde.workspace = true
+serde_json.workspace = true
+axum = { version = "0.8", optional = true }
+tokio = { version = "1", features = ["macros", "fs", "time", "process", "io-util"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-tower-http = { version = "0.6", features = ["fs"] }
+tower-http = { version = "0.6", features = ["fs"], optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
