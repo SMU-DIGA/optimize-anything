@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline checks for the benchmark importer, using only an original miniature MPS."""
+"""Offline checks for the benchmark importer using miniature MPS fixtures."""
 from pathlib import Path
 import sys
 import unittest
@@ -36,6 +36,65 @@ ENDATA
 
 
 class MpsTests(unittest.TestCase):
+    def test_li_ui_declare_integrality_even_without_markers(self):
+        data = SAMPLE.replace(b'BOUNDS', b'BOUNDS\n LI box z -2\n UI box z 3')
+        data = data.replace(b'UP box flag', b'UI box flag')
+        model = load_mps(data, 'explicit')
+        self.assertEqual(model['variables'][0],
+                         {'name': 'z', 'kind': 'integer', 'lower': '-2', 'upper': '3'})
+        self.assertEqual(model['variables'][3]['kind'], 'binary')
+        # LI alone does not make a binary. Rounding down a strictly implied
+        # integer bound is valid even when the variable's lower bound is negative.
+        implied = load_mps(data.replace(b' UI box z 3\n', b''), 'implied')
+        self.assertEqual(implied['variables'][0]['upper'], '1')
+        self.assertEqual(implied['variables'][0]['kind'], 'integer')
+
+    def test_li_bounds_from_nonnegative_row_combination(self):
+        data = b"""NAME general
+ROWS
+ N cost
+ L a
+ L b
+COLUMNS
+ begin 'MARKER' 'INTORG'
+ x a 3 b -4
+ y a -1 b 3
+ end 'MARKER' 'INTEND'
+RHS
+ rhs a 7 b 5
+BOUNDS
+ LI bnd x 0
+ LI bnd y 0
+ENDATA
+"""
+        model = load_mps(data, 'aggregate')
+        # 2a + b gives 2x + y <= 19. Neither row bounds x or y by itself.
+        self.assertEqual([(v['kind'], v['upper']) for v in model['variables']],
+                         [('integer', '9'), ('integer', '19')])
+        self.assertEqual(len(model['constraints']), 2)
+        for x in range(30):
+            for y in range(30):
+                if 3*x-y <= 7 and -4*x+3*y <= 5:
+                    self.assertLessEqual(x, 9)
+                    self.assertLessEqual(y, 19)
+        for unbounded in (data.replace(b'x a 3', b'x a -3'),
+                          data.replace(b'y a -1 b 3', b'y a -1 b 1')):
+            with self.assertRaisesRegex(ValueError, 'cannot derive finite upper'):
+                load_mps(unbounded, 'unbounded')
+        with self.assertRaisesRegex(ValueError, 'missing explicit integer upper'):
+            load_mps(data.replace(b' LI bnd x 0\n', b''), 'ambiguous marker')
+
+    def test_descriptive_name_and_blank_fixed_rhs(self):
+        expected = load_mps(SAMPLE, 'original')
+        blank = SAMPLE.replace(b' r link -1', b'              link -1')
+        for text in (b' (alternative)', b' MIXING PROBLEM (MINIMIZE).'):
+            self.assertEqual(load_mps(blank.replace(b'miniature', b'miniature' + text),
+                                      'original'), expected)
+        with self.assertRaises(ValueError):
+            load_mps(blank.replace(b'BOUNDS', b' second empty 2\nBOUNDS'), 'mixed RHS')
+        with self.assertRaises(ValueError):
+            load_mps(SAMPLE.replace(b' r link -1', b' link -1'), 'ambiguous RHS')
+
     def test_exact_propagation_order_and_integrality(self):
         model = load_mps(SAMPLE, 'original')
         self.assertEqual((model['name'], model['sense']), ('original', 'min'))
@@ -64,6 +123,14 @@ class MpsTests(unittest.TestCase):
             (b'BOUNDS', b' r price 4\nBOUNDS'), (b'BOUNDS', b' r link 2\nBOUNDS'),
             (b'BOUNDS', b' other empty 1\nBOUNDS'), (b'BOUNDS', b'RANGES\nBOUNDS'),
             (b'UP box flag 1', b'UP box flag 1\n UP box flag 2'),
+            (b'UP box flag 1', b'UP box flag 1\n UI box flag 1'),
+            (b'LO box batches -1', b'LO box batches -1\n LI box batches -1'),
+            (b'LO box batches -1', b'LI box batches 8'),
+            (b'LO box batches -1', b'LI box batches 1.5'),
+            (b'UP box flag 1', b'UI box flag .5'),
+            (b'UP box flag 1', b'UI box missing 5'),
+            (b'miniature', b'miniature (MAXIMIZE)'),
+            (b'miniature', b'miniature FREE'),
             (b'LO box', b'LO other'), (b'FX box', b'FR box'),
             (b'ENDATA', b''), (b'ENDATA', b'ENDATA\n MORE')]:
             with self.subTest(new=new), self.assertRaises(ValueError):

@@ -12,6 +12,7 @@ LABELS = {
     '训练': 'Training', '留出': 'Holdout', '全部': 'All',
     '训练集': 'Training', '留出集': 'Holdout', '题': 'cases',
     '首测': 'Initial', '重建': 'Rebuild',
+    '其余 20 题': 'Other 20 cases',
     '{label}题目，原版 0%，v1 实测降低 {first:.2%}，v2 估算累计降低 {cumulative:.2%}':
         '{label} cases. Time saved relative to the original, 0% at baseline, '
         '{first:.2%} measured for v1 and {cumulative:.2%} estimated for v2.',

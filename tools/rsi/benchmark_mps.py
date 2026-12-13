@@ -1,9 +1,10 @@
 """Exact reader for the small, whitespace-separated Netlib / MIPLIB MPS subset.
 
-Only minimization, a single objective and single named RHS/bound vectors are
+Only minimization, a single objective and a single RHS/bound vector are
 supported. Preserve empty rows, fixed columns and the original order of both.
 """
 from fractions import Fraction
+from math import floor
 import re
 
 
@@ -13,7 +14,38 @@ def _number(token):
     return Fraction(token)
 
 
-def _complete_bounds(rows, matrix, rhs, lower, upper):
+def _aggregate_bounds(rows, matrix, rhs, lower, upper):
+    """Try one exact nonnegative row combination when single rows stall."""
+    # Sum inequalities in <= form. If a column has nonpositive total,
+    # add enough copies of its strongest row to make it positive. Check
+    # *all* totals afterwards since another column may have deteriorated.
+    signed = [(row, 1 if relation == 'L' else -1)
+              for row, relation in rows.items() if relation != 'E']
+    total = dict.fromkeys(lower, Fraction(0))
+    bound = Fraction(0)
+    for row, sign in signed:
+        bound += sign * rhs.get(row, 0)
+        for x, a in matrix[row].items():
+            total[x] += sign * a
+    missing = [x for x in lower if x not in upper]
+    weakest = min(missing, key=total.get)
+    if total[weakest] <= 0:
+        best, row, sign = max(((s * matrix[r].get(weakest, 0), r, s)
+                               for r, s in signed), default=(0, None, 0))
+        if best <= 0:
+            return
+        extra = floor(-total[weakest] / best) + 1
+        bound += extra * sign * rhs.get(row, 0)
+        for x, a in matrix[row].items():
+            total[x] += extra * sign * a
+    if any(total[x] <= 0 for x in missing):
+        return
+    slack = bound - sum(a * (lower[x] if a >= 0 else upper[x]) for x, a in total.items())
+    for x in missing:
+        upper[x] = lower[x] + slack / total[x]
+
+
+def _complete_bounds(rows, matrix, rhs, lower, upper, *, aggregate=False):
     """Fill only missing uppers. Each propagation is implied by a source row."""
     while True:
         previous = len(upper)
@@ -31,6 +63,10 @@ def _complete_bounds(rows, matrix, rhs, lower, upper):
         if len(upper) == len(lower):
             return
         if len(upper) == previous:
+            if aggregate:
+                _aggregate_bounds(rows, matrix, rhs, lower, upper)
+                if len(upper) == len(lower):
+                    return
             raise ValueError(f'cannot derive finite upper bounds for {sorted(lower.keys() - upper.keys())}')
 
 
@@ -41,6 +77,7 @@ def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
                    'BOUNDS': ('ENDATA',), 'ENDATA': ()}
     section, objective, integer = '', None, False
     rows, matrix, columns, rhs, lower, upper, vectors = {}, {}, {}, {}, {}, {}, {}
+    integer_bounds = set()
     for line_no, line in enumerate(data.decode('ascii').splitlines(), 1):
         if not line.strip() or line.startswith('*'):
             continue
@@ -48,6 +85,13 @@ def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
         key = fields[0]
         error = f'unsupported or ambiguous MPS record at line {line_no}'
         if not line[0].isspace():
+            # Some Netlib NAME lines include a parenthesized description.
+            if key == 'NAME' and len(fields) > 2:
+                description = ' '.join(fields[2:])
+                if (not re.fullmatch(r'[^()]*\([^()]+\)\.?', description)
+                        or re.search(r'\b(?:MAX\w*|OBJSENSE|OBJNAME|FREE|FIXED)\b', description, re.I)):
+                    raise ValueError(error)
+                fields = fields[:2]
             if (integer or key not in transitions[section]
                     or len(fields) > (2 if key == 'NAME' else 1)):
                 raise ValueError(error)
@@ -64,6 +108,11 @@ def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
             else:
                 rows[row] = key
         elif section in ('COLUMNS', 'RHS'):
+            # In fixed-field MPS the RHS vector name may be blank (row
+            # name starts in column 15). Never mix blank and named vectors.
+            if section == 'RHS' and len(fields) in (2, 4) and line.startswith(' ' * 14):
+                fields.insert(0, '')
+                key = ''
             if len(fields) not in (3, 5):
                 raise ValueError(error)
             if section == 'COLUMNS':
@@ -87,16 +136,23 @@ def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
                 else:
                     rhs[row] = _number(token)
         elif section == 'BOUNDS':
-            if len(fields) != 4 or key not in ('LO', 'UP', 'FX'):
+            if len(fields) != 4 or key not in ('LO', 'UP', 'FX', 'LI', 'UI'):
                 raise ValueError(error)
             _, vector, x, token = fields
             if x not in columns or vectors.setdefault(section, vector) != vector:
                 raise ValueError(error)
+            value = _number(token)
+            if key in ('LI', 'UI'):
+                if value.denominator != 1:
+                    raise ValueError(error)
+                columns[x] = True
+                integer_bounds.add(x)
+                key = 'LO' if key == 'LI' else 'UP'
             for side, bounds in [('LO', lower), ('UP', upper)]:
                 if key in (side, 'FX'):
                     if x in bounds:
                         raise ValueError(error)
-                    bounds[x] = _number(token)
+                    bounds[x] = value
         else:
             raise ValueError(error)
 
@@ -114,11 +170,18 @@ def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
         lower.setdefault(x, Fraction(0))
         kinds[x] = 'continuous'
         if is_integer:
-            # Integer marker defaults differ across readers. Only use explicit bounds.
-            if x not in upper:
+            # A bare marker has ambiguous defaults. An explicit LI declares
+            # a general integer, whose upper bound must still be justified.
+            if x not in upper and x not in integer_bounds:
                 raise ValueError(f'missing explicit integer upper bound for {x}')
-            kinds[x] = 'binary' if (lower[x], upper[x]) == (0, 1) else 'integer'
-    _complete_bounds(rows, matrix, rhs, lower, upper)
+            kinds[x] = 'binary' if (lower[x], upper.get(x)) == (0, 1) else 'integer'
+    inferred = integer_bounds - upper.keys()
+    _complete_bounds(rows, matrix, rhs, lower, upper, aggregate=bool(inferred))
+    for x in inferred:
+        upper[x] = floor(upper[x])
+    for x in integer_bounds:
+        if lower[x] > upper[x] or lower[x].denominator != 1 or upper[x].denominator != 1:
+            raise ValueError(f'unsupported integer bounds for {x}')
 
     def coefficients(row):
         return [str(matrix[row].get(x, 0)) for x in columns]

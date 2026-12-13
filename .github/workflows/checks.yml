@@ -36,6 +36,7 @@ jobs:
           python3 tests/expanded_audit_smoke.py
           python3 tests/expanded_report_smoke.py
           python3 tests/netlib_check_smoke.py
+          python3 tests/miplib_residual_smoke.py
           python3 tools/scaling/expanded_report.py --check
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check
@@ -44,6 +45,7 @@ jobs:
           python3 tests/rsi_agent_smoke.py
           python3 tests/rsi_smoke.py
           python3 tests/rsi_mps_smoke.py
+          python3 tests/rsi_direct_smoke.py
           python3 tests/rsi_functions_smoke.py
           python3 tests/rsi_sos_smoke.py
           python3 tests/rsi_public_smoke.py
@@ -60,6 +62,13 @@ jobs:
           for suite in tests/rsi_search_candidate.py tests/rsi_pruning_candidate.py; do
             python3 "$suite" --baseline artifacts/rsi/ci-v2/baseline \
               --candidate artifacts/rsi/ci-v2/candidate --checker artifacts/rsi/ci-v2/oa-check-all
+          done
+      - name: Check v3 relaxation reuse and binary equality search against v2
+        run: |
+          python3 tools/rsi/build_search.py --version v3 --output artifacts/rsi/ci-v3
+          for suite in tests/rsi_search_candidate.py tests/rsi_pruning_candidate.py tests/rsi_residual_candidate.py; do
+            python3 "$suite" --baseline artifacts/rsi/ci-v3/baseline \
+              --candidate artifacts/rsi/ci-v3/candidate --checker artifacts/rsi/ci-v3/oa-check-all
           done
       - name: Test installation without Rust
         run: |

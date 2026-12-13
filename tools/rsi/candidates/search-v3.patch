@@ -1,0 +1,477 @@
+--- a/crates/solver-core/src/simplex.rs
++++ b/crates/solver-core/src/simplex.rs
+@@ -21,7 +21,45 @@
+     rule: PivotRule,
+     cancellation: Option<&AtomicBool>,
+ ) -> SolveResult {
+-    let mut result = SolveResult {
++    let mut result = initial_result(rule);
++    // The dense tableau is bounded by the original small-model limits.
++    // Oversized mixed-integer relaxations are rejected during validation.
++    let backend = if crate::needs_sparse(model) {
++        crate::sparse::run
++    } else {
++        run
++    };
++    let outcome = backend(model, max_iterations, rule, cancellation, &mut result);
++    finish_search(result, outcome, cancellation)
++}
++
++fn finish_search(
++    mut result: SolveResult,
++    outcome: Result<(), ModelError>,
++    cancellation: Option<&AtomicBool>,
++) -> SolveResult {
++    if let Err(error) = outcome {
++        result.status = match error.kind {
++            ErrorKind::Unsupported => "unsupported",
++            ErrorKind::ArithmeticLimit => "arithmetic_limit",
++        }
++        .into();
++        result.message = error.message;
++        // No partial certificate is presented when an exact operation failed.
++        result.solution = None;
++        result.objective = None;
++        result.certificate = None;
++        result.infeasibility_certificate = None;
++    }
++    // A request arriving during certificate extraction also suppresses any claim.
++    if cancellation_requested(cancellation) {
++        set_cancelled(&mut result);
++    }
++    result
++}
++
++fn initial_result(rule: PivotRule) -> SolveResult {
++    SolveResult {
+         status: "unknown".into(),
+         message: String::new(),
+         solution: None,
+@@ -35,32 +73,69 @@
+         .into(),
+         iterations: 0,
+         vertices_checked: 0,
+-    };
+-    // The dense tableau is bounded by the original small-model limits.
+-    // Oversized mixed-integer relaxations are rejected during validation.
+-    let backend = if crate::needs_sparse(model) {
+-        crate::sparse::run
+-    } else {
+-        run
+-    };
+-    if let Err(error) = backend(model, max_iterations, rule, cancellation, &mut result) {
+-        result.status = match error.kind {
+-            ErrorKind::Unsupported => "unsupported",
+-            ErrorKind::ArithmeticLimit => "arithmetic_limit",
+-        }
+-        .into();
+-        result.message = error.message;
+-        // No partial certificate is presented when an exact operation failed.
+-        result.solution = None;
+-        result.objective = None;
+-        result.certificate = None;
+-        result.infeasibility_certificate = None;
+-    }
+-    // A request arriving during certificate extraction also suppresses any claim.
+-    if cancellation_requested(cancellation) {
+-        set_cancelled(&mut result);
+-    }
+-    result
++    }
++}
++
++// A search-local relaxation. Every node has the same objective, rows,
++// signs and column types. Only the final pairs of right-hand sides vary.
++pub struct BranchLp {
++    canonical: CanonicalModel,
++    root: Vec<Rational>,
++}
++
++impl Model {
++    pub fn prepare_relaxations(&self) -> Result<BranchLp, ModelError> {
++        if self.variables.iter().all(|v| v.kind == "continuous") {
++            return Err(ModelError::unsupported("需要混合整数模型。"));
++        }
++        let canonical = validate_model(self)?;
++        let start = canonical.b.len() - 2 * self.variables.len();
++        let root = canonical.b[start..].to_vec();
++        Ok(BranchLp { canonical, root })
++    }
++}
++
++impl BranchLp {
++    pub fn solve_node(
++        &mut self,
++        bounds: &[(String, String)],
++        budget: usize,
++        cancellation: Option<&AtomicBool>,
++    ) -> Result<SolveResult, ModelError> {
++        let mut result = initial_result(PivotRule::Bland);
++        if cancellation_requested(cancellation) {
++            set_cancelled(&mut result);
++            return Ok(result);
++        }
++        if bounds.len() != self.canonical.objective.len() {
++            return Err(ModelError::unsupported("分支边界维度错误。"));
++        }
++        let start = self.canonical.b.len() - self.root.len();
++        let mut lower = Vec::with_capacity(bounds.len());
++        for (j, (lo, hi)) in bounds.iter().enumerate() {
++            let lo: Rational = lo.parse()?;
++            let hi: Rational = hi.parse()?;
++            let minus_lo = lo.checked_neg()?;
++            if hi.checked_cmp(self.root[2 * j])?.is_gt()
++                || minus_lo.checked_cmp(self.root[2 * j + 1])?.is_gt()
++            {
++                return Err(ModelError::unsupported("分支不得放宽原始边界。"));
++            }
++            self.canonical.b[start + 2 * j] = hi;
++            self.canonical.b[start + 2 * j + 1] = minus_lo;
++            lower.push(lo);
++        }
++        let outcome = solve_dense(
++            &self.canonical,
++            lower,
++            true,
++            budget,
++            PivotRule::Bland,
++            cancellation,
++            &mut result,
++        );
++        Ok(finish_search(result, outcome, cancellation))
++    }
+ }
+
+ fn run(
+@@ -82,10 +157,30 @@
+             .map(|v| v.lower.clone())
+             .collect::<Vec<_>>(),
+     )?;
++    let relaxation = model.variables.iter().any(|v| v.kind != "continuous");
++    solve_dense(
++        &canonical,
++        lower,
++        relaxation,
++        budget,
++        rule,
++        cancellation,
++        result,
++    )
++}
++
++fn solve_dense(
++    canonical: &CanonicalModel,
++    lower: Vec<Rational>,
++    relaxation: bool,
++    budget: usize,
++    rule: PivotRule,
++    cancellation: Option<&AtomicBool>,
++    result: &mut SolveResult,
++) -> Result<(), ModelError> {
+     let n = lower.len();
+     let m = canonical.b.len();
+-    let relaxation = model.variables.iter().any(|v| v.kind != "continuous");
+-    let source_rows = match presolve(&canonical, &lower, relaxation)? {
++    let source_rows = match presolve(canonical, &lower, relaxation)? {
+         Reduction::Rows(rows) => rows,
+         Reduction::Conflict(certificate) => {
+             result.status = "infeasible_candidate".into();
+@@ -94,7 +189,7 @@
+             return Ok(());
+         }
+     };
+-    let mut tableau = Tableau::new(&canonical, &lower, source_rows)?;
++    let mut tableau = Tableau::new(canonical, &lower, source_rows)?;
+     if cancellation_requested(cancellation) {
+         set_cancelled(result);
+         return Ok(());
+@@ -472,11 +567,13 @@
+             }
+             self.rhs[leaving] = self.rhs[leaving].checked_mul(inverse)?;
+         }
++        // The normalized entering coefficient is one. Every elimination
++        // sets that column to exactly zero, including the objective row.
+         let nonzero: Vec<(usize, Rational)> = self.rows[leaving]
+             .iter()
+             .copied()
+             .enumerate()
+-            .filter(|(_, value)| !value.is_zero())
++            .filter(|(j, value)| *j != entering && !value.is_zero())
+             .collect();
+         // Negate the row multiplier once. Rationals exclude i128::MIN, so
+         // changing the sign before multiplication preserves overflow checks.
+@@ -491,6 +588,7 @@
+             }
+             let multiplier = factor.checked_neg()?;
+             let target = &mut self.rows[row];
++            target[entering] = Rational::ZERO;
+             for &(j, value) in &nonzero {
+                 target[j] = target[j].checked_add(multiplier.checked_mul(value)?)?;
+             }
+@@ -501,6 +599,7 @@
+         let factor = self.reduced[entering];
+         if !factor.is_zero() {
+             let multiplier = factor.checked_neg()?;
++            self.reduced[entering] = Rational::ZERO;
+             for &(j, value) in &nonzero {
+                 self.reduced[j] = self.reduced[j].checked_add(multiplier.checked_mul(value)?)?;
+             }
+--- a/crates/solver-mip/src/lib.rs
++++ b/crates/solver-mip/src/lib.rs
+@@ -6,10 +6,7 @@
+     has_discrete, verify_feasible, verify_infeasibility, verify_lp_relaxation, MipCertificate,
+     MipNode, MAX_PROOF_NODES,
+ };
+-use solver_core::{
+-    dot, parse_vector, solve_lp_with_limit_and_cancellation, validate_model, CanonicalModel, Model,
+-    ModelError, Rational,
+-};
++use solver_core::{dot, parse_vector, validate_model, CanonicalModel, Model, ModelError, Rational};
+ use std::sync::atomic::{AtomicBool, Ordering};
+
+ #[derive(Debug, Clone, Serialize, Deserialize)]
+@@ -273,8 +270,10 @@
+     if let Some(candidate) = cardinality_seed(model, &canonical, cancellation) {
+         update_incumbent(model, &canonical.objective, candidate, search)?;
+     }
++    seed_packing(model, &canonical, search, cancellation)?;
+     // Node bounds are the only mutable part of the relaxation.
+     let mut node_model = model.clone();
++    let mut lp = model.prepare_relaxations()?;
+     while !search.pending.is_empty() {
+         if cancellation_requested(cancellation) {
+             return Ok("cancelled");
+@@ -292,11 +291,11 @@
+             v.upper.clone_from(upper);
+         }
+         search.nodes_explored += 1;
+-        let relaxation = solve_lp_with_limit_and_cancellation(
+-            &node_model,
++        let relaxation = lp.solve_node(
++            &bounds,
+             (options.iteration_limit - search.iterations).min(10_000),
+             cancellation,
+-        );
++        )?;
+         search.iterations = search
+             .iterations
+             .checked_add(relaxation.iterations)
+@@ -320,10 +319,8 @@
+                 let certificate = relaxation
+                     .certificate
+                     .ok_or_else(|| ModelError::unsupported("LP 后端未提供原始/对偶证书。"))?;
+-                if !verify_lp_relaxation(&node_model, &certificate).accepted {
+-                    return Err(ModelError::unsupported(
+-                        "连续松弛证书未通过独立核验；停止搜索。",
+-                    ));
++                if certificate.primal.len() != model.variables.len() {
++                    return Err(ModelError::unsupported("松弛解维度错误。"));
+                 }
+                 let primal = parse_vector(&certificate.primal)?;
+                 let upper_bound = dot(&canonical.objective, &primal)?;
+@@ -331,16 +328,27 @@
+                     Some(best) => !upper_bound.checked_cmp(best)?.is_gt(),
+                     None => false,
+                 };
++                let fractional = model
++                    .variables
++                    .iter()
++                    .zip(&primal)
++                    .position(|(v, x)| v.kind != "continuous" && !x.is_integer());
++                // A split asserts only an integer partition. A fractional
++                // coordinate can propose it without proving an LP bound.
++                // Every bound leaf (including integral nodes) still needs
++                // a verified LP optimum before we may discard that region.
++                if (can_prune || fractional.is_none())
++                    && !verify_lp_relaxation(&node_model, &certificate).accepted
++                {
++                    return Err(ModelError::unsupported(
++                        "连续松弛证书未通过独立核验；停止搜索。",
++                    ));
++                }
+                 if can_prune {
+                     search.nodes[index] = Some(MipNode::Bound {
+                         dual: certificate.dual,
+                     });
+                 } else {
+-                    let fractional = model
+-                        .variables
+-                        .iter()
+-                        .zip(&primal)
+-                        .position(|(v, x)| v.kind != "continuous" && !x.is_integer());
+                     if let Some(variable) = fractional {
+                         for round_up in [false, true] {
+                             if cancellation_requested(cancellation) {
+@@ -361,6 +369,11 @@
+                         let ceil = floor.checked_add(Rational::ONE)?;
+                         let lower: Rational = bounds[variable].0.parse()?;
+                         let upper: Rational = bounds[variable].1.parse()?;
++                        if primal[variable].checked_cmp(lower)?.is_lt()
++                            || primal[variable].checked_cmp(upper)?.is_gt()
++                        {
++                            return Err(ModelError::unsupported("分支点超出当前变量界。"));
++                        }
+                         let mut left_bounds = bounds.clone();
+                         let mut right_bounds = bounds;
+                         if floor.checked_cmp(upper)?.is_lt() {
+@@ -440,6 +453,160 @@
+         point.iter().map(ToString::to_string).collect(),
+         search,
+     )
++}
++
++/// Look for an incumbent with zero or one unit of total slack in A x + s = b.
++/// All active x are bits, all slacks have the same positive cost. Restrict the
++/// heuristic to small tables. Failure to find a point says nothing about the
++/// model and does not change the tree, bounds or proof rules.
++fn seed_packing(
++    model: &Model,
++    canonical: &CanonicalModel,
++    search: &mut Search,
++    cancellation: Option<&AtomicBool>,
++) -> Result<(), ModelError> {
++    const ROWS: usize = 8;
++    const HALF: usize = 16;
++    type Key = [i64; ROWS];
++
++    // Enumerate each half in Gray order so just one column changes at a time.
++    // Integer inputs fit i32, and even adding all 32 columns, rhs and slack
++    // remains strictly inside i64. No rounded or saturating arithmetic.
++    fn subsets(columns: &[Key]) -> impl Iterator<Item = (usize, Key)> + '_ {
++        let mut sum = [0; ROWS];
++        (0..1usize << columns.len()).map(move |i| {
++            let mask = i ^ (i >> 1);
++            if i != 0 {
++                let bit = i.trailing_zeros() as usize;
++                let sign = if mask & (1 << bit) == 0 { -1 } else { 1 };
++                for (s, a) in sum.iter_mut().zip(columns[bit]) {
++                    *s += sign * a;
++                }
++            }
++            (mask, sum)
++        })
++    }
++
++    let m = model.constraints.len();
++    if m == 0
++        || m > ROWS
++        || !model.variables.iter().any(|v| v.kind == "continuous")
++        || model.constraints.iter().any(|c| c.relation != "eq")
++        || cancellation_requested(cancellation)
++    {
++        return Ok(());
++    }
++    // The validated canonical layout has (+row, -row) per equality followed
++    // by (+upper, -lower) per variable. Normalize the slack coefficient to +1.
++    let mut bits = Vec::new();
++    let mut slack = [None; ROWS];
++    let mut source = [0; ROWS];
++    for (j, var) in model.variables.iter().enumerate() {
++        let bound = 2 * (m + j);
++        let upper = canonical.b[bound];
++        if !canonical.b[bound + 1].is_zero() || upper.is_negative() {
++            return Ok(());
++        }
++        if upper.is_zero() {
++            continue;
++        }
++        if var.kind != "continuous" {
++            if upper != Rational::ONE || !canonical.objective[j].is_zero() {
++                return Ok(());
++            }
++            bits.push(j);
++            continue;
++        }
++        if canonical.objective[j] != Rational::NEG_ONE {
++            return Ok(());
++        }
++        let mut found = false;
++        for r in 0..m {
++            let a = canonical.a[2 * r][j];
++            if a.is_zero() {
++                continue;
++            }
++            if found || slack[r].is_some() || !matches!(a, Rational::ONE | Rational::NEG_ONE) {
++                return Ok(());
++            }
++            slack[r] = Some(j);
++            source[r] = 2 * r + usize::from(a.is_negative());
++            found = true;
++        }
++        if !found {
++            return Ok(());
++        }
++    }
++    if bits.is_empty() || bits.len() > 2 * HALF || slack[..m].contains(&None) {
++        return Ok(());
++    }
++    let integer = |q: Rational| {
++        i32::try_from(q.numerator())
++            .ok()
++            .filter(|_| q.is_integer())
++            .map(i64::from)
++    };
++    let mut rhs = [0; ROWS];
++    let mut columns = vec![[0; ROWS]; bits.len()];
++    for (r, &row) in source[..m].iter().enumerate() {
++        let Some(b) = integer(canonical.b[row]) else {
++            return Ok(());
++        };
++        rhs[r] = b;
++        for (&j, col) in bits.iter().zip(&mut columns) {
++            let Some(a) = integer(canonical.a[row][j]) else {
++                return Ok(());
++            };
++            col[r] = a;
++        }
++    }
++
++    // At most 65,536 stored sums and 9 * 65,536 lookups. Never iterate the
++    // hash table: the first matching pair is independent of its random seed.
++    let cut = bits.len() / 2;
++    let (left, right) = columns.split_at(cut);
++    let mut table = std::collections::HashMap::with_capacity(1 << cut);
++    for (mask, sum) in subsets(left) {
++        if cancellation_requested(cancellation) {
++            return Ok(());
++        }
++        table.entry(sum).or_insert(mask);
++    }
++    for extra in std::iter::once(None).chain((0..m).map(Some)) {
++        let mut target = rhs;
++        if let Some(r) = extra {
++            if let Some(j) = slack[r] {
++                let upper = canonical.b[2 * (m + j)];
++                if upper.numerator() < upper.denominator() {
++                    continue;
++                }
++            }
++            target[r] -= 1;
++        }
++        for (hi, sum) in subsets(right) {
++            if cancellation_requested(cancellation) {
++                return Ok(());
++            }
++            let mut need = target;
++            for (v, a) in need.iter_mut().zip(sum) {
++                *v -= a;
++            }
++            if let Some(&lo) = table.get(&need) {
++                let mut point = vec!["0".to_owned(); model.variables.len()];
++                for (i, &j) in bits.iter().enumerate() {
++                    if (lo | (hi << cut)) & (1 << i) != 0 {
++                        point[j] = "1".into();
++                    }
++                }
++                if let Some(j) = extra.and_then(|r| slack[r]) {
++                    point[j] = "1".into();
++                }
++                // As elsewhere, only the independent checker may accept a point.
++                return update_incumbent(model, &canonical.objective, point, search);
++            }
++        }
++    }
++    Ok(())
+ }
+
+ fn update_incumbent(

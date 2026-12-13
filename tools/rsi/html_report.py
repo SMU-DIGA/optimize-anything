@@ -9,8 +9,9 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
+import direct_summary
 from benchmark_functions import functions
-from protocol import EXACT
+from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
 from public_benchmarks import FUNCTIONS, MPS, reference_error
 from sos_audit import replay
 
@@ -46,7 +47,7 @@ def read_runs():
             reference[name] = split, dict(minimum=sfu[name][1], tolerance='0')
     runs = {}
     sample_count = 0
-    for version in ('trial', 'v1', 'v2'):
+    for version in ('trial', 'v1', 'v2', 'v3'):
         trial = version == 'trial'
         for r in rows('rsi-public-v1.csv' if trial else f'rsi-search-{version}.csv'):
             name = r['name']
@@ -60,7 +61,8 @@ def read_runs():
                 side = {'baseline': 0, 'candidate': 1}[r['solver']]
                 samples = [1000 * t for t in json.loads(r['samples_seconds'])]
                 recorded = 1000 * float(r['median_seconds'])
-                if len(samples) != {'1': 9, '2': 7}[r['run']]:
+                if (len(samples) != {'1': 9, '2': 7}[r['run']]
+                        or len(r['reported_termination'].split('|')) != len(samples)):
                     raise ValueError(f'{key}: wrong sample count for {name}')
             sample_count += len(samples)
             if (not all(math.isfinite(t) and t > 0 for t in samples)
@@ -81,6 +83,8 @@ def read_runs():
 
     # Narrative, labels and evidence counts below describe this particular experiment.
     # Fail on a missing pair or changed conclusion instead of silently reusing that text.
+    if set(runs) != {'trial', 'v1-1', 'v1-2', 'v2-1', 'v2-2', 'v3-1', 'v3-2'}:
+        raise ValueError('missing or unexpected build')
     original = runs['v1-1']
     if len(original) != 45 or sum(a['split'] == TRAIN for a, _ in original.values()) != 23:
         raise ValueError('unexpected combined benchmark size')
@@ -92,12 +96,32 @@ def read_runs():
             missing = key == 'trial' and old['split'] == HOLDOUT
             if a is None or (b is None) != missing:
                 raise ValueError(f'{key}: unpaired result for {name}')
+            if key.startswith('v3-'):
+                # The new evaluator also records checked values for built-in problems.
+                # The old files only carry those values for public minimization cases.
+                for row, first in zip((a, b), runs['v3-1'][name]):
+                    if (any(row[k] != old[k] for k in ('family', 'split', 'claim'))
+                            or bool(row['checked_objective']) != (row['claim'] in OBJECTIVE_CLAIMS)
+                            or row['checked_objective'] != first['checked_objective']):
+                        raise ValueError(f'{key}: review changed outcome for {name}')
+                if name in reference:
+                    if (a['checked_objective'] != v1['checked_objective']
+                            or not no_weaker(public_score(a), public_score(b))):
+                        raise ValueError(f'{key}: review changed public result for {name}')
+                elif a['checked_objective'] != b['checked_objective']:
+                    raise ValueError(f'{key}: review changed built-in result for {name}')
+                continue
             for side, row in enumerate([a] if missing else [a, b]):
                 expected = v1 if key.startswith('v2') or (side and key != 'trial') else old
                 if (any(row[k] != old[k] for k in ('family', 'split', 'claim'))
                         or row['checked_objective'] != expected['checked_objective']):
                     raise ValueError(f'{key}: review changed results for {name}')
     return runs, sample_count
+
+
+def public_score(row):
+    return dict(claim=row['claim'], sense='min', checked_objective=row['checked_objective'] or None,
+                reference_error=row['reference_error'] or None)
 
 
 def totals(data, split, exclude=()):
@@ -137,21 +161,52 @@ def progress_lines(runs, run, tr=str):
     return '\n'.join(lines)
 
 
-def bars(runs, version, tr=str):
+def bars(runs, version, tr=str, limit=40):
     groups = []
     for split, name in SPLITS.items():
         lines = []
         for run, title in [('1', '首测'), ('2', '重建')]:
             a, b, pct = totals(runs[version + '-' + run], split)
-            if not 0 < pct <= 40 or (split == TRAIN and pct < 5):
+            if not (-10 if split == HOLDOUT else 5) <= pct <= limit:
                 raise ValueError('review recorded decision and axis range')
-            lines.append(f'''<div class="metric run{run}">
+            lines.append(f'''<div class="metric run{run}{' slower' if pct < 0 else ''}">
               <span>{tr(title)}</span><span class="measure">{a:.2f} <i>→</i> {b:.2f}</span>
-              <div class="track" aria-hidden="true"><div style="width:{pct / 40:.3%}"></div></div>
+              <div class="track" aria-hidden="true"><div style="width:{abs(pct) / limit:.3%}"></div></div>
               <strong>{pct:.2f}%</strong></div>''')
         groups.append(f'''<div class="group"><h4>{tr(name + '集')} <small>{23 if split == TRAIN else 22} {tr('题')}</small></h4>
             {''.join(lines)}</div>''')
     return '\n'.join(groups)
+
+
+def latest_summary(runs, tr):
+    """Compare the newly built pair directly, independently of the historical trend."""
+    builds = [runs['v3-' + run] for run in ('1', '2')]
+    peak = max(totals(data, split)[2] for data in builds for split in SPLITS)
+    limit = max(40, 10 * math.ceil(peak / 10))
+    result = dict(v3_bars=bars(runs, 'v3', tr, limit), v3_scale=limit)
+    lines = []
+    for name in (MARK, FLUG, None):
+        cells = []
+        for data in builds:
+            if name:
+                a, b = (side['ms'] for side in data[name])
+            else:
+                a, b, _ = totals(data, HOLDOUT, [MARK, FLUG])
+            change = b / a - 1
+            color = 'good' if change < 0 else 'loss' if change > 0 else ''
+            cells.append(f'<td>{a:.2f} → {b:.2f}</td><td class="{color}">{change:+.2%}</td>')
+        heading = label(name) if name else tr('其余 20 题')
+        lines.append(f'<tr><th scope="row">{heading}</th>{"".join(cells)}</tr>')
+    result['v3_drivers'] = '\n'.join(lines)
+    for i, data in enumerate(builds, 1):
+        gain = totals(data, None)[2]
+        if gain <= 0:
+            raise ValueError('review the round 3 overall timing summary')
+        result[f'v3_fast{i}'] = faster(data, HOLDOUT)
+        result[f'v3_total{i}'] = f'{gain:.2f}%'
+    public = [pair for pair in builds[0].values() if pair[0]['reference_minimum']]
+    result['v3_matches'] = sum(b['reference_error'] == '0' for _, b in public)
+    return result
 
 
 def attribution(runs, version, tr=str):
@@ -194,9 +249,10 @@ def public_table(runs, tr=str):
         raise ValueError('review public benchmark totals')
     lines = []
     # Lead with newly matched cases, then existing matches, then remaining misses.
-    for name, a, b in sorted(public, key=lambda item: (
+    for name, a, previous in sorted(public, key=lambda item: (
             item[2]['reference_error'] != '0', item[1]['reference_error'] == '0')):
-        changed = a['checked_objective'] != b['checked_objective']
+        b = runs['v3-1'][name][1]
+        changed = a['reference_error'] != '0' and b['reference_error'] == '0'
         rust = '最优' if b['claim'] in EXACT else '可行' if b['claim'] == 'exact_feasible' else '无结论'
         result = '新增吻合' if changed else '吻合' if b['reference_error'] == '0' else (
             '未吻合' if b['checked_objective'] else '无核验值')
@@ -204,7 +260,8 @@ def public_table(runs, tr=str):
         sos = '已证最优' if name in proved else '未证明' if name == 'sfu-goldstein-price' else '—'
         lines.append(f'''<tr class="{cls}"><th scope="row">{escape(label(name))}</th>
           <td>{tr(SPLITS[a['split']])}</td><td>{escape(a['checked_objective']) or '—'}</td>
-          <td>{escape(b['checked_objective']) or '—'}</td><td>{escape(b['reference_minimum'])}</td>
+          <td>{escape(previous['checked_objective']) or '—'}</td><td>{escape(b['checked_objective']) or '—'}</td>
+          <td>{escape(b['reference_minimum'])}</td>
           <td class="result">{tr(result)}</td><td>{tr(rust)}</td><td>{tr(sos)}</td></tr>''')
     return '\n'.join(lines)
 
@@ -233,11 +290,14 @@ def detail_data(runs, tr=str):
 
 def render(template='report_template.html', tr=str):
     runs, count = read_runs()
+    lang = 'en' if template == 'report_template.en.html' else 'zh'
+    direct = direct_summary.load(DOCS / 'rsi-defaults.csv')
     trial_a, trial_b, trial_gain = totals(runs['trial'], TRAIN)
     values = dict(trial_a=f'{trial_a:.3f}', trial_b=f'{trial_b:.3f}', trial_gain=f'{trial_gain:.2f}%',
                   public_table=public_table(runs, tr), pilots=pilot_table(tr), samples=f'{count:,}',
                   trend_first=progress_lines(runs, '1', tr), trend_rebuild=progress_lines(runs, '2', tr),
-                  cases=detail_data(runs, tr))
+                  direct_chart=direct_summary.chart(*direct, lang, DOCS), cases=detail_data(runs, tr))
+    values.update(latest_summary(runs, tr))
     for version in ('v1', 'v2'):
         values[version + '_bars'] = bars(runs, version, tr)
         values[version + '_drivers'] = attribution(runs, version, tr)

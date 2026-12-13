@@ -10,6 +10,8 @@
 
 ## 公开题暴露的限制
 
+以下为扩展 LP 时保留的历史快照。[新版读取器的同题复测](../commercial/netlib-current.csv)已识别 BLEND 和 STOCFOR1 的格式，仍无法推出所需的有限上界。总计仍为 2 题可导入、1 题证明最优。
+
 另外固定选取 7 道超过旧版规模的 [Netlib LP](https://netlib.org/lp/data/readme)，独立检查真实 MPS 的导入和求解。这组是兼容性筛查，不并入上面的合成题统计。每次运行对可导入的同一模型各给两个版本 2 秒，完整筛查复跑一次，逐题结论相同。
 
 **新版端到端证明 1/7，旧版 0/7。** 用 [COIN-OR 固定版本](https://github.com/coin-or-tools/Data-Netlib/tree/f1cc423067407d55d579c9c35fb01edf860dbc24)原文件直接运行单线程 HiGHS 1.10.0，不限时，7/7 返回数值最优。两条路径的输入接口、求解精度与时限不同，无法据此比较速度。

@@ -3,8 +3,11 @@
 import argparse
 import csv
 import html
+import json
 from pathlib import Path
 import re
+
+from rsi.direct_summary import render as direct_render
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
@@ -127,39 +130,78 @@ def size_curve(lang):
 
 
 def mip_screen(lang):
-    """Keep site outcomes in sync with the four unmodified MPS inputs and replay log."""
-    with (COMMERCIAL / 'miplib2017-screen.csv').open(newline='') as stream:
-        cases = list(csv.DictReader(stream))
-    expected = {'gen-ip002': ('not_run', ''), 'gen-ip054': ('not_run', ''),
-                'markshare_4_0': ('node_limit', '63'), 'neos5': ('iteration_limit', '16')}
-    if len(cases) != 4 or {r['name']: (r['solve_status'], r['objective']) for r in cases} != expected:
-        raise ValueError('Review the commercial comparison after a change in MIPLIB results')
-    result = []
-    for r in cases:
-        name = r['name']
+    """Match the original data, checked evidence and independent argument across runs."""
+    cases = {}
+    names = ('gen-ip002', 'gen-ip054', 'markshare_4_0', 'neos5')
+    for stage in ('current', 'v2', 'v3'):
+        with (COMMERCIAL / f'miplib2017-{stage}.csv').open(newline='') as stream:
+            rows = list(csv.DictReader(stream))
+        if tuple(r['name'] for r in rows) != names:
+            raise ValueError(f'Unexpected MIPLIB inputs for {stage}')
+        for r in rows:
+            name = r['name']
+            identity = ('source_sha256', 'mps_sha256', 'input_sha256', 'importer_sha256',
+                        'n', 'm', 'reference', 'checker_sha256')
+            others = cases.setdefault(name, [])
+            if others and any(r[k] != others[0][k] for k in identity):
+                raise ValueError(f'Inconsistent MIPLIB input or checker for {name}')
+            others.append(r)
+            if name == 'gen-ip054':
+                if (not r['import_status'].startswith('cannot derive finite upper bounds')
+                        or r['solve_status'] != 'not_run' or r['claim'] or r['objective']):
+                    raise ValueError('Revisit the unbounded domain')
+                continue
+            if r['import_status'] != 'ok' or not r['input_sha256']:
+                raise ValueError(f'Unexpected import failure on {name}')
+            if name == 'gen-ip002':
+                if (r['solve_status'], r['claim'], r['lp_iterations'], r['objective']) != (
+                        'arithmetic_limit', 'no_claim', '2', ''):
+                    raise ValueError('Revisit arithmetic limits')
+                continue
+            if (r['claim'], r['replay'], r['mps_point_check']) != (
+                    'exact_feasible', 'accepted', 'passed (HiGHS 1.10.0 reader)'):
+                raise ValueError(f'Missing feasibility checks on {name}')
+            expected = ('16', 'iteration_limit', '164', '20000')
+            if name == 'markshare_4_0':
+                expected = (('1', 'iteration_limit', '367', '20000') if stage == 'v3' else
+                            ('63', 'node_limit', '512', '16358' if stage == 'current' else '15967'))
+            if (r['objective'], r['solve_status'], r['nodes_explored'], r['lp_iterations']) != expected:
+                raise ValueError(f'Review the MIPLIB comparison for {stage} on {name}')
+
+    audit = json.loads((COMMERCIAL / 'markshare-audit.json').read_text())
+    v3 = cases['markshare_4_0'][-1]
+    if (audit['instance'] != v3['name'] or audit['checker_claim'] != v3['claim']
+            or any(audit[k] != v3[k] for k in ('source_sha256', 'mps_sha256', 'input_sha256',
+                                               'checker_sha256', 'solver_sha256', 'bundle_sha256'))):
+        raise ValueError('Independent argument and solver evidence differ')
+    proof = audit['independent_audit']
+    if tuple(proof[k] for k in ('bits', 'equalities', 'left_subsets', 'right_subsets', 'zero_cost_hits',
+                                'lower_bound', 'feasible_cost', 'optimal_value')) != (30, 4, 32768, 32768, 0, 1, 1, 1):
+        raise ValueError('Review the residual-sum proof')
+
+    def outcome(r):
         if r['solve_status'] == 'not_run':
-            if not r['record'].startswith('LI ') or r['replay'] != 'not_run':
-                raise ValueError(f'Check the import failure on {name}')
-            outcome = ('Import failed at <code>LI</code>', '导入时不支持 <code>LI</code>')[lang == 'zh']
-        else:
-            if (r['import_status'], r['claim'], r['replay'], r['mps_point_check']) != (
-                    'ok', 'exact_feasible', 'accepted', 'passed (HiGHS 1.10.0 reader)'):
-                raise ValueError(f'Feasible point has not been verified on {name}')
-            if (r['nodes_explored'], r['lp_iterations']) != {
-                    'markshare_4_0': ('512', '16358'), 'neos5': ('164', '20000')}[name]:
-                raise ValueError(f'Check the search budgets on {name}')
-            stop = {'node_limit': ('node limit', '节点上限'),
-                    'iteration_limit': ('LP iteration limit', 'LP 迭代上限')}[r['solve_status']]
-            outcome = (f"{r['objective']} feasible · {stop[0]}" if lang == 'en'
-                       else f"可行值 {r['objective']} · 触及{stop[1]}")
-        result.append(f'<tr><th scope="row">{name}</th><td>{int(r["n"])} × {int(r["m"])}</td>'
-                      f'<td>{html.escape(r["reference"])}</td><td>{outcome}</td></tr>')
+            return ('Unbounded domain', '可行域无界')[lang == 'zh']
+        if r['solve_status'] == 'arithmetic_limit':
+            return ('Arithmetic limit', '触及算术上限')[lang == 'zh']
+        stop = {'node_limit': ('node limit', '节点上限'),
+                'iteration_limit': ('LP iteration limit', 'LP 迭代上限')}[r['solve_status']]
+        return (f"{r['objective']} feasible · {stop[0]}" if lang == 'en'
+                else f"可行值 {r['objective']} · {stop[1]}")
+
+    result = []
+    for name, (base, v2, v3) in cases.items():
+        if outcome(base) != outcome(v2):
+            raise ValueError(f'Split the product and v2 columns for {name}')
+        result.append(f'<tr><th scope="row">{name}</th><td>{int(base["n"])} × {int(base["m"])}</td>'
+                      f'<td>{html.escape(base["reference"])}</td><td>{outcome(base)}</td><td>{outcome(v3)}</td></tr>')
     return '\n'.join(result)
 
 
 def render(source, plan, lang):
     sections = {'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
-                'size-curve': size_curve(lang), 'mip-screen': mip_screen(lang)}
+                'size-curve': size_curve(lang), 'mip-screen': mip_screen(lang),
+                'defaults': direct_render(ROOT / 'docs/rsi-defaults.csv', lang)}
     for name, content in sections.items():
         start, end = f'<!-- {name} -->', f'<!-- /{name} -->'
         if source.count(start) != 1 or source.count(end) != 1:
@@ -188,7 +230,10 @@ def publish_tree(dest, pages):
     for asset in ('project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',
                   'scaling/expanded/summary.csv', 'scaling/expanded/netlib.csv',
                   'scaling/expanded/cross-family.csv', 'scaling/commercial/milp-limits.csv',
-                  'scaling/commercial/miplib2017-screen.csv'):
+                  'scaling/commercial/miplib2017-screen.csv', 'scaling/commercial/miplib2017-current.csv',
+                  'scaling/commercial/miplib2017-v2.csv', 'scaling/commercial/miplib2017-v3.csv',
+                  'scaling/commercial/netlib-current.csv', 'scaling/commercial/markshare-audit.json',
+                  'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv'):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         (dest / path).write_bytes((ROOT / path).read_bytes())
@@ -258,7 +303,7 @@ def main():
                 path.write_text(data)
     if args.site:
         publish_tree(args.site, pages)
-    print('Both plans, LP measurements and the MIPLIB screen are in sync.')
+    print('Both plans, LP measurements, RSI comparisons and the MIPLIB screen are in sync.')
 
 
 if __name__ == '__main__':

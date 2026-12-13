@@ -1,8 +1,8 @@
 # 内部 solver 研发与发布验收
 
-[RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、原版到 v1、v1 到 v2 的对照和重建结果。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-pilots.csv)，其题集和重复次数不同。
+[RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、三轮候选的对照和重建结果，以及默认参数的三方实测和交替复测。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-pilots.csv)，其题集和重复次数不同。
 
-在仓库根目录运行 `python3 tools/rsi/html_report.py`，可用已保存的 CSV、平方和证书和[报告模板](../tools/rsi/report_template.html)离线重建。加上 `--check` 可核对逐题中位数、公开参考误差、平方和证明和已生成的 HTML。该命令不会重跑求解器。
+在仓库根目录运行 `python3 tools/rsi/html_report.py` 和 `python3 tools/rsi/html_report_en.py`，可用已保存的 CSV、平方和证书和[报告模板](../tools/rsi/report_template.html)离线重建。加上 `--check` 可核对逐题中位数、公开参考误差、平方和证明和已生成的 HTML。该命令不会重跑求解器。
 
 RSI 在这里指一个有反馈的开发循环：提出候选 solver → 测量 → 独立检查证据 → 比较 → 保留实验候选。`tools/rsi/run.py` 已实现这条可运行的循环，可通过 `--agent codex` 启用实际编码 agent，或通过 `--proposer` 接入其他候选生成程序。它不会自动替换产品 solver、checker、证明代码或修改生产分支。
 
@@ -10,7 +10,7 @@ RSI 在这里指一个有反馈的开发循环：提出候选 solver → 测量 
 
 **当前开发状态：Lean / Rust 形式化证明任务已暂停，先完成代码实现。** 默认 RSI 依靠独立 Rust checker，不需要或启动 Lean；`--require-lean` 仅保留为恢复证明任务后显式启用的实验选项。新增 JSON 解析/模型翻译与 Rust 算术证明草稿尚未完成验收，不能把它们计作已证明能力。下文的历史实验记录不代表这些新草稿已通过。
 
-本轮开发中，agent 实际实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品在 64 变量、128 行以内默认用 Bland。更大的连续 LP 默认用稀疏修正单纯形法和 Dantzig，必要时退回 Bland。二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
+早期实验中，agent 实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品在 64 变量、128 行以内默认用 Bland。更大的连续 LP 默认用稀疏修正单纯形法和 Dantzig，必要时退回 Bland。二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
 
 ## 内部研发：运行一次小规模实验
 
@@ -228,6 +228,71 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 ```
 
 在另一个新目录重建并用 7 次重复生成第二份报告。向上文的 `search_report.py` 加入 `--version v2` 并指定这两份报告，即可导出对照图和原始样本。
+
+## 第三轮整数松弛复用与初解搜索
+
+[第三轮报告](rsi.html#round-3) · [逐题记录](rsi-search-v3.csv) · [补丁](../tools/rsi/candidates/search-v3.patch) · [产品默认参数实测](../solver-plan.zh.html#defaults)
+
+在提交 `69fdb2b` 上依次应用 v1、v2，再单独比较 v2 与 v3。两次构建各使用一个在应用补丁前编译的检查器。连续 LP 沿用 Dantzig，整数松弛沿用 Bland，节点上限 512，LP 枢轴上限 20,000。下表为逐题耗时中位数之和，不含外部证书复验。
+
+| 每题每版本 | 训练 23 题（ms） | 留出 22 题（ms） | 合计 45 题（ms） | 合计降幅 | 变快 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 9 次 | 423.43 → 329.88 | 1,244.41 → 1,152.12 | 1,667.84 → 1,481.99 | 11.14% | 18/45 |
+| 独立重建后 7 次 | 421.11 → 334.47 | 1,235.09 → 1,162.53 | 1,656.19 → 1,497.00 | 9.61% | 28/45 |
+
+![第三轮训练、留出与公开证书结果](rsi-search-v3.png)
+
+两次均通过原门槛。训练集降幅为 22.09% 和 20.57%，留出集为 7.42% 和 5.87%。剔除 MARKSHARE1 和 FLUGPL 后，另外 20 道留出题只快了 0.08% 和 0.63%。45 题的证书类别和核验结果保持不变。13 道公开题仍有 10 个目标值吻合、4 份最优证书、8 份可行证书和 1 道无结论。该组题已多次用于回归，不能视为全新盲测。
+
+### 哪些改动有数学依据
+
+- **复用松弛矩阵。** 分支仅收紧变量界。先规范化一次目标和约束矩阵，再逐节点检查并重写全部上下界。单纯形消元中，归一化枢轴等于 1，其他行入基列的精确结果为 `a − a × 1 = 0`，可省去该列的分数乘减。
+- **切分和剪枝分开验证。** 当前区间内任一非整数 `t` 都给出覆盖所有整数的两个子域 `x ≤ floor(t)` 和 `x ≥ floor(t) + 1`。用该点选择切分无需证明它是松弛最优解。所有用于剪枝的界、不可行叶和整数解仍要复验。最优性还要通过原检查器的完整证明树验证。
+- **有条件的初解搜索。** 对至多 32 个自由二元变量、8 条带单位非负松弛量的整数等式，折半枚举，尝试匹配总松弛量为 0 或 1 的点。最多存储 65,536 个部分和、查询 589,824 次。该操作计入求解时间，另有独立工作量上限，不占分支节点和 LP 枢轴配额。候选点须回代核验，搜索落空不能据此剪枝。
+- **未采用的方案。** 在试跑中消去固定变量让 P0033 的枢轴数从 12,418 降到 7,267，但 STEIN27 在相同枢轴预算下访问的节点从 265 增到 372，耗时也上升。按原验收目标保留整体实测更稳定的方案。
+
+在另测的 [MIPLIB 2017 四题](scaling/commercial/README.md)中，能导入的题从 2 道增至 3 道。`markshare_4_0` 从 63 改进到 1。该题启发了初解方法，单列为探索性结果。原 Rust 检查器仅确认可行，[独立整数枚举](scaling/commercial/markshare-audit.json)排除目标值 0 后得到单题最优性证明。它与回归集里的 MIPLIB 3.0 MARKSHARE1 是两道不同的题。
+
+### 默认参数与计时波动
+
+[三方对照](rsi-defaults.csv)共 2,700 次调用，原版为本次源码基线 `69fdb2b`。每题每个版本连续跑 5 次，按题轮换三个版本的先后，重建后反向。CLI 计时包含 `oa solve` 内部复验。两种入口均在计时结束后用冻结的外部检查器复核。历史曲线中的 v2 值来自两轮耗时比连乘，本次三方比较直接测量同一份源码上的不同补丁组合。
+
+| 入口 | 构建 | 原版（ms） | v2（ms） | v3（ms） | 原版到 v3 降幅 | v2 到 v3 降幅 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| CLI | 首次 | 3,562.91 | 2,075.87 | 2,068.94 | 41.93% | 0.33% |
+| CLI | 重建 | 2,582.46 | 1,704.37 | 1,550.56 | 39.96% | 9.02% |
+| 实验入口 | 首次 | 2,683.68 | 1,712.45 | 1,554.45 | 42.08% | 9.23% |
+| 实验入口 | 重建 | 2,521.60 | 1,641.86 | 1,448.66 | 42.55% | 11.77% |
+
+首次 CLI 测试中，MARKSHARE1 从 v2 的 586 ms 增至 v3 的 767 ms，重建后从 579 ms 降至 555 ms。保留全部样本，追加[交替顺序的 CLI 对照](rsi-paired.csv)。同一批二进制程序对每题每次构建各跑 6 对，每个版本各先跑 3 次。对 45 题逐题取中位数再求和，v3 相比 v2 分别降低 12.06% 和 10.39%。这 1,080 次补测只用于检查计时波动，不参与选优。
+
+### 复核 v3
+
+每次构建通过 105 项 Rust 测试。三个独立脚本分别比较 49 组搜索、48 个剪枝模型和 [36 个带正负系数的等式模型](../tests/rsi_residual_candidate.py)。最后一组穷举得到 30 个最优值、6 个不可行。两版均与穷举一致，每版分别拒绝 88 份被篡改的不可行性证书。固定补丁的 SHA-256 为 `d0d50e80acfe7b0801ee76d3ecdb6cffbc3cc1416a4f898a39371c026dd45a39`。
+
+先准备上文的 Cargo 依赖和公开题缓存。以下命令用两个全新目录构建，计时任务顺序执行。归档中正式实验和补充对照各自独立构建了两次。复现时可用 `--with-defaults` 一并生成全部程序。
+
+```sh
+work=artifacts/rsi/replay-v3
+for run in 1 2; do
+  build="$work/build-$run"
+  python3 tools/rsi/build_search.py --version v3 --with-defaults --output "$build"
+  for suite in rsi_search_candidate rsi_pruning_candidate rsi_residual_candidate; do
+    python3 "tests/$suite.py" --baseline "$build/baseline" \
+      --candidate "$build/candidate" --checker "$build/oa-check-all"
+  done
+  repeats=9
+  if [ "$run" = 2 ]; then repeats=7; fi
+  python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats "$repeats" \
+    --baseline "[\"$build/baseline\",\"--rule\",\"dantzig\"]" \
+    --candidate "[\"$build/candidate\",\"--rule\",\"dantzig\"]" \
+    --checker "$build/oa-check-all" --output "$work/run-$run"
+done
+python3 tools/rsi/search_report.py --version v3 "$work/run-1/report.json" \
+  "$work/run-2/report.json" --output "$work/search-v3"
+python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --output "$work/defaults.csv"
+python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --paired --output "$work/paired.csv"
+```
 
 ## 正确性门槛
 

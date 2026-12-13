@@ -98,13 +98,13 @@
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Show users what changed in the model</span></summary><p>Link conditions to the user&#x27;s own words, show the before-and-after differences and flag unconfirmed assumptions. Check that unrelated constraints stay intact, undo restores the previous version and the assistant cannot answer from an old model while clarification is pending.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Check solution quality when no reference answer exists</span></summary><p>Both the protocol and release checks compare the optimization direction and verified objective values. The regression tests include counterexamples for maximization and minimization.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Verify reports offline</span></summary><p>Routine CI checks whether the RSI HTML report is up to date and recomputes the LP summary from all timing records and the archived, compressed exact certificates.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Compare the original solver directly with v2</span></summary><p>Build the original and a candidate with both v1 and v2 patches in separate directories. Use the same default product policies, budgets, inputs and frozen independent checker for both. Run each problem at least five times, then rebuild independently and repeat. Record solve time at the experimental entry point separately from end-to-end time for the product&#x27;s <code>oa solve</code>, which includes verification.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Update the report</span></summary><p>Keep the original experiments and estimated trend lines. Add the direct comparison, which cases ran faster or slower, the level of proof for each case and the effect of excluding the most time-consuming problems.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Compare the product, v2 and v3 under default settings</span></summary><p>Run each version five times per case on all 45 cases and repeat after an independent rebuild. The lab and <code>oa solve</code> with internal verification have separate timings. All 2,700 samples are available.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Update the report</span></summary><p>The bilingual project page covers both builds, per-case times and proof levels, faster and slower cases and the effect of excluding two dominant cases. The RSI report retains the historical estimates.</p></details>
 </div>
 <div class="task-group">
   <h3>Phase 2 · Solve larger problems within the same budget</h3>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Expand continuous LP support</span></summary><p>The exact sparse revised simplex implementation reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Fix import and arithmetic limits on public models first</span></summary><p>Handle descriptive MPS headers, unnamed right-hand sides and implicit infinite bounds. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Fix import and arithmetic limits on public models first</span></summary><p>The reader handles descriptive headers, unnamed right-hand sides and integer bounds. Support implicit infinite bounds next. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Benchmark commercial solvers</span></summary><p>Run Gurobi, CPLEX and a third commercial solver on appropriately licensed machines. Compare each solver&#x27;s reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Set aside independent evaluation cases before tuning</span></summary><p>Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test solver changes one at a time</span></summary><p>Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.</p></details>
@@ -192,7 +192,7 @@
         <dl class="record"><dt>SC105 · Exact optimum</dt><dd>103 variables and 105 constraints. The exact optimum of −5064062500/97008861 agrees with the published minimum to its reported precision.</dd>
         <dt>SC205 · Arithmetic limit</dt><dd>The import succeeded, but exact arithmetic reached its limit before the solve finished.</dd>
         <dt>ADLITTLE, SCAGR7 and SHARE2B · Missing finite bounds</dt><dd>Current propagation rules cannot derive finite upper bounds for every variable from the original constraints.</dd>
-        <dt>BLEND and STOCFOR1 · Unsupported format</dt><dd>The MPS reader cannot yet handle descriptive text on the NAME line.</dd></dl>
+        <dt>BLEND and STOCFOR1 · Missing finite bounds</dt><dd>The reader now handles descriptive headers and unnamed right-hand sides. It still cannot derive all required upper bounds.</dd></dl>
         <p class="note">HiGHS read the original MPS files with no time limit and returned a numerical optimum for all seven. Its SCAGR7 value differs from the <a href="https://netlib.org/lp/data/readme">Netlib summary</a>. This check compares numerical results only.</p>
       </div>
       <details class="paper">
@@ -206,7 +206,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <a href="docs/scaling/expanded/cross-family.csv" download>45-case regression CSV</a>
         <a href="docs/scaling/expanded/scaling.png">Scaling curves</a>
         <a href="docs/scaling/expanded/summary.csv" download>Per-case CSV</a>
-        <a href="docs/scaling/expanded/netlib.csv" download>Netlib CSV</a>
+        <a href="docs/scaling/commercial/netlib-current.csv" download>Netlib CSV</a>
         <a href="docs/scaling/expanded/sc105-candidate.json" download>SC105 certificate</a>
       </div>
     </section>
@@ -237,25 +237,29 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         </div>
         <div><h4>Our local build</h4>
           <strong>64 variables · 128 rows</strong>
-          <p>Only 4 of 240 original models fit. Of these, two failed to import and two yielded verified feasible solutions. We proved no optima. The other 236 did not enter the solver.</p>
+          <p>4 of 240 models fit our size limits. The new reader imports 3 of these 4, up from 2. The product and v3 each found 2 feasible points. Neither produced an optimality certificate. The remaining 236 models exceeded the limits.</p>
         </div>
       </article>
       <p class="note compare-method">ASU tested LPopt on 19 Nov 2026 with an i7-11700K, 64 GB and 15,000 s per model. Its 20 Nov MILP test used a Ryzen 9 5900X, 128 GB, 12 threads and 7,200 s. Our tests used different inputs or preprocessing and much shorter limits. Published solve counts follow each study’s criteria.</p>
 
       <h3 class="compare-title">Where the four small models stopped</h3>
-      <p>We screened the full <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 benchmark set</a> by original dimensions. We tried every eligible MPS file unchanged, with one 10 s solve per successful import and a separate certificate check. All four objectives are minimized.</p>
+      <p>We screened all 240 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 benchmark instances</a> by original dimensions. We ran each solver on every importable model under a 10 s limit and replayed the certificates with the same frozen checker. This comparison measures solution quality. The four models are all minimizations.</p>
       <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="MIPLIB 2017 local results">
-        <table><thead><tr><th scope="col">Instance</th><th scope="col">Variables × rows</th><th scope="col">Published minimum</th><th scope="col">Local result</th></tr></thead><tbody>
+        <table><thead><tr><th scope="col">Instance</th><th scope="col">Variables × rows</th><th scope="col">Published minimum</th><th scope="col">Product and v2</th><th scope="col">v3</th></tr></thead><tbody>
 <!-- mip-screen -->
-<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>Import failed at <code>LI</code></td></tr>
-<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>Import failed at <code>LI</code></td></tr>
-<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>63 feasible · node limit</td></tr>
-<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>16 feasible · LP iteration limit</td></tr>
+<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>Arithmetic limit</td><td>Arithmetic limit</td></tr>
+<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>Unbounded domain</td><td>Unbounded domain</td></tr>
+<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>63 feasible · node limit</td><td>1 feasible · LP iteration limit</td></tr>
+<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>16 feasible · LP iteration limit</td><td>16 feasible · LP iteration limit</td></tr>
 <!-- /mip-screen -->
         </tbody></table>
       </div>
-      <p class="note">The importer rejected integer lower bounds (<code>LI</code>). The other runs stopped at 512 search nodes and 20,000 LP iterations respectively. We also read the original MPS files with HiGHS 1.10.0 and checked both points against the bounds, integrality conditions, rows and objective. This confirms feasibility only.</p>
-      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-screen.csv" download>Four-case results and hashes · CSV</a><a href="docs/scaling/commercial/milp-limits.csv" download>Size counts · CSV</a></div>
+      <p class="note">The reader now accepts integer bounds and derives finite bounds from nonnegative sums of constraints. On gen-ip002, exact arithmetic stopped after two pivots. On gen-ip054, one variable can increase without bound while preserving feasibility. Both feasible points passed a second check against the original MPS read by HiGHS 1.10.0.</p>
+      <details><summary>Why 1 is optimal on markshare_4_0</summary>
+        <div><p>Each of the four nonnegative slacks is an integer because it equals an integer right-hand side minus an integer sum of binary variables. To beat 1, all four slacks must be zero. We split the 30 binary variables into two groups of 15 and enumerated 32,768 partial sums per group. No pair adds to all four right-hand sides. The verified point with cost 1 therefore attains the minimum.</p>
+        <p>This independent argument applies to one known model. The solver stopped after 20,000 LP iterations and certified feasibility only. The search heuristic was designed with this structure in mind. We count this result separately from the 45-case regression and Rust proof rates.</p></div>
+      </details>
+      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-current.csv" download>Product CSV</a><a href="docs/scaling/commercial/miplib2017-v2.csv" download>v2 CSV</a><a href="docs/scaling/commercial/miplib2017-v3.csv" download>v3 CSV</a><a href="docs/scaling/commercial/markshare-audit.json" download>Proof data · JSON</a><a href="docs/scaling/commercial/milp-limits.csv" download>Size counts · CSV</a></div>
 
       <figure class="size-study">
         <figcaption><h3>How many models would fit a larger MILP solver?</h3>
@@ -291,14 +295,14 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <details><summary>Historical LP comparison with Gurobi, CPLEX and MOSEK</summary>
         <div><p>In <a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">a 2021 study, Table 1</a>, Gurobi 9.0 solved 41 of 43 LPs, CPLEX 12.10 solved 39 and MOSEK 9.2 solved 43. The study used single-threaded interior-point methods without crossover, 16 GB and a 10,000 s limit. These older versions and cases are separate from the November 2026 results.</p></div>
       </details>
-      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>First support integer bounds and sparse input, then improve integer search on fresh instances. For a direct test, freeze the original models and solver versions, match hardware, threads, tolerances and time limits, and count every failure. Compare feasibility, objective bounds and gaps before speed. Report independently checked exact certificates separately.</p></div>
+      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>Handle unbounded variables and larger sparse models, and test integer search on fresh instances. For a direct test, freeze the original models and solver versions, match hardware, threads, tolerances and time limits, and count every failure. Compare feasibility, objective bounds and gaps before speed. Report independently checked exact certificates separately.</p></div>
     </section>
 
     <section class="section" id="evolution">
       <div class="section-heading">
         <div class="eyebrow">RSI experiments</div>
         <h2>What each round improved</h2>
-        <p class="lede">Both candidates remain experimental. Neither ships in the solver. Each time reduction uses that round’s baseline. The first number is the initial run and the second comes from an independent rebuild.</p>
+        <p class="lede">All three candidates remain experimental. The product solver is unchanged. Each time reduction uses that round’s baseline. The first number is the initial run and the second comes from an independent rebuild.</p>
       </div>
       <div class="timeline">
         <div class="phase"><div class="phase-time">Pilot<span>Rejected</span></div>
@@ -307,14 +311,130 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <div class="phase-body"><h3>Improve integer starting solutions and find feasible polynomial points</h3><p>The candidate also reused node models. Training time fell by 33.56% and 28.51%, and holdout time by 14.37% and 14.69%. Objective matches on the 13 public benchmarks increased from six to ten.</p></div></div>
         <div class="phase"><div class="phase-time">v1 to v2<span>Retained</span></div>
         <div class="phase-body"><h3>Use variable bounds to detect redundant and conflicting constraints</h3><p>Training time fell by 21.97% and 20.35%, and holdout time by 14.80% and 13.86%. Ten public objectives still matched. The Rust checker proved four optima.</p></div></div>
+        <div class="phase"><div class="phase-time">v2 to v3<span>Retained</span></div>
+        <div class="phase-body"><h3>Reuse the LP matrix across integer branches and find starting points for binary equalities</h3><p>Training time fell by 22.09% and 20.57%, holdout time by 7.42% and 5.87%, and total time across 45 cases by 11.14% and 9.61%. Checked outcomes were unchanged. Ten of the 13 public objectives still matched.</p></div></div>
       </div>
-      <div class="callout amber"><strong>One case accounts for most of the improvement.</strong><p>MARKSHARE1 accounted for 92.8% of the net holdout savings in the first v2 run. Excluding it and FLUGPL, total time increased by 1.52% across the remaining 20 cases. The next comparison will test the original solver directly against v2 using product defaults.</p></div>
+      <div class="callout amber"><strong>Two integer problems dominate the holdout savings.</strong><p>After excluding MARKSHARE1 and FLUGPL, time on the other 20 holdout cases rose 1.52% and 0.96% in v2 and fell just 0.08% and 0.63% in v3. We have used this split before. A fresh test set is still needed to judge how well the gains generalize.</p></div>
       <a class="button" href="docs/rsi.en.html">Read the RSI report and charts</a>
+      <h3 class="compare-title" id="defaults">Product, v2 and v3 with default settings</h3>
+      <p>The RSI runs specify Dantzig’s rule for continuous LPs. This separate test uses each entry point’s defaults. We ran 45 cases × 3 versions × 2 entry points × 5 repeats × 2 independent builds for 2,700 calls. We rotated version order across cases and reversed it on the rebuild. CLI timings include verification inside <code>oa solve</code>. Both paths exclude the separate checker run.</p>
+<!-- defaults -->
+<figure style="margin:16px 0;break-inside:avoid"><figcaption class="note" style="margin-bottom:10px">Sum of 45 case medians in milliseconds · Lower is faster</figcaption><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px"><div style="min-width:0;text-align:center"><strong>CLI · oa solve</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="CLI · oa solve · Sum of 45 case medians in milliseconds · Lower is faster · Product → v2 → v3 · Initial 3562.91 / 2075.87 / 2068.94 · Rebuild 2582.46 / 1704.37 / 1550.56" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">Product</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,26.93 215,64.10 318,64.28" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">Initial</text><text x="112" y="160">3562.91</text><text x="215" y="160">2075.87</text><text x="318" y="160">2068.94</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="26.93" r="4"/><circle cx="215" cy="64.10" r="4"/><circle cx="318" cy="64.28" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,51.44 215,73.39 318,77.24" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">Rebuild</text><text x="112" y="182">2582.46</text><text x="215" y="182">1704.37</text><text x="318" y="182">1550.56</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="45.44" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="67.39" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="71.24" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div><div style="min-width:0;text-align:center"><strong>Lab · oa-solver-lab</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="Lab · oa-solver-lab · Sum of 45 case medians in milliseconds · Lower is faster · Product → v2 → v3 · Initial 2683.68 / 1712.45 / 1554.45 · Rebuild 2521.60 / 1641.86 / 1448.66" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">Product</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,48.91 215,73.19 318,77.14" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">Initial</text><text x="112" y="160">2683.68</text><text x="215" y="160">1712.45</text><text x="318" y="160">1554.45</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="48.91" r="4"/><circle cx="215" cy="73.19" r="4"/><circle cx="318" cy="77.14" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,52.96 215,74.95 318,79.78" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">Rebuild</text><text x="112" y="182">2521.60</text><text x="215" y="182">1641.86</text><text x="318" y="182">1448.66</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="46.96" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="68.95" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="73.78" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div></div><p class="note" style="margin-top:10px"><strong>CLI time fell by 0.33% and 9.02% from v2 to v3.</strong> Given the variation, we tested sensitivity to run order with the same binaries on all 45 cases. For each case and build, we ran six pairs, alternating which version went first. The sum of medians fell by 12.06% and 10.39%. These 1,080 additional calls were separate from candidate selection.</p></figure>
+<div class="table-wrap" role="region" tabindex="0" aria-label="Default-policy comparison"><table class="measurements"><thead><tr><th scope="col">Entry · build</th><th scope="col">Product (ms)</th><th scope="col">Version</th><th scope="col">Total (ms)</th><th scope="col">Change</th><th scope="col">Faster / slower</th><th scope="col">Change on 43</th></tr></thead><tbody>
+<tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v2</td><td>2,075.87</td><td>-41.74%</td><td>30 / 15</td><td>-26.23%</td></tr>
+<tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v3</td><td>2,068.94</td><td>-41.93%</td><td>25 / 20</td><td>-32.14%</td></tr>
+<tr><th scope="row">CLI · 2</th><td>2,582.46</td><td>v2</td><td>1,704.37</td><td>-34.00%</td><td>26 / 19</td><td>-28.46%</td></tr>
+<tr><th scope="row">CLI · 2</th><td>2,582.46</td><td>v3</td><td>1,550.56</td><td>-39.96%</td><td>28 / 17</td><td>-35.43%</td></tr>
+<tr><th scope="row">Lab · 1</th><td>2,683.68</td><td>v2</td><td>1,712.45</td><td>-36.19%</td><td>31 / 14</td><td>-31.57%</td></tr>
+<tr><th scope="row">Lab · 1</th><td>2,683.68</td><td>v3</td><td>1,554.45</td><td>-42.08%</td><td>25 / 20</td><td>-37.50%</td></tr>
+<tr><th scope="row">Lab · 2</th><td>2,521.60</td><td>v2</td><td>1,641.86</td><td>-34.89%</td><td>29 / 16</td><td>-29.38%</td></tr>
+<tr><th scope="row">Lab · 2</th><td>2,521.60</td><td>v3</td><td>1,448.66</td><td>-42.55%</td><td>30 / 15</td><td>-37.19%</td></tr>
+</tbody></table></div>
+<p class="note">Each row compares the candidate with the product in the same build. Totals sum per-case medians. Negative values mean less time. The last column excludes MARKSHARE1 and FLUGPL.</p>
+<p>Each version proved 34 optima and 2 infeasible models. 8 cases had feasibility proofs only and 1 remained unresolved.</p>
+<details><summary>CLI · 45 case medians (ms)</summary><p class="note">Each cell shows build 1 / build 2. All three versions returned the same proof level per case.</p><div class="table-wrap" role="region" tabindex="0" aria-label="CLI · 45 case medians (ms)"><table class="measurements"><thead><tr><th scope="col">Case</th><th scope="col">Product</th><th scope="col">v2</th><th scope="col">v3</th><th scope="col">Proof</th></tr></thead><tbody>
+<tr><th scope="row">production</th><td>6.435 / 4.871</td><td>6.394 / 5.013</td><td>8.153 / 5.001</td><td>Optimal</td></tr>
+<tr><th scope="row">projects</th><td>17.312 / 14.795</td><td>14.079 / 12.473</td><td>12.645 / 10.629</td><td>Optimal</td></tr>
+<tr><th scope="row">train-quadratic</th><td>6.131 / 5.700</td><td>5.860 / 4.741</td><td>6.482 / 5.290</td><td>Optimal</td></tr>
+<tr><th scope="row">train-nonconvex</th><td>5.933 / 4.897</td><td>5.948 / 4.765</td><td>5.509 / 5.387</td><td>Optimal</td></tr>
+<tr><th scope="row">train-knapsack</th><td>5.428 / 4.840</td><td>5.492 / 4.753</td><td>5.660 / 4.788</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-0</th><td>5.829 / 5.966</td><td>6.190 / 5.655</td><td>5.485 / 5.253</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-1</th><td>5.403 / 5.055</td><td>5.395 / 5.051</td><td>5.469 / 5.161</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-2</th><td>5.398 / 5.033</td><td>5.311 / 5.132</td><td>5.010 / 5.232</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-3</th><td>5.327 / 5.041</td><td>5.033 / 5.234</td><td>5.701 / 4.987</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-4</th><td>6.188 / 5.096</td><td>5.681 / 4.886</td><td>5.496 / 5.076</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-5</th><td>6.415 / 5.000</td><td>5.409 / 5.016</td><td>5.339 / 5.250</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-6</th><td>5.737 / 4.931</td><td>5.591 / 4.961</td><td>5.553 / 4.900</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-7</th><td>5.858 / 5.106</td><td>5.781 / 5.120</td><td>6.459 / 4.893</td><td>Infeasible</td></tr>
+<tr><th scope="row">train-fractional</th><td>6.046 / 4.929</td><td>5.675 / 5.515</td><td>5.784 / 5.641</td><td>Optimal</td></tr>
+<tr><th scope="row">train-ranked-0</th><td>7.356 / 6.386</td><td>6.507 / 5.438</td><td>7.636 / 5.428</td><td>Optimal</td></tr>
+<tr><th scope="row">train-ranked-1</th><td>12.243 / 6.136</td><td>6.177 / 5.679</td><td>6.684 / 5.883</td><td>Optimal</td></tr>
+<tr><th scope="row">netlib-sc50a</th><td>47.893 / 46.586</td><td>27.099 / 25.287</td><td>27.544 / 27.185</td><td>Optimal</td></tr>
+<tr><th scope="row">netlib-sc50b</th><td>24.704 / 22.991</td><td>16.476 / 14.639</td><td>16.178 / 14.717</td><td>Optimal</td></tr>
+<tr><th scope="row">miplib3-p0033</th><td>152.312 / 144.184</td><td>95.348 / 89.058</td><td>62.215 / 57.817</td><td>Feasible</td></tr>
+<tr><th scope="row">miplib3-stein27</th><td>480.283 / 497.815</td><td>177.555 / 172.476</td><td>120.397 / 112.743</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-matyas</th><td>4.714 / 4.876</td><td>4.843 / 4.997</td><td>4.602 / 4.989</td><td>Optimal</td></tr>
+<tr><th scope="row">sfu-rosenbrock-2d</th><td>58.429 / 58.485</td><td>59.580 / 59.530</td><td>60.621 / 59.684</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-beale</th><td>7.807 / 7.306</td><td>9.568 / 9.083</td><td>9.565 / 9.461</td><td>Feasible</td></tr>
+<tr><th scope="row">transport</th><td>5.429 / 4.808</td><td>14.171 / 4.809</td><td>5.147 / 4.823</td><td>Optimal</td></tr>
+<tr><th scope="row">facility</th><td>17.924 / 12.599</td><td>18.516 / 10.882</td><td>21.524 / 9.372</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-quadratic</th><td>19.896 / 4.878</td><td>14.033 / 4.794</td><td>15.849 / 5.063</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-nonconvex</th><td>18.745 / 4.864</td><td>18.191 / 5.003</td><td>30.573 / 4.854</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-knapsack</th><td>15.670 / 4.853</td><td>15.745 / 4.854</td><td>19.513 / 4.684</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-0</th><td>12.296 / 4.755</td><td>15.669 / 4.632</td><td>13.294 / 4.857</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-1</th><td>10.566 / 5.562</td><td>11.675 / 5.329</td><td>10.601 / 5.354</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-2</th><td>10.997 / 5.677</td><td>10.574 / 5.579</td><td>10.571 / 5.442</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-3</th><td>10.282 / 5.745</td><td>10.214 / 5.592</td><td>10.563 / 5.469</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-4</th><td>9.121 / 5.387</td><td>9.274 / 5.523</td><td>9.770 / 5.581</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-5</th><td>9.543 / 4.896</td><td>9.139 / 4.946</td><td>9.989 / 4.980</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-6</th><td>9.481 / 5.198</td><td>7.893 / 5.164</td><td>9.670 / 4.923</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-7</th><td>7.254 / 4.792</td><td>6.573 / 4.976</td><td>8.675 / 4.849</td><td>Infeasible</td></tr>
+<tr><th scope="row">holdout-fractional</th><td>6.843 / 4.808</td><td>7.112 / 4.623</td><td>8.054 / 4.736</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-ranked-0</th><td>13.502 / 5.687</td><td>9.793 / 6.037</td><td>10.717 / 6.082</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-ranked-1</th><td>15.957 / 5.840</td><td>13.337 / 5.715</td><td>14.657 / 5.349</td><td>Optimal</td></tr>
+<tr><th scope="row">netlib-afiro</th><td>16.292 / 5.796</td><td>16.681 / 5.646</td><td>15.769 / 5.745</td><td>Optimal</td></tr>
+<tr><th scope="row">miplib3-flugpl</th><td>344.342 / 166.537</td><td>308.433 / 104.172</td><td>215.460 / 73.921</td><td>No claim</td></tr>
+<tr><th scope="row">miplib3-markshare1</th><td>1617.072 / 988.204</td><td>585.995 / 578.826</td><td>766.770 / 554.774</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-booth</th><td>34.423 / 35.459</td><td>34.661 / 35.310</td><td>34.199 / 34.232</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-three-hump-camel</th><td>62.928 / 53.779</td><td>54.876 / 55.036</td><td>54.300 / 53.694</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-goldstein-price</th><td>405.161 / 366.302</td><td>392.325 / 372.422</td><td>369.085 / 366.383</td><td>Feasible</td></tr>
+</tbody></table></div></details>
+<details><summary>Lab · 45 case medians (ms)</summary><p class="note">Each cell shows build 1 / build 2. All three versions returned the same proof level per case.</p><div class="table-wrap" role="region" tabindex="0" aria-label="Lab · 45 case medians (ms)"><table class="measurements"><thead><tr><th scope="col">Case</th><th scope="col">Product</th><th scope="col">v2</th><th scope="col">v3</th><th scope="col">Proof</th></tr></thead><tbody>
+<tr><th scope="row">production</th><td>5.654 / 3.032</td><td>3.595 / 3.918</td><td>4.038 / 3.451</td><td>Optimal</td></tr>
+<tr><th scope="row">projects</th><td>14.941 / 13.481</td><td>12.506 / 11.052</td><td>10.479 / 9.327</td><td>Optimal</td></tr>
+<tr><th scope="row">train-quadratic</th><td>3.962 / 3.377</td><td>4.014 / 3.256</td><td>4.166 / 3.200</td><td>Optimal</td></tr>
+<tr><th scope="row">train-nonconvex</th><td>3.781 / 3.059</td><td>4.264 / 2.984</td><td>4.505 / 3.369</td><td>Optimal</td></tr>
+<tr><th scope="row">train-knapsack</th><td>4.279 / 3.107</td><td>5.031 / 3.300</td><td>4.435 / 3.198</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-0</th><td>4.157 / 3.534</td><td>3.618 / 3.405</td><td>4.132 / 3.733</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-1</th><td>3.475 / 3.274</td><td>3.716 / 3.415</td><td>4.072 / 3.531</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-2</th><td>4.494 / 3.216</td><td>4.201 / 3.266</td><td>4.170 / 3.358</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-3</th><td>3.949 / 3.218</td><td>3.927 / 3.145</td><td>4.752 / 3.162</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-4</th><td>3.949 / 4.141</td><td>4.266 / 3.257</td><td>4.415 / 3.553</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-5</th><td>4.483 / 3.274</td><td>4.679 / 3.599</td><td>4.557 / 3.088</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-6</th><td>3.941 / 3.379</td><td>3.816 / 3.148</td><td>4.076 / 3.226</td><td>Optimal</td></tr>
+<tr><th scope="row">train-allocation-7</th><td>4.010 / 3.552</td><td>3.749 / 3.159</td><td>3.946 / 3.195</td><td>Infeasible</td></tr>
+<tr><th scope="row">train-fractional</th><td>3.673 / 3.317</td><td>3.805 / 3.229</td><td>3.792 / 3.503</td><td>Optimal</td></tr>
+<tr><th scope="row">train-ranked-0</th><td>4.185 / 3.492</td><td>4.398 / 3.467</td><td>4.292 / 3.433</td><td>Optimal</td></tr>
+<tr><th scope="row">train-ranked-1</th><td>4.199 / 3.798</td><td>4.192 / 4.018</td><td>4.289 / 3.561</td><td>Optimal</td></tr>
+<tr><th scope="row">netlib-sc50a</th><td>43.983 / 42.230</td><td>24.577 / 23.203</td><td>24.373 / 23.378</td><td>Optimal</td></tr>
+<tr><th scope="row">netlib-sc50b</th><td>23.095 / 21.402</td><td>14.527 / 12.943</td><td>14.265 / 12.896</td><td>Optimal</td></tr>
+<tr><th scope="row">miplib3-p0033</th><td>149.226 / 155.852</td><td>92.771 / 90.381</td><td>59.557 / 58.175</td><td>Feasible</td></tr>
+<tr><th scope="row">miplib3-stein27</th><td>519.234 / 477.803</td><td>177.100 / 179.158</td><td>115.314 / 109.375</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-matyas</th><td>4.232 / 3.385</td><td>3.840 / 3.793</td><td>3.918 / 3.551</td><td>Optimal</td></tr>
+<tr><th scope="row">sfu-rosenbrock-2d</th><td>60.778 / 59.294</td><td>59.815 / 57.756</td><td>59.577 / 57.633</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-beale</th><td>7.036 / 6.452</td><td>8.961 / 8.081</td><td>8.887 / 8.074</td><td>Feasible</td></tr>
+<tr><th scope="row">transport</th><td>3.736 / 3.756</td><td>3.879 / 3.411</td><td>4.003 / 3.718</td><td>Optimal</td></tr>
+<tr><th scope="row">facility</th><td>12.037 / 10.466</td><td>9.632 / 8.667</td><td>9.095 / 7.852</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-quadratic</th><td>3.709 / 3.450</td><td>4.280 / 3.340</td><td>4.416 / 3.538</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-nonconvex</th><td>4.143 / 3.379</td><td>3.974 / 3.430</td><td>4.066 / 3.126</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-knapsack</th><td>4.106 / 3.549</td><td>3.966 / 3.282</td><td>4.074 / 3.384</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-0</th><td>4.034 / 3.310</td><td>4.136 / 3.575</td><td>4.200 / 3.740</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-1</th><td>4.145 / 3.249</td><td>3.825 / 3.620</td><td>4.160 / 3.337</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-2</th><td>4.455 / 3.703</td><td>4.111 / 3.439</td><td>3.993 / 3.394</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-3</th><td>4.296 / 4.116</td><td>4.175 / 3.970</td><td>4.015 / 3.543</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-4</th><td>4.062 / 3.854</td><td>3.793 / 3.387</td><td>3.877 / 3.410</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-5</th><td>3.868 / 3.657</td><td>3.665 / 3.530</td><td>3.491 / 3.466</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-6</th><td>3.715 / 3.357</td><td>3.445 / 3.775</td><td>3.718 / 3.519</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-allocation-7</th><td>3.428 / 4.296</td><td>3.380 / 4.664</td><td>3.714 / 4.223</td><td>Infeasible</td></tr>
+<tr><th scope="row">holdout-fractional</th><td>3.361 / 3.940</td><td>3.594 / 4.316</td><td>3.258 / 3.584</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-ranked-0</th><td>4.647 / 4.629</td><td>3.634 / 4.215</td><td>4.010 / 4.167</td><td>Optimal</td></tr>
+<tr><th scope="row">holdout-ranked-1</th><td>4.263 / 4.152</td><td>4.176 / 4.184</td><td>4.144 / 4.605</td><td>Optimal</td></tr>
+<tr><th scope="row">netlib-afiro</th><td>4.515 / 5.230</td><td>4.450 / 4.457</td><td>4.327 / 4.813</td><td>Optimal</td></tr>
+<tr><th scope="row">miplib3-flugpl</th><td>178.642 / 166.650</td><td>106.161 / 102.476</td><td>75.516 / 72.522</td><td>No claim</td></tr>
+<tr><th scope="row">miplib3-markshare1</th><td>1040.538 / 993.684</td><td>604.099 / 578.023</td><td>563.604 / 521.154</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-booth</th><td>34.378 / 32.541</td><td>34.805 / 33.340</td><td>34.668 / 33.106</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-three-hump-camel</th><td>55.737 / 55.320</td><td>55.406 / 54.864</td><td>56.151 / 55.007</td><td>Feasible</td></tr>
+<tr><th scope="row">sfu-goldstein-price</th><td>413.154 / 370.649</td><td>384.496 / 366.959</td><td>391.940 / 366.488</td><td>Feasible</td></tr>
+</tbody></table></div></details>
+<!-- /defaults -->
+      <div class="evidence-links"><a href="docs/rsi-defaults.csv" download>Default settings · CSV</a><a href="docs/rsi-paired.csv" download>Interleaved CLI runs · CSV</a><a href="docs/rsi-search-v3.csv" download>Round 3 per case · CSV</a></div>
     </section>
 
     <section class="section" id="sources">
       <div class="section-heading"><div class="eyebrow">Milestones</div><h2>Project history</h2></div>
       <dl class="record">
+        <dt>13 December 2026 · RSI round 3</dt>
+        <dd>Tested v3 against v2 on <code>69fdb2b</code>. Added measurements with product defaults, retested public models and independently proved one integer optimum.</dd>
         <dt>13 December 2026 · Local build</dt>
         <dd>Expanded continuous LP support, added independent proof replay and regression checks for solution quality, and tested additional public models. The baseline commit is <code>325ac2b</code>. The new implementation has passed local tests and is awaiting release.</dd>
         <dt>12–13 December 2026 · Terminal and RSI</dt>

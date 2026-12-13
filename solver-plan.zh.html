@@ -98,13 +98,13 @@
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>让用户看清模型改了什么</span></summary><p>修改后展示用户原话对应的条件、修改前后的差异和未确认的假设。验收时逐条核对未涉及的约束保持不变，撤销能恢复上版，未澄清时不能用旧模型作答。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>补上没有参考答案时的解质量检查</span></summary><p>协议和发布验收均核对优化方向和经核验的目标值。最大化与最小化的反例见回归测试。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>接入离线报告复验</span></summary><p>日常 CI检查 RSI HTML 是否过期，并从完整计时行和压缩保存的精确证书重算 LP 汇总。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>直接比较原版与 v2</span></summary><p>在独立目录构建原版和叠加 v1、v2 的候选。双方使用同一套产品默认策略、相同预算和相同输入，复用冻结的独立检查器。每题至少 5 次，再独立重建复测。分别记录实验入口的求解耗时与产品 <code>oa solve</code> 含核验的端到端耗时。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>更新报告</span></summary><p>保留原有实验和估算线，新增直接对照结果、逐题快慢、证书等级和去掉主要耗时题后的变化。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>用默认参数直接比较原版、v2、v3</span></summary><p>同一组 45 题，每题每版跑 5 次，独立重建后再测一次。实验入口和包含复验的 <code>oa solve</code> 分开计时。保留全部 2,700 次测量。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>更新实验报告</span></summary><p>中英文项目页列出两次构建的实测曲线、逐题快慢、证书等级和去掉两道主要耗时题后的变化，RSI 报告保留前两轮估算线。</p></details>
 </div>
 <div class="task-group">
   <h3>第二阶段 · 在相同预算下扩大可解规模</h3>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>扩展连续 LP</span></summary><p>加入精确稀疏修正单纯形法，复用原始模型上的原始/对偶与 Farkas 证书。用不同实现的有理数复验和 HiGHS 数值参考交叉核对。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>优先修复公开模型的导入与数值限制</span></summary><p>处理带说明的 MPS 标题和匿名 RHS，支持缺省无穷界，能证明等价时再做界收紧，禁止随意填大常数。先解决固定 Netlib 组的 5 次导入失败及 SC205 的算术上限，保留目前已通过的 SC105。另冻一组新题评价泛化能力。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>优先修复公开模型的导入与数值限制</span></summary><p>已支持带说明的 MPS 标题、匿名 RHS 和整数界。下一步支持缺省无穷界，能证明等价时再做界收紧，禁止随意填大常数。先解决固定 Netlib 组的 5 次导入失败及 SC205 的算术上限，保留目前已通过的 SC105。另冻一组新题评价泛化能力。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>建立商业对照</span></summary><p>在具备相应许可的机器上接入 Gurobi、CPLEX 和另一种商用引擎。先按各自声明的求解状态和独立核对后的可行性、目标差、最优界比较，再分列精确证书。固定产品版本、硬件、线程数、容差、种子与时限。分开记录模型读取、求解和证书复验时间。保留无法导入、超时、异常和未知状态，先列全量覆盖率，再列共同可解子集的速度分布。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>先补独立验收题</span></summary><p>保留现有 45 题作回归集。在下一轮调参前，另行固定未用于调参的实例、分组、来源、参考值、容差和内容摘要。按模型类型、规模与难度分别报告。超出建模范围的公开题列明原因，避免截断后沿用原题成绩。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐项试验求解改进</span></summary><p>先分别试验分数约简、精确基重分解和浮点候选基的有理数重建，减少中间分数膨胀，再比较整数分支顺序与界收紧。用相同实例、种子和 2 秒预算重画规模曲线。分别检查 32 变量稀疏 LP 的算术失败能否少于 9 次，48、64 变量全二元组能否分别超过现有 1/10、0/10 的最优证明率。</p></details>
@@ -192,7 +192,7 @@
         <dl class="record"><dt>SC105 · 精确最优</dt><dd>103 个变量，105 行约束。已证明最优值为 −5064062500/97008861，与公开最优值的舍入精度一致。</dd>
         <dt>SC205 · 算术上限</dt><dd>可以导入，精确求解过程未能完成。</dd>
         <dt>ADLITTLE、SCAGR7、SHARE2B · 缺少可证明的有限界</dt><dd>目前无法从原始约束推出所有变量的有限上界。</dd>
-        <dt>BLEND、STOCFOR1 · 格式不支持</dt><dd>MPS 读取器还不能接受带额外描述的标题行。</dd></dl>
+        <dt>BLEND、STOCFOR1 · 缺少有限界</dt><dd>读取器已支持带说明的标题和匿名右端项，仍无法从原约束推出全部有限上界。</dd></dl>
         <p class="note">HiGHS 直接读取原始 MPS，不限时得到 7 个数值最优结果。SCAGR7 的数值结果与 <a href="https://netlib.org/lp/data/readme">Netlib 汇总表</a>有差异。对照只用于核查数值。</p>
       </div>
       <details class="paper">
@@ -206,7 +206,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <a href="docs/scaling/expanded/cross-family.csv" download>45 题回归 CSV</a>
         <a href="docs/scaling/expanded/scaling.png">规模折线图</a>
         <a href="docs/scaling/expanded/summary.csv" download>逐题汇总 CSV</a>
-        <a href="docs/scaling/expanded/netlib.csv" download>Netlib 记录 CSV</a>
+        <a href="docs/scaling/commercial/netlib-current.csv" download>Netlib 记录 CSV</a>
         <a href="docs/scaling/expanded/sc105-candidate.json" download>SC105 证书</a>
       </div>
     </section>
@@ -237,25 +237,29 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         </div>
         <div><h4>我们的本地版本</h4>
           <strong>64 个变量 · 128 行约束</strong>
-          <p>原始维度符合上限的只有 4/240。2 题导入失败，2 题得到已核验的可行解，均未证明最优。其余 236 题没有进入求解器。</p>
+          <p>240 题中，236 题超过尺寸上限。余下 4 题中，新导入器能读入 3 题，原来为 2 题。产品与 v3 各给出 2 个可核验的可行解，均未生成最优性证书。</p>
         </div>
       </article>
       <p class="note compare-method">ASU 在 2026 年 11 月 19 日用 i7-11700K、64 GB 内存测 LPopt，每题限时 15,000 秒。11 月 20 日的 MILP 测试使用 Ryzen 9 5900X、128 GB 内存、12 线程，每题 7,200 秒。商业软件解题数按原评测标准统计。我们的输入或预处理方式不同，时限也短得多。</p>
 
       <h3 class="compare-title">4 道小模型分别卡在哪里？</h3>
-      <p>我们按原始维度筛选了 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 全部 240 题</a>。对符合上限的 4 题逐一导入原始 MPS，未手工修改。导入成功后每题求解一次，限时 10 秒，另行复验证书。4 题均为最小化问题。</p>
+      <p>按原始维度筛选 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 的 240 道基准题</a>。原始 MPS 不做手工改写，各版本对能导入的模型限时 10 秒求解，用同一个冻结的检查器复验。这里比较解质量，4 题均为最小化问题。</p>
       <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="MIPLIB 2017 本地实测">
-        <table><thead><tr><th scope="col">题目</th><th scope="col">变量 × 行数</th><th scope="col">公开最优值</th><th scope="col">本地结果</th></tr></thead><tbody>
+        <table><thead><tr><th scope="col">题目</th><th scope="col">变量 × 行数</th><th scope="col">公开最优值</th><th scope="col">产品与 v2</th><th scope="col">v3</th></tr></thead><tbody>
 <!-- mip-screen -->
-<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>导入时不支持 <code>LI</code></td></tr>
-<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>导入时不支持 <code>LI</code></td></tr>
-<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>可行值 63 · 触及节点上限</td></tr>
-<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>可行值 16 · 触及LP 迭代上限</td></tr>
+<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>触及算术上限</td><td>触及算术上限</td></tr>
+<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>可行域无界</td><td>可行域无界</td></tr>
+<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>可行值 63 · 节点上限</td><td>可行值 1 · LP 迭代上限</td></tr>
+<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>可行值 16 · LP 迭代上限</td><td>可行值 16 · LP 迭代上限</td></tr>
 <!-- /mip-screen -->
         </tbody></table>
       </div>
-      <p class="note">导入器暂不识别整数下界记录 <code>LI</code>。另外两题分别用完 512 个搜索节点和 20,000 次 LP 迭代。我们还用 HiGHS 1.10.0 独立读取原始 MPS，逐项核对变量界、整数性、约束和目标值。复核只确认两组解可行。</p>
-      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-screen.csv" download>4 题实测与文件哈希 · CSV</a><a href="docs/scaling/commercial/milp-limits.csv" download>规模统计 · CSV</a></div>
+      <p class="note">导入器已识别整数界，并可从约束的非负线性组合推导有限上界。gen-ip002 在两次枢轴后触及精确算术上限。gen-ip054 有一个变量可在保持可行的前提下无限增大。对两道有解的题，另用 HiGHS 1.10.0 读取原始 MPS，逐项核对了可行点。</p>
+      <details><summary>为什么能单独证明 markshare_4_0 的最优值为 1？</summary>
+        <div><p>目标是最小化 4 个非负松弛量之和。每个松弛量等于整数右端项减去二元变量的整数线性组合，因此也取整数。要优于 1，四者必须同时为零。把 30 个二元变量平分成两组，各枚举 32,768 个部分和，没有任何一对能同时满足四个等式。因此，已核验的可行值 1 就是全局最优值。</p>
+        <p>Rust 求解器用完 20,000 次 LP 迭代，只认证了可行性。新初解方法在设计时已见过这类结构，这份独立证明只针对该题，单列于 45 题回归集与 Rust 证书统计之外。</p></div>
+      </details>
+      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-current.csv" download>产品 CSV</a><a href="docs/scaling/commercial/miplib2017-v2.csv" download>v2 CSV</a><a href="docs/scaling/commercial/miplib2017-v3.csv" download>v3 CSV</a><a href="docs/scaling/commercial/markshare-audit.json" download>独立证明数据 · JSON</a><a href="docs/scaling/commercial/milp-limits.csv" download>规模统计 · CSV</a></div>
 
       <figure class="size-study">
         <figcaption><h3>如果提高 MILP 上限，能容纳多少题？</h3>
@@ -291,14 +295,14 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <details><summary>Gurobi、CPLEX 与 MOSEK 的历史同场评测</summary>
         <div><p><a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">2021 年论文表 1</a>在同一组 43 道 LP 上报告，Gurobi 9.0 解出 41 题，CPLEX 12.10 解出 39 题，MOSEK 9.2 解出 43 题。测试使用单线程内点法，关闭交叉转换，内存 16 GB，每题限时 10,000 秒。这里记录的是历史版本，与上方 2026 年 11 月的实验分开解读。</p></div>
       </details>
-      <div class="callout"><strong>怎样才能证明达到商业水平？</strong><p>先补齐整数界和稀疏输入，再用新题验证整数搜索的改进。正式对照时固定原始模型与版本，统一机器、线程、容差和时限，保留所有失败。先比较可行率、最优界和目标差距，再比较速度，单列可独立复验的精确证书。</p></div>
+      <div class="callout"><strong>怎样才能证明达到商业水平？</strong><p>下一步要支持无穷界和更大的稀疏模型，用新题验证整数搜索的改进。正式对照时固定原始模型与版本，统一机器、线程、容差和时限，保留所有失败。先比较可行率、最优界和目标差距，再比较速度，单列可独立复验的精确证书。</p></div>
     </section>
 
     <section class="section" id="evolution">
       <div class="section-heading">
         <div class="eyebrow">RSI experiments</div>
         <h2>每轮实验改进了什么</h2>
-        <p class="lede">两轮候选均以可复现的补丁保留，尚未应用于产品。下面的用时降幅各自相对于当轮基线，分别列出首测和独立重建复测。</p>
+        <p class="lede">三轮候选均以可复现的补丁保留，尚未应用于产品。下面的用时降幅各自相对于当轮基线，分别列出首测和独立重建复测。</p>
       </div>
       <div class="timeline">
         <div class="phase"><div class="phase-time">前置实验<span>未保留</span></div>
@@ -307,14 +311,130 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <div class="phase-body"><h3>改善整数初解与多项式可行点搜索</h3><p>复用节点模型，训练耗时降低 33.56% 和 28.51%，留出耗时降低 14.37% 和 14.69%。公开题中目标值与参考值吻合的从 6 道增至 10 道，共 13 道。</p></div></div>
         <div class="phase"><div class="phase-time">v1 至 v2<span>保留候选</span></div>
         <div class="phase-body"><h3>用变量界识别冗余约束和矛盾</h3><p>训练耗时降低 21.97% 和 20.35%，留出耗时降低 14.80% 和 13.86%。公开题仍有 10 道目标值吻合，Rust 核验器证明其中 4 道最优。</p></div></div>
+        <div class="phase"><div class="phase-time">v2 → v3<span>保留</span></div>
+        <div class="phase-body"><h3>复用整数分支的松弛矩阵，改进特定等式模型的初解</h3><p>训练耗时下降 22.09% 和 20.57%，留出耗时下降 7.42% 和 5.87%。全部 45 题合计下降 11.14% 和 9.61%。逐题核验结果不变，公开目标仍吻合 10/13。</p></div></div>
       </div>
-      <div class="callout amber"><strong>收益是否普遍，仍需直接对照。</strong><p>第二轮首测中，MARKSHARE1 贡献了留出集净节省时间的 92.8%。去掉它和 FLUGPL，剩余 20 题总耗时增加 1.52%。下一轮要在产品默认配置下直接比较原版和 v2。</p></div>
+      <div class="callout amber"><strong>留出收益主要来自两道整数题。</strong><p>去掉 MARKSHARE1 和 FLUGPL 后，其余 20 道留出题在 v2 中总耗时增加 1.52% 和 0.96%，在 v3 中仅减少 0.08% 和 0.63%。这组题已多次复用，仍需新题验证泛化能力。</p></div>
       <a class="button" href="docs/rsi.html">查看 RSI 逐轮报告与折线图</a>
+      <h3 class="compare-title" id="defaults">用默认参数直接对比原版、v2 和 v3</h3>
+      <p>正式 RSI 对连续 LP 指定 Dantzig。下面的补测保留各入口默认参数。每次构建都对同样 45 题、3 个版本、2 个入口各跑 5 次，共 2,700 次调用。按题轮换先后顺序，独立重建后反转顺序。CLI 包含 <code>oa solve</code> 内部复验，两种入口的外部复验都在计时之外。</p>
+<!-- defaults -->
+<figure style="margin:16px 0;break-inside:avoid"><figcaption class="note" style="margin-bottom:10px">45 题耗时中位数之和（毫秒） · 越低越快</figcaption><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px"><div style="min-width:0;text-align:center"><strong>CLI · oa solve</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="CLI · oa solve · 45 题耗时中位数之和（毫秒） · 越低越快 · 原版 → v2 → v3 · 首测 3562.91 / 2075.87 / 2068.94 · 重建 2582.46 / 1704.37 / 1550.56" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">原版</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,26.93 215,64.10 318,64.28" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">首测</text><text x="112" y="160">3562.91</text><text x="215" y="160">2075.87</text><text x="318" y="160">2068.94</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="26.93" r="4"/><circle cx="215" cy="64.10" r="4"/><circle cx="318" cy="64.28" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,51.44 215,73.39 318,77.24" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">重建</text><text x="112" y="182">2582.46</text><text x="215" y="182">1704.37</text><text x="318" y="182">1550.56</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="45.44" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="67.39" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="71.24" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div><div style="min-width:0;text-align:center"><strong>实验入口 · oa-solver-lab</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="实验入口 · oa-solver-lab · 45 题耗时中位数之和（毫秒） · 越低越快 · 原版 → v2 → v3 · 首测 2683.68 / 1712.45 / 1554.45 · 重建 2521.60 / 1641.86 / 1448.66" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">原版</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,48.91 215,73.19 318,77.14" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">首测</text><text x="112" y="160">2683.68</text><text x="215" y="160">1712.45</text><text x="318" y="160">1554.45</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="48.91" r="4"/><circle cx="215" cy="73.19" r="4"/><circle cx="318" cy="77.14" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,52.96 215,74.95 318,79.78" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">重建</text><text x="112" y="182">2521.60</text><text x="215" y="182">1641.86</text><text x="318" y="182">1448.66</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="46.96" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="68.95" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="73.78" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div></div><p class="note" style="margin-top:10px"><strong>单看 v2 到 v3，CLI 的耗时降幅为 0.33% 和 9.02%。</strong>两次构建的结果差异较大。为检查运行顺序的影响，我们用相同的二进制文件另测全部 45 题，每题每次构建交替执行 6 对，每版各先跑 3 次。按同样方法汇总，耗时分别降低 12.06% 和 10.39%。这 1,080 次补测单独统计，不参与候选筛选。</p></figure>
+<div class="table-wrap" role="region" tabindex="0" aria-label="默认策略对照"><table class="measurements"><thead><tr><th scope="col">入口 · 构建</th><th scope="col">原版（ms）</th><th scope="col">版本</th><th scope="col">合计（ms）</th><th scope="col">变化</th><th scope="col">变快 / 变慢</th><th scope="col">其余 43 题</th></tr></thead><tbody>
+<tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v2</td><td>2,075.87</td><td>-41.74%</td><td>30 / 15</td><td>-26.23%</td></tr>
+<tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v3</td><td>2,068.94</td><td>-41.93%</td><td>25 / 20</td><td>-32.14%</td></tr>
+<tr><th scope="row">CLI · 2</th><td>2,582.46</td><td>v2</td><td>1,704.37</td><td>-34.00%</td><td>26 / 19</td><td>-28.46%</td></tr>
+<tr><th scope="row">CLI · 2</th><td>2,582.46</td><td>v3</td><td>1,550.56</td><td>-39.96%</td><td>28 / 17</td><td>-35.43%</td></tr>
+<tr><th scope="row">实验入口 · 1</th><td>2,683.68</td><td>v2</td><td>1,712.45</td><td>-36.19%</td><td>31 / 14</td><td>-31.57%</td></tr>
+<tr><th scope="row">实验入口 · 1</th><td>2,683.68</td><td>v3</td><td>1,554.45</td><td>-42.08%</td><td>25 / 20</td><td>-37.50%</td></tr>
+<tr><th scope="row">实验入口 · 2</th><td>2,521.60</td><td>v2</td><td>1,641.86</td><td>-34.89%</td><td>29 / 16</td><td>-29.38%</td></tr>
+<tr><th scope="row">实验入口 · 2</th><td>2,521.60</td><td>v3</td><td>1,448.66</td><td>-42.55%</td><td>30 / 15</td><td>-37.19%</td></tr>
+</tbody></table></div>
+<p class="note">每行以同次构建的原版为基准，合计值是逐题耗时中位数之和。负数表示用时减少，最后一列为去掉 MARKSHARE1 和 FLUGPL 后的耗时变化。</p>
+<p>三个版本均证明 34 题最优、2 题不可行，另有 8 题只证明可行，1 题无结论。</p>
+<details><summary>CLI · 45 道题的耗时中位数（ms）</summary><p class="note">每格依次列出首次构建和独立重建的耗时。三个版本在每题上的证书等级相同。</p><div class="table-wrap" role="region" tabindex="0" aria-label="CLI · 45 道题的耗时中位数（ms）"><table class="measurements"><thead><tr><th scope="col">题目</th><th scope="col">原版</th><th scope="col">v2</th><th scope="col">v3</th><th scope="col">证书</th></tr></thead><tbody>
+<tr><th scope="row">production</th><td>6.435 / 4.871</td><td>6.394 / 5.013</td><td>8.153 / 5.001</td><td>最优</td></tr>
+<tr><th scope="row">projects</th><td>17.312 / 14.795</td><td>14.079 / 12.473</td><td>12.645 / 10.629</td><td>最优</td></tr>
+<tr><th scope="row">train-quadratic</th><td>6.131 / 5.700</td><td>5.860 / 4.741</td><td>6.482 / 5.290</td><td>最优</td></tr>
+<tr><th scope="row">train-nonconvex</th><td>5.933 / 4.897</td><td>5.948 / 4.765</td><td>5.509 / 5.387</td><td>最优</td></tr>
+<tr><th scope="row">train-knapsack</th><td>5.428 / 4.840</td><td>5.492 / 4.753</td><td>5.660 / 4.788</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-0</th><td>5.829 / 5.966</td><td>6.190 / 5.655</td><td>5.485 / 5.253</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-1</th><td>5.403 / 5.055</td><td>5.395 / 5.051</td><td>5.469 / 5.161</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-2</th><td>5.398 / 5.033</td><td>5.311 / 5.132</td><td>5.010 / 5.232</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-3</th><td>5.327 / 5.041</td><td>5.033 / 5.234</td><td>5.701 / 4.987</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-4</th><td>6.188 / 5.096</td><td>5.681 / 4.886</td><td>5.496 / 5.076</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-5</th><td>6.415 / 5.000</td><td>5.409 / 5.016</td><td>5.339 / 5.250</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-6</th><td>5.737 / 4.931</td><td>5.591 / 4.961</td><td>5.553 / 4.900</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-7</th><td>5.858 / 5.106</td><td>5.781 / 5.120</td><td>6.459 / 4.893</td><td>不可行</td></tr>
+<tr><th scope="row">train-fractional</th><td>6.046 / 4.929</td><td>5.675 / 5.515</td><td>5.784 / 5.641</td><td>最优</td></tr>
+<tr><th scope="row">train-ranked-0</th><td>7.356 / 6.386</td><td>6.507 / 5.438</td><td>7.636 / 5.428</td><td>最优</td></tr>
+<tr><th scope="row">train-ranked-1</th><td>12.243 / 6.136</td><td>6.177 / 5.679</td><td>6.684 / 5.883</td><td>最优</td></tr>
+<tr><th scope="row">netlib-sc50a</th><td>47.893 / 46.586</td><td>27.099 / 25.287</td><td>27.544 / 27.185</td><td>最优</td></tr>
+<tr><th scope="row">netlib-sc50b</th><td>24.704 / 22.991</td><td>16.476 / 14.639</td><td>16.178 / 14.717</td><td>最优</td></tr>
+<tr><th scope="row">miplib3-p0033</th><td>152.312 / 144.184</td><td>95.348 / 89.058</td><td>62.215 / 57.817</td><td>仅可行</td></tr>
+<tr><th scope="row">miplib3-stein27</th><td>480.283 / 497.815</td><td>177.555 / 172.476</td><td>120.397 / 112.743</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-matyas</th><td>4.714 / 4.876</td><td>4.843 / 4.997</td><td>4.602 / 4.989</td><td>最优</td></tr>
+<tr><th scope="row">sfu-rosenbrock-2d</th><td>58.429 / 58.485</td><td>59.580 / 59.530</td><td>60.621 / 59.684</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-beale</th><td>7.807 / 7.306</td><td>9.568 / 9.083</td><td>9.565 / 9.461</td><td>仅可行</td></tr>
+<tr><th scope="row">transport</th><td>5.429 / 4.808</td><td>14.171 / 4.809</td><td>5.147 / 4.823</td><td>最优</td></tr>
+<tr><th scope="row">facility</th><td>17.924 / 12.599</td><td>18.516 / 10.882</td><td>21.524 / 9.372</td><td>最优</td></tr>
+<tr><th scope="row">holdout-quadratic</th><td>19.896 / 4.878</td><td>14.033 / 4.794</td><td>15.849 / 5.063</td><td>最优</td></tr>
+<tr><th scope="row">holdout-nonconvex</th><td>18.745 / 4.864</td><td>18.191 / 5.003</td><td>30.573 / 4.854</td><td>最优</td></tr>
+<tr><th scope="row">holdout-knapsack</th><td>15.670 / 4.853</td><td>15.745 / 4.854</td><td>19.513 / 4.684</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-0</th><td>12.296 / 4.755</td><td>15.669 / 4.632</td><td>13.294 / 4.857</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-1</th><td>10.566 / 5.562</td><td>11.675 / 5.329</td><td>10.601 / 5.354</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-2</th><td>10.997 / 5.677</td><td>10.574 / 5.579</td><td>10.571 / 5.442</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-3</th><td>10.282 / 5.745</td><td>10.214 / 5.592</td><td>10.563 / 5.469</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-4</th><td>9.121 / 5.387</td><td>9.274 / 5.523</td><td>9.770 / 5.581</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-5</th><td>9.543 / 4.896</td><td>9.139 / 4.946</td><td>9.989 / 4.980</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-6</th><td>9.481 / 5.198</td><td>7.893 / 5.164</td><td>9.670 / 4.923</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-7</th><td>7.254 / 4.792</td><td>6.573 / 4.976</td><td>8.675 / 4.849</td><td>不可行</td></tr>
+<tr><th scope="row">holdout-fractional</th><td>6.843 / 4.808</td><td>7.112 / 4.623</td><td>8.054 / 4.736</td><td>最优</td></tr>
+<tr><th scope="row">holdout-ranked-0</th><td>13.502 / 5.687</td><td>9.793 / 6.037</td><td>10.717 / 6.082</td><td>最优</td></tr>
+<tr><th scope="row">holdout-ranked-1</th><td>15.957 / 5.840</td><td>13.337 / 5.715</td><td>14.657 / 5.349</td><td>最优</td></tr>
+<tr><th scope="row">netlib-afiro</th><td>16.292 / 5.796</td><td>16.681 / 5.646</td><td>15.769 / 5.745</td><td>最优</td></tr>
+<tr><th scope="row">miplib3-flugpl</th><td>344.342 / 166.537</td><td>308.433 / 104.172</td><td>215.460 / 73.921</td><td>无结论</td></tr>
+<tr><th scope="row">miplib3-markshare1</th><td>1617.072 / 988.204</td><td>585.995 / 578.826</td><td>766.770 / 554.774</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-booth</th><td>34.423 / 35.459</td><td>34.661 / 35.310</td><td>34.199 / 34.232</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-three-hump-camel</th><td>62.928 / 53.779</td><td>54.876 / 55.036</td><td>54.300 / 53.694</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-goldstein-price</th><td>405.161 / 366.302</td><td>392.325 / 372.422</td><td>369.085 / 366.383</td><td>仅可行</td></tr>
+</tbody></table></div></details>
+<details><summary>实验入口 · 45 道题的耗时中位数（ms）</summary><p class="note">每格依次列出首次构建和独立重建的耗时。三个版本在每题上的证书等级相同。</p><div class="table-wrap" role="region" tabindex="0" aria-label="实验入口 · 45 道题的耗时中位数（ms）"><table class="measurements"><thead><tr><th scope="col">题目</th><th scope="col">原版</th><th scope="col">v2</th><th scope="col">v3</th><th scope="col">证书</th></tr></thead><tbody>
+<tr><th scope="row">production</th><td>5.654 / 3.032</td><td>3.595 / 3.918</td><td>4.038 / 3.451</td><td>最优</td></tr>
+<tr><th scope="row">projects</th><td>14.941 / 13.481</td><td>12.506 / 11.052</td><td>10.479 / 9.327</td><td>最优</td></tr>
+<tr><th scope="row">train-quadratic</th><td>3.962 / 3.377</td><td>4.014 / 3.256</td><td>4.166 / 3.200</td><td>最优</td></tr>
+<tr><th scope="row">train-nonconvex</th><td>3.781 / 3.059</td><td>4.264 / 2.984</td><td>4.505 / 3.369</td><td>最优</td></tr>
+<tr><th scope="row">train-knapsack</th><td>4.279 / 3.107</td><td>5.031 / 3.300</td><td>4.435 / 3.198</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-0</th><td>4.157 / 3.534</td><td>3.618 / 3.405</td><td>4.132 / 3.733</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-1</th><td>3.475 / 3.274</td><td>3.716 / 3.415</td><td>4.072 / 3.531</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-2</th><td>4.494 / 3.216</td><td>4.201 / 3.266</td><td>4.170 / 3.358</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-3</th><td>3.949 / 3.218</td><td>3.927 / 3.145</td><td>4.752 / 3.162</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-4</th><td>3.949 / 4.141</td><td>4.266 / 3.257</td><td>4.415 / 3.553</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-5</th><td>4.483 / 3.274</td><td>4.679 / 3.599</td><td>4.557 / 3.088</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-6</th><td>3.941 / 3.379</td><td>3.816 / 3.148</td><td>4.076 / 3.226</td><td>最优</td></tr>
+<tr><th scope="row">train-allocation-7</th><td>4.010 / 3.552</td><td>3.749 / 3.159</td><td>3.946 / 3.195</td><td>不可行</td></tr>
+<tr><th scope="row">train-fractional</th><td>3.673 / 3.317</td><td>3.805 / 3.229</td><td>3.792 / 3.503</td><td>最优</td></tr>
+<tr><th scope="row">train-ranked-0</th><td>4.185 / 3.492</td><td>4.398 / 3.467</td><td>4.292 / 3.433</td><td>最优</td></tr>
+<tr><th scope="row">train-ranked-1</th><td>4.199 / 3.798</td><td>4.192 / 4.018</td><td>4.289 / 3.561</td><td>最优</td></tr>
+<tr><th scope="row">netlib-sc50a</th><td>43.983 / 42.230</td><td>24.577 / 23.203</td><td>24.373 / 23.378</td><td>最优</td></tr>
+<tr><th scope="row">netlib-sc50b</th><td>23.095 / 21.402</td><td>14.527 / 12.943</td><td>14.265 / 12.896</td><td>最优</td></tr>
+<tr><th scope="row">miplib3-p0033</th><td>149.226 / 155.852</td><td>92.771 / 90.381</td><td>59.557 / 58.175</td><td>仅可行</td></tr>
+<tr><th scope="row">miplib3-stein27</th><td>519.234 / 477.803</td><td>177.100 / 179.158</td><td>115.314 / 109.375</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-matyas</th><td>4.232 / 3.385</td><td>3.840 / 3.793</td><td>3.918 / 3.551</td><td>最优</td></tr>
+<tr><th scope="row">sfu-rosenbrock-2d</th><td>60.778 / 59.294</td><td>59.815 / 57.756</td><td>59.577 / 57.633</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-beale</th><td>7.036 / 6.452</td><td>8.961 / 8.081</td><td>8.887 / 8.074</td><td>仅可行</td></tr>
+<tr><th scope="row">transport</th><td>3.736 / 3.756</td><td>3.879 / 3.411</td><td>4.003 / 3.718</td><td>最优</td></tr>
+<tr><th scope="row">facility</th><td>12.037 / 10.466</td><td>9.632 / 8.667</td><td>9.095 / 7.852</td><td>最优</td></tr>
+<tr><th scope="row">holdout-quadratic</th><td>3.709 / 3.450</td><td>4.280 / 3.340</td><td>4.416 / 3.538</td><td>最优</td></tr>
+<tr><th scope="row">holdout-nonconvex</th><td>4.143 / 3.379</td><td>3.974 / 3.430</td><td>4.066 / 3.126</td><td>最优</td></tr>
+<tr><th scope="row">holdout-knapsack</th><td>4.106 / 3.549</td><td>3.966 / 3.282</td><td>4.074 / 3.384</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-0</th><td>4.034 / 3.310</td><td>4.136 / 3.575</td><td>4.200 / 3.740</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-1</th><td>4.145 / 3.249</td><td>3.825 / 3.620</td><td>4.160 / 3.337</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-2</th><td>4.455 / 3.703</td><td>4.111 / 3.439</td><td>3.993 / 3.394</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-3</th><td>4.296 / 4.116</td><td>4.175 / 3.970</td><td>4.015 / 3.543</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-4</th><td>4.062 / 3.854</td><td>3.793 / 3.387</td><td>3.877 / 3.410</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-5</th><td>3.868 / 3.657</td><td>3.665 / 3.530</td><td>3.491 / 3.466</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-6</th><td>3.715 / 3.357</td><td>3.445 / 3.775</td><td>3.718 / 3.519</td><td>最优</td></tr>
+<tr><th scope="row">holdout-allocation-7</th><td>3.428 / 4.296</td><td>3.380 / 4.664</td><td>3.714 / 4.223</td><td>不可行</td></tr>
+<tr><th scope="row">holdout-fractional</th><td>3.361 / 3.940</td><td>3.594 / 4.316</td><td>3.258 / 3.584</td><td>最优</td></tr>
+<tr><th scope="row">holdout-ranked-0</th><td>4.647 / 4.629</td><td>3.634 / 4.215</td><td>4.010 / 4.167</td><td>最优</td></tr>
+<tr><th scope="row">holdout-ranked-1</th><td>4.263 / 4.152</td><td>4.176 / 4.184</td><td>4.144 / 4.605</td><td>最优</td></tr>
+<tr><th scope="row">netlib-afiro</th><td>4.515 / 5.230</td><td>4.450 / 4.457</td><td>4.327 / 4.813</td><td>最优</td></tr>
+<tr><th scope="row">miplib3-flugpl</th><td>178.642 / 166.650</td><td>106.161 / 102.476</td><td>75.516 / 72.522</td><td>无结论</td></tr>
+<tr><th scope="row">miplib3-markshare1</th><td>1040.538 / 993.684</td><td>604.099 / 578.023</td><td>563.604 / 521.154</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-booth</th><td>34.378 / 32.541</td><td>34.805 / 33.340</td><td>34.668 / 33.106</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-three-hump-camel</th><td>55.737 / 55.320</td><td>55.406 / 54.864</td><td>56.151 / 55.007</td><td>仅可行</td></tr>
+<tr><th scope="row">sfu-goldstein-price</th><td>413.154 / 370.649</td><td>384.496 / 366.959</td><td>391.940 / 366.488</td><td>仅可行</td></tr>
+</tbody></table></div></details>
+<!-- /defaults -->
+      <div class="evidence-links"><a href="docs/rsi-defaults.csv" download>默认参数测试明细 · CSV</a><a href="docs/rsi-paired.csv" download>CLI 交替复测 · CSV</a><a href="docs/rsi-search-v3.csv" download>第 3 轮逐题数据 · CSV</a></div>
     </section>
 
     <section class="section" id="sources">
       <div class="section-heading"><div class="eyebrow">Project history</div><h2>项目记录</h2></div>
       <dl class="record">
+        <dt>2026 年 12 月 13 日 · RSI 第 3 轮</dt>
+        <dd>基于 <code>69fdb2b</code> 验证 v3，补充默认参数对照、公开题导入复测和单题独立证明。</dd>
         <dt>2026 年 12 月 13 日 · 本地开发版</dt>
         <dd>扩展连续 LP，加入独立复验、目标值防退步检查和公开模型外测。基线为 <code>325ac2b</code>。新增代码与测量结果已在本地验证，尚未发版。</dd>
         <dt>2026 年 12 月 12 日至 13 日 · 终端与 RSI</dt>
