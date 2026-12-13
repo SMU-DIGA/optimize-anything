@@ -1,27 +1,31 @@
-# 内部 solver 研发与发布验收
+# 求解器实验与候选验收
+
+[English](rsi.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [开发计划](../PLAN.md)
+
+递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1、v2 和 v3 都是研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
+
+[运行小型实验](#内部研发运行一次小规模实验) · [公开基准](#公开基准) · [第三轮实测](#第三轮整数松弛复用与初解搜索) · [正确性门槛](#正确性门槛) · [发布验收](#内部发布清单与独立-ci-验收) · [离线回归](#回归验证)
 
 [RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、三轮候选的对照和重建结果，以及默认参数的三方实测和交替复测。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-pilots.csv)，其题集和重复次数不同。
 
 在仓库根目录运行 `python3 tools/rsi/html_report.py` 和 `python3 tools/rsi/html_report_en.py`，可用已保存的 CSV、平方和证书和[报告模板](../tools/rsi/report_template.html)离线重建。加上 `--check` 可核对逐题中位数、公开参考误差、平方和证明和已生成的 HTML。该命令不会重跑求解器。
 
-RSI 在这里指一个有反馈的开发循环：提出候选 solver → 测量 → 独立检查证据 → 比较 → 保留实验候选。`tools/rsi/run.py` 已实现这条可运行的循环，可通过 `--agent codex` 启用实际编码 agent，或通过 `--proposer` 接入其他候选生成程序。它不会自动替换产品 solver、checker、证明代码或修改生产分支。
+[实验程序](../tools/rsi/run.py)支持手动指定候选、用 `--agent codex` 显式启用编码代理，或用 `--proposer` 接入自己的候选生成程序。普通用户无需选择算法、编译候选或管理验收密钥。[正式发布](releasing.md)仍需维护者审阅并集成代码。
 
-这是开发者与 CI 的内部流程。用户只描述问题，产品按模型自动调度随安装包提供的内置实现；用户不需要选择 solver、运行 RSI、编译候选或管理验收密钥。研发候选通过独立验收后，才进入受控的内置代码发布流程。用户端不读取实验目录中的可执行路径，也不在求解时后台调用编码模型或进行性能实验。
-
-**当前开发状态：Lean / Rust 形式化证明任务已暂停，先完成代码实现。** 默认 RSI 依靠独立 Rust checker，不需要或启动 Lean；`--require-lean` 仅保留为恢复证明任务后显式启用的实验选项。新增 JSON 解析/模型翻译与 Rust 算术证明草稿尚未完成验收，不能把它们计作已证明能力。下文的历史实验记录不代表这些新草稿已通过。
+**形式化验证工作已暂停。** 默认 RSI 使用独立 Rust 检查器。`--require-lean` 保留给显式启用的历史实验。新增 JSON 解码、模型翻译和 Rust 算术证明仍需核验，既往实验没有覆盖这些后续改动。
 
 早期实验中，agent 实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品在 64 变量、128 行以内默认用 Bland。更大的连续 LP 默认用稀疏修正单纯形法和 Dantzig，必要时退回 Bland。二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
 
 ## 内部研发：运行一次小规模实验
 
-需要 Rust 与 Python 开发工具链，不需要 Lean 或登录 Codex。普通用户安装或运行 agent 不需要运行这些工具。先用一轮、每组 3 个实例检查开发流程：
+请准备稳定版 Rust 工具链、Git 和 Python 3.11 或更新版本。首次构建需要获取 Cargo 依赖。以下命令在仓库根目录执行，用一轮、每组 3 个实例检查流程，无需 Lean 或 Codex 账户。
 
 ```sh
 cargo build --locked --release -j1 -p solver-lab --bins
 python3 tools/rsi/run.py --output artifacts/rsi/my-first-run
 ```
 
-默认仅一轮、每组 3 个实例、每实例 1 次，适合先检查流程，不能据此判断稳定性能，也不能通过发布门槛。完整内置语料每组 16 个实例，覆盖 `linear_program`、`mixed_integer_linear`、`convex_quadratic`、`bounded_polynomial`、`combinatorial`。可用 `--cases-per-split 16 --repeats 5` 测量全部内置实例。每次实验使用一个新的输出目录。结果在 `report.json`，保留的候选及可复现命令在 `champion.json`。本机原生可执行文件会被复制到该实验的 `executables/` 目录。
+默认仅一轮、每组 3 个实例、每实例 1 次，适合先检查流程，不能据此判断稳定性能，也不能通过发布门槛。完整内置语料每组 16 个实例，覆盖 `linear_program`、`mixed_integer_linear`、`convex_quadratic`、`bounded_polynomial`、`combinatorial`。可用 `--cases-per-split 16 --repeats 5` 测量全部内置实例。每次实验使用一个新的输出目录。结果在 `report.json`，保留的候选及可复现命令在 `champion.json`。本机原生可执行文件会被复制到该实验的 `executables/` 目录。报告可能含绝对路径、模型数据、源码或日志，分享前请先检查。
 
 默认检查器为开发包中的 `oa-check-all`，可核验旧 LP/MIP 包及 `schema_version: 3` 的原始问题证据包。旧 `oa-check` 继续服务旧 LP/MIP 协议；它不能用来验收扩展问题。实验参数中的 Bland/Dantzig 只控制 LP 候选，其他问题仍走各自的内置求解路径。
 
@@ -251,7 +255,7 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 - **有条件的初解搜索。** 对至多 32 个自由二元变量、8 条带单位非负松弛量的整数等式，折半枚举，尝试匹配总松弛量为 0 或 1 的点。最多存储 65,536 个部分和、查询 589,824 次。该操作计入求解时间，另有独立工作量上限，不占分支节点和 LP 枢轴配额。候选点须回代核验，搜索落空不能据此剪枝。
 - **未采用的方案。** 在试跑中消去固定变量让 P0033 的枢轴数从 12,418 降到 7,267，但 STEIN27 在相同枢轴预算下访问的节点从 265 增到 372，耗时也上升。按原验收目标保留整体实测更稳定的方案。
 
-在另测的 [MIPLIB 2017 四题](scaling/commercial/README.md)中，能导入的题从 2 道增至 3 道。`markshare_4_0` 从 63 改进到 1。该题启发了初解方法，单列为探索性结果。原 Rust 检查器仅确认可行，[独立整数枚举](scaling/commercial/markshare-audit.json)排除目标值 0 后得到单题最优性证明。它与回归集里的 MIPLIB 3.0 MARKSHARE1 是两道不同的题。
+在另测的 [MIPLIB 2017 四题](scaling/commercial/README.zh-CN.md)中，能导入的题从 2 道增至 3 道。`markshare_4_0` 从 63 改进到 1。该题启发了初解方法，单列为探索性结果。原 Rust 检查器仅确认可行，[独立整数枚举](scaling/commercial/markshare-audit.json)排除目标值 0 后得到单题最优性证明。它与回归集里的 MIPLIB 3.0 MARKSHARE1 是两道不同的题。
 
 ### 默认参数与计时波动
 
@@ -270,7 +274,7 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 
 每次构建通过 105 项 Rust 测试。三个独立脚本分别比较 49 组搜索、48 个剪枝模型和 [36 个带正负系数的等式模型](../tests/rsi_residual_candidate.py)。最后一组穷举得到 30 个最优值、6 个不可行。两版均与穷举一致，每版分别拒绝 88 份被篡改的不可行性证书。固定补丁的 SHA-256 为 `d0d50e80acfe7b0801ee76d3ecdb6cffbc3cc1416a4f898a39371c026dd45a39`。
 
-先准备上文的 Cargo 依赖和公开题缓存。以下命令用两个全新目录构建，计时任务顺序执行。归档中正式实验和补充对照各自独立构建了两次。复现时可用 `--with-defaults` 一并生成全部程序。
+先用 `cargo build --locked -p solver-lab -p optimize-cli --bins` 准备实验入口和 CLI 依赖，用 `python3 tools/rsi/public_benchmarks.py --fetch` 准备公开题缓存。绘图另需 Matplotlib 和中文字体。以下命令用两个全新目录构建，计时任务顺序执行。归档中正式实验和补充对照各自独立构建了两次。复现时可用 `--with-defaults` 一并生成全部程序。
 
 ```sh
 work=artifacts/rsi/replay-v3
@@ -329,7 +333,7 @@ python3 tools/rsi/run.py --require-lean \
 
 新实验采用 `schema_version: 2`。每道题的方向 `sense` 来自冻结模型。所有有解的结论都记录核验后的 `checked_objective` 与每次的 `objective_samples`，包括没有公开参考值的内置题。重复结果必须一致。最小化不能上升，最大化不能下降，已证最优的目标值须完全相同。已有可行解不能退化成无解或无结论。旧版 Lean 入口未返回目标值时，从已核验的点与原始目标重算。
 
-[实验筛选](../tools/rsi/protocol.py)和[发布验收](../tools/rsi/registry.py)都检查上述条件。历史 v1 报告可回看，缺少目标值而无法比较的仅可行解或误差界不能据此重新认证。报告版本与候选 v1、v2 的名称相互独立。
+[实验筛选](../tools/rsi/protocol.py)和[发布验收](../tools/rsi/registry.py)都检查上述条件。历史 v1 报告可回看，缺少目标值而无法比较的仅可行解或误差界不能据此重新认证。报告版本与候选 v1、v2、v3 的名称相互独立。
 
 首先要求**逐实例证据保证不退步**：精确最优/不可行不能退化为近似、仅可行或无结论，最优不能变成不可行；已认证的正 gap 不得增大。更多精确结论、从无结论获得全局界，或缩小已认证 gap 都可形成改进；证据质量相同时，训练集所有实例的中位时间之和须至少改善 5%。自报 pivot 数只供观察，不参与可信评分。
 
@@ -366,7 +370,7 @@ python3 tools/rsi/run.py --require-lean \
 }
 ```
 
-这些数量和摘要必须来自实际 CI 结果，不能复制示例数值。CI 负责确保套件运行在对应候选实现上并使用冻结测试；`attest` 不会把 proposer 的改动说明或它自行生成的测试总结当作独立验收。认证阶段使用单独受控环境中的 HMAC-SHA256 密钥，至少 32 字节，密钥不得提供给候选或编码 agent。HMAC 只认证记录出处和完整性，不证明测试报告内容或程序的数学正确性。
+这些数量和摘要必须来自实际 CI 结果，不能复制示例数值。CI 负责确保套件运行在对应候选实现上并使用冻结测试；`attest` 不会把 proposer 的改动说明或它自行生成的测试总结当作独立验收。认证阶段使用单独受控环境中的 HMAC-SHA256 密钥，长度为 32 至 4,096 字节，密钥不得提供给候选或编码代理。HMAC 只认证记录出处和完整性，不证明测试报告内容或程序的数学正确性。
 
 ```sh
 # 仅维护者/CI；评测与独立回归已完成后执行，不会重新运行它们。
@@ -384,7 +388,7 @@ python3 tools/rsi/registry.py prepare \
 
 ### 已完成的真实编码实验（2026-12-12）
 
-经用户授权，本机实际运行了一次 Codex proposer，得到仅修改 `Rational::checked_neg` 的候选：保留已约分的分母，省去重复 GCD，继续使用 checked negation。原有 core/lab 的 24 项测试，以及独立 Rust 对照与 Python Fraction 的 53,600 个边界/随机案例全部通过。
+一次本地 Codex 实验得到仅修改 `Rational::checked_neg` 的候选：保留已约分的分母，省去重复 GCD，继续使用 checked negation。原有 core/lab 的 24 项测试，以及独立 Rust 对照与 Python Fraction 的 53,600 个边界/随机案例全部通过。
 
 为单独评估这项代码改动，原版和候选都使用 Bland，每实例重复 11 次。13 个训练实例的中位耗时之和为原版 **60.701 ms**、候选 **69.605 ms**；候选未达到 5% 提升门槛，保留原版，未进入候选 holdout 评估，也未修改产品 solver。该结果只描述这次本机实验。
 
@@ -407,7 +411,7 @@ Codex 在 `simplex.rs` 中让同一枢轴行共用一次精确倒数计算，除
 
 ## 启用真正的 Codex 编码循环
 
-需要本机安装并登录 Codex，且上述 Cargo 基线构建已经完成；不需要 Lean。显式运行：
+请先安装并登录 Codex，完成上述 Cargo 基线构建。启用此功能会连接在线服务，运行前请检查可发送的源码和训练观测数据。以下命令会实际调用编码代理。
 
 ```sh
 python3 tools/rsi/run.py --agent codex \
@@ -449,7 +453,7 @@ proposer 从 stdin 读取 JSON：轮次、剩余轮数、当前 incumbent 的命
 以下是普通代码回归，不调用 Lean、Verus 或真实 Codex 服务。构建和测试按顺序执行即可；证明脚本不属于当前开发检查清单。
 
 ```sh
-cargo build --locked -j1 -p optimize-cli -p solver-lab --bins
+cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
 python3 tests/rsi_process_smoke.py
 python3 tests/rsi_protocol_smoke.py
 python3 tests/rsi_registry_smoke.py
@@ -458,6 +462,13 @@ python3 tests/rsi_agent_smoke.py
 python3 tests/rsi_mps_smoke.py
 python3 tests/rsi_functions_smoke.py
 python3 tests/rsi_public_smoke.py
+python3 tests/rsi_direct_smoke.py
+python3 tests/rsi_sos_smoke.py
+python3 tests/miplib_residual_smoke.py
+python3 tools/rsi/sos_audit.py --verify docs/rsi-search-v2-sos.json
+python3 tools/rsi/html_report.py --check
+python3 tools/rsi/html_report_en.py --check
+python3 tools/project_page.py --check
 ```
 
 公开基准测试默认离线运行。缓存就绪时还会验证完整训练和留出清单。如本地另有 `highspy`，会用 HiGHS 逐项对读原始 MPS。运行 RSI 本身不依赖 HiGHS。

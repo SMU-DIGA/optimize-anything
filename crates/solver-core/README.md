@@ -1,7 +1,9 @@
 # Exact two-phase simplex
 
-This crate implements an exact two-phase primal simplex algorithm in Rust. It does
-not wrap another optimization solver. Phase I constructs feasibility using
+**English** · [简体中文](README.zh-CN.md) · [Project overview](../../README.md) · [Mixed-integer search](../solver-mip/README.md) · [Certificate checker](../solver-checker/README.md)
+
+This crate implements an exact two-phase primal simplex algorithm in Rust.
+Phase I constructs feasibility using
 artificial variables. Phase II optimizes the original objective. See the
 [MIT linear programming lecture notes](https://math.mit.edu/~shor/18.310/lpnotes310.pdf).
 
@@ -10,12 +12,11 @@ artificial variables. Phase II optimizes the original objective. See the
 `MAX_LP_CONSTRAINTS`). Any integer or binary column keeps the 64 variable and
 128 constraint limits (`MAX_VARIABLES`, `MAX_CONSTRAINTS`). The CLI's 8 MiB file
 limit can bind first. Equalities become two canonical inequalities.
-A contradictory bound pair is retained and can produce a Farkas certificate rather
-than being silently repaired.
+A contradictory bound pair is retained and can produce a Farkas certificate.
 
-Variables have `kind: "continuous" | "integer" | "binary"`; omission defaults to
-`continuous`. **This crate solves their continuous LP relaxation.** The separate
-MIP layer enforces integrality. Binary bounds must each be in `[0,1]`; no rounding
+Variable `kind` may be `continuous`, `integer` or `binary` and defaults to
+`continuous`. **This crate solves the continuous LP relaxation.** The separate
+MIP layer enforces integrality. Binary bounds must each be in `[0,1]`. No rounding
 or clipping occurs. `solve` is a compatibility alias for `solve_lp`.
 
 ## Exact arithmetic and resource limits
@@ -23,7 +24,7 @@ or clipping occurs. `solve` is a compatibility alias for `solve_lp`.
 Integer, decimal, and integer-fraction strings have exact rational semantics.
 Scientific notation, NaN, and infinite bounds are unsupported. Arithmetic uses
 reduced fractions and checked `i128`. An intermediate operation outside that range
-returns `arithmetic_limit`; it never switches to floating point. Large denominators
+returns `arithmetic_limit`. The solver never switches to floating point. Large denominators
 can exhaust the range even in a small model.
 
 `solve_lp_with_limit(&Model, usize)` accepts an explicit pivot budget. The default
@@ -65,23 +66,22 @@ The canonical problem is `max cᵀx` subject to `Ax ≤ b`, with free variables 
 For `sense = min`, negate the original objective to obtain `c`. The result's
 `objective` field retains the original objective sign.
 
-Canonical rows retain a stable order:
+The order of canonical rows is fixed.
 
-1. Each explicit constraint, in input order: `le` unchanged; `ge` with all
-   coefficients and the right-hand side negated; `eq` first unchanged, then negated.
-2. Each variable, in input order: upper bound `xᵢ ≤ upper`, then lower bound
-   `−xᵢ ≤ −lower`.
+1. Process explicit constraints in input order. Preserve `le`. For `ge`, negate all
+   coefficients and the right-hand side. For `eq`, include the original row and then its negation.
+2. Process variables in input order. Include the upper bound `xᵢ ≤ upper` before
+   the lower bound `−xᵢ ≤ −lower`.
 
 Internally, the solver substitutes `x = lower + z`, `z ≥ 0`. Negative shifted
 right-hand sides receive artificial variables. Slack reduced costs recover
-canonical row multipliers; reduced costs for `z ≥ 0` are transferred to the existing
-lower-bound rows. Certificates therefore refer to the original canonical model,
-not the temporary tableau or its variable shift.
+canonical row multipliers. Reduced costs for `z ≥ 0` are transferred to the existing
+lower-bound rows. Certificates therefore refer to the original canonical model.
 
 ### Optimality
 
 `Certificate { version: 1, primal, dual }` contains exact rational strings. The
-dual has one entry for every canonical row, including bound rows. Check:
+dual has one entry for every canonical row, including bound rows. All four conditions must hold.
 
 ```text
 Ax ≤ b
@@ -97,7 +97,7 @@ MIP proof is checked by the MIP verification layer.
 
 ### Infeasibility
 
-`InfeasibilityCertificate { version: 1, dual }` uses the same row order. Check:
+`InfeasibilityCertificate { version: 1, dual }` uses the same row order. All three conditions must hold.
 
 ```text
 y ≥ 0
@@ -106,32 +106,33 @@ bᵀy < 0
 ```
 
 These Farkas multipliers contradict feasibility of the original linear system.
-LP infeasibility also implies infeasibility of any integer subset; the converse
+LP infeasibility also implies infeasibility of any integer subset. The converse
 does not hold, so integer-only infeasibility needs the MIP proof machinery.
 
 ## Result states
 
 | Status | Meaning |
 | --- | --- |
-| `optimal_candidate` | Primal/dual LP certificate candidate; independently check before accepting. |
-| `infeasible_candidate` | Farkas certificate candidate; independently check before accepting. |
-| `iteration_limit` | Pivot budget exhausted; no optimality or infeasibility certificate is claimed. |
-| `arithmetic_limit` | A checked exact arithmetic operation exceeded the implementation range. |
+| `optimal_candidate` | A primal and dual LP certificate awaits independent verification. |
+| `infeasible_candidate` | A Farkas certificate awaits independent verification. |
+| `iteration_limit` | The pivot budget ran out before a proof was available. |
+| `arithmetic_limit` | An exact operation exceeded the arithmetic range or the sparse factor storage budget ran out. |
+| `cancelled` | A cancellation request stopped the solve and suppressed any claim. |
 | `unsupported` | Model dimensions, numeric syntax, or variable domain is outside the contract. |
 | `unknown` | An unexpected internal simplex condition prevented a defensible conclusion. |
 
 Only optimality returns `solution`, `objective`, and `certificate`. Infeasibility
-returns `infeasibility_certificate`. Limits and unknown states carry neither proof;
-they are not infeasibility claims. With required finite bounds there is no public
+returns `infeasibility_certificate`. Limits, cancellations and unknown states leave
+optimality and infeasibility unresolved. With required finite bounds there is no public
 unboundedness claim.
 
 ## Trust boundary and tests
 
 The independent checker does not invoke simplex or Gaussian elimination. It shares
 model parsing, canonicalization, rational arithmetic, and dot products with this
-crate; these are explicitly part of its trusted computing base. There is no
-machine-checked correctness proof of this Rust implementation. Exact certificate
-checking is not end-to-end formal verification or proof of natural-language intent.
+crate. These are explicitly part of its trusted computing base. There is no
+machine-checked correctness proof of this Rust implementation. Certificate
+checking cannot establish whether the model captures natural-language intent.
 
 Tests include 180 deterministic random two-dimensional LPs compared with a separate
 Cramer's-rule vertex oracle, exact certificate equations for optimal and infeasible
@@ -140,14 +141,17 @@ equalities, minimization, zero objectives, fractions, overflow, iteration limits
 64-variable transportation, 128 explicit constraints, and the user-facing production
 and transportation examples.
 
+Run the tests from the repository root.
+
 ```sh
-cargo test --offline -p solver-core
+cargo test --locked -p solver-core
 ```
 
 ## External Lean certificate proofs
 
-Canonical rational LP certificates and complete mixed-integer certificate trees
-have Lean soundness theorems and a concrete witness exporter; see
-[formal verification](../../docs/formal-verification.md). Each exported witness
-must pass the Lean kernel check. This does not prove this Rust implementation or
-the JSON-to-model/tree translation. `kernel_formally_verified` remains false.
+[Formal verification work](../../docs/formal-verification.en.md) is paused.
+Earlier Lean proofs cover the soundness of canonical rational LP certificates
+and complete mixed-integer proof trees. An optional exporter can generate
+concrete witnesses for separate Lean kernel checks. The Rust implementation
+and the translation from JSON to models and trees remain unproved.
+`kernel_formally_verified` remains `false`.

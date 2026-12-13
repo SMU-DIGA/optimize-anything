@@ -1,0 +1,58 @@
+name: Publish GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pages.yml'
+      - 'solver-plan*.html'
+      - 'PLAN*.md'
+      - 'README*.md'
+      - 'docs/**'
+      - 'crates/**/README*.md'
+      - 'examples/production.json'
+      - 'tools/project_*.py'
+      - 'tools/rsi/**'
+      - 'tests/public_docs_smoke.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate both languages and build the static site
+        run: |
+          python3 tools/rsi/html_report.py --check
+          python3 tools/rsi/html_report_en.py --check
+          python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site
+          python3 tools/project_page.py --check --site "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    # Before launch, check the site on push and leave publication to the maintainer.
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.private == false
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the checked site
+        id: deployment
+        uses: actions/deploy-pages@v4

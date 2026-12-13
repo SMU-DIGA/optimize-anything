@@ -1,10 +1,12 @@
-# 发布无需 Rust 的安装包
+# 构建与发布命令行安装包
 
-普通用户下载预编译二进制，不需要安装 Rust、Cargo 或 Node.js。Rust 只存在于维护者的构建环境中。
+[English](releasing.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [发布工作流](../.github/workflows/release.yml)
 
-当前仓库已提供打包脚本和 GitHub Actions 发布流程。首个二进制 Release 仍需由维护者发布；在此之前，GitHub 的 `releases/latest/download` 安装地址不可用。本次代码改动本身不会创建标签、推送提交或发布 Release。
+本文面向维护者。把编译好的 CLI 作为 GitHub Release 附件发布后，用户无需安装 Rust 就能运行。项目网站和二进制包各自独立发布。安装前请在 [Releases](https://github.com/SMU-DIGA/optimize-anything/releases) 查看是否有对应平台的安装包。`latest/download` 需要一个附件齐全的正式版本。也可以直接[从源码构建](guide.zh-CN.md)。
 
 ## 平台与文件约定
+
+[工作流](../.github/workflows/release.yml)配置了以下构建环境。发布前请确认目标仓库可用的 runner 及构建工具。
 
 | 平台 | Rust target | 构建 runner |
 | --- | --- | --- |
@@ -13,50 +15,65 @@
 | Linux x86-64 | `x86_64-unknown-linux-musl` | `ubuntu-24.04` |
 | Linux ARM64 | `aarch64-unknown-linux-musl` | `ubuntu-24.04-arm` |
 
-这些 runner 标签和架构来自 [GitHub 官方 runner 列表](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)。Linux 使用静态 musl 构建，发布检查会拒绝带 ELF 动态解释器的程序。macOS 构建仍依赖系统库；当前流程没有 Apple Developer ID 签名或 notarization，也不包含 Windows 安装包。
+Linux 任务安装 `musl-tools`，检查静态链接并拒绝含 ELF 动态解释器的程序。macOS 版本依赖系统库，当前工作流不执行 Apple Developer ID 签名或公证。构建矩阵暂未包含 Windows。
 
-每个平台生成两个文件：
+每个平台生成两个文件。压缩包根目录中只有一个普通可执行文件 `optimize-anything`。
 
 ```text
 optimize-anything-<target>.tar.gz
 optimize-anything-<target>.tar.gz.sha256
 ```
 
-归档中只有根目录下的普通可执行文件 `optimize-anything`。SHA-256 文件采用 `<64 位十六进制摘要>  <归档名>` 格式。Release 另附 `install.sh` 和 `install.sh.sha256`；安装器保留 `oa` 命名冲突检测。
+发布任务另附 `install.sh` 和 `install.sh.sha256`，四个平台合计十个附件。校验文件的每行依次是 64 位十六进制摘要、两个空格及文件名。SHA-256 可检测文件损坏或不匹配。同一发布页提供的压缩包和校验文件依赖相同的信任来源。
 
 ## 本地打包
 
-在对应架构的机器上构建，版本号需与根 `Cargo.toml` 的 `workspace.package.version` 一致：
+从干净的源码目录开始，选择本机对应的目标平台。下面以 Apple Silicon 和工作区版本 `0.1.0` 为例。打包脚本会运行待打包程序的 `--version` 进行检查。
 
 ```sh
 target=aarch64-apple-darwin
+version=0.1.0
 rustup target add "$target"
 cargo build --locked --release -p optimize-cli --bin optimize-anything --target "$target"
-./scripts/package-release.sh "$target" 0.1.0
+./scripts/package-release.sh "$target" "$version"
+archive="optimize-anything-$target.tar.gz"
+(
+  cd artifacts/release
+  shasum -a 256 -c "$archive.sha256"
+  tar -tzf "$archive"
+)
 ```
 
-脚本接口为 `TARGET VERSION [OUTPUT_DIR] [BINARY_PATH]`。默认输出到 `artifacts/release`，默认输入为 `target/<target>/release/optimize-anything`。已有本机产物时可指定路径：
+有 `sha256sum` 的系统也可在同一目录运行 `sha256sum --check "$archive.sha256"`。[打包脚本](../scripts/package-release.sh)的参数为 `TARGET VERSION [OUTPUT_DIR] [BINARY_PATH]`。版本号不带 `v` 前缀，须与根 [Cargo.toml](../Cargo.toml) 中的 `workspace.package.version` 一致。默认输出目录为 `artifacts/release`，默认输入路径为 `target/<target>/release/optimize-anything`。如指定其他可执行文件，请确保它确实面向所选平台。
+
+在同一终端继续进行本地试装。下面的命令在临时目录模拟指定版本的下载路径，无需上传文件或修改已有安装。
 
 ```sh
-./scripts/package-release.sh aarch64-apple-darwin 0.1.0 \
-  artifacts/release target/release/optimize-anything
+work=$(mktemp -d)
+assets="$work/releases/download/v$version"
+mkdir -p "$assets"
+cp "artifacts/release/$archive" "artifacts/release/$archive.sha256" "$assets/"
+OA_RELEASE_BASE_URL="file://$work/releases" bash scripts/install.sh \
+  --version "$version" --prefix "$work/install" --no-shortcut
+"$work/install/bin/optimize-anything" --version
+"$work/install/bin/optimize-anything" solve examples/production.json \
+  --json --output "$work/certificate.json"
+"$work/install/bin/optimize-anything" verify "$work/certificate.json" --json
 ```
 
-打包前会执行 `--version`，拒绝版本不符的产物。请在实际目标机器上完成测试；仅改归档文件名不能将本机程序变成其他平台的程序。
+生产示例应返回目标值 `9`，核验结论为 `exact_optimal`。[安装器测试](../tests/binary_install_smoke.py)另覆盖校验失败、已有命令冲突等情况。
 
 ## 验证与发布
 
-先提交本次安装器、CLI、测试和 workflow 所需的完整文件。在 GitHub Actions 中手动运行 **Release binaries**，四个平台都会构建、运行 CLI 与安装器测试、测试真实终端、打包并上传构建产物。手动运行不会发布 Release。
-
-需要发布时，先更新根 `Cargo.toml` 版本及锁文件，并将对应版本的提交推送到仓库。确认发布内容后，为该提交创建与 Cargo 版本一致的 `vX.Y.Z` 标签并推送。例如版本为 `0.1.0` 时：
+1. 核对准备发布的提交、工作区版本和锁文件。在目标分支手动运行 GitHub Actions 的 **Release binaries**。四个平台都会构建、运行工作区测试、验证安装器和真实终端、打包并上传工作流产物。手动演练不会触发发布任务。
+2. 检查各平台的构建产物与预期发布内容。确认目标标签和 Release 尚未创建，发布任务有权限写入仓库。
+3. **决定正式发布后**，为已审阅的提交创建与版本匹配的标签。以下命令会推送标签，触发版本 `0.1.0` 的发布流程。请先确认当前提交及版本号。
 
 ```sh
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-标签触发构建；标签版本不符或任一平台检查失败时，发布任务不会运行。只有发布任务具备 `contents: write` 权限。全部通过后，任务先创建含完整附件的草稿，再发布；预发布版本会标记为 prerelease，正式版本更新 latest。
+标签推送会再次运行构建矩阵。各平台校验标签与工作区版本，全部通过后才运行具备 `contents: write` 权限的发布任务。该任务先核验归档摘要，创建草稿并上传全部附件，再公开发布。含连字符的版本将标为预发布，正式版本更新 latest。
 
-若上传阶段失败且留下同名草稿，检查并删除该未发布草稿后再重跑发布任务。流程不会覆盖已有 Release 的附件。发布后应从 GitHub Release 下载 `install.sh`，在没有 Rust 的干净环境验证安装与启动，并检查两个命令是否按冲突规则工作。
-
-SHA-256 用于发现下载损坏与不匹配的文件；归档和校验文件来自同一个 HTTPS Release，不是独立的代码签名信任链。
+上传中断后，请先检查同名草稿，再决定如何重试。工作流创建新 Release，不会覆盖已有附件。保留已发布的版本。发布完成后，在未安装 Rust 的干净机器上从该 Release 试装，确认完整命令可运行，已有的其他 `oa` 命令不受影响。

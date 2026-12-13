@@ -1,5 +1,7 @@
 # 求解规模实测
 
+[English](README.en.md) · **简体中文** · [项目概览](../../README.zh-CN.md) · [连续 LP 扩展评测](expanded/README.md) · [商业求解器对照](commercial/README.zh-CN.md)
+
 [新版连续 LP 的配对评测与复验证据](expanded/README.md)覆盖超过原 64 变量、128 行限制的模型。以下是扩展前的历史基线，保留原始数据和命令。
 
 2026-12-12，在 Apple M2 Pro（10 核、16 GiB）上串行运行本地 `oa` 发布构建。共 12 组、109 个规模点、1,090 次求解。每次最多 2 秒，所有返回的证书另起进程复验。这个时间预算用于衡量交互等待成本，可以自行改动。
@@ -78,7 +80,7 @@
 
 ### 复现
 
-在 macOS 或 Linux 的仓库根目录执行。计时只需 Python 3.10+ 标准库。绘图需 Matplotlib 和中文字体（如 Noto Sans CJK SC），外部对照需含 `milp` 的 SciPy。下列命令写入新目录，避免覆盖当前快照。
+在 macOS 或 Linux 的仓库根目录执行。计时只需 Python 3.10+ 标准库。绘图需 Matplotlib 和中文字体（如 Noto Sans CJK SC），外部对照需含 `milp` 的 SciPy。下列命令使用当前检出的求解器，并写入新目录。与历史数据比较前，可先对照[归档元数据](meta.json)中的二进制摘要。
 
 ```sh
 cargo build --locked --release -p optimize-cli --bin oa

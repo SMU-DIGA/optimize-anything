@@ -3,128 +3,117 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="跟踪 Optimize Anything 的开发计划、终端求解器实现、公开基准结果和 RSI 实验。">
+  <meta name="description" content="在终端中审阅模型，用 Rust 本地求解并复验证书。调整生产计划实例，查看性能实测、求解范围和开发计划。">
   <meta name="color-scheme" content="light">
   <link rel="alternate" hreflang="en" href="solver-plan.html">
   <link rel="alternate" hreflang="zh-CN" href="solver-plan.zh.html">
   <link rel="alternate" hreflang="x-default" href="solver-plan.html">
-  <title>Optimize Anything · 开发计划与实现记录</title>
+  <title>Optimize Anything · 在终端里建模、求解与核验</title>
+  <meta property="og:title" content="Optimize Anything · 在终端里建模、求解与核验">
+  <meta property="og:description" content="在终端中审阅模型，用 Rust 本地求解并复验证书。调整生产计划实例，查看性能实测、求解范围和开发计划。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#073e38">
+  <link rel="icon" type="image/svg+xml" href="docs/project/mark.svg">
   <link rel="stylesheet" href="docs/project/plan.css">
+  <link rel="stylesheet" href="docs/project/landing.css">
 </head>
 <body>
 <a class="skip" href="#main">跳转到正文</a>
-<aside class="rail" aria-label="文档目录">
-  <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">∀</span><span>Optimize Anything<small>RESEARCH &amp; ENGINEERING</small></span></a>
-  <div class="rail-meta">开发计划与实现<br>2026 年 12 月 13 日</div>
-  <nav aria-label="章节导航">
-    <a href="#decision" class="active">当前重点</a>
-    <a href="#roadmap">开发计划</a>
-    <a href="#architecture">已实现能力</a>
-    <a href="#acceptance">求解规模与实测</a>
-    <a href="#commercial">商业求解器对照</a>
-    <a href="#evolution">RSI 逐轮进展</a>
-    <a href="#sources">项目记录</a>
-  </nav>
-  <div class="rail-bottom"><div class="progress" aria-hidden="true"><span id="reading-progress"></span></div></div>
-</aside>
-<div class="page">
-  <header class="topbar"><span class="topbar-text"><span>Optimize Anything　/　</span>开发计划与实现记录</span><div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="solver-plan.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html" aria-current="page">中文</a></div><button type="button" class="button" id="print-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/><path d="M17 11h1"/></svg>打印 / 存为 PDF</button></header>
-  <main id="main" class="content">
-    <noscript><div class="nojs">正文可直接阅读；启用 JavaScript 可切换示例视图。也可使用浏览器菜单打印。</div></noscript>
-    <div class="hero">
-      <div>
-        <div class="eyebrow">PROJECT LOG · 2026.12.13</div>
-        <h1>从需求到模型，<br><span>让最优有据可查。</span></h1>
-        <p class="intro">用户用自己的话描述问题，审阅变量和约束，再由 Rust 求解器给出方案与证据。当前重点是减少建模误解，让更多真实问题通过独立核验。</p>
-        <div class="hero-actions"><a class="button primary" href="#roadmap">查看开发计划</a><a class="button" href="#architecture">查看已有实现</a></div>
-      </div>
-      <div class="hero-visual">
-        <div class="visual-top"><span>一个结果，一份依据</span><span class="tag">LP 示例</span></div>
-        <svg viewBox="0 0 350 300" role="img" aria-label="线性规划示例图：可行域由两条资源约束围成，最优点为甲产品一吨、乙产品三吨，目标值九千元。">
-          <defs><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse" x="44" y="22"><path d="M44 0H0V44" fill="none" stroke="#dae6e2" stroke-width="1"/></pattern></defs>
-          <rect x="44" y="22" width="264" height="242" fill="url(#grid)"/>
-          <path d="M44 264L154 264L88 132L44 88Z" fill="#b9dfcc" fill-opacity=".8"/>
-          <path d="M44 44L154 264M44 88L220 264" stroke="#619482" stroke-width="1.6"/>
-          <path d="M44 66L176 264" stroke="#0b6d58" stroke-width="2" stroke-dasharray="5 5"/>
-          <path d="M44 20V264H316" stroke="#7e9993" stroke-width="1.4" fill="none"/>
-          <path d="M88 132V264M44 132H88" stroke="#126e58" stroke-dasharray="3 5" fill="none"/>
-          <circle cx="88" cy="132" r="11" fill="#fff"/><circle cx="88" cy="132" r="5" fill="#08695b"/>
-          <rect x="109" y="94" width="122" height="47" rx="7" fill="#fff" stroke="#c2dcd0"/>
-          <text x="123" y="114" font-size="13" font-family="monospace" fill="#08695b">x = 1, y = 3</text><text x="123" y="132" font-size="12" font-family="sans-serif" fill="#526770">最优利润 9 千元</text>
-          <text x="29" y="281" font-size="12" font-family="monospace" fill="#526770">0</text><text x="85" y="282" font-size="12" font-family="monospace" fill="#526770">1</text><text x="26" y="137" font-size="12" font-family="monospace" fill="#526770">3</text><text x="320" y="269" font-size="14" font-family="monospace" fill="#526770">x</text><text x="39" y="14" font-size="14" font-family="monospace" fill="#526770">y</text><text x="64" y="226" font-size="13" font-family="sans-serif" fill="#356c59">可行域</text>
-        </svg>
-        <div class="visual-note">3x + 2y ≤ 4 + 5 = 9　<a href="#first-loop">查看证明</a></div>
-      </div>
-    </div>
-    <div class="meta-strip" aria-label="本地开发版本实测摘要">
-      <div><strong>1,024 个连续变量</strong><span>LP 维度上限，显式约束最多 2,048 条</span></div>
-      <div><strong>56 / 78 道稳定通过</strong><span>合成留出题，旧版通过 22 道</span></div>
-      <div><strong>1 / 7 道公开题通过</strong><span>新增 Netlib 题中有 5 道未能导入</span></div>
-    </div>
-
-    <section class="section" id="decision">
-      <div class="section-heading">
-        <div class="eyebrow">Current focus</div>
-        <h2>先解决公开模型的导入与算术问题</h2>
-        <p class="lede">连续 LP 已能处理更大的结构化模型。公开题暴露出两个具体问题，部分 MPS 文件无法转成等价的有界模型，部分题在求解时耗尽精确算术范围。</p>
-      </div>
-      <ul class="editorial-list">
-        <li><strong>求解器</strong><p>修复 5 道公开题的导入问题，定位 SC205 的溢出，同时保证 SC105 仍能给出可复算的最优证书。补充一组新题验证改进能否迁移。</p></li>
-        <li><strong>用户建模</strong><p>从排班、生产和项目选择开始，检查助手能否发现歧义。用户改口以后，已确认且未涉及的条件应当保留。</p></li>
-        <li><strong>商业求解器对照</strong><p>MIPLIB 2017 的 240 题中，原始维度符合当前上限的只有 4 题，2 题取得已核验的可行解。<a href="#commercial">查看商业软件的公开成绩与我们的差距</a>。</p></li>
-      </ul>
-    </section>
-
-    <section class="section" id="roadmap">
-      <div class="section-heading">
-        <div class="eyebrow" id="start">Roadmap</div>
-        <h2>开发计划与验收条件</h2>
-        <p class="lede">展开任务可查看具体改动和验收方法。这里统计本轮计划，项目已有功能单独列在下一节。</p>
-      </div>
-      <div class="tools" hidden id="filters">
-        <div class="tabs" role="group" aria-label="筛选任务状态">
-          <button type="button" data-filter="all" aria-pressed="true">全部</button>
-          <button type="button" data-filter="todo" aria-pressed="false">待完成</button>
-          <button type="button" data-filter="done" aria-pressed="false">已完成</button>
+<!-- introduction -->
+<header class="mast">
+  <div class="mast-inner">
+    <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="docs/project/mark.svg">Optimize Anything</a>
+    <nav id="sections" aria-label="章节导航"><a href="#quickstart">快速开始</a><a href="#architecture">功能</a><a href="#acceptance">评测</a><a href="#commercial">商业对照</a><a href="#evolution">RSI</a><a href="#roadmap">计划</a></nav>
+    <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="solver-plan.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html" aria-current="page">中文</a></div>
+    <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="导航菜单" hidden>
+      <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
+    </button>
+    <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
+</header>
+<main id="main">
+  <div class="cover">
+    <div class="opening">
+      <div class="pitch">
+        <p class="kicker">终端优化助手</p>
+        <h1>本地求解，<br><em>结果可复验。</em></h1>
+        <p class="deck">把生产安排、项目选择或配送需求写成可审阅的数学模型。用 Rust 在本地求解，导出证书，再独立核验结果。</p>
+        <div class="actions">
+          <a class="button primary" href="#quickstart">运行示例 <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md">使用指南 <span aria-hidden="true">↗</span></a>
         </div>
-        <span class="task-count" role="status"></span>
-        <button type="button" class="button" id="expand">展开全部</button>
+        <p class="platform">macOS 与 Linux · 本地模型无需 AI 账号</p>
       </div>
-      <div id="tasks">
-<!-- tasks -->
-<div class="task-group">
-  <h3>第一阶段 · 核实建模质量与产品收益</h3>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>建立多轮建模测试集</span></summary><p>从排班、生产和项目选择开始，为每段对话标注已确认条件、仍需追问的内容、允许的模型和反例。覆盖单位、否定词、整数性、软硬约束及中途改口。分别记录漏问、擅自补值、误改旧条件和完成建模所需轮数。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>让用户看清模型改了什么</span></summary><p>修改后展示用户原话对应的条件、修改前后的差异和未确认的假设。验收时逐条核对未涉及的约束保持不变，撤销能恢复上版，未澄清时不能用旧模型作答。</p></details>
-  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>补上没有参考答案时的解质量检查</span></summary><p>协议和发布验收均核对优化方向和经核验的目标值。最大化与最小化的反例见回归测试。</p></details>
-  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>接入离线报告复验</span></summary><p>日常 CI检查 RSI HTML 是否过期，并从完整计时行和压缩保存的精确证书重算 LP 汇总。</p></details>
-  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>用默认参数直接比较原版、v2、v3</span></summary><p>同一组 45 题，每题每版跑 5 次，独立重建后再测一次。实验入口和包含复验的 <code>oa solve</code> 分开计时。保留全部 2,700 次测量。</p></details>
-  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>更新实验报告</span></summary><p>中英文项目页列出两次构建的实测曲线、逐题快慢、证书等级和去掉两道主要耗时题后的变化，RSI 报告保留前两轮估算线。</p></details>
-</div>
-<div class="task-group">
-  <h3>第二阶段 · 在相同预算下扩大可解规模</h3>
-  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>扩展连续 LP</span></summary><p>加入精确稀疏修正单纯形法，复用原始模型上的原始/对偶与 Farkas 证书。用不同实现的有理数复验和 HiGHS 数值参考交叉核对。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>优先修复公开模型的导入与数值限制</span></summary><p>已支持带说明的 MPS 标题、匿名 RHS 和整数界。下一步支持缺省无穷界，能证明等价时再做界收紧，禁止随意填大常数。先解决固定 Netlib 组的 5 次导入失败及 SC205 的算术上限，保留目前已通过的 SC105。另冻一组新题评价泛化能力。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>建立商业对照</span></summary><p>在具备相应许可的机器上接入 Gurobi、CPLEX 和另一种商用引擎。先按各自声明的求解状态和独立核对后的可行性、目标差、最优界比较，再分列精确证书。固定产品版本、硬件、线程数、容差、种子与时限。分开记录模型读取、求解和证书复验时间。保留无法导入、超时、异常和未知状态，先列全量覆盖率，再列共同可解子集的速度分布。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>先补独立验收题</span></summary><p>保留现有 45 题作回归集。在下一轮调参前，另行固定未用于调参的实例、分组、来源、参考值、容差和内容摘要。按模型类型、规模与难度分别报告。超出建模范围的公开题列明原因，避免截断后沿用原题成绩。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐项试验求解改进</span></summary><p>先分别试验分数约简、精确基重分解和浮点候选基的有理数重建，减少中间分数膨胀，再比较整数分支顺序与界收紧。用相同实例、种子和 2 秒预算重画规模曲线。分别检查 32 变量稀疏 LP 的算术失败能否少于 9 次，48、64 变量全二元组能否分别超过现有 1/10、0/10 的最优证明率。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补强非凸问题的证据</span></summary><p>在 2–8 维双阱上试验更紧的区间界，记录新增多少可复验的全局界、误差和证书大小。若要将平方和证据纳入产品，另行评审核验协议、错误证书测试和兼容性，保持现有 RSI 检查器冻结。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐轮作出保留或放弃的决定</span></summary><p>每个候选单独列出数学依据、适用条件、预算、实测变化和退步案例。优先使用有依据的等价变换与剪枝。启发式可以提出更好的可行点，排除搜索区域仍需可核验证据。</p></details>
-</div>
-<div class="task-group">
-  <h3>第三阶段 · 将通过验收的能力交付给用户</h3>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>核验语音实机体验</span></summary><p>在 macOS 和 Linux 上用真实麦克风测试权限拒绝、取消、超时和草稿编辑。用“至少、至多、不能”、数字与单位检查转写，确认用户提交前可纠正内容，临时录音在结束后清理。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补齐候选发布验收</span></summary><p>在独立 CI 中对候选执行七个 Rust 包和协议回归套件，留存测试来源、日志和二进制摘要。用 registry.py 生成认证记录与发布清单，核对实际合入的代码和策略，保留可回退的基线。未通过时继续使用原求解器。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>验证首个二进制发布</span></summary><p>先手动运行四平台构建。在无 Rust 的干净环境安装真实归档，验证命令冲突处理、升级失败保护、示例求解与证书复验。按发布说明发布后复核下载路径。原求解器的首发准备可与 RSI 实验并行。</p></details>
-</div>
-<!-- /tasks -->
+      <figure class="planner" id="example" aria-labelledby="plan-title">
+        <figcaption>
+          <div><h2 id="plan-title">每日生产计划</h2><span id="mix">甲 1 吨 · 乙 3 吨</span></div>
+          <div class="payoff"><span>每日利润</span><output id="daily" for="hours">¥9,000</output></div>
+        </figcaption>
+        <svg viewBox="0 0 460 246" role="img" aria-labelledby="plot-label">
+          <title id="plot-label">横轴为甲的吨数，纵轴为乙的吨数。甲 1 吨、乙 3 吨时利润最大。</title>
+          <defs>
+            <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V7" stroke="#9de9cd" stroke-opacity=".38" stroke-width="2"/></pattern>
+          </defs>
+          <g stroke="#36605c" fill="none" stroke-width=".8"><path d="M40 22V214M40 214H424"/><path d="M132 22V214M40 166H424"/><path d="M224 22V214M40 118H424"/><path d="M316 22V214M40 70H424"/><path d="M408 22V214M40 22H424"/></g>
+          <path id="feasible" d="M40 214H270L132 70L40 22Z" fill="#207762"/>
+          <path id="stripes" d="M40 214H270L132 70L40 22Z" fill="url(#hatch)"/>
+          <path d="M40 22L408 214" stroke="#a4f0c9" stroke-width="2.5" fill="none"/>
+          <path id="machine" d="M86 22L270 214" stroke="#fff7dd" stroke-width="2.5" fill="none"/>
+          <path d="M40 10V214H428" fill="none" stroke="#83aba1"/>
+          <g fill="#b9d3ce" font-size="14" text-anchor="middle"><text x="132" y="235">1</text><text x="22" y="171">1</text><text x="224" y="235">2</text><text x="22" y="123">2</text><text x="316" y="235">3</text><text x="22" y="75">3</text><text x="408" y="235">4</text><text x="22" y="27">4</text><text x="25" y="235">0</text><text x="442" y="219">甲</text><text x="40" y="14">乙</text></g>
+          <path id="projection" d="M40 70H132V214" fill="none" stroke="#ffd198" stroke-dasharray="4 5"/>
+          <g id="best" transform="translate(132 70)">
+            <circle r="14" fill="#ffbb76" fill-opacity=".20"/><circle r="7" fill="#ffbb76" stroke="#153d36" stroke-width="2"/>
+            <text id="coords" x="18" y="-6" fill="#ffcf98" stroke="#103e39" stroke-width="5" paint-order="stroke" font-size="17" font-weight="600">(1, 3)</text>
+          </g>
+        </svg>
+        <div class="legend-lp"><span>x + y ≤ 4</span><span id="hours-constraint">2x + y ≤ 5</span></div>
+        <div class="hours-control" hidden>
+          <label for="hours">机器工时</label>
+          <input type="range" id="hours" min="4" max="8" value="5" step=".5" aria-describedby="proof-equation">
+          <output for="hours" id="hour-value">5 h</output>
+        </div>
+        <div class="visual-note"><span id="proof-equation">3x + 2y ≤ 4 + 5 = 9</span><a href="#first-loop">为什么这是最优解 ↓</a></div>
+        <script id="example-model" type="application/json">{"name":"每日产量规划","sense":"max","variables":[{"name":"甲产量","lower":"0","upper":"4","unit":"吨/天","kind":"continuous"},{"name":"乙产量","lower":"0","upper":"4","unit":"吨/天","kind":"continuous"}],"objective":["3","2"],"constraints":[{"name":"每日处理量","coefficients":["1","1"],"relation":"le","rhs":"4"},{"name":"设备运行时间","coefficients":["2","1"],"relation":"le","rhs":"5"}],"objective_unit":"千元/天","assumptions":["产量允许小数；全部产品可以售出。","利润为恒定净利润；模型覆盖一天。","处理量与设备时间都是必须满足的硬限制。","所有输入数字按精确值理解。"]}</script>
+      </figure>
+    </div>
+  </div>
+  <div class="content">
+    <section class="section" id="quickstart">
+      <div class="start-grid">
+        <div class="section-heading">
+          <div class="eyebrow">快速开始</div>
+          <h2>从模型到证书</h2>
+          <p>准备好 Git 和稳定版 Rust。运行这组命令，构建终端程序，求解机器可用 5 小时的原始示例，再复验证书。首次构建需要下载依赖。</p>
+          <p class="note">终端使用中文提示，命令与 JSON 字段使用英文。</p>
+        </div>
+        <div class="runbook">
+          <div class="shell-head"><span>终端</span><button type="button" id="copy-run" hidden>复制命令</button></div>
+          <pre tabindex="0"><code id="run-commands">git clone https://github.com/SMU-DIGA/optimize-anything.git
+cd optimize-anything
+cargo build --locked -p optimize-cli --bin oa
+./target/debug/oa solve examples/production.json --output production-proof.json
+./target/debug/oa verify production-proof.json --json</code></pre>
+          <div class="checked"><b>✓ exact_optimal</b><span>目标值 9 · 差距 0</span></div>
+        </div>
       </div>
-      <p class="note paper">暂缓的工作包括 Rust 核验器的端到端形式化证明。现有证书针对用户确认的数学模型，仍依赖解析、模型转换和核验实现的正确性。</p>
+      <details id="first-loop">
+        <summary>两条约束如何证明利润上界</summary>
+        <p>用 x、y 表示甲和乙的吨数。假定产量允许小数且都能售出，每天最多处理 4 吨。每吨甲和乙分别需要 2 小时和 1 小时，利润分别为 3,000 元和 2,000 元。</p>
+        <div class="formula" id="proof-sum">3x + 2y = (x + y) + (2x + y) ≤ 4 + 5 = 9</div>
+        <p id="proof-text">机器可用 5 小时时，甲 1 吨、乙 3 吨正好用完两种资源，利润达到 9,000 元的上界，因此没有更好的可行方案。</p>
+        <p class="note">图表用这个模型的精确公式计算。可以下载当前工时对应的模型，在终端生成证书。</p>
+        <a id="save-example" href="examples/production.json" download="production.json">下载模型 · JSON</a>
+        <p class="note">把文件保存在项目根目录，运行 <code id="custom-command">./target/debug/oa solve production.json --output plan-proof.json</code></p>
+      </details>
+      <div class="guide-links"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md">安装与配置 ↗</a><a href="https://github.com/SMU-DIGA/optimize-anything/tree/main/examples">查看 10 个示例 ↗</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/optimization-guarantees.md">了解证书保证 ↗</a></div>
     </section>
+<!-- /introduction -->
 
     <section class="section" id="architecture">
       <div class="section-heading">
-        <div class="eyebrow">Implementation</div>
+        <div class="eyebrow">产品功能</div>
         <h2>已经实现了什么</h2>
         <p class="lede">当前产品以终端为入口。下列功能及测试对应 Rust 终端项目。</p>
       </div>
@@ -136,20 +125,20 @@
         <li id="engineering"><strong>候选验收<span class="tag">本地已验证</span></strong><p>RSI 在隔离副本中构建和评测候选。即使没有公开参考答案，验收也会核对已验证的目标值。最小化不能变大，最大化不能变小，已有证据的等级不能下降。</p></li>
         <li><strong>发行与更新<span class="tag amber">待验收</span></strong><p>已有 macOS、Linux 的 ARM64 和 x86-64 构建、打包与安装脚本。首个二进制发行包仍待实机验证。实验候选需要独立回归、发布验收和回退方案。</p></li>
       </ul>
-      <details id="first-loop">
-        <summary>回看原方案的产量例子，为什么 9 千元就是最优利润？</summary>
-        <div><p>甲、乙每天的产量分别为 x 和 y，允许小数并假定全部售出。每日处理量要求 x + y ≤ 4，设备时间要求 2x + y ≤ 5。两条约束相加就得到了利润的上界。</p>
-        <div class="formula">3x + 2y = (x + y) + (2x + y) ≤ 4 + 5 = 9</div>
-        <p>取甲 1 吨、乙 3 吨，正好用完两种资源，利润达到上界。如果用户要求整批生产或允许加班，需先调整模型，再重新求解。</p></div>
-      </details>
     </section>
 
     <section class="section" id="acceptance">
       <div class="section-heading">
-        <div class="eyebrow">Evaluation</div>
+        <div class="eyebrow">性能评测</div>
         <h2>求解规模与实际通过率</h2>
         <p class="lede">两组留出题共 78 道，旧版稳定通过 22 道，新版通过 56 道，包含 44 个最优证明和 12 个不可行证明。新增 34 道全部超出旧版输入范围。</p>
       </div>
+    <div class="meta-strip" aria-label="本地开发版本实测摘要">
+      <div><strong>1,024 个连续变量</strong><span>LP 维度上限，显式约束最多 2,048 条</span></div>
+      <div><strong>56 / 78 道稳定通过</strong><span>合成留出题，旧版通过 22 道</span></div>
+      <div><strong>1 / 7 道公开题通过</strong><span>新增 Netlib 题中有 5 道未能导入</span></div>
+    </div>
+
       <div class="tabs" role="tablist" aria-label="选择实测结果" data-tab-group="results">
         <button type="button" id="by-family" role="tab" aria-selected="true" aria-controls="coverage" data-panel="coverage">按题型</button>
         <button type="button" id="by-size" role="tab" aria-selected="false" aria-controls="timing" data-panel="timing">1,024 变量</button>
@@ -300,7 +289,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
 
     <section class="section" id="evolution">
       <div class="section-heading">
-        <div class="eyebrow">RSI experiments</div>
+        <div class="eyebrow">递归自我改进 · RSI</div>
         <h2>每轮实验改进了什么</h2>
         <p class="lede">三轮候选均以可复现的补丁保留，尚未应用于产品。下面的用时降幅各自相对于当轮基线，分别列出首测和独立重建复测。</p>
       </div>
@@ -430,8 +419,68 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="evidence-links"><a href="docs/rsi-defaults.csv" download>默认参数测试明细 · CSV</a><a href="docs/rsi-paired.csv" download>CLI 交替复测 · CSV</a><a href="docs/rsi-search-v3.csv" download>第 3 轮逐题数据 · CSV</a></div>
     </section>
 
+    <section class="section" id="decision">
+      <div class="section-heading">
+        <div class="eyebrow">当前重点</div>
+        <h2>先解决公开模型的导入与算术问题</h2>
+        <p class="lede">连续 LP 已能处理更大的结构化模型。公开题暴露出两个具体问题，部分 MPS 文件无法转成等价的有界模型，部分题在求解时耗尽精确算术范围。</p>
+      </div>
+      <ul class="editorial-list">
+        <li><strong>求解器</strong><p>修复 5 道公开题的导入问题，定位 SC205 的溢出，同时保证 SC105 仍能给出可复算的最优证书。补充一组新题验证改进能否迁移。</p></li>
+        <li><strong>用户建模</strong><p>从排班、生产和项目选择开始，检查助手能否发现歧义。用户改口以后，已确认且未涉及的条件应当保留。</p></li>
+        <li><strong>商业求解器对照</strong><p>MIPLIB 2017 的 240 题中，原始维度符合当前上限的只有 4 题，2 题取得已核验的可行解。<a href="#commercial">查看商业软件的公开成绩与我们的差距</a>。</p></li>
+      </ul>
+    </section>
+
+    <section class="section" id="roadmap">
+      <div class="section-heading">
+        <div class="eyebrow" id="start">路线图</div>
+        <h2>开发计划与验收条件</h2>
+        <p class="lede">展开任务可查看具体改动和验收方法。这里统计本轮计划，已实现的功能可在<a href="#architecture">产品功能</a>一节查看。</p>
+      </div>
+      <div class="tools" hidden id="filters">
+        <div class="tabs" role="group" aria-label="筛选任务状态">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="todo" aria-pressed="false">待完成</button>
+          <button type="button" data-filter="done" aria-pressed="false">已完成</button>
+        </div>
+        <span class="task-count" role="status"></span>
+        <button type="button" class="button" id="expand">展开全部</button>
+      </div>
+      <div id="tasks">
+<!-- tasks -->
+<div class="task-group">
+  <h3>第一阶段 · 核实建模质量与产品收益</h3>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>建立多轮建模测试集</span></summary><p>从排班、生产和项目选择开始，为每段对话标注已确认条件、仍需追问的内容、允许的模型和反例。覆盖单位、否定词、整数性、软硬约束及中途改口。分别记录漏问、擅自补值、误改旧条件和完成建模所需轮数。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>让用户看清模型改了什么</span></summary><p>修改后展示用户原话对应的条件、修改前后的差异和未确认的假设。验收时逐条核对未涉及的约束保持不变，撤销能恢复上版，未澄清时不能用旧模型作答。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>补上没有参考答案时的解质量检查</span></summary><p>协议和发布验收均核对优化方向和经核验的目标值。最大化与最小化的反例见回归测试。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>接入离线报告复验</span></summary><p>日常 CI检查 RSI HTML 是否过期，并从完整计时行和压缩保存的精确证书重算 LP 汇总。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>用默认参数直接比较原版、v2、v3</span></summary><p>同一组 45 题，每题每版跑 5 次，独立重建后再测一次。实验入口和包含复验的 <code>oa solve</code> 分开计时。保留全部 2,700 次测量。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>更新实验报告</span></summary><p>中英文项目页列出两次构建的实测曲线、逐题快慢、证书等级和去掉两道主要耗时题后的变化，RSI 报告保留前两轮估算线。</p></details>
+</div>
+<div class="task-group">
+  <h3>第二阶段 · 在相同预算下扩大可解规模</h3>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>扩展连续 LP</span></summary><p>加入精确稀疏修正单纯形法，复用原始模型上的原始/对偶与 Farkas 证书。用不同实现的有理数复验和 HiGHS 数值参考交叉核对。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>优先修复公开模型的导入与数值限制</span></summary><p>已支持带说明的 MPS 标题、匿名 RHS 和整数界。下一步支持缺省无穷界，能证明等价时再做界收紧，禁止随意填大常数。先解决固定 Netlib 组的 5 次导入失败及 SC205 的算术上限，保留目前已通过的 SC105。另冻一组新题评价泛化能力。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>建立商业对照</span></summary><p>在具备相应许可的机器上接入 Gurobi、CPLEX 和另一种商用引擎。先按各自声明的求解状态和独立核对后的可行性、目标差、最优界比较，再分列精确证书。固定产品版本、硬件、线程数、容差、种子与时限。分开记录模型读取、求解和证书复验时间。保留无法导入、超时、异常和未知状态，先列全量覆盖率，再列共同可解子集的速度分布。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>先补独立验收题</span></summary><p>保留现有 45 题作回归集。在下一轮调参前，另行固定未用于调参的实例、分组、来源、参考值、容差和内容摘要。按模型类型、规模与难度分别报告。超出建模范围的公开题列明原因，避免截断后沿用原题成绩。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐项试验求解改进</span></summary><p>先分别试验分数约简、精确基重分解和浮点候选基的有理数重建，减少中间分数膨胀，再比较整数分支顺序与界收紧。用相同实例、种子和 2 秒预算重画规模曲线。分别检查 32 变量稀疏 LP 的算术失败能否少于 9 次，48、64 变量全二元组能否分别超过现有 1/10、0/10 的最优证明率。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补强非凸问题的证据</span></summary><p>在 2–8 维双阱上试验更紧的区间界，记录新增多少可复验的全局界、误差和证书大小。若要将平方和证据纳入产品，另行评审核验协议、错误证书测试和兼容性，保持现有 RSI 检查器冻结。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐轮作出保留或放弃的决定</span></summary><p>每个候选单独列出数学依据、适用条件、预算、实测变化和退步案例。优先使用有依据的等价变换与剪枝。启发式可以提出更好的可行点，排除搜索区域仍需可核验证据。</p></details>
+</div>
+<div class="task-group">
+  <h3>第三阶段 · 将通过验收的能力交付给用户</h3>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>核验语音实机体验</span></summary><p>在 macOS 和 Linux 上用真实麦克风测试权限拒绝、取消、超时和草稿编辑。用“至少、至多、不能”、数字与单位检查转写，确认用户提交前可纠正内容，临时录音在结束后清理。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补齐候选发布验收</span></summary><p>在独立 CI 中对候选执行七个 Rust 包和协议回归套件，留存测试来源、日志和二进制摘要。用 registry.py 生成认证记录与发布清单，核对实际合入的代码和策略，保留可回退的基线。未通过时继续使用原求解器。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>验证首个二进制发布</span></summary><p>先手动运行四平台构建。在无 Rust 的干净环境安装真实归档，验证命令冲突处理、升级失败保护、示例求解与证书复验。按发布说明发布后复核下载路径。原求解器的首发准备可与 RSI 实验并行。</p></details>
+</div>
+<!-- /tasks -->
+      </div>
+      <p class="note paper">暂缓的工作包括 Rust 核验器的端到端形式化证明。现有证书针对用户确认的数学模型，仍依赖解析、模型转换和核验实现的正确性。</p>
+    </section>
+
     <section class="section" id="sources">
-      <div class="section-heading"><div class="eyebrow">Project history</div><h2>项目记录</h2></div>
+      <div class="section-heading"><div class="eyebrow">里程碑</div><h2>项目记录</h2></div>
       <dl class="record">
         <dt>2026 年 12 月 13 日 · RSI 第 3 轮</dt>
         <dd>基于 <code>69fdb2b</code> 验证 v3，补充默认参数对照、公开题导入复测和单题独立证明。</dd>
@@ -442,11 +491,11 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <dt>2026 年 11 月 25 日 · 初版方案</dt>
         <dd>设计了浏览器原型和证书核验流程。当时估计的人员规模、排期和自动发布方案未列入当前承诺。</dd>
       </dl>
-      <div class="evidence-links"><a href="https://github.com/SMU-DIGA/optimize-anything">项目仓库（成员访问）</a><a href="PLAN.md" download>下载计划原文</a></div>
+      <div class="evidence-links"><a href="https://github.com/SMU-DIGA/optimize-anything">GitHub 项目仓库</a><a href="PLAN.md" download>下载计划原文</a></div>
     </section>
-    <footer><span>Optimize Anything · 计划与实现</span><span>更新于 2026 年 12 月 13 日</span></footer>
-  </main>
-</div>
+    <footer><span>Optimize Anything · 计划与实现</span><span>评测于 2026 年 12 月 13 日</span><button class="button" id="print-button" type="button" hidden>打印 / PDF</button><a href="#main">返回顶部 ↑</a></footer>
+  </div>
+</main>
 <script src="docs/project/plan.js"></script>
 </body>
 </html>

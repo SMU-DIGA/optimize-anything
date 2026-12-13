@@ -1,12 +1,14 @@
 # 连续 LP 扩展评测
 
+[English](README.en.md) · **简体中文** · [项目概览](../../../README.zh-CN.md) · [扩展前基线](../README.md) · [商业求解器对照](../commercial/README.zh-CN.md)
+
 2026-12-13 · 基线 `325ac2b` · 两个版本都用发布构建和产品命令 `oa solve MODEL --json`。
 
 **在 78 个留出输入上，稳定给出精确证明的题数从 22 增至 56。** 新增 34 题全部超出旧版的输入范围。两版共同解决的 22 题没有显示出明显的速度差异。按问题类型拆开看，收益集中在路径、分块与运输模型。
 
 ![两版对结构化和随机 LP 的证明覆盖率，以及新版在四类结构化问题上的时间曲线](scaling.png)
 
-图中每个点只使用种子 41、73。横轴为对数刻度，右图用对数时间轴。左图每个规模 8 题，中图每个规模 4 题，右图每条线每点 2 题。两版在部分点重合。另有 6 道边界题单列在下表。曲线连接实测点，未测的中间规模不作估计。
+图中每个点只使用种子 41、73。横轴为对数刻度，右图用对数时间轴。左图每个规模 8 题，中图每个规模 4 题，右图每条线每点取 2 道题各自耗时中位数的中位数。两版在部分点重合。另有 6 道边界题单列在下表。曲线连接实测点，未测的中间规模不作估计。
 
 ## 公开题暴露的限制
 
@@ -81,7 +83,7 @@
 | 留出 41 | [CSV](seed-41/runs.csv) | [元数据](seed-41/meta.json) | [证明](seed-41/proofs.json) |
 | 留出 73 | [CSV](seed-73/runs.csv) | [元数据](seed-73/meta.json) | [证明](seed-73/proofs.json) |
 
-在仓库根目录用 Python 3 标准库离线复验，不需要 Rust、SciPy 或联网。
+在仓库根目录用 Python 3.10 或更新版本的标准库离线复验，不需要 Rust、SciPy 或联网。
 
 ```sh
 python3 tools/scaling/expanded_report.py --check
@@ -90,7 +92,7 @@ python3 tests/netlib_check_smoke.py
 
 ### 重新计时
 
-需提前准备 Cargo 依赖、SciPy 和 Matplotlib。使用新的输出目录。以下命令在 macOS 或 Linux 运行，保留原始证明包，生成另一份报告，不覆盖归档。
+需要包含提交 `325ac2b` 的 Git 历史、Rust 工具链及 Cargo 依赖、Python 3.10 或更新版本、SciPy 和 Matplotlib。以下各段命令使用同一终端会话和新的输出目录。以下命令在 macOS 或 Linux 运行，保留原始证明包，生成另一份报告，不覆盖归档。
 
 ```sh
 work=$(mktemp -d)

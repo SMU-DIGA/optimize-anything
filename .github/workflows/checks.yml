@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'docs/rsi*', 'PLAN*.md', 'solver-plan*.html', 'docs/project/**', 'tools/project_page.py', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_*.py', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'docs/rsi*', 'PLAN*.md', 'solver-plan*.html', 'docs/project/**', 'tools/project_page.py', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_*.py', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +27,7 @@ jobs:
       - name: Test terminal and bounded RSI processes
         run: |
           python3 tests/terminal_smoke.py
+          python3 tests/public_docs_smoke.py
           python3 tests/dashboard_smoke.py
           python3 tests/voice_smoke.py
           python3 tests/optimization_smoke.py

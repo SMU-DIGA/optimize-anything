@@ -1,10 +1,12 @@
-# Solver 的形式化保证
+# 形式化验证的范围与限制
 
-> 2026-12-12：形式化工作已按用户要求暂停。默认开发、运行和 RSI 不需要 Lean；本工作流只保留手动触发。新增 JSON 原文桥接及 Rust 实现验证仍未完成验收，不代表端到端实现已证明。下文保留已完成理论和历史检查的说明，恢复前需重新核验实验工具。
+[English](formal-verification.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [求解保证](optimization-guarantees.md) · [RSI 实验](rsi.md)
 
-项目采用“搜索可以改，证书的数学含义保持固定”的结构。Rust solver 负责找答案；Lean 负责核验一份精确证据足以推出什么结论。这样，RSI 可以搜索更快的求解策略，而不必把每个候选算法本身都加入可信计算基。
+**形式化验证工作已暂停。** CLI 与常规测试使用独立 Rust 检查器，无需安装 Lean。JSON 原文解码与 Rust 实现的验证工作尚未完成。本文区分已通过历史检查的数学结果和仍需核验的实现。
 
-当前已经有可编译、经过本机 Lean 4.34.1 检查的通用定理，以及将真实 LP / MIP 求解证书变成具体 Lean 定理的工具。它们使用 Lean 自带的 `Std` 与任意精度 `Rat`，没有 mathlib 或其他外部库依赖。工具链固定在 `proofs/lean-toolchain`。
+项目把搜索方案与检查证书分开。即使搜索策略发生变化，关于证书有效性的数学定理仍然适用。定理本身不保证搜索能在预算内找到证书。
+
+历史检查使用[固定工具链 Lean 4.34.1](../proofs/lean-toolchain)。LP 和 MIP 定理依赖 Lean 自带的 `Std` 和任意精度有理数 `Rat`。连续变量在这些 Lean 定理中取**有理数**。向实数域扩展仍待完成。
 
 ## 已证明的内容
 
@@ -22,22 +24,22 @@
 | `mip_optimality_sound` | 原模型中的可行、符合变量域的 incumbent，加上覆盖全域且每叶界不超过其目标的树，推出全局混合整数最优。 |
 | `mip_infeasibility_sound` | 没有 incumbent、全部叶节点都有不可行证据的完整树，推出原混合整数域为空。 |
 
-证明不使用未完成证明、项目自定义公理或 native proof evaluation。`scripts/check-proofs.sh` 编译通用定理并核查其公理依赖；仅允许 Lean 标准逻辑基础 `propext`、`Classical.choice` 和 `Quot.sound`。Lean 的小型内核检查证明项；它不依赖 solver 找解的过程。[Lean 官方说明](https://lean-lang.org/doc/reference/latest/Introduction/)
+[审计脚本](../scripts/check-proofs.sh)检查源文件中是否使用禁止的证明捷径，编译通用定理，并根据 [Audit.lean](../proofs/Audit.lean) 核查公理依赖。允许的集合仅含 `propext`、`Classical.choice` 和 `Quot.sound`。当前审计还包含[模型规范化定理](../proofs/OptimizeProofs/Normalization.lean)。早期检查结果无法保证当前版本已通过全部审计。
 
 ## 对真实求解结果生成证明
 
-安装匹配的 Lean 工具链后，运行：
+此流程仅供维护者实验。当前版本的桥接工作尚未完成，构建和核验可能失败。日常证书复验请使用 [`oa verify`](optimization-guarantees.md#从生产示例读懂结果)。安装匹配的 Lean 工具链后，在仓库根目录运行以下命令。
 
 ```sh
-cargo build --locked -p optimize-cli --bin optimize-anything
+cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
 ./scripts/check-proofs.sh
-
-target/debug/optimize-anything solve examples/production.json --json --output /tmp/production-certificate.json
-python3 scripts/export-lean-certificate.py /tmp/production-certificate.json \
-  --output /tmp/Production.lean --check
+work=$(mktemp -d)
+target/debug/optimize-anything solve examples/production.json --json --output "$work/production.json"
+python3 scripts/export-lean-certificate.py "$work/production.json" \
+  --output "$work/Production.lean" --check
 ```
 
-工具从证据包独立重建规范模型：`ge` 取反、`eq` 拆成两行，然后按变量顺序添加上界与下界。最小化目标取负，所得最大化定理对应原问题的最小化结论。模型与证书都作为有理数字面值写入 Lean 文件，输入名称和描述不会成为可执行 Lean 代码。输出头部记录原始 JSON 字节的 SHA-256，以便对照输入。
+工具从证据包独立重建规范模型：`ge` 取反、`eq` 拆成两行，然后按变量顺序添加上界与下界。最小化目标取负，所得最大化定理对应原问题的最小化结论。输出头部记录原始 JSON 字节的 SHA-256。新版导出器还嵌入原始 JSON，尝试通过 [Lean 解码器](../proofs/OptimizeProofs/JsonModel.lean)和规范化定理将证据连接到原始模型。这部分工作仍需独立复核。
 
 每次 `--check` 都将固定证明源码复制到新的临时工程，重新构建并审计，完全不复用工作区的 `.lake` 编译缓存。源码与新构建产物在检查前后均校验摘要，具体定理的公理依赖只允许上述标准集合。这样，候选不能仅替换 `.olean` 中的定义或加入一个隐藏公理来获得通过。
 
@@ -49,7 +51,7 @@ python3 scripts/export-lean-certificate.py /tmp/production-certificate.json \
 python3 tests/lean_smoke.py
 ```
 
-GitHub workflow `.github/workflows/formal-proofs.yml` 对证明、求解代码与证据导出器的修改执行相同检查，并用 `leanchecker` 重新检查构建产物。工作流已加入，但本次没有在远端执行。
+[形式化验证工作流](../.github/workflows/formal-proofs.yml)仅支持手动触发，包含 Lean 构建、`leanchecker` 与回归测试。早期成功记录只适用于当时的代码和输入。
 
 ## 完整 MIP 证明树
 
@@ -71,14 +73,14 @@ python3 tests/mip_lean_smoke.py
 
 ## 保证的准确边界
 
-这不是“整个 Rust solver 已经形式化验证”。当前实现仍保留 `kernel_formally_verified: false`，因为该字段描述 Rust 检查器，而不是外部 Lean 证书。普通终端求解仍使用 Rust 的精确证书检查；只有 `--check` 成功的导出文件，才获得额外的具体 Lean 定理。
+`kernel_formally_verified: false` 描述的是 Rust 检查器。外部 Lean 定理不会改变该字段。普通终端求解仍使用 Rust 的精确证书检查；只有 `--check` 成功的导出文件，才获得额外的具体 Lean 定理。
 
-LP 与完整 MIP 树的数学 soundness 已在 Lean 中证明。连续坐标目前形式化为任意有理数，尚未在 Lean 中扩展到实数域。输入 JSON 的解析、Python 规范化和从扁平节点数组到归纳树的翻译、Rust 的解析与 `i128` 算术实现、模型与自然语言需求之间的对应关系都尚未形式化证明。具体定理陈述的是生成文件中的规范模型；矩阵、上下界、目标、变量域及输入摘要需要与预期模型对应，摘要本身不证明翻译正确。
+LP 与完整 MIP 树的数学 soundness 已在 Lean 中证明。连续坐标目前形式化为任意有理数，尚未在 Lean 中扩展到实数域。输入 JSON 的解析、Python 规范化和从扁平节点数组到归纳树的翻译、Rust 的解析与 `i128` 算术实现、模型与自然语言需求之间的对应关系都尚未形式化证明。具体定理的保证范围取决于生成的声明。请逐项确认矩阵、上下界、目标、变量域及输入摘要与预期模型对应。摘要本身不能证明翻译正确。
 
 通用定理使用任意精度有理数，Rust 的中间算术仍可能达到资源上限。Lean 证明检查也有时间和内存成本，复杂树可能超过验证预算；超时表示尚未验证，不表示原问题不可行。完整理论证明不等于所有运行结果都自动经过 Lean，也不保证搜索总能及时产生完整证书。
 
 ## RSI 的准入原则
 
-求解策略可以搜索 pivot 选择、分支顺序和数据结构；证书语义、检查器与证明门禁不应由同一个候选自行降低。候选先通过独立正确性测试，再比较性能。对 LP / MIP 评测结果，应对实际证据运行上述 Lean 检查，而不仅是编译通用定理。
+求解策略可以搜索 pivot 选择、分支顺序和数据结构；证书语义、检查器与证明门禁不应由同一个候选自行降低。候选先通过独立正确性测试，再比较性能。如需声称某个 LP / MIP 实例通过 Lean 核验，应对该实例的实际证据运行上述检查。实验选项 `--require-lean` 不覆盖仅可行证据，也不支持扩展协议中的二次、多项式和组合证据。
 
 后续需要完成规范化正确性、实数域扩展，以及 Rust checker 与形式化语义之间的连接，才能扩大对外声称的形式化保证范围。

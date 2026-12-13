@@ -1,0 +1,263 @@
+# Optimize Anything · 终端使用指南
+
+[English](guide.md) · **简体中文** · [中文项目介绍](../README.zh-CN.md) · [Project overview](../README.md)
+
+你可以从现成的 JSON 模型开始，也可以先说出需要做的决定。终端会展示模型，在本机求解并核验数学证据。需要自由对话建模时再配置建模服务。当前终端界面、提示和大部分示例名称使用中文，两版指南中的命令和 JSON 字段相同。
+
+[首次运行](#首次运行) · [安装](#安装) · [描述问题](#在终端里定义问题) · [命令](#终端速查) · [建模服务](#建模服务与隐私) · [口述需求](#口述需求) · [JSON](#编写模型) · [结果](#阅读和复验结果) · [常见问题](#常见问题)
+
+## 首次运行
+
+如果你已经按[项目介绍](../README.zh-CN.md)完成构建，可以直接在下文使用 `./target/debug/oa` 代替 `./target/debug/optimize-anything`，两个可执行文件使用相同的程序入口。
+
+在 macOS 或 Linux 上准备较新的稳定版 Rust 工具链、Cargo、本机编译工具和 Git。macOS 构建还会编译一个用于麦克风的 Objective-C 组件。首次构建需要下载依赖，已缓存全部依赖时可在 Cargo 命令中加 `--offline`。
+
+```sh
+git clone https://github.com/SMU-DIGA/optimize-anything.git
+cd optimize-anything
+cargo build --locked -j1 -p optimize-cli --bin optimize-anything
+./target/debug/optimize-anything solve examples/production.json --json --output production.cert.json
+./target/debug/optimize-anything verify production.cert.json --json
+```
+
+最后一条命令的输出应包含以下字段，完整结果还会逐项列出核验过程。
+
+```json
+{
+  "accepted": true,
+  "claim": "exact_optimal",
+  "solution": ["1", "3"],
+  "objective": "9",
+  "global_bound": "9",
+  "absolute_gap": "0"
+}
+```
+
+[每日产量示例](../examples/production.json)要决定每天生产多少吨甲、乙两种产品。每吨利润分别为 3 千元和 2 千元，工厂每天最多处理 4 吨产品，可用设备时间为 5 个单位。方案 `x = 1`、`y = 3` 恰好用尽两种资源。把 `x + y ≤ 4` 和 `2x + y ≤ 5` 相加就得到 `3x + 2y ≤ 9`。左边正好等于利润，因此这个方案达到了每天 9,000 元的利润上限。
+
+想在终端里逐步操作，可以运行 `./target/debug/optimize-anything --demo production`，启动后逐行输入以下命令。
+
+```text
+/model
+/solve
+/resources
+/export demo.cert.json
+/verify demo.cert.json
+/quit
+```
+
+这些示例不需要 API 密钥、Python、Lean 或单独安装的求解器。项目网页用于阅读文档和查看评测，求解在终端里完成。
+
+## 安装
+
+### 从源码安装
+
+想离开仓库目录使用这个命令，可在仓库根目录安装。
+
+```sh
+CARGO_BUILD_JOBS=1 ./scripts/install.sh --source
+optimize-anything --version
+optimize-anything --demo quadratic
+```
+
+输入 `/solve`，这个二次规划示例应给出目标值 `−9/2`。源码安装器依次尝试 `CARGO_INSTALL_ROOT`、`CARGO_HOME` 和 `$HOME/.cargo`，在第一个可用目录的 `bin` 子目录中安装命令。可用 `--prefix "$HOME/tools"` 更改安装位置，或用 `--no-shortcut` 跳过 `oa`。只想在仓库内运行优化构建时，用 `CARGO_BUILD_JOBS=1 ./scripts/start.sh --demo production`。
+
+下文统一使用 `optimize-anything`。如果只完成了首次运行，可在仓库根目录换成 `./target/debug/optimize-anything`。只有安装了快捷入口且没有命令冲突时，才可简写为 `oa`。如果 shell 中的别名、函数或其他可执行程序优先匹配，请使用完整命令或路径。两个安装器都不会自动修改 shell 配置。若安装目录未加入 `PATH`，按安装器打印的命令设置即可。
+
+### 从二进制发布包安装
+
+先查看 [GitHub Releases](https://github.com/SMU-DIGA/optimize-anything/releases)，确认实际发布的版本包含 `install.sh`、适配本机的归档和校验文件。在这些文件发布前，请按上文从源码安装。发布流程面向 macOS 和 Linux 的 ARM64、x86-64 平台。
+
+发布后，从**同一个版本**下载 `install.sh` 和 `install.sh.sha256`。先检查脚本内容，再进入下载目录核对校验和。macOS 用 `shasum -a 256 -c install.sh.sha256`，Linux 用 `sha256sum -c install.sh.sha256`。核对通过后运行以下命令。
+
+```sh
+bash install.sh
+optimize-anything --version
+```
+
+安装器需要 `curl`、`tar`、`mktemp` 和 SHA-256 校验工具。它会识别平台、核对归档并安装到 `${OA_INSTALL_PREFIX:-$HOME/.local}` 下。默认下载最新正式版。要安装指定版本，可在 `--version` 后填写已发布的版本号。重新运行即可更新。目标位置已有其他来源的命令时，用 `--prefix` 另选目录。各平台的打包细节见[发布说明](releasing.md)。
+
+## 在终端里定义问题
+
+如果已经有模型，可以用 `optimize-anything --load examples/production.json` 载入并审阅。只有初步想法时，直接启动 `optimize-anything`，说说你最想改善什么。
+
+配置[建模服务](#建模服务与隐私)后，可以从“周末排班总觉得不太合理”开始。先弄清优先考虑的是高峰期人手、公平分班，还是工资成本。下面是一种可能的补充。
+
+> 周六、周日各一个午班，每班至少两人。小林、小李、小陈两天都能来，每人每天最多上一班。每班工资分别是 100 元、120 元和 150 元。人手够的前提下，总工资越低越好。
+
+先用 `/model` 审阅，再输入 `/solve`。检查第三个人是否**也可以上班**、每个排班选择是否为二元变量、两天是否都有人数限制、工资是否按班计算。把“至少两人”写成“恰好两人”可能得到相同的最低工资，却会排除合规方案。试着补充“小林周日不能来”，再看周六的要求是否保留。检查器能核验提交的数学模型，模型是否符合原始需求还要由你确认。
+
+未配置建模服务时，`/guide` 可引导你记录决定、约束和数据。普通笔记仍需进一步建模。新会话还支持一种特定的六字段产量模板。
+
+```text
+甲利润=3；乙利润=2；总产量=4；甲工时=2；乙工时=1；总工时=5。
+```
+
+六项分别是甲乙两种产品的单位利润、总产量上限、两种产品各自的单位工时和总工时。要从笔记继续自由对话建模，可用 `/save planning.json` 保存，配置好建模服务后运行 `OA_AGENT=codex optimize-anything --load planning.json`，再输入“请根据前面的回答继续建模”。
+
+## 终端速查
+
+| 要做的事 | 命令 |
+| --- | --- |
+| 查看命令或回顾已记录的需求 | `/help`、`/guide` |
+| 载入内置示例或查看当前模型 | `/demo production`、`/model` |
+| 求解并核验模型 | `/solve` |
+| 求解后查看 LP、MILP 或二次模型中的线性约束用量、余量和紧约束 | `/resources` |
+| 查看本进程的运行时间、CPU 和内存 | `/status` |
+| 查看模型版本，撤回答案、待处理修改或模型修订 | `/history`、`/undo` |
+| 重试失败或已取消的建模请求 | `/retry` |
+| 保存会话，或载入会话及模型 | `/save planning.json`、`/load planning.json` |
+| 导出已核验的模型和证书，或复验已保存的证书 | `/export plan.cert.json`、`/verify plan.cert.json` |
+| 口述并生成可编辑的文字草稿 | `/voice` 或 **F8** |
+| 清屏、开始新问题或退出 | `/clear`、`/new`、`/quit` |
+
+**切换问题前请先保存。** 程序不会自动保存。会话包含对话和最近 20 个模型版本。恢复会话后需重新 `/solve`，才能查看结果或导出证书。`/clear` 保留当前工作，`/demo`、`/load` 和 `/new` 会替换当前会话。文件路径相对于启动时的工作目录。导出可能替换已有文件，请为原模型、会话和证书使用不同文件名。
+
+- **F1–F6** 依次切换总览、模型、结果、证据、对话和帮助。输入为空时用 **Tab** 和 **Shift-Tab** 切换页面，用 **Page Up/Down** 滚动。
+- 用方向键回顾历史和编辑文字。**Tab** 补全斜杠命令。粘贴多行文字后可先核对，再按 **Enter** 提交。
+- **Ctrl-C** 清空输入或取消正在运行的任务。求解通常在下一个迭代边界停止。输入为空时按 **Ctrl-D** 退出。
+- `--inline` 保留滚动对话，`--no-color` 关闭颜色。重定向时使用纯文本，批处理 `solve` 和 `verify` 会跳过全屏界面。
+- 修改尚未落实时，程序会阻止求解旧模型。可以回答追问、用 `/retry` 重试失败的请求，或用 `/undo` 撤回修改。修改会使旧结果失效。
+
+## 建模服务与隐私
+
+程序读取启动时的进程环境。[`.env.example`](../.env.example) 列出变量名，程序不会自动加载 `.env`。
+
+只想用本地引导时，在当前会话中清除建模服务配置。
+
+```sh
+unset OA_AGENT LLM_BASE_URL LLM_MODEL LLM_API_KEY
+optimize-anything
+```
+
+本地引导、示例、导入、求解和复验都不需要外部服务。**即使在本地引导模式，确认转写也会把录音发给 Codex。** 建模服务可能收到已提交的文字、历史对话和当前模型。建议先用示例数据熟悉流程。会话文件含对话和模型历史，证书包也包含原始问题。分享或提交这两类文件前请检查内容。
+
+### Codex 或 Claude CLI
+
+安装并登录选定的 CLI，确保当前终端能从 `PATH` 找到对应程序。下面两条启动命令任选其一。
+
+```sh
+OA_AGENT=codex optimize-anything
+OA_AGENT=claude optimize-anything
+```
+
+有效的 `OA_AGENT` 优先于 HTTP 配置。适配器请求结构化输出。Codex 使用只读沙箱和临时会话，Claude 禁用工具。本机求解器读取返回的模型数据。
+
+| 可选变量 | 用途 |
+| --- | --- |
+| `OA_AGENT_MODEL` | 指定模型，省略时使用 CLI 默认模型。 |
+| `OA_AGENT_TIMEOUT_SECONDS` | 单次 CLI 请求超时，默认 180 秒，限制在 5–600 秒。 |
+| `OA_AGENT_RUNS_DIR` | 临时请求目录的父目录，默认使用系统临时目录。 |
+| `OA_KEEP_AGENT_RUNS=1` | 保留请求和响应文件供调试，可能含敏感输入。默认在调用结束后删除。 |
+
+### 兼容的 HTTP 服务
+
+通过进程环境或密钥管理工具设置 `LLM_API_KEY`。将 `LLM_MODEL` 换成服务支持的模型标识，并将示例地址换成实际地址。
+
+```sh
+unset OA_AGENT
+export LLM_BASE_URL='https://provider.example/v1'
+export LLM_MODEL='your-model-id'
+optimize-anything
+```
+
+三个 `LLM_*` 变量都必须非空。客户端在地址末尾追加 `/chat/completions` 并请求 JSON 对象。远程服务需使用 HTTPS，回环地址可用 HTTP。避免在 URL 或仓库中写入凭据。HTTP 客户端超时为 60 秒，响应大小上限为 256 KiB。
+
+## 口述需求
+
+语音输入需要交互终端、麦克风，以及已用支持音频的 ChatGPT 账号登录的 Codex CLI。程序通过 `codex app-server` 转写并消耗 Codex 额度，转写与建模服务的选择相互独立。macOS 上需允许终端使用麦克风，Linux 使用 `arecord`，通常由 `alsa-utils` 提供。
+
+1. 在全屏工作台或 `--inline` 模式中按 **F8**，或输入 `/voice`。等显示 `录音中` 再说话。
+2. 按 **F8** 或 **Enter** 停止并发送音频。录满 60 秒会自动停止，等待你确认后才发送。
+3. 检查草稿里的数字、否定词、单位和“至少”等关键词。再按 **Enter** 才会将文字提交给建模服务。按 **F8** 可补充口述。
+4. 录音或转写时按 **Esc** 或 **Ctrl-C** 取消。音频一旦发出，取消也无法撤回。程序会在完成、失败或取消后清理临时 WAV，会话中保留的是已提交的文字。
+
+如需自定义录音程序，将 `OA_VOICE_RECORDER` 设为可信可执行文件的绝对路径。程序不接收参数，需向标准输出连续写入 16 kHz 单声道、16 位小端有符号 PCM 原始音频。
+
+## 编写模型
+
+下面是一个可直接运行的线性模型。把它保存为 `factory.json`，再运行 `optimize-anything solve factory.json --json`。这个版本用 A、B 表示两种产品。
+
+```json
+{
+  "name": "Daily production",
+  "sense": "max",
+  "variables": [
+    {"name": "A", "lower": "0", "upper": "4"},
+    {"name": "B", "lower": "0", "upper": "4"}
+  ],
+  "objective": ["3", "2"],
+  "constraints": [
+    {"name": "Capacity", "coefficients": ["1", "1"], "relation": "le", "rhs": "4"},
+    {"name": "Machine hours", "coefficients": ["2", "1"], "relation": "le", "rhs": "5"}
+  ]
+}
+```
+
+- 目标方向为 `max` 或 `min`。每个系数数组都按变量声明顺序排列。用 `le`、`ge`、`eq` 分别表示 ≤、≥、=。
+- 每个变量都需要有限上下界。默认类型为 `continuous`，也可指定 `integer` 或 `binary`。二元变量的上下界用 `"0"` 和 `"1"`。
+- 系数和界值采用精确数字字符串，例如 `"0.1"`、`"2/3"`，不支持科学计数法和无穷大。命令行输入和导出文件各限 8 MiB。稠密 JSON 矩阵可能在达到两个维度上限前先超过文件限制。
+- 二次、多项式及组合模型用 `{"kind": "...", "model": {...}}` 包裹各字段。二次目标为 `½ xᵀQx + cᵀx`，其中 `Q = quadratic`、`c = linear.objective`。每个多项式项包含 `coefficient` 和按变量顺序排列的非负整数幂数组 `powers`。完整格式见下方示例。
+
+### 示例与实际限制
+
+在 `--demo NAME` 或 `/demo NAME` 中填入示例文件名，去掉 `.json` 后缀。安装后仍可使用内置示例。下表链接的 JSON 文件位于源码仓库中。
+
+| 模型与示例 | 输入限制与默认搜索预算 |
+| --- | --- |
+| 连续 LP · [产量](../examples/production.json)、[运输](../examples/transport.json) | 1,024 个变量，2,048 条显式约束，10,000 次枢轴 |
+| MILP · [项目选择](../examples/projects.json)、[仓库选址](../examples/facility.json) | 64 个变量，128 条显式约束，512 个节点，合计 20,000 次 LP 枢轴 |
+| 凸二次规划 · [资源分配](../examples/quadratic.json) | 8 个变量，KKT 路径最多 64 条规范化不等式（含变量界），10,000 个活跃集 |
+| 有界多项式 · [非凸双阱](../examples/nonconvex.json)、[整数二次](../examples/integer-quadratic.json) | 8 个变量，64 条约束，总次数 8，每式 128 项、合计 1,024 项，2,047 个节点，深度 48，绝对误差目标 `1/1000` |
+| 组合优化 · [背包](../examples/knapsack.json)、[指派](../examples/assignment.json)、[旅行商](../examples/tsp.json) | 64 个物品，最大 8 × 8 指派，或 2–7 个城市的有向完整图 |
+
+求解器自动选择算法。带离散变量的二次模型、非凸二次模型，以及未获得 KKT 证书的连续二次模型，都可能进入多项式路径。多项式搜索和核验各限 2,000,000 个计数算术步骤。采用溢出检查的 `i128` 有理数运算有时会先于搜索预算到达上限。维度上限描述能接收的输入规模，实际成功率见[规模评测](scaling/expanded/README.md)。
+
+## 阅读和复验结果
+
+```sh
+optimize-anything solve examples/nonconvex.json --json --output nonlinear.cert.json
+optimize-anything verify nonlinear.cert.json --json
+```
+
+`solve --json` 将完整结果写到标准输出，`--output` 单独保存包含原始模型的已核验证书包。输出路径要与输入文件不同。将这个证书包传给 `verify` 即可复验，无需重新搜索。
+
+脚本应先检查退出码，再看 `verification.accepted` 和 `verification.claim`，之后读取 `result.solution`、`result.objective`、`result.global_bound` 与 `result.absolute_gap`。`verify --json` 的对应字段位于顶层。非零退出码可能表示输入无效、证据被拒或缺失、文件读写失败。正常退出也可能只证明了不可行或找到了可行点。
+
+| 核验通过的结论 | 含义 |
+| --- | --- |
+| `exact_optimal`、`exact_integer_optimal`、`exact_convex_quadratic_optimal` | 返回点是全局最优解，误差为零。 |
+| `certified_global_gap` | 返回点可行，并有已认证的绝对误差界。 |
+| `exact_infeasible`、`exact_integer_infeasible` | 证据排除了模型定义域中的所有可行点。 |
+| `exact_feasible` | 只证明该点可行，全局界和误差均为 `null`。 |
+| 没有核验通过的结论 | 暂时没有证明。仅凭预算用尽无法断定不可行。 |
+
+最小化时，`global_bound ≤ 最优值 ≤ objective`。最大化时不等号反向。绝对误差与目标的单位一致。非凸双阱示例中，即使可以用其他方法证明最优，目标值 `−1` 对应的证书仍可能带有很小的正误差界。请以检查器实际核验的结论为准。
+
+当前仍需信任检查器、JSON 解码、模型转换和共享算术代码。`kernel_formally_verified` 为 `false`。详见[数学保证](optimization-guarantees.md)和[形式化验证进展](formal-verification.md)。
+
+## 常见问题
+
+| 现象 | 检查方法 |
+| --- | --- |
+| 提示 `command not found` | 用 `command -v optimize-anything` 检查路径，核对安装目录和 `PATH`。也可在仓库根目录运行首次构建的程序。 |
+| 只能使用本地引导 | 检查启动前是否已设置 `OA_AGENT` 或三个 HTTP 变量。确认选定的 CLI 已安装并登录。 |
+| 旧模型无法求解 | 回答待澄清的问题，重试已取消的请求，或撤回尚未完成的修改。恢复会话后需再次 `/solve`。 |
+| `verify` 拒绝文件 | 使用 `--output` 或 `/export` 保存的证书包。检查是否误传了会话文件或整个标准输出结果。 |
+| 维度在限制内仍然失败 | 检查文件大小、数字格式和变量界。触及时间或算术上限时查看停止原因，只保留已通过核验的结论。 |
+
+## 开发与测试
+
+在仓库根目录运行 Rust 测试，并构建 Python 冒烟测试使用的命令。以下独立检查器命令使用前面非凸示例导出的证书。
+
+```sh
+cargo test --locked --workspace -j1 -- --test-threads=1
+cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
+./target/debug/oa-check-all nonlinear.cert.json
+python3 tests/terminal_smoke.py
+python3 tests/dashboard_smoke.py
+python3 tests/voice_smoke.py
+python3 tests/optimization_smoke.py
+```
+
+语音测试用合成音频和模拟的 Codex 进程。另见 [CI 检查](../.github/workflows/checks.yml)、[求解器实验](rsi.md)及[项目网页部署](deployment.zh-CN.md)。实验候选补丁与安装版求解器分开维护。

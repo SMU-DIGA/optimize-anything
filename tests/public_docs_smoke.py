@@ -1,0 +1,141 @@
+"""Offline checks for the bilingual documentation, static site and CLI quickstart."""
+from functools import cache
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from urllib.parse import unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+OVERVIEWS = ('README.md', 'README.zh-CN.md')
+GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
+PAIRS = [
+    OVERVIEWS, GUIDES,
+    ('PLAN.en.md', 'PLAN.md'),
+    ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
+    ('docs/scaling/commercial/README.md', 'docs/scaling/commercial/README.zh-CN.md'),
+    *((f'docs/{name}.en.md', f'docs/{name}.md') for name in (
+        'optimization-guarantees', 'formal-verification', 'releasing', 'rsi',
+        'scaling/README', 'scaling/expanded/README')),
+    *((path, path.with_name('README.zh-CN.md')) for path in ROOT.glob('crates/*/README.md')),
+]
+SITE = 'https://smu-diga.github.io/optimize-anything/'
+SOURCE = 'https://github.com/SMU-DIGA/optimize-anything/'
+FENCE = re.compile(r'^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[ \t]*$', re.M | re.S)
+
+
+class Page(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.ids, self.links, self.lang = set(), set(), None
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'html':
+            self.lang = attrs.get('lang')
+        if 'id' in attrs:
+            self.ids.add(attrs['id'])
+        self.links.update(attrs[k] for k in ('href', 'src') if attrs.get(k))
+
+
+@cache
+def document(path):
+    text = path.read_text(encoding='utf-8')
+    if path.suffix == '.html':
+        return Page(text)
+    # Only prose contributes Markdown links or headings. Parse explicit HTML anchors too.
+    text = FENCE.sub('', text)
+    prose = re.sub(r'`[^`\n]+`', '', text)
+    page = Page(prose)
+    page.links.update(re.findall(r'\]\(\s*<?([^)\s>]+)', prose))
+    for heading in re.findall(r'^#{1,6}[ \t]+(.+)$', text, re.M):
+        heading = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', heading)
+        slug = re.sub(r'[^\w -]', '', heading.strip().lower()).replace(' ', '-')
+        name, number = slug, 0
+        while name in page.ids:
+            number += 1
+            name = f'{slug}-{number}'
+        page.ids.add(name)
+    return page
+
+
+class PublicDocs(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        tmp = TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        cls.site = Path(tmp.name).resolve()
+        subprocess.run([sys.executable, 'tools/project_page.py', '--check', '--site', cls.site],
+                       cwd=ROOT, check=True, timeout=30)
+
+    def check_links(self, path):
+        for link in document(path).links:
+            url = urlsplit(link)
+            if link.startswith(SITE):
+                target = self.site / (unquote(url.path).removeprefix('/optimize-anything/') or 'index.html')
+            elif link.startswith((SOURCE + 'blob/main/', SOURCE + 'tree/main/')):
+                target = ROOT / unquote(url.path.split('/main/', 1)[1])
+            elif url.scheme or url.netloc:
+                continue
+            else:
+                target = (path.parent / unquote(url.path)).resolve() if url.path else path
+            msg = f'{path.name} in {path.parent} links to {link}'
+            target = target.resolve()
+            self.assertTrue(target.is_relative_to(ROOT) or target.is_relative_to(self.site), msg)
+            self.assertTrue(target.exists(), msg)
+            if url.fragment and target.suffix in ('.html', '.md'):
+                self.assertIn(unquote(url.fragment), document(target).ids, msg)
+
+    def test_document_pairs(self):
+        for en, zh in PAIRS:
+            for filename, other in ((en, zh), (zh, en)):
+                path = ROOT / filename
+                with self.subTest(page=path.name, directory=path.parent):
+                    self.assertIn(Path(other).name, document(path).links)
+                    self.check_links(path)
+
+    def test_site(self):
+        for en, zh in (('index.html', 'zh.html'), ('docs/rsi.html', 'docs/rsi.zh.html')):
+            for name, other, lang in ((en, zh, 'en'), (zh, en, 'zh-CN')):
+                page = self.site / name
+                with self.subTest(page=name):
+                    self.assertEqual(document(page).lang, lang)
+                    self.assertIn(Path(other).name, document(page).links)
+                    self.check_links(page)
+        self.assertEqual((self.site / 'examples/production.json').read_bytes(),
+                         (ROOT / 'examples/production.json').read_bytes())
+
+    def test_quickstart(self):
+        # Only execute these fixed commands. Code snippets from docs are data.
+        binary = ROOT / 'target/debug/oa'
+        with TemporaryDirectory() as tmp:
+            proof = Path(tmp) / 'proof.json'
+            subprocess.run([binary, 'solve', 'examples/production.json', '--output', proof],
+                           cwd=ROOT, check=True, capture_output=True, timeout=15)
+            report = json.loads(subprocess.check_output([binary, 'verify', proof, '--json'], timeout=15))
+        self.assertTrue(report['accepted'])
+        self.assertEqual(report['claim'], 'exact_optimal')
+        fields = ('accepted', 'claim', 'solution', 'objective', 'global_bound', 'absolute_gap')
+        expected = {key: report[key] for key in fields}
+        for en, zh in (OVERVIEWS, GUIDES):
+            snippets = []
+            for path in (ROOT / en, ROOT / zh):
+                text = path.read_text(encoding='utf-8')
+                snippets.append(re.search(r'```sh\n(.*?)\n```', text, re.S)[1])
+                proof_fields = re.search(r'```json\n(.*?)\n```', text, re.S)[1]
+                self.assertEqual(json.loads(proof_fields), expected, str(path))
+            self.assertEqual(*snippets)
+            if en == 'README.md':
+                for name in ('index.html', 'zh.html'):
+                    html = (self.site / name).read_text(encoding='utf-8')
+                    commands = re.search(r'<code id="run-commands">(.*?)</code>', html, re.S)[1]
+                    self.assertEqual(commands, snippets[0], name)
+
+
+if __name__ == '__main__':
+    unittest.main()

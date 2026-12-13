@@ -1,72 +1,53 @@
 # Independent certificate checker
 
-The checker verifies LP primal/dual certificates, Farkas infeasibility certificates,
-integer feasible solutions, and complete mixed-integer branch-and-bound trees. It
-does not call optimization search, simplex, or Gaussian elimination.
-See [the core certificate specification](../solver-core/README.md) for row order,
-minimization conversion, arithmetic limits, and the shared trusted computing base.
+**English** · [简体中文](README.zh-CN.md) · [Project overview](../../README.md) · [Core certificate specification](../solver-core/README.md) · [Mixed-integer search](../solver-mip/README.md)
+
+`oa-check` verifies LP primal and dual certificates, Farkas infeasibility certificates, feasible solutions and complete mixed-integer proof trees. It checks equations and inequalities directly, without invoking search, simplex or Gaussian elimination. For version 3 bundles from other problem families, use the product command `oa verify` or the development tool [`oa-check-all`](../solver-lab/README.md).
+
+## Check an example
+
+Run these commands from the repository root. The first command after creating a temporary directory exports a certificate bundle. The next two verify the same bundle from a file and from standard input.
 
 ```sh
-cargo run --offline -p solver-checker --bin oa-check -- certificate-bundle.json
-cargo run --offline -p solver-checker --bin oa-check -- - < certificate-bundle.json
+work=$(mktemp -d)
+cargo run --locked -p optimize-cli --bin oa -- solve examples/production.json --json --output "$work/proof.json"
+cargo run --locked -p solver-checker --bin oa-check -- "$work/proof.json"
+cargo run --locked -p solver-checker --bin oa-check -- - < "$work/proof.json"
 ```
 
-The old JSON bundle containing `schema_version: 1`, `model`, and `certificate`
-remains supported. Version 2 contains the model and **exactly one** evidence field:
+Omitting the path also selects standard input. Input is limited to 8 MiB. The process exits with 0 on acceptance and 1 on rejection, malformed input or an unsupported version. Unknown fields in models and certificates cause rejection.
 
-- `certificate`: the same LP primal/dual certificate. For integer models the
-  primal must also satisfy integrality; a fractional LP relaxation is rejected.
-- `infeasibility_certificate`: `{version: 1, dual: [...]}`. For canonical `Ax <= b`
-  with free variables, the checker requires `y >= 0`, `A^T y = 0`, and `b^T y < 0`.
-- `feasible_solution`: a vector of exact numeric strings. Acceptance means
-  `exact_feasible`, **not** optimal; integer and binary types are checked.
-- `mip_certificate`: the complete tree described below.
+**Check the embedded model against your intended problem.** A valid certificate establishes a claim about the model inside the bundle. It cannot authenticate its source or confirm that the model captures your requirements.
 
-Omit the path to read standard input. Input is limited to 8 MiB. The process exits with 0
-for acceptance and 1 for rejection, malformed input, or unsupported versions.
-Verification JSON includes `kernel_formally_verified: false`: this implementation
-has not been formally proved. Unknown fields in models and certificates are
-rejected rather than ignored.
+## Bundle format
 
-The checker verifies the model contained in the bundle. The caller must compare
-that model with the intended task; a certificate is not an authentication mechanism.
+The checker accepts the original JSON bundle with `schema_version: 1`, `model` and `certificate`. Version 2 contains `model` and exactly one non-null evidence field.
+
+| Field | Checks |
+| --- | --- |
+| `certificate` | Primal and dual LP optimality conditions. The primal point must also meet any integer or binary restrictions. |
+| `infeasibility_certificate` | A version 1 Farkas witness with a `dual` vector. For canonical `Ax ≤ b` with free variables, check `y ≥ 0`, `Aᵀy = 0` and `bᵀy < 0`. |
+| `feasible_solution` | A vector of exact numeric strings satisfying the constraints, bounds and variable types. The accepted claim is `exact_feasible`. Optimality remains open. |
+| `mip_certificate` | A complete branch-and-bound proof tree, described below. |
 
 ## Complete integer proof
 
-`mip_certificate` contains `version: 1`, an optional `incumbent` solution, and a
-flat `nodes` array rooted at index 0. Every node must be reached exactly once;
-cycles, reused children, missing nodes, and disconnected nodes are rejected.
-There are three node forms:
+`mip_certificate` contains `version: 1`, an optional `incumbent` solution and a flat `nodes` array rooted at index 0. All nodes must be reached exactly once. Cycles, shared or missing children and disconnected nodes invalidate the proof.
 
-```json
+Each line below illustrates one possible node shape. A real dual vector needs one entry per canonical row of the node's model.
+
+```text
 {"kind":"split","variable":0,"floor":"2","left":1,"right":2}
 {"kind":"bound","dual":["1","0"]}
 {"kind":"infeasible","certificate":{"version":1,"dual":["1","1"]}}
 ```
 
-These are structural examples; dual vector lengths must match the specific node's
-canonical model. A split must select a discrete variable and an exact integer `k`.
-The checker reconstructs its children by intersecting parent bounds with `x <= k`
-and `x >= k+1`, which together cover every parent integer assignment. Bounds and
-model data are never trusted from a solver-supplied node snapshot.
+A split selects a discrete variable and an exact integer `k`. The checker reconstructs the two children by intersecting the parent's bounds with `x ≤ k` and `x ≥ k + 1`. Their union covers every integer assignment allowed by the parent. The checker derives node models from the original model and the splits.
 
-A bound leaf requires nonnegative dual multipliers with `A^T y = c` and
-`b^T y <= incumbent_objective` in the internal maximization convention. An
-infeasible leaf requires a Farkas contradiction. With a checked integer incumbent,
-the complete tree yields `exact_integer_optimal`; without an incumbent, **every**
-leaf must be infeasible, yielding `exact_integer_infeasible`. An incomplete search
-cannot be serialized as an accepted optimality proof.
+A bound leaf requires nonnegative dual multipliers, `Aᵀy = c` and `bᵀy ≤ incumbent_objective` under the internal maximization convention. An infeasible leaf requires a Farkas contradiction. With a verified integer incumbent the complete proof yields `exact_integer_optimal`. With no incumbent, **every leaf must be infeasible** to establish `exact_integer_infeasible`. An incomplete tree cannot prove optimality.
 
-The verifier limits trees to 4095 nodes and depth 1024. All arithmetic is checked
-`i128` rational arithmetic; overflow rejects a claim rather than rounding it.
-Parsing, canonicalization, arithmetic, compiler/runtime and this unproved checker
-remain in the trusted computing base. The certificate is not a machine-checked
-proof of the Rust implementation.
+The verifier limits trees to 4,095 nodes and a depth of 1,024. It checks rational arithmetic using `i128` and rejects claims on overflow. Parsing, canonicalization, arithmetic, compiler, runtime and checker code remain part of the trusted computing base.
 
-## External Lean certificate proofs
+## Formal verification status
 
-Canonical rational LP certificates and complete mixed-integer certificate trees
-have Lean soundness theorems and a concrete witness exporter; see
-[formal verification](../../docs/formal-verification.md). Each exported witness
-must pass the Lean kernel check. This does not prove this Rust implementation or
-the JSON-to-model/tree translation. `kernel_formally_verified` remains false.
+[Formal verification work](../../docs/formal-verification.en.md) is paused. Earlier Lean proofs cover soundness of the canonical rational LP and complete mixed-integer tree certificates under their stated assumptions. An optional exporter can generate concrete Lean witnesses for separate kernel checking. These results leave the Rust implementation and the translation from JSON to models and trees unproved. Verification JSON reports `kernel_formally_verified: false`.

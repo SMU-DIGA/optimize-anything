@@ -1,6 +1,6 @@
 # Commercial solver comparison · 13 December 2026
 
-[English page](../../../solver-plan.html#commercial) · [中文对照](../../../solver-plan.zh.html#commercial)
+**English** · [简体中文](README.zh-CN.md) · [Project overview](../../../README.md) · [Project comparison charts](../../../solver-plan.html#commercial) · [Expanded LP evaluation](../expanded/README.en.md)
 
 ## Round 3 · MIPLIB 2017
 
@@ -32,7 +32,7 @@ The [original screen at 69fdb2b](miplib2017-screen.csv) rejected both `gen-ip` f
 
 The [audit record](markshare-audit.json) contains the v3 point, input and evidence hashes, the Rust claim `exact_feasible`, and the result of a [standalone Python audit](../../../tools/scaling/miplib_residual_audit.py). The audit reads the original integer coefficients. Its four equations have form `Ax + s = b`, with 30 binary choices and four nonnegative continuous slacks. Every feasible slack is integral because `s = b − Ax`. The objective is their sum.
 
-The v3 point has slack vector `(0, 1, 0, 0)` and cost 1. A lower cost would require all slacks to vanish. The audit split the 30 columns into two halves, enumerated 32,768 subset sums per half and found no complementary pair summing to `b`. This proves the minimum is 1 for this specific instance without using its published optimum. The separate proof leaves the Rust result and RSI acceptance counts unchanged.
+The v3 point has slack vector `(0, 1, 0, 0)` and cost 1. A lower cost would require all slacks to vanish. The audit split the 30 columns into two halves, enumerated 32,768 subset sums per half and found no complementary pair summing to `b`. This proves the minimum is 1 for this specific instance without using its published optimum. The structure of this instance informed the heuristic, so this is an exploratory result. The separate proof leaves the Rust result and RSI acceptance counts unchanged.
 
 ## Netlib · seven continuous LPs
 
@@ -44,7 +44,7 @@ The [current Netlib screen](netlib-current.csv) compares the pre-expansion LP bi
 
 ## Reproduce
 
-Run from the repository root with Python 3.10 or later, `highspy==1.10.0`, Git and Rust. The experimental builder applies the three reviewed patches to a temporary source copy. It uses offline Cargo builds, so populate the dependency cache first. Use a fresh output directory for each run.
+Run from the repository root with Python 3.10 or later, `highspy==1.10.0`, Git, Rust and `curl`. The experimental builder applies the three reviewed patches to a temporary source copy. It uses offline Cargo builds, so populate the dependency cache first. Use a fresh output directory for each run.
 
 ```sh
 set -e

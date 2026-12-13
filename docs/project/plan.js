@@ -1,5 +1,6 @@
 (() => {
     'use strict';
+    document.getElementById('print-button').hidden = false;
     document.getElementById('print-button').addEventListener('click', () => window.print());
     let closedForPrint = [];
     window.addEventListener('beforeprint', () => {
@@ -36,6 +37,91 @@
       select(tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0]);
     });
     const english = document.documentElement.lang === 'en';
+    // On 4 <= h <= 8 both resource constraints bind. Their sum bounds
+    // profit by 4+h, attained at (h-4, 8-h) in the original box.
+    const byId = id => document.getElementById(id);
+    const menu = byId('menu');
+    const mast = document.querySelector('.mast');
+    function toggleMenu(open) {
+      mast.classList.toggle('expanded', open);
+      menu.setAttribute('aria-expanded', String(open));
+    }
+    menu.hidden = false;
+    mast.classList.add('interactive');
+    menu.addEventListener('click', () => toggleMenu(!mast.classList.contains('expanded')));
+    document.addEventListener('click', event => {
+      if (mast.classList.contains('expanded') && !menu.contains(event.target)) toggleMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && mast.classList.contains('expanded')) {
+        toggleMenu(false);
+        menu.focus();
+      }
+    });
+    const hours = byId('hours');
+    const model = JSON.parse(byId('example-model').textContent);
+    const download = byId('save-example');
+    const original = download.getAttribute('href');
+    const queryHours = new URLSearchParams(location.search).get('hours');
+    if (/^(?:[4-7](?:\.5)?|8)$/.test(queryHours)) hours.value = queryHours;
+    function showProduction() {
+      const h = hours.valueAsNumber;
+      const x = h - 4, y = 8 - h, px = 40 + 92 * x, py = 214 - 48 * y;
+      const cost = '¥' + ((4 + h) * 1000).toLocaleString('en-US');
+      const region = `M40 214H${46*h+40}L${px} ${py}L40 22Z`;
+      byId('feasible').setAttribute('d', region);
+      byId('stripes').setAttribute('d', region);
+      byId('machine').setAttribute('d', `M${40+46*x} 22L${40+46*h} 214`);
+      byId('projection').setAttribute('d', `M40 ${py}H${px}V214`);
+      byId('best').setAttribute('transform', `translate(${px} ${py})`);
+      const coords = byId('coords');
+      coords.textContent = `(${x}, ${y})`;
+      coords.setAttribute('x', x >= 3 ? '-16' : '18');
+      coords.setAttribute('y', x >= 3 ? '-23' : x === 0 ? '18' : '-6');
+      coords.setAttribute('text-anchor', x >= 3 ? 'end' : 'start');
+      byId('mix').textContent = english ? `A ${x} t · B ${y} t` : `甲 ${x} 吨 · 乙 ${y} 吨`;
+      byId('daily').textContent = cost;
+      byId('hour-value').textContent = h + ' h';
+      hours.setAttribute('aria-valuetext', english ? h + ' hours' : h + ' 小时');
+      byId('hours-constraint').textContent = '2x + y ≤ ' + h;
+      byId('plot-label').textContent = english
+        ? `A and B output in tonnes. The maximum occurs at A = ${x} and B = ${y}.`
+        : `横轴为甲的吨数，纵轴为乙的吨数。甲 ${x} 吨、乙 ${y} 吨时利润最大。`;
+      byId('proof-equation').textContent = `3x + 2y ≤ 4 + ${h} = ${4+h}`;
+      byId('proof-sum').textContent = `3x + 2y = (x + y) + (2x + y) ≤ 4 + ${h} = ${4+h}`;
+      byId('proof-text').textContent = english
+        ? `At ${h} hours, x = ${x} and y = ${y} use both resources fully. The profit reaches the upper bound of ${cost}, so no feasible plan does better.`
+        : `机器可用 ${h} 小时时，甲 ${x} 吨、乙 ${y} 吨正好用完两种资源，利润达到 ${cost} 的上界，因此没有更好的可行方案。`;
+      model.constraints[1].rhs = String(h);
+      download.href = h === 5 ? original : 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(model, null, 2));
+      download.download = h === 5 ? 'production.json' : `production-${h}h.json`;
+      byId('custom-command').textContent = `./target/debug/oa solve ${download.download} --output plan-proof.json`;
+    }
+    hours.addEventListener('input', showProduction);
+    hours.parentElement.hidden = false;
+    showProduction();
+
+    const copy = byId('copy-run');
+    const copyLabel = copy.textContent;
+    let resetCopy;
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      const code = byId('run-commands');
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.textContent = english ? 'Copied' : '已复制';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copy.textContent = english ? 'Selected · Ctrl/Cmd+C' : '已选中 · Ctrl/Cmd+C';
+      }
+      clearTimeout(resetCopy);
+      resetCopy = setTimeout(() => { copy.textContent = copyLabel; }, 2600);
+    });
+
     const filters = document.querySelector('#filters');
     const buttons = [...filters.querySelectorAll('[data-filter]')];
     const tasks = [...document.querySelectorAll('.task')];
@@ -74,17 +160,17 @@
       }
     }
     window.addEventListener('hashchange', followDeepLink);
-    const links = Array.from(document.querySelectorAll('.rail nav a'));
+    const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
     let scheduled = false;
     const update = () => {
       const extent = document.documentElement.scrollHeight - window.innerHeight;
       progress.style.width = (extent > 0 ? Math.min(100, Math.max(0, window.scrollY / extent * 100)) : 100) + '%';
-      let active = sections[0];
+      let active;
       sections.forEach(section => { if (section.getBoundingClientRect().top <= 150) active = section; });
       links.forEach(link => {
-        const chosen = link.getAttribute('href') === '#' + active.id;
+        const chosen = !!active && link.getAttribute('href') === '#' + active.id;
         link.classList.toggle('active', chosen);
         if (chosen) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
@@ -133,7 +219,13 @@
       if (size.valueAsNumber) url.searchParams.set('size', size.value);
       const opened = tasks.flatMap((task, i) => task.open ? [i] : []);
       if (opened.length) url.searchParams.set('open', opened.join(','));
-      let id = window.scrollY < 120 ? '' : document.querySelector('.rail nav .active').hash.slice(1);
+      if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
+      let id = window.scrollY < 120 ? '' : (document.querySelector('.mast nav .active')?.hash.slice(1) || 'example');
+      for (const anchor of ['first-loop', 'defaults', 'sources', 'decision']) {
+        const node = byId(anchor);
+        const rect = node.getBoundingClientRect();
+        if (rect.top <= 150 && rect.bottom > 80) id = anchor;
+      }
       const view = document.querySelector('[data-tab-group="results"] [aria-selected="true"]').dataset.panel;
       if (view !== 'coverage') url.searchParams.set('view', view);
       if (id === 'acceptance') id = view;

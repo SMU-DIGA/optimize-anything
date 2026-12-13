@@ -1,8 +1,10 @@
 # Exact bounded polynomial search
 
+**English** · [简体中文](README.zh-CN.md) · [Optimize Anything](../../README.md)
+
 `solver-global` searches finite boxes with exact checked `i128` rational interval
 arithmetic. Variables may be continuous, integer or binary. Objective and
-constraints are explicit sums of polynomial monomials; `powers[i]` is the
+constraints are explicit sums of polynomial monomials. `powers[i]` is the
 nonnegative exponent of variable `i`. This supports nonconvex polynomial models,
 but not unbounded domains or transcendental functions.
 
@@ -18,12 +20,12 @@ if let Some(certificate) = &result.certificate {
 
 `validate_problem` checks the model without starting a search. `verify` and
 `verify_with_cancel` traverse the certificate independently of the search and
-recompute every interval; they never use a solver-supplied objective bound.
+recompute every interval and the objective bound from the original model.
 `verify_feasible` checks one candidate directly against the original bounds,
 integer/binary domains and polynomial constraints.
 
 The certificate is a complete rooted tree. A continuous split covers `[lo, at]`
-and `[at, hi]`; an integer split covers `[lo, at]` and `[at+1, hi]`, with integer
+and `[at, hi]`. An integer split covers `[lo, at]` and `[at+1, hi]`, with integer
 `at`. Integer bounds are rounded inward and binary bounds intersected with
 `[0,1]`. Each leaf is an empty domain, an exact strict interval contradiction for
 one constraint, or an objective bound within the incumbent's requested absolute
@@ -36,9 +38,9 @@ only empty/contradictory leaves can establish infeasibility.
 | `optimal` | `exact_optimal` | Complete tree and zero absolute objective gap |
 | `proven_gap` | `certified_global_gap` | Complete tree, feasible incumbent, gap at most `epsilon` |
 | `infeasible` | `exact_infeasible` | Complete tree excludes every point in the domain |
-| `feasible` | `exact_feasible` | Verified incumbent; search stopped without a global proof |
+| `feasible` | `exact_feasible` | Verified incumbent only, search stopped without a global proof |
 | `unknown` | none | No certified incumbent or global conclusion |
-| `cancelled` | optionally `exact_feasible` | Search cancelled; any retained incumbent is checked separately |
+| `cancelled` | none while cancellation is active | Any retained incumbent needs a separate successful point check |
 
 `global_bound` is an **upper** bound for maximization and a **lower** bound for
 minimization, expressed in the original objective direction. `absolute_gap` is
@@ -48,24 +50,24 @@ only if the independent point checker accepts it.
 
 Duplicate power vectors are combined exactly and zero coefficients removed.
 Constant monomials use exponent-zero factors equal to one. Odd powers are
-monotone; even powers use zero as their interval minimum when the box crosses
+monotone. Even powers use zero as their interval minimum when the box crosses
 zero. General products use all four endpoint products. All comparisons, sums,
-products and powers use checked rational arithmetic; overflow stops the claim.
+products and powers use checked rational arithmetic. Overflow stops the claim.
 
 Limits are 8 variables, 64 constraints, total degree 8, 128 terms per polynomial,
 1024 total input terms, 4095 proof nodes and depth 64. The default search uses
 2047 nodes, depth 48 and `epsilon = 1/1000`. Search and checker each have a
 2,000,000-step arithmetic-work budget. Search statistics exclude the separate
-checker pass. Search samples midpoint/endpoints plus at most 256 initial corners;
-sampling is only an incumbent heuristic, never a proof of optimality. Narrow
+checker pass. Search samples midpoint/endpoints plus at most 256 initial corners.
+Sampling is only an incumbent heuristic. Narrow
 feasible sets or loose interval bounds can exhaust a budget, especially at
 zero tolerance on continuous models.
 
 The examples include the double-well quartic `x^4 - 2x^2`, with minimum `-1`,
 and the expanded two-variable Rosenbrock polynomial. Interval dependency can make
-Rosenbrock bounds loose: over `[0,1]^2`, the root interval gives lower bound
+Rosenbrock bounds loose. Over `[0,1]^2`, the root interval gives lower bound
 `-201`, while `(1,1)` has objective `0`. A tolerance of `256` certifies that coarse
-gap `201`; this is explicitly not exact optimality. Smaller tolerances require
+gap `201`. A positive gap leaves exact optimality unproved. Smaller tolerances require
 branching and may exhaust the budget. No runtime-performance claim is made here.
 
 The trusted computing base includes Rust compilation, model parsing/normalization,
@@ -76,5 +78,5 @@ its tree semantics**. Every verification report keeps
 these polynomial certificates.
 
 Regression tests are in `tests/global.rs`, including mixed domains, nonlinear
-constraints, arithmetic limits, cancellation and forged certificates. Once the
-crate is a workspace member, run `cargo test --locked -p solver-global`.
+constraints, arithmetic limits, cancellation and forged certificates. From the workspace root,
+run `cargo test --locked -p solver-global`.

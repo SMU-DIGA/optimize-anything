@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 from rsi.direct_summary import render as direct_render
+from project_intro import introduction
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
@@ -199,7 +200,7 @@ def mip_screen(lang):
 
 
 def render(source, plan, lang):
-    sections = {'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
+    sections = {'introduction': introduction(lang), 'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
                 'size-curve': size_curve(lang), 'mip-screen': mip_screen(lang),
                 'defaults': direct_render(ROOT / 'docs/rsi-defaults.csv', lang)}
     for name, content in sections.items():
@@ -227,7 +228,10 @@ def publish_tree(dest, pages):
         raise ValueError(f'Choose an empty directory for the site: {dest}')
     dest.mkdir(parents=True, exist_ok=True)
     (dest / '.nojekyll').touch()
-    for asset in ('project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',
+    (dest / 'examples').mkdir()
+    model = Path('examples/production.json')
+    (dest / model).write_bytes((ROOT / model).read_bytes())
+    for asset in ('project/mark.svg', 'project/landing.css', 'project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',
                   'scaling/expanded/summary.csv', 'scaling/expanded/netlib.csv',
                   'scaling/expanded/cross-family.csv', 'scaling/commercial/milp-limits.csv',
                   'scaling/commercial/miplib2017-screen.csv', 'scaling/commercial/miplib2017-current.csv',
@@ -239,7 +243,7 @@ def publish_tree(dest, pages):
         (dest / path).write_bytes((ROOT / path).read_bytes())
     for lang, page in pages.items():
         english = lang == 'en'
-        # The repository is private. Omit private file links and full proof bundles.
+        # Keep source documents and full proof bundles out of the published tree.
         page = re.sub(r'(?:\n[ \t]*)?<a href="(?:PLAN(?:\.en)?\.md|docs/scaling/expanded/sc105-candidate\.json)" download>[^<]+</a>', '', page)
         page = page.replace('solver-plan.zh.html', 'zh.html').replace('solver-plan.html', 'index.html')
         page = page.replace('docs/rsi.html', 'docs/rsi.zh.html').replace('docs/rsi.en.html', 'docs/rsi.html')
@@ -248,7 +252,7 @@ def publish_tree(dest, pages):
         # Preserve the interactive report and replace its source download panel
         # with public navigation. Experiment patches and raw logs stay private.
         back = '../index.html' if english else '../zh.html'
-        title = 'Project roadmap' if english else '项目计划与实现'
+        title = 'Optimize Anything · Project' if english else 'Optimize Anything · 项目主页'
         switch = 'rsi.zh.html' if english else 'rsi.html'
         switch_label = '中文' if english else 'English'
         if english:
@@ -258,7 +262,10 @@ def publish_tree(dest, pages):
         report = re.sub(r'<a [^>]*href="rsi(?:\.zh)?\.html"[^>]*>[^<]*</a>', '', report)
         links = (f'<a href="{back}#evolution">{title}</a>'
                  f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
-        report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}</div>', report, flags=re.S)
+        report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}'
+                                + ('<a href="rsi-search-v3.csv">Round 3 data</a><a href="rsi-defaults.csv">Default settings</a><a href="rsi-paired.csv">CLI pairs</a>' if english else
+                                   '<a href="rsi-search-v3.csv">第 3 轮数据</a><a href="rsi-defaults.csv">默认参数对照</a><a href="rsi-paired.csv">CLI 交替测试</a>')
+                                + '</div>', report, flags=re.S)
         if count != 1:
             raise ValueError('The RSI report download panel changed')
         report, count = re.subn(r'<body[^>]*>', lambda tag: tag[0] + '\n<div class="page-links">' + links + '</div>', report, count=1)

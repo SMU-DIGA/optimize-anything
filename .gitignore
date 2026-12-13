@@ -9,3 +9,8 @@
 **/__pycache__/
 **/.openai/.local/
 **/.openai/site-workflow/
+
+# Local proof bundles created by the quickstart and user guide.
+/production-proof.json
+/plan-proof.json
+/*.cert.json

@@ -1,0 +1,81 @@
+# Optimize Anything
+
+[English](README.md) · **简体中文** &nbsp; | &nbsp; [使用指南](docs/guide.zh-CN.md) · [求解范围与证据](docs/optimization-guarantees.md) · [开发计划](PLAN.md) · [项目主页](https://smu-diga.github.io/optimize-anything/zh.html)
+
+Optimize Anything 是一个用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
+
+**项目仍处于研究阶段。** 终端目前使用中文提示，命令、JSON 字段和证书类型使用英文。本地求解、内置示例和证书复验都不需要 AI 账号。通用自然语言建模需要另行配置服务。
+
+## 跑通第一个模型
+
+准备 Git 和包含 Cargo 的近期稳定版 Rust 工具链。在 macOS 或 Linux 的终端里运行下列命令。首次构建需要下载依赖。如果 macOS 缺少编译器或 SDK，请先安装 Xcode 命令行工具。
+
+```sh
+git clone https://github.com/SMU-DIGA/optimize-anything.git
+cd optimize-anything
+cargo build --locked -p optimize-cli --bin oa
+./target/debug/oa solve examples/production.json --output production-proof.json
+./target/debug/oa verify production-proof.json --json
+```
+
+最后一条命令读取证书包，复验其中的模型和证据，无需再次搜索。[示例](examples/production.json)要决定一家工厂每天应该生产多少吨甲、乙两种产品。下面是核验结果中的关键字段。
+
+```json
+{
+  "accepted": true,
+  "claim": "exact_optimal",
+  "solution": ["1", "3"],
+  "objective": "9",
+  "global_bound": "9",
+  "absolute_gap": "0"
+}
+```
+
+**为什么最优值是 9？** 每天的处理量满足 `x + y ≤ 4` 吨，机器工时满足 `2x + y ≤ 5` 小时。两式相加可得 `3x + 2y ≤ 9`。生产甲 1 吨、乙 3 吨，恰好达到上界。目标单位是千元，每日最大利润为 9,000 元。这里假设产量允许小数，所有产品都能售出。
+
+[在网页上调整机器工时](https://smu-diga.github.io/optimize-anything/zh.html#example) · [查看全部 10 个输入文件](examples/) · [安装命令行工具](docs/guide.zh-CN.md)
+
+## 从一句需求开始
+
+运行 `./target/debug/oa --demo production`，审阅模型后输入 `/solve`。再输入 `/demo quadratic` 和 `/solve`，可以看到二次规划的最小值 `−9/2`。用 `./target/debug/oa --help` 查看命令选项。
+
+要描述自己的问题，可以按[使用指南](docs/guide.zh-CN.md)和[配置示例](.env.example)接入已登录的 Codex CLI、Claude CLI 或兼容的对话服务。先说清楚需要做的决定，例如下面这个问题。
+
+> 一台机器可以生产两种产品，每天只有五小时可用。各生产多少，才能让利润最高？
+
+建模时还要确认每吨利润、单位工时、产量和销量上限、能否拆分批次，以及哪些限制必须满足。需求有变化时，先审阅修改后的模型再求解。
+
+外部服务可能收到你的需求和模型信息。避免在外发内容中包含敏感数据。证书包也包含模型，分享前请检查。检查器验证的是数学模型上的结论，模型是否符合实际需求仍由你确认。
+
+## 求解器能验证什么
+
+所有变量都须有有限上下界。命令行的单个输入文件上限是 8 MiB。下表列出可尝试求解的范围。搜索预算或精确算术上限仍可能导致无结论。
+
+| 问题类型 | 当前输入限制 | 示例 |
+| --- | --- | --- |
+| 连续线性规划 | 1,024 个变量，2,048 条显式约束 | [运输](examples/transport.json) |
+| 混合整数线性规划 | 64 个变量，128 条显式约束 | [项目选择](examples/projects.json) |
+| 凸二次规划 | 8 个变量，KKT 路径最多 64 条标准化约束，含变量界 | [二次规划](examples/quadratic.json) |
+| 有界多项式优化 | 8 个变量，64 条约束，总次数 8 | [非凸优化](examples/nonconvex.json) |
+| 组合优化 | 背包 64 件物品，指派 8 × 8，旅行商 2–7 个城市 | [指派](examples/assignment.json) |
+
+在 `solve --json` 的结果中同时检查 `verification.accepted` 和 `verification.claim`。使用 `verify --json` 时，这两个字段位于顶层。可行证书可能没有最优界，已认证误差可以量化还剩多少不确定性。超时不能证明问题不可行。目前仍需信任 Rust 检查器的实现，完整代码尚未通过形式化验证。
+
+## 评测与局限
+
+- [连续 LP 配对评测](docs/scaling/expanded/README.md)覆盖 78 道留出题，每题各跑 5 次，每次限时 2 秒。全部 5 次都通过核验的题数从 22 增至 56。另测 7 道 Netlib 题，只有 SC105 获得最优证书。
+- [MIPLIB 2017 基准](docs/scaling/commercial/README.zh-CN.md)的 240 题中，4 题原始维度符合上限，评测导入器能读入 3 题。产品获得 2 份可行证书，未获得最优证书。与商业求解器的同条件评测仍待完成。
+- [递归自我改进实验（RSI）](docs/rsi.md)在隔离的源码副本中运行，使用冻结的检查器。第三轮候选相对 v2 在两次构建的 45 道回归题上分别节省 11.14% 和 9.61% 的合计时间。去掉两道主要耗时题后，其余 20 道留出题仅改善 0.08% 和 0.63%。这些补丁仍处于实验阶段。
+
+## 文档与开发
+
+| 主题 | 简体中文 | English |
+| --- | --- | --- |
+| 安装、会话、JSON 与隐私 | [使用指南](docs/guide.zh-CN.md) | [User guide](docs/guide.md) |
+| 证明、计算预算与限制 | [结果保证](docs/optimization-guarantees.md) · [形式化验证](docs/formal-verification.md) | [Guarantees](docs/optimization-guarantees.en.md) · [Formal verification](docs/formal-verification.en.md) |
+| 实验与数据 | [RSI](docs/rsi.md) · [规模测试](docs/scaling/README.md) · [交互报告](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html) | [RSI](docs/rsi.en.md) · [Scaling](docs/scaling/README.en.md) · [Interactive results](https://smu-diga.github.io/optimize-anything/docs/rsi.html) |
+| 开发与发布 | [计划](PLAN.md) · [发布](docs/releasing.md) · [网页部署](docs/deployment.zh-CN.md) | [Plan](PLAN.en.md) · [Releases](docs/releasing.en.md) · [GitHub Pages](docs/deployment.md) |
+
+开发者可运行 `cargo test --locked --workspace`，在 [CI 配置](.github/workflows/checks.yml)查看集成测试，在 [Rust 模块](crates/)查看实现。反馈问题时，请提供脱敏后的最小模型、命令、提交版本、预期结果和实际证书结论。请移除凭据、私人会话和专有数据。
+
+[Cargo 工作区](Cargo.toml)声明使用 MIT 许可。第三方基准数据的使用条件请查阅原始来源。

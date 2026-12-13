@@ -1,0 +1,272 @@
+# Solver experiments and candidate evaluation
+
+**English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](../PLAN.en.md)
+
+Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
+
+**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1, v2 and v3 patches described here are research results. Retaining a candidate for further study is separate from integrating it into a product release.
+
+[Run a small experiment](#run-a-small-experiment) · [Benchmarks](#benchmark-design) · [Selection rules](#how-a-candidate-qualifies) · [Results](#results-by-round) · [Reproduce the builds](#reproduce-the-fixed-candidates) · [Coding agents](#propose-new-changes) · [Release checks](#independent-release-checks)
+
+## Run a small experiment
+
+Use a recent stable Rust toolchain, Git and Python 3.11 or later from the repository root. The first Cargo build needs access to its dependencies. The built-in experiment requires no account, external models, Lean or public datasets.
+
+```sh
+cargo build --locked --release -j1 -p solver-lab --bins
+python3 tools/rsi/run.py --output artifacts/rsi/first-run
+```
+
+Choose a fresh output directory for each invocation. The [runner](../tools/rsi/run.py) tries a single switch from Bland's pivot rule to Dantzig's, using three training cases, three holdout cases and one observation per measured case. This checks that the process works. Such a small run cannot establish a stable speedup or pass the release policy.
+
+Read `report.json` for the input digest, decisions, per-case samples, checked outcomes and rejection reasons. A completed run writes `champion.json`, which can name the baseline when no proposal passed. The runner copies native executables into `executables/`. A baseline validation failure stops the run before a champion is selected. Local reports can contain absolute paths, model data, source code and logs. Review their contents before sharing them.
+
+For all 32 built-in cases, run
+
+```sh
+python3 tools/rsi/run.py --cases-per-split 16 --repeats 5 \
+  --output artifacts/rsi/builtin-full
+```
+
+The lab executable covers linear, mixed-integer linear, convex quadratic, bounded polynomial and combinatorial models. The pivot rule affects the LP path. The default `oa-check-all` verifies legacy LP/MIP bundles and extended `schema_version: 3` evidence. The older `oa-check` handles only the legacy protocol.
+
+## Benchmark design
+
+| Corpus | Training | Holdout | How to select it |
+| --- | ---: | ---: | --- |
+| Built-in, complete | 16 | 16 | `--corpus builtin --cases-per-split 16` |
+| Public, fixed | 7 | 6 | `--corpus public` |
+| Combined, fixed | 23 | 22 | `--corpus combined` |
+
+The public and combined sets reject `--cases-per-split`. This keeps omissions from silently changing the denominator.
+
+| Public source | Training | Holdout |
+| --- | --- | --- |
+| [Netlib LP](https://netlib.org/lp/data/readme) | SC50A, SC50B | AFIRO |
+| [MIPLIB 3.0](https://miplib2010.zib.de/miplib3/miplib3.html) | P0033, STEIN27 | FLUGPL, MARKSHARE1 |
+| [SFU test functions](https://www.sfu.ca/~ssurjano/optimization.html) | Matyas, 2D Rosenbrock, Beale | Booth, Three-Hump Camel, Goldstein–Price |
+
+### Prepare public inputs
+
+```sh
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 tools/rsi/run.py --corpus public --repeats 5 \
+  --output artifacts/rsi/public-full
+```
+
+Only the explicit fetch step downloads missing benchmark files. The [source manifest](../tools/rsi/public_benchmarks.py) pins the source revisions, SHA-256 digests, dimensions and reference values for seven compressed MPS files. They stay in `artifacts/rsi/sources/`. On an offline machine, supply a verified copy with `--benchmark-cache PATH`. Missing files, mismatched digests or conversion failures stop the run.
+
+The [MPS reader](../tools/rsi/benchmark_mps.py) implements a restricted minimization subset. It preserves row and column order, coefficients, fixed columns and integrality. It derives missing finite bounds only when implied by the original model. The [polynomial fixtures](../tools/rsi/benchmark_functions.py) preserve objective constants and domains. This set intentionally stays within the original 64-variable, 128-row linear limits. Larger [continuous LP tests](scaling/expanded/README.en.md), [synthetic scaling curves](scaling/README.en.md) and the [MIPLIB 2017 screen](scaling/commercial/README.md) use separate populations.
+
+The combined corpus digest for the results below is `c90f4518a352306a0044ad22663f0cc6d4a5f6f5a5c4a900f01e660d253d7f26`. It covers normalized model identities, split membership, sources and references. Renaming a model cannot put it in both splits. The runner writes only training inputs during proposal generation. It materializes the holdout after the last proposal. The public files and repository remain accessible to local processes. Repeated use of this split makes it a regression test. A genuinely new generalization claim needs untouched cases.
+
+### What counts as a reference match
+
+The solver receives no target objective. All 13 public cases minimize. After independent verification, the runner computes
+
+```text
+reference_error = max(0, checked_objective − published_minimum − rounding_tolerance)
+```
+
+Netlib permits half a unit in the last published decimal place. The other fixtures use zero tolerance. A contradiction with a reference, an inconsistent repeated objective or a larger error disqualifies the proposal. `no_claim` leaves the value and error blank. Matching the published minimum establishes numerical agreement. A mathematical optimality claim needs separate evidence.
+
+## How a candidate qualifies
+
+1. **Freeze the inputs.** The evaluator checks the model in every returned bundle against the exact original JSON, including direction, domains, bounds, coefficients and constraints. It checks hashes of the checker, model files and executable inputs during evaluation.
+2. **Replay the evidence.** A separate process runs the frozen checker. The displayed status, point, objective, bound and gap must agree with verified values. A crash, timeout, unexpected exit, changed input or invalid proof can disqualify the candidate. A supported budget stop without a certificate records `no_claim`.
+3. **Protect every case.** The [comparison rules](../tools/rsi/protocol.py) forbid losing a verified point, worsening a checked objective, reversing optimality and infeasibility, losing an exact proof or widening a certified gap. A checked objective must agree across repetitions. The same directional comparison applies to built-in cases without a public reference. `certified_global_gap` is counted separately from exact claims.
+4. **Select on training.** With no regressions, a stronger qualifying proof or tighter certified gap can justify promotion. Otherwise the default requirement is at least a 5% reduction in the sum of per-case median times. A more attractive feasible value alone cannot waive that threshold.
+5. **Check the finalist once against the original baseline.** All holdout guarantees must survive, and total holdout time may rise by at most 10% under the default policy. If the finalist fails, the runner retains the original baseline.
+
+The experiment flags `--min-speedup` and `--max-holdout-slowdown` can change exploratory thresholds. The release policy independently checks its fixed requirements. Timing includes process startup, input parsing, search and the candidate's own output handling. The CLI also includes its internal checks. External certificate replay and optional Lean checks are timed separately from candidate execution. Startup costs and machine load can dominate tiny cases.
+
+The [Rust checker](optimization-guarantees.en.md) remains trusted code. Experimental `--require-lean` checks are [paused](formal-verification.en.md). The historical option requests concrete Lean proofs of supported LP/MIP optimality or infeasibility certificates. It rejects extended and feasibility-only evidence. A normal limit stop with no claim earns no proof credit.
+
+## Results by round
+
+The archived comparisons ran on an Apple M2 Pro. Each reduction is relative to the preceding implementation **in that experiment**. Fixed-patch comparisons use Dantzig for continuous LPs and Bland for integer relaxations. Each pair of percentages gives the first run with nine repetitions and an independent rebuild with seven. The initial pilot used five repetitions.
+
+| Change | Training time reduction | Holdout time reduction | Decision |
+| --- | ---: | ---: | --- |
+| [Pivot reciprocal pilot](rsi-public-v1.csv) | 3.56% | Candidate did not advance | Keep baseline |
+| [Original to v1](rsi-search-v1.csv) | 33.56% / 28.51% | 14.37% / 14.69% | Retain v1 |
+| [v1 to v2](rsi-search-v2.csv) | 21.97% / 20.35% | 14.80% / 13.86% | Retain v2 |
+| [v2 to v3](rsi-search-v3.csv) | 22.09% / 20.57% | 7.42% / 5.87% | Retain v3 |
+
+The [interactive report](rsi.en.html) shows every public objective, timing contribution and proof status. Download it and open it locally for the interactive charts. The [earlier pilots](rsi-pilots.csv) used different problem sets and repeat counts.
+
+### Round 1 · Better starting solutions
+
+[The first patch](../tools/rsi/candidates/search-v1.patch) reused pivot calculations and node models, tried checked rounding and greedy starts for binary cover and packing models, and looked for additional feasible polynomial points after selected budget stops. It can examine up to 512 rational grid points within the remaining arithmetic budget.
+
+STEIN27 improved from 19 to 18. Rosenbrock, Beale and Booth reached zero. Reference matches rose from 6/13 to 10/13. The Rust checker still returned four exact optima, eight feasibility-only results and one unresolved case. Subsequent rounds retained those counts. In particular, MARKSHARE1 remained at 104 against a reference of 1, Goldstein–Price at 278 against 3, and FLUGPL had no verified solution.
+
+### Round 2 · Pruning with evidence
+
+[The second patch](../tools/rsi/candidates/search-v2.patch) bounds each row `aᵀx ≤ b` on the current box by choosing the lower or upper endpoint of each coordinate according to the sign of its coefficient. If the row's maximum is at most `b`, it is redundant. The restored dual assigns that row multiplier zero. If its minimum `L` exceeds `b`, adding the appropriate variable bounds produces the Farkas contradiction `0 ≤ b − L < 0`. Equality at `L = b` cannot justify infeasibility. If intermediate arithmetic overflows, the row stays in the relaxation.
+
+For `x = ℓ + z` with `z ≥ 0`, retained rows `Aᵣ` and dual multipliers `y`, the lower-bound multipliers are `Aᵣᵀy − c ≥ 0`. This restores the original dual equation. The frozen checker verifies the resulting certificate against all original rows.
+
+[A separate rational sum-of-squares audit](rsi-search-v2-sos.json) proved the minima of Rosenbrock, Beale, Booth and Three-Hump Camel for both v1 and v2. An identity `f(x) − f(x*) = Σ wᵢ qᵢ(x)²` with positive weights proves that no point has smaller value. The [auditor](../tools/rsi/sos_audit.py) independently reconstructs the value, feasibility and all polynomial coefficients. Its results remain outside the Rust proof count and release score.
+
+### Round 3 · Reusing integer relaxations
+
+[The third patch](../tools/rsi/candidates/search-v3.patch) reuses the normalized objective and constraint matrix while updating the bounds of each node. Splitting at a noninteger `t` covers every integer with `x ≤ floor(t)` or `x ≥ floor(t)+1`. A split only needs coverage. Pruning still needs checked bounds or infeasibility, and an optimality claim still needs a complete verified proof.
+
+For up to 32 free binary variables and eight integer equalities with nonnegative unit slacks, a meet-in-the-middle heuristic searches for total slack zero or one. It stores at most 65,536 partial sums and makes at most 589,824 lookups. This extra work counts toward elapsed time, outside the unchanged 512-node and 20,000-pivot budgets. A proposed point must pass verification. Failing to find one permits no pruning.
+
+On the 45 cases, summed median time fell by **11.14% and 9.61%**. Only 18 and 28 individual cases ran faster on the two builds. Removing MARKSHARE1 and FLUGPL left reductions of just **0.08% and 0.63%** on the other 20 holdout cases. The results give little evidence of a broadly uniform speedup.
+
+A separate [MIPLIB 2017 check](scaling/commercial/README.md) improved `markshare_4_0` from 63 to 1. The model informed the design of the heuristic. Rust verified feasibility and [an independent enumeration](scaling/commercial/markshare-audit.json) ruled out cost zero. That proof applies to this one model. It is distinct from MIPLIB 3.0 MARKSHARE1 in the 45-case set.
+
+### Default settings and timing variance
+
+The v3 experiments rebuilt the implementations on `69fdb2b`. A [separate comparison](rsi-defaults.csv) uses the default policy of each entry point on all 45 cases, with five repetitions per version, two builds and two entry points. The 2,700 measured calls rotate version order by case and reverse it on rebuild.
+
+| Entry point and build | Product (ms) | v2 (ms) | v3 (ms) | Reduction from v2 to v3 |
+| --- | ---: | ---: | ---: | ---: |
+| CLI, first | 3,562.91 | 2,075.87 | 2,068.94 | 0.33% |
+| CLI, rebuild | 2,582.46 | 1,704.37 | 1,550.56 | 9.02% |
+| Lab, first | 2,683.68 | 1,712.45 | 1,554.45 | 9.23% |
+| Lab, rebuild | 2,521.60 | 1,641.86 | 1,448.66 | 11.77% |
+
+On the first CLI run, MARKSHARE1 went from 586 ms to 767 ms. After rebuilding it went from 579 ms to 555 ms. The [interleaved follow-up](rsi-paired.csv) used the same binaries and six pairs per case and build, alternating which version ran first. Summed median CLI time fell by 12.06% and 10.39%. These 1,080 extra calls were excluded from candidate selection. The paired and unpaired records are both available so readers can assess variability.
+
+## Reproduce the fixed candidates
+
+Run the commands from the repository root with Git, Python and Cargo. Prepare the dependencies for both the lab and CLI before the isolated offline builds. The public fetch step needs a network connection only for missing inputs. Plotting requires Matplotlib and a supported Chinese font. The other replay commands do not require plotting.
+
+```sh
+cargo build --locked -p solver-lab -p optimize-cli --bins
+python3 tools/rsi/public_benchmarks.py --fetch
+```
+
+The [builder](../tools/rsi/build_search.py) copies the source, compiles the checker before applying any patch, verifies the allowed file changes, runs Rust tests and records file and binary digests in `manifest.json`. Use a fresh directory. The script below runs each timing experiment sequentially. The archived comparison used separate builds for the formal and default-policy experiments. For convenience the replay builds both entry points together.
+
+```sh
+work=artifacts/rsi/replay-v3
+for run in 1 2; do
+  build="$work/build-$run"
+  python3 tools/rsi/build_search.py --version v3 --with-defaults --output "$build"
+  for suite in rsi_search_candidate rsi_pruning_candidate rsi_residual_candidate; do
+    python3 "tests/$suite.py" --baseline "$build/baseline" \
+      --candidate "$build/candidate" --checker "$build/oa-check-all"
+  done
+  repeats=9
+  if [ "$run" = 2 ]; then repeats=7; fi
+  python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats "$repeats" \
+    --baseline "[\"$build/baseline\",\"--rule\",\"dantzig\"]" \
+    --candidate "[\"$build/candidate\",\"--rule\",\"dantzig\"]" \
+    --checker "$build/oa-check-all" --output "$work/run-$run"
+done
+python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --output "$work/defaults.csv"
+python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --paired --output "$work/paired.csv"
+```
+
+The three suites check 49 search comparisons, 48 pruning models with corrupted-proof tests and 36 small equality models checked by enumeration. The archived builds passed 105 Rust tests each. Each version rejected 88 altered infeasibility witnesses in the pruning suite.
+
+Check each report's `decision` first. If both runs retained the candidate, export a CSV and PNG with
+
+```sh
+python3 tools/rsi/search_report.py --version v3 "$work/run-1/report.json" \
+  "$work/run-2/report.json" --output "$work/search-v3"
+```
+
+To benchmark earlier patches on your checkout, replace `--version v3 --with-defaults` with `--version v1` or `--version v2`, use new output directories and skip `direct.py`. Use only `rsi_search_candidate` for v1 and add `rsi_pruning_candidate` for v2. Pass the corresponding version to `search_report.py`. The [v1 and v2 timing history](rsi.en.html#rounds) predates the continuous LP expansion. The report marks cumulative estimates separately from the later measurements.
+
+To regenerate the v2 algebraic audit from a completed report that recorded polynomial witnesses, run
+
+```sh
+python3 tools/rsi/sos_audit.py --report artifacts/rsi/v2-run-01/report.json \
+  > artifacts/rsi/v2-proofs.json
+python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
+```
+
+## Propose new changes
+
+The runner accepts JSON argument arrays for commands. It appends `solve MODEL.json --json` to solver commands. You may repeat `--candidate` for a queue of prebuilt solvers. The following example compares two pivot rules on the same lab executable.
+
+```sh
+python3 tools/rsi/run.py \
+  --baseline '["target/release/oa-solver-lab","--rule","bland"]' \
+  --candidate '["target/release/oa-solver-lab","--rule","dantzig"]' \
+  --checker target/release/oa-check-all \
+  --cases-per-split 16 --repeats 5 --output artifacts/rsi/pivot-test
+```
+
+### Optional coding agent
+
+Enable the [Codex adapter](../tools/rsi/agent_propose.py) only if you intend to use a locally authenticated Codex installation and its online service. Review which source code and training observations may be sent. The following run fixes the Dantzig policy on both sides to compare implementation changes.
+
+```sh
+python3 tools/rsi/run.py --corpus combined --agent codex \
+  --baseline '["target/release/oa-solver-lab","--rule","dantzig"]' \
+  --rounds 1 --repeats 5 --output artifacts/rsi/codex-combined
+```
+
+The adapter creates a fresh source copy for each proposal. It allows edits only to `crates/solver-core/src/simplex.rs`, `crates/solver-quadratic/src/solver.rs` and `crates/solver-global/src/search.rs`. It checks changed files, rejects new files and symlinks, applies conservative textual checks to budget and cancellation lines, runs the relevant tests and builds offline. The reviewed historical patches use a separate builder with different permitted paths. An unsuccessful attempt cannot become the source for the next winning candidate.
+
+Look under `proposals/round-NNNN/` for the source, manifest, diff and logs. The default run never calls Codex. The runner allows 1–20 rounds and 1–20 repetitions. A solver invocation defaults to 30 seconds. The proposer defaults to 120 seconds or 600 seconds with `--agent`. The adapter limits Codex to 240 seconds and each Cargo stage to 120 seconds by default.
+
+### Custom proposal program
+
+Choose `--proposer` or `--agent`. The built-in deterministic [example](../tools/rsi/propose.py) uses the training feedback to select from existing strategies.
+
+```sh
+python3 tools/rsi/run.py --proposer "[\"python3\",\"$PWD/tools/rsi/propose.py\"]" \
+  --rounds 4 --output artifacts/rsi/proposer-run
+```
+
+A proposer receives a JSON object on standard input with the round, remaining rounds, incumbent command and hashes, training results and earlier feedback. It writes a proposal to standard output.
+
+```json
+{"name":"my-candidate","command":["/absolute/path/to/candidate-solver"]}
+```
+
+Returning `{"stop":true}` ends proposal generation. Feedback excludes holdout results. Solver and proposer processes run with local user privileges. File hashing and separate working directories do not isolate those processes from other readable files. Use trusted code and keep sensitive credentials and independent holdouts outside candidate environments. The runner bounds log size and process lifetime. A separate execution environment is appropriate for untrusted experiments.
+
+## Independent release checks
+
+[The registry](../tools/rsi/registry.py) rechecks frozen native artifacts and a completed report with a retained improvement. Its policy requires at least three distinct models per split and at least five repetitions per case. It independently recomputes medians and checked guarantees and reapplies the training and holdout thresholds. Requested families and claims need evidence in both splits. A later release must preserve the previous release's coverage, per-case guarantees and checker identity.
+
+A separate trusted job must run and record the required regression suites on the actual candidate. The required names are `solver-core`, `solver-mip`, `solver-quadratic`, `solver-global`, `solver-checker`, `solver-lab`, `prototype-api` and `protocol-regression`. The JSON record uses `schema_version: 1` and includes `report_sha256`, `candidate` with its `binary_sha256` and arguments, `checker_sha256`, and a `suites` array. Each suite supplies its name, status, exit code, test counts, command, hashed test source paths and hashed log. See the [registry tests](../tests/rsi_registry_smoke.py) for representative fixtures.
+
+`attest` authenticates those records using a separately controlled HMAC-SHA256 key of 32–4,096 bytes. Keep the key outside the proposing and candidate jobs. `prepare` checks the receipt and writes a new internal manifest. These commands consume existing reports. They run no solver, test suite or model service.
+
+```sh
+python3 tools/rsi/registry.py attest \
+  --report /absolute/experiment/report.json --regressions /absolute/ci/CI_RESULTS.json \
+  --key-file /run/secrets/rsi-receipt-key --output /absolute/ci/receipt.json
+python3 tools/rsi/registry.py prepare \
+  --report /absolute/experiment/report.json --receipt /absolute/ci/receipt.json \
+  --key-file /run/secrets/rsi-receipt-key --solver-id builtin-linear-v1 \
+  --family linear_program --claim exact_optimal \
+  --output /absolute/ci/release-manifest.json
+```
+
+For a subsequent manifest of the same solver, supply `--previous` with the preceding authenticated manifest. Existing outputs are protected from overwrite. The receipt authenticates provenance and integrity. It cannot prove the mathematical correctness of the code. The manifest records `formal_verification: false` and `runtime_dynamic_loading: false`. A maintainer still has to review and integrate the implementation before [building a product release](releasing.en.md).
+
+## Offline regression and report checks
+
+The following checks use local fixtures and checked-in data. The agent smoke test uses fake tools. With a prepared benchmark cache, the public tests also check the complete manifest. An optional local `highspy` installation enables MPS cross-checks. No live coding service or Lean process is required.
+
+```sh
+cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
+python3 tests/rsi_process_smoke.py
+python3 tests/rsi_protocol_smoke.py
+python3 tests/rsi_registry_smoke.py
+python3 tests/rsi_smoke.py
+python3 tests/rsi_agent_smoke.py
+python3 tests/rsi_mps_smoke.py
+python3 tests/rsi_functions_smoke.py
+python3 tests/rsi_public_smoke.py
+python3 tests/rsi_direct_smoke.py
+python3 tests/rsi_sos_smoke.py
+python3 tests/miplib_residual_smoke.py
+python3 tools/rsi/sos_audit.py --verify docs/rsi-search-v2-sos.json
+python3 tools/rsi/html_report.py --check
+python3 tools/rsi/html_report_en.py --check
+python3 tools/project_page.py --check
+```
+
+To rebuild the HTML from archived CSV and certificate files, run the two report generators without `--check`. These commands validate and render the stored data without rerunning the timing experiments.
