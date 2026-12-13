@@ -114,11 +114,22 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual((self.site / snapshot).read_bytes(), (ROOT / snapshot).read_bytes())
         with (self.site / snapshot).open(newline='') as f:
             solvers = list(csv.DictReader(f))
+        for file in ('matched.csv', 'matched.jsonl'):
+            target = Path(snapshot).with_name(file)
+            self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
+        with (self.site / Path(snapshot).with_name('matched.csv')).open(newline='') as f:
+            self.assertEqual(len(list(csv.DictReader(f))), 176)
         for name, unit in (('index.html', 's'), ('zh.html', '秒')):
             page = self.site / name
             self.assertTrue({'impact', 'cost-all', 'cost-miplib3', 'cost-other',
-                             'four-models', 'capacity'} <= document(page).ids)
+                             'four-models', 'capacity', 'matched-netlib', 'matched-method',
+                             'external'} <= document(page).ids)
             text = page.read_text()
+            for group, count in (('matched-mip', 4), ('matched-lp', 7)):
+                table = text.split(f'<!-- {group} -->')[1].split(f'<!-- /{group} -->')[0]
+                self.assertEqual(table.count('<th scope="row">'), count)
+                for solver in ('COPT 9.0.1', 'HiGHS 1.10.0', 'RSI v3'):
+                    self.assertEqual(table.count(f'data-label="{solver}"'), count)
             screen = text.split('<!-- mip-screen -->')[1].split('<!-- /mip-screen -->')[0]
             models = re.findall(r'<tr><th scope="row">([^<]+)<small>.*?</tr>', screen)
             self.assertEqual(models, ['gen-ip002', 'gen-ip054', 'markshare_4_0', 'neos5'])

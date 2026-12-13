@@ -87,7 +87,7 @@ def matrix(key, label, count):
 </svg>'''
 
 
-def impact(directory, published, lang):
+def impact(directory, scorecard, lang):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -106,8 +106,6 @@ def impact(directory, published, lang):
                    f'data-panel="cost-{key}" aria-selected="{str(key == "all").lower()}">{label}</button>'
                    for key, label in labels.items())
     panels = ''.join(timing_panel(k, label, changes[k], lang) for k, label in labels.items())
-    charts = ''.join(matrix(row['solver'], row['solver'] + ' ' + row['version'], int(row['solved']))
-                     for row in published)
     return f'''<section class="section" id="impact" aria-label="{t('RSI results and commercial gap', 'RSI 收益与商业差距')}">
   <article>
     <div class="eyebrow">{t('RSI · Experimental v3', 'RSI 递归自我改进 · 实验版 v3')}</div>
@@ -121,18 +119,24 @@ def impact(directory, published, lang):
     <p class="note">{t('Default CLI with internal checks, built from <code>69fdb2b</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.', '基于 <code>69fdb2b</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。')}</p>
     <div class="impact-links"><a href="#evolution">{t('Which solutions improved?', '哪些题找到了更好的解？')} ↓</a><a href="#defaults">{t('Timing details', '计时明细')} ↓</a></div>
   </article>
-  <article>
-    <div class="eyebrow">{t('Commercial solvers · MIPLIB 2017', '商业求解器差距 · MIPLIB 2017')}</div>
-    <h2>{t('Only 4 of 240 models fit', '240 题中仅 4 题符合尺寸限制')}</h2>
-    <p>{t('Our integer solver accepts up to 64 variables and 128 constraints. Of the four models within those limits, <strong>3 imported, 2 yielded feasible solutions and 0 had a Rust proof of optimality</strong>.', '我们的整数求解器上限为 64 个变量、128 行约束。符合尺寸的 4 题中，<strong>3 题能导入，2 题找到可行解，0 题由 Rust 证明最优</strong>。')}</p>
+  {scorecard}
+</section>'''
+
+
+def external_context(published, lang):
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    charts = ''.join(matrix(row['solver'], row['solver'] + ' ' + row['version'], int(row['solved']))
+                     for row in published)
+    return f'''<div class="external-context">
     <div class="count-chart">
       <h3>{t('Solved in the ASU benchmark · 20 Nov 2026', 'ASU 解出题数 · 2026 年 11 月 20 日')}</h3>
       {charts}
       <h3>{t('Within our size limits before presolve', '原始模型符合本地尺寸限制的题数')}</h3>
       {matrix('local', 'Optimize Anything', 4)}
     </div>
-    <p class="takeaway">{t('<strong>At least 221 more models must fit to reach COPT’s count.</strong> This assumes we solve every model that fits. For OptVerse the minimum is 206 more.', '<strong>要追平 COPT 的解题数，至少还要多容纳 221 题。</strong>这个下限假设每道能放下的题都能解出。追平 OptVerse 至少还要多容纳 206 题。')}</p>
-    <p class="note">{t('Each square is one model. <a href="https://plato.asu.edu/ftp/milp.html">ASU</a> used presolve, 12 threads and two hours per case. Local runs used original files and 10 seconds. We have no matched speed test.', '每格一题。<a href="https://plato.asu.edu/ftp/milp.html">ASU</a> 做了预处理，用 12 线程，每题 2 小时。本地用原始文件，每题 10 秒。现有数据无法比较相对速度。')}</p>
-    <div class="impact-links"><a href="#four-models">{t('Compare the four cases', '逐题对照商业求解器')} ↓</a><a href="#capacity">{t('Try larger limits', '模拟扩大规模')} ↓</a></div>
-  </article>
-</section>'''
+    <div><p class="takeaway">{t('<strong>At least 221 more models must fit to reach COPT’s count.</strong> This assumes we solve every model that fits. For OptVerse the minimum is 206 more.', '<strong>要追平 COPT 的解题数，至少还要多容纳 221 题。</strong>这个下限假设每道能放下的题都能解出。追平 OptVerse 至少还要多容纳 206 题。')}</p>
+    <p class="note">{t('Each square is one model. <a href="https://plato.asu.edu/ftp/milp.html">ASU</a> used presolve, 12 threads and two hours per case. Local runs used original files and 10 seconds. The ASU times cannot be compared to our local runs.', '每格一题。<a href="https://plato.asu.edu/ftp/milp.html">ASU</a> 做了预处理，用 12 线程，每题 2 小时。本地用原始文件，每题 10 秒。两组时间不能直接相比。')}</p>
+    <a href="#capacity">{t('Try larger limits', '模拟扩大规模')} ↓</a></div>
+</div>'''

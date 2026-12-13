@@ -169,7 +169,9 @@
       const extent = document.documentElement.scrollHeight - window.innerHeight;
       progress.style.width = (extent > 0 ? Math.min(100, Math.max(0, window.scrollY / extent * 100)) : 100) + '%';
       let active;
-      sections.forEach(section => { if (section.getBoundingClientRect().top <= 150) active = section; });
+      // Keep a section active when the browser centers a shorter translated chart.
+      const threshold = Math.max(150, Math.min(260, window.innerHeight / 4));
+      sections.forEach(section => { if (section.getBoundingClientRect().top <= threshold) active = section; });
       links.forEach(link => {
         const chosen = !!active && link.getAttribute('href') === '#' + active.id;
         link.classList.toggle('active', chosen);
@@ -228,8 +230,9 @@
       if (opened.length) url.searchParams.set('open', opened.join(','));
       if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
       let id = window.scrollY < 120 ? '' : (document.querySelector('.mast nav .active')?.hash.slice(1) || 'example');
-      for (const anchor of ['first-loop', 'defaults', 'sources', 'decision']) {
+      for (const anchor of ['first-loop', 'defaults', 'sources', 'decision', 'matched-netlib', 'matched-method']) {
         const node = byId(anchor);
+        if (node.matches('details:not([open])')) continue;
         const rect = node.getBoundingClientRect();
         if (rect.top <= 150 && rect.bottom > 80) id = anchor;
       }

@@ -38,6 +38,7 @@ jobs:
           python3 tests/expanded_report_smoke.py
           python3 tests/netlib_check_smoke.py
           python3 tests/miplib_residual_smoke.py
+          python3 tests/matched_check_smoke.py
           python3 tools/scaling/expanded_report.py --check
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check

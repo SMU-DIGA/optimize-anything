@@ -2,7 +2,64 @@
 
 [English](README.md) · **简体中文** · [项目概览](../../../README.zh-CN.md) · [项目页对照表](../../../solver-plan.zh.html#commercial) · [连续 LP 扩展评测](../expanded/README.md)
 
-2026 年 12 月 13 日。本页区分本地实测和外部公开数据。我们尚未在相同机器、输入和预算下运行商业求解器，现有数据无法判断速度差距或证明达到同等水平。
+## 同机对照 · 2026 年 12 月 14 日
+
+在同一批 11 道 MPS 题上，**产品版有 3 题取得核验通过的可行解，COPT 有 11 题**。主要差距出现在导入和松弛求解阶段。我们的导入器因缺少有限上界而拒绝了 6 题，另有 2 题触及精确算术上限。实验版 v3 多达到了 1 道题的参考值，覆盖面没有扩大。
+
+| 求解器 | MIPLIB 可行 / 4 | Netlib 可行 / 7 | 达到参考值 / 11 | 求解器报告最优 / 11 |
+| --- | ---: | ---: | ---: | ---: |
+| 产品版 CLI | 2 | 1 | 1 | 1 题精确证明 |
+| 实验版 v3 CLI | 2 | 1 | 2 | 1 题精确证明 |
+| COPT 9.0.1 | 4 | 7 | 8 | 8 题数值最优 |
+| HiGHS 1.10.0 | 4 | 7 | 7 | 7 题数值最优 |
+
+每列按题独立统计，**4 次都通过才计 1 题**。11 题包含 MIPLIB 2017 中所有符合原始尺寸上限的模型，以及此前选定的 7 道 Netlib 题。这些题在开发中已经用过，结论仅适用于这组小样本。另有 236 道 MIPLIB 题只做过尺寸筛选。
+
+* **达到参考值后仍可能缺少证明。** 在 `markshare_4_0` 上，产品版返回 63，v3 和 COPT 都达到了 1。COPT 报告数值最优，Rust 检查器只证明了 v3 返回的解可行。本文后面另列了该题的独立最优性证明。在 `neos5` 上，两款数值求解器到时限时都找到了 15，产品版与 v3 均返回 16。
+* **数值最优也可能与公告不一致。** SCAGR7 上两款数值求解器都返回约 −2,331,389.82433，[Netlib 公告](https://netlib.org/lp/data/readme)给出 −2,331,389.2548。这里保留差异。两个点均通过可行性检查，均未计入达到参考值的题数。
+* **只有 SC105 让四方都稳定达到参考值。** 计时含启动和各自入口内部的工作量。因错误提前停止、找到可行解和证明最优所需的时间含义不同。仅凭一道共同达标的题无法推断总体速度倍数。
+
+[逐次数据](matched.csv) · [完整解向量、散列和设置](matched.jsonl) · [中英文对照表](../../../solver-plan.zh.html#commercial)
+
+### 实验设置
+
+* **硬件和版本。** Apple M2 Pro（10 核 CPU，16 GiB 内存），macOS 15.7.9 arm64，Python 3.10.10。[构建脚本](../../../tools/rsi/build_search.py)基于 `75afc5f` 的求解器源码构建两个 release 版 CLI 和同一份冻结的检查器，v3 按顺序应用三轮已审阅的补丁。COPT 使用本地有规模限制的非商业模式。HiGHS 使用 highspy。全部求解均在本机完成。
+* **输入。** 解压前核对每个压缩文件的 SHA-256，每次从相同的原始 MPS 字节开始。产品版和 v3 使用项目的导入器转成 JSON，并可推导隐含界。COPT 和 HiGHS 各自读取 MPS。保留各自的原生预处理和默认搜索策略，无额外预处理、热启动或目标值提示。统一使用 1 个求解线程，库仍可能使用辅助线程。随机种子保留各引擎默认值。
+* **预算。** [调度器](../../../tools/scaling/matched.py)串行运行[独立进程](../../../tools/scaling/matched_worker.py)，每个求解器在每道题的四个出场位置各占一次。10 秒墙钟时间从启动进程前计到退出，含依赖加载、模型解析、转换、启动求解器、求解、内部检查及输出。原生求解或 CLI 子进程获得距离第 9.75 秒的剩余时间，预留 0.25 秒返回结果。超过外层硬时限即停止进程组，此次没有可计分的解。原生求解到时限仍可提交已找到的可行解。产品版与 v3 保留 512 个节点和 20,000 次 LP 迭代上限。[COPT](https://guide.coap.online/copt/en-doc/parameter.html) 和 HiGHS 将相对与绝对 MIP 间隙设为 0，原始可行性和整数容差设为 10⁻⁶。产品版和 v3 采用精确算术。
+* **计时外统一复验。** 按原始列名检查边界、整数性、行约束和目标一致性，统一绝对容差 10⁻⁶。[检查器](../../../tools/scaling/matched_check.py)调用 HiGHS 读取原始 MPS，独立重算各项，不重新求解，也不把返回点四舍五入。读取器与一个参测引擎共用。比对公开参考值时，容差取 10⁻⁶ 和 Netlib 公告末位半个单位中的较大值。数值吻合本身不能证明最优。所有 OA 证书另用冻结的 Rust 检查器复验，缺失的最优界留空。
+* **审计。** 完整预跑时，记录器漏记了 COPT 在纯二元模型的节点数和最优界。修正记录条件后完整重跑 176 次。两轮的停止状态、证书结论和参考值命中情况逐条相同。表中只列复测。日志保存解向量、输入与二进制散列、停止状态、已知目标界和证书散列。重新读取日志可以核对解和运行顺序。复现用时与生成证书需重跑实验。
+
+### 复现同机测试
+
+使用 Python 3.10 或更新版本、稳定版 Rust、Git 和 curl。[复验工具](../../../tools/scaling/matched_replay.py)只需要原始题目和 highspy。重新求解时，请按适用许可使用 [COPT Python 包](https://pypi.org/project/coptpy/9.0.1/)。从仓库根目录打开新终端。第一组命令复验已发布的结果，第二组重新构建并求解。
+
+```sh
+set -e
+work=$(mktemp -d)
+python3 -m venv "$work/venv"
+. "$work/venv/bin/activate"
+python3 -m pip install highspy==1.10.0
+for name in gen-ip002 gen-ip054 markshare_4_0 neos5
+do
+  curl --fail --location "https://miplib.zib.de/WebData/instances/$name.mps.gz" -o "$work/$name.mps.gz"
+done
+PYTHONPATH=tools/scaling python3 - "$work" <<'PY'
+from pathlib import Path
+import sys
+from netlib_check import MODELS, read_source
+for name, *_, digest in MODELS:
+    read_source(Path(sys.argv[1]), 'netlib-' + name, digest, True)
+PY
+python3 tools/scaling/matched_replay.py docs/scaling/commercial/matched.jsonl --mips "$work" --netlib "$work"
+```
+
+```sh
+python3 -m pip install coptpy==9.0.1
+cargo fetch --locked
+python3 tools/rsi/build_search.py --version v3 --with-defaults --output "$work/build"
+python3 tools/scaling/matched.py --mips "$work" --netlib "$work" --build "$work/build" --output "$work/run.jsonl"
+python3 tools/scaling/matched_replay.py "$work/run.jsonl" --mips "$work" --netlib "$work"
+```
 
 ## 第三轮实验与 MIPLIB 2017
 
@@ -100,4 +157,4 @@ curl --fail --location https://plato.asu.edu/ftp/milp_tables/12threads.res -o "$
 python3 tools/scaling/asu_milp.py "$work/milp.html" "$work/12threads.res" --check
 ```
 
-各来源按自己的成功标准统计商业求解器成绩。将来进行同条件测试时，应保持模型语义一致，记录全部失败，公开软件版本、机器、线程数、容差、限时、目标值、最优界和证明状态。
+ASU 的解题数按该评测的成功标准统计。其 COPT 9.0.0 的输入预处理、硬件、时限和线程数都与本地 COPT 9.0.1 不同，两组数据分开解读。

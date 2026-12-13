@@ -110,45 +110,17 @@
     <div class="impact-links"><a href="#evolution">哪些题找到了更好的解？ ↓</a><a href="#defaults">计时明细 ↓</a></div>
   </article>
   <article>
-    <div class="eyebrow">商业求解器差距 · MIPLIB 2017</div>
-    <h2>240 题中仅 4 题符合尺寸限制</h2>
-    <p>我们的整数求解器上限为 64 个变量、128 行约束。符合尺寸的 4 题中，<strong>3 题能导入，2 题找到可行解，0 题由 Rust 证明最优</strong>。</p>
-    <div class="count-chart">
-      <h3>ASU 解出题数 · 2026 年 11 月 20 日</h3>
-      <div class="count-row"><span>COPT 9.0.0</span><strong>225 / 240</strong></div>
-<svg viewBox="0 0 600 40" aria-hidden="true">
-  <defs><pattern id="dots-COPT" width="10" height="10" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" rx="1.3" fill="white"/>
-  </pattern><mask id="grid-COPT"><rect width="600" height="40" fill="url(#dots-COPT)"/></mask></defs>
-  <g mask="url(#grid-COPT)">
-    <rect width="600" height="40" fill="#dbe4e1"/>
-    <path d="M0 0h600v30H0z M0 30h450v10H0z" fill="currentColor"/>
-  </g>
-</svg><div class="count-row"><span>OptVerse 2.0.1</span><strong>210 / 240</strong></div>
-<svg viewBox="0 0 600 40" aria-hidden="true">
-  <defs><pattern id="dots-OptVerse" width="10" height="10" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" rx="1.3" fill="white"/>
-  </pattern><mask id="grid-OptVerse"><rect width="600" height="40" fill="url(#dots-OptVerse)"/></mask></defs>
-  <g mask="url(#grid-OptVerse)">
-    <rect width="600" height="40" fill="#dbe4e1"/>
-    <path d="M0 0h600v30H0z M0 30h300v10H0z" fill="currentColor"/>
-  </g>
-</svg>
-      <h3>原始模型符合本地尺寸限制的题数</h3>
-      <div class="count-row"><span>Optimize Anything</span><strong>4 / 240</strong></div>
-<svg viewBox="0 0 600 40" aria-hidden="true">
-  <defs><pattern id="dots-local" width="10" height="10" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" rx="1.3" fill="white"/>
-  </pattern><mask id="grid-local"><rect width="600" height="40" fill="url(#dots-local)"/></mask></defs>
-  <g mask="url(#grid-local)">
-    <rect width="600" height="40" fill="#dbe4e1"/>
-    <path d="M0 0h600v0H0z M0 0h40v10H0z" fill="currentColor"/>
-  </g>
-</svg>
+    <div class="eyebrow">商业求解器对照 · 同机实测</div>
+    <h2>COPT 在 11 题上都找到了可行解</h2>
+    <p>产品版和 v3 各有 <strong>3/11 题</strong>找到可行解。相同的 4 道 MIPLIB 题和 7 道 Netlib 题，每次单求解线程，限时 10 秒。每项指标均要求同一题 4 次都通过。</p>
+    <div class="match-board">
+      <div class="match-row"><span>求解器</span><div>11 个模型</div><span>可行</span><span>达标</span></div>
+      <div class="match-row"><span>产品版</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · 未取得核验解"></i><i class="miss" title="gen-ip054 · 未取得核验解"></i><i class="feasible" title="markshare_4_0 · 其他可行解"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>3</b><b>1</b></div><div class="match-row"><span>RSI v3</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · 未取得核验解"></i><i class="miss" title="gen-ip054 · 未取得核验解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>3</b><b>2</b></div><div class="match-row"><span>COPT 9.0.1</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="hit" title="neos5 · 达到参考值"></i><i class="hit" title="netlib-adlittle · 达到参考值"></i><i class="hit" title="netlib-blend · 达到参考值"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="hit" title="netlib-sc205 · 达到参考值"></i><i class="feasible" title="netlib-scagr7 · 其他可行解"></i><i class="hit" title="netlib-share2b · 达到参考值"></i><i class="hit" title="netlib-stocfor1 · 达到参考值"></i></div><b>11</b><b>8</b></div><div class="match-row"><span>HiGHS 1.10.0</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="feasible" title="markshare_4_0 · 其他可行解"></i><i class="hit" title="neos5 · 达到参考值"></i><i class="hit" title="netlib-adlittle · 达到参考值"></i><i class="hit" title="netlib-blend · 达到参考值"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="hit" title="netlib-sc205 · 达到参考值"></i><i class="feasible" title="netlib-scagr7 · 其他可行解"></i><i class="hit" title="netlib-share2b · 达到参考值"></i><i class="hit" title="netlib-stocfor1 · 达到参考值"></i></div><b>11</b><b>7</b></div>
+      <div class="match-legend"><span><i class="hit"></i>达到参考值</span><span><i class="feasible"></i>其他可行解</span><span><i class="miss"></i>未取得核验解</span></div>
     </div>
-    <p class="takeaway"><strong>要追平 COPT 的解题数，至少还要多容纳 221 题。</strong>这个下限假设每道能放下的题都能解出。追平 OptVerse 至少还要多容纳 206 题。</p>
-    <p class="note">每格一题。<a href="https://plato.asu.edu/ftp/milp.html">ASU</a> 做了预处理，用 12 线程，每题 2 小时。本地用原始文件，每题 10 秒。现有数据无法比较相对速度。</p>
-    <div class="impact-links"><a href="#four-models">逐题对照商业求解器 ↓</a><a href="#capacity">模拟扩大规模 ↓</a></div>
+    <p class="takeaway"><strong>6 题无法导入，2 题触及算术上限。</strong>RSI v3 改善了 1 道整数题的解，仍未解决这 8 道失败题。</p>
+    <p class="note">每格一题。MIPLIB 2017 的 240 题中仅 4 题符合我们的尺寸上限。达到参考值本身不能证明最优。</p>
+    <div class="impact-links"><a href="#commercial">查看 176 次测试 ↓</a><a href="#external">ASU 外部基准 ↓</a></div>
   </article>
 </section>
     <section class="section" id="quickstart">
@@ -275,8 +247,81 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="section-heading">
         <div class="eyebrow">商业求解器对照 · 2026 年 12 月</div>
         <h2>我们离商业求解器还有多远？</h2>
-        <p class="lede">第一道门槛是规模。再看能放下的 4 道整数题，COPT 和 OptVerse 在 ASU 评测中都解出了全部 4 题。我们的产品版找到 2 个可行解，均未达到公开最小值。实验版 v3 有 1 题达到了最小值。</p>
+        <p class="lede">同一台 Apple M2 Pro，同一批原始 MPS 文件，单求解线程，每次 10 秒。11 题 × 4 个版本 × 4 遍，共 176 次，按题轮换先后顺序。6 题导入失败、2 题算术受限，都计入产品版的分母。</p>
       </div>
+      <h3>整数规划 · MIPLIB 2017 中符合尺寸上限的全部 4 题</h3>
+      <p>表内是目标值中位数、停止原因、达到公开参考值的次数和端到端时间中位数。4 题都求最小值。短时间内因报错或用尽搜索预算而停止，不能算作解题更快。</p>
+<!-- matched-mip -->
+<div class="table-wrap local-results" role="region" tabindex="0" aria-label="MIPLIB 2017">
+  <table><thead><tr><th scope="col">模型 · 参考值</th><th scope="col">产品版</th><th scope="col">RSI v3</th><th scope="col">COPT 9.0.1</th><th scope="col">HiGHS 1.10.0</th></tr></thead><tbody>
+  <tr><th scope="row">gen-ip002<small>-4783.733392</small></th><td data-label="产品版"><b class="miss">—</b><small>算术上限</small><small>无可行点返回 · 48 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>算术上限</small><small>无可行点返回 · 44 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">-4,655.7364352</b><small>到时限</small><small>0/4 达标 · 9.79 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">-4,762.7873726</b><small>到时限</small><small>0/4 达标 · 9.76 s</small></td></tr><tr><th scope="row">gen-ip054<small>6840.96564179</small></th><td data-label="产品版"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 37 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 33 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">6,841.61838639</b><small>到时限</small><small>0/4 达标 · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">6,862.28569829</b><small>到时限</small><small>0/4 达标 · 9.76 s</small></td></tr><tr><th scope="row">markshare_4_0<small>1</small></th><td data-label="产品版"><b class="feasible">63</b><small>节点上限</small><small>0/4 达标 · 444 ms</small></td><td data-label="RSI v3"><b class="hit">1</b><small>迭代上限</small><small>4/4 达标 · 353 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">1</b><small>数值最优</small><small>4/4 达标 · 6.13 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">5</b><small>到时限</small><small>0/4 达标 · 9.76 s</small></td></tr><tr><th scope="row">neos5<small>15</small></th><td data-label="产品版"><b class="feasible">16</b><small>迭代上限</small><small>0/4 达标 · 1.54 s</small></td><td data-label="RSI v3"><b class="feasible">16</b><small>迭代上限</small><small>0/4 达标 · 655 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">15</b><small>到时限</small><small>4/4 达标 · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="hit">15</b><small>到时限</small><small>4/4 达标 · 9.76 s</small></td></tr>
+  </tbody></table>
+</div>
+<!-- /matched-mip -->
+      <p class="case-finding"><strong>在 markshare_4_0 上，v3 和 COPT 都达到了 1。</strong>v3 用完了 LP 迭代预算，只验证了可行性。COPT 报告数值最优。在 neos5 上，COPT 和 HiGHS 都找到了 15，产品版与 v3 仍停在 16。</p>
+      <h3 class="compare-title">只有 SC105 能让四方稳定达到参考值</h3>
+      <p>以下是 4 次端到端耗时的中位数和最小至最大值。产品版和 v3 额外生成并内部验证精确证书，另两款报告数值最优。一道线性规划题不足以推断普遍的速度差距。</p>
+<!-- matched-time -->
+<ul class="new-matches"><li><span>产品版</span><b>120 ms</b><small>114–125 ms</small></li><li><span>RSI v3</span><b>122 ms</b><small>118–128 ms</small></li><li><span>COPT 9.0.1</span><b>78 ms</b><small>75–85 ms</small></li><li><span>HiGHS 1.10.0</span><b>68 ms</b><small>64–70 ms</small></li></ul>
+<!-- /matched-time -->
+      <details id="matched-netlib"><summary>线性规划 · 查看全部 7 道 Netlib 题</summary>
+        <p>产品版和 v3 只有 SC105 返回了可核验解，且均证明最优。COPT 和 HiGHS 对 7 题均报告数值最优。两者在 SCAGR7 上的目标值约为 −2,331,389.82433，与 Netlib 公告的 −2,331,389.2548 不同。此题计为可行，未计入达标。</p>
+<!-- matched-lp -->
+<div class="table-wrap local-results" role="region" tabindex="0" aria-label="Netlib">
+  <table><thead><tr><th scope="col">模型 · 参考值</th><th scope="col">产品版</th><th scope="col">RSI v3</th><th scope="col">COPT 9.0.1</th><th scope="col">HiGHS 1.10.0</th></tr></thead><tbody>
+  <tr><th scope="row">ADLITTLE<small>225494.96316</small></th><td data-label="产品版"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 33 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 34 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">225,494.96316238</b><small>数值最优</small><small>4/4 达标 · 90 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">225,494.96316238</b><small>数值最优</small><small>4/4 达标 · 73 ms</small></td></tr><tr><th scope="row">BLEND<small>-30.812149846</small></th><td data-label="产品版"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 37 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 37 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-30.81214985</b><small>数值最优</small><small>4/4 达标 · 76 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-30.81214985</b><small>数值最优</small><small>4/4 达标 · 66 ms</small></td></tr><tr><th scope="row">SC105<small>-52.202061212</small></th><td data-label="产品版"><b class="hit">-52.20206121</b><small>精确最优证书</small><small>4/4 达标 · 120 ms</small></td><td data-label="RSI v3"><b class="hit">-52.20206121</b><small>精确最优证书</small><small>4/4 达标 · 122 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-52.20206121</b><small>数值最优</small><small>4/4 达标 · 78 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-52.20206121</b><small>数值最优</small><small>4/4 达标 · 68 ms</small></td></tr><tr><th scope="row">SC205<small>-52.202061212</small></th><td data-label="产品版"><b class="miss">—</b><small>算术上限</small><small>无可行点返回 · 71 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>算术上限</small><small>无可行点返回 · 71 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-52.20206121</b><small>数值最优</small><small>4/4 达标 · 80 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-52.20206121</b><small>数值最优</small><small>4/4 达标 · 66 ms</small></td></tr><tr><th scope="row">SCAGR7<small>-2331389.2548</small></th><td data-label="产品版"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 41 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 42 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">-2,331,389.82433098</b><small>数值最优</small><small>0/4 达标 · 75 ms</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">-2,331,389.82433098</b><small>数值最优</small><small>0/4 达标 · 68 ms</small></td></tr><tr><th scope="row">SHARE2B<small>-415.73224074</small></th><td data-label="产品版"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 42 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 42 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-415.73224074</b><small>数值最优</small><small>4/4 达标 · 77 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-415.73224074</b><small>数值最优</small><small>4/4 达标 · 66 ms</small></td></tr><tr><th scope="row">STOCFOR1<small>-41131.976219</small></th><td data-label="产品版"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 38 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 40 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-41,131.97621944</b><small>数值最优</small><small>4/4 达标 · 77 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-41,131.97621944</b><small>数值最优</small><small>4/4 达标 · 66 ms</small></td></tr>
+  </tbody></table>
+</div>
+<!-- /matched-lp -->
+      </details>
+      <details id="matched-method"><summary>如何控制实验条件和复核结果</summary>
+        <p>四方从相同散列值的原始 MPS 出发，不做统一的外部预处理。各自使用原生导入和预处理。计时从启动新进程到它输出结果并退出，包含解析、格式转换和内部检查。10 秒硬时限内给所有版本预留 0.25 秒输出。可调的数值求解器将相对和绝对 MIP 间隙设为 0。产品版与 v3 保留 512 个节点、20,000 次 LP 迭代的内置上限。</p>
+        <p>计时结束后另用 HiGHS 读取原始模型，按列名重算边界、整数性、行约束与目标值，统一绝对容差为 10⁻⁶。公开参考值允许 10⁻⁶ 或 Netlib 公告末位的半个单位，取较大者。Rust 证书由相同的独立检查器复验。达到参考值本身不能证明最优。</p>
+        <p>本组都是已见过的小题，只有 SC105 让四方均稳定达到参考值。耗时只描述这台机器和这些入口，无法推断总体速度排名。</p>
+      </details>
+      <div class="evidence-links"><a href="docs/scaling/commercial/matched.csv" download>176 次逐条结果 · CSV</a><a href="docs/scaling/commercial/matched.jsonl" download>原始解与输入散列 · JSONL</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/scaling/commercial/README.zh-CN.md">复现实验 ↗</a></div>
+      <h3 class="compare-title" id="external">外部基准 · 用 ASU 的结果看规模差距</h3>
+      <p>以下是 ASU 的大规模评测和本地尺寸筛选。ASU 测的是 COPT 9.0.0，本地测的是 9.0.1。两组输入、机器、线程与时限均不同。</p>
+<!-- external-context -->
+<div class="external-context">
+    <div class="count-chart">
+      <h3>ASU 解出题数 · 2026 年 11 月 20 日</h3>
+      <div class="count-row"><span>COPT 9.0.0</span><strong>225 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-COPT" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-COPT"><rect width="600" height="40" fill="url(#dots-COPT)"/></mask></defs>
+  <g mask="url(#grid-COPT)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h450v10H0z" fill="currentColor"/>
+  </g>
+</svg><div class="count-row"><span>OptVerse 2.0.1</span><strong>210 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-OptVerse" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-OptVerse"><rect width="600" height="40" fill="url(#dots-OptVerse)"/></mask></defs>
+  <g mask="url(#grid-OptVerse)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h300v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+      <h3>原始模型符合本地尺寸限制的题数</h3>
+      <div class="count-row"><span>Optimize Anything</span><strong>4 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-local" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-local"><rect width="600" height="40" fill="url(#dots-local)"/></mask></defs>
+  <g mask="url(#grid-local)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v0H0z M0 0h40v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+    </div>
+    <div><p class="takeaway"><strong>要追平 COPT 的解题数，至少还要多容纳 221 题。</strong>这个下限假设每道能放下的题都能解出。追平 OptVerse 至少还要多容纳 206 题。</p>
+    <p class="note">每格一题。<a href="https://plato.asu.edu/ftp/milp.html">ASU</a> 做了预处理，用 12 线程，每题 2 小时。本地用原始文件，每题 10 秒。两组时间不能直接相比。</p>
+    <a href="#capacity">模拟扩大规模 ↓</a></div>
+</div>
+<!-- /external-context -->
       <div class="compare-head" aria-hidden="true"><span>基准</span><span>独立评测 · 亚利桑那州立大学 H. Mittelmann</span><span>Optimize Anything · 本地版本</span></div>
       <article class="compare-row">
         <h3><a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a><small>连续线性规划</small></h3>
@@ -302,7 +347,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       </article>
       <p class="note compare-method">ASU 在 2026 年 11 月 19 日用 i7-11700K、64 GB 内存测 LPopt，每题限时 15,000 秒。11 月 20 日的 MILP 测试使用 Ryzen 9 5900X、128 GB 内存、12 线程，每题 7,200 秒。商业软件解题数按原评测标准统计。我们的输入或预处理方式不同，时限也短得多。</p>
 
-      <h3 class="compare-title" id="four-models">符合尺寸上限的 4 题，差在哪里？</h3>
+      <h3 class="compare-title" id="four-models">ASU 外部用时与此前的本地筛选</h3>
       <p>4 题均求最小值。本地列显示可行解的目标值，括号内是超出 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 公开最小值</a>的数值。<a href="https://plato.asu.edu/ftp/milp_tables/12threads.res">ASU 两列</a>是商业求解器解出同名预处理模型的用时。输入和时限不同，无法据此比较速度。</p>
       <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="本地目标值与 ASU 解题时间">
         <table>
@@ -359,7 +404,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <details><summary>Gurobi、CPLEX 与 MOSEK 的历史同场评测</summary>
         <div><p><a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">2021 年论文表 1</a>在同一组 43 道 LP 上报告，Gurobi 9.0 解出 41 题，CPLEX 12.10 解出 39 题，MOSEK 9.2 解出 43 题。测试使用单线程内点法，关闭交叉转换，内存 16 GB，每题限时 10,000 秒。这里记录的是历史版本，与上方 2026 年 11 月的实验分开解读。</p></div>
       </details>
-      <div class="callout"><strong>怎样才能证明达到商业水平？</strong><p>下一步要支持无穷界和更大的稀疏模型，用新题验证整数搜索的改进。正式对照时固定原始模型与版本，统一机器、线程、容差和时限，保留所有失败。先比较可行率、最优界和目标差距，再比较速度，单列可独立复验的精确证书。</p></div>
+      <div class="callout"><strong>怎样才能证明达到商业水平？</strong><p>先解决 6 道导入失败和 2 道触及算术上限的题。再用新模型、更长时限和更多商业求解器重复同机对照，记录目标界和可行解随时间的变化。只有在取得同等结果时才比较速度。</p></div>
     </section>
 
     <section class="section" id="evolution">
@@ -512,7 +557,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <ul class="editorial-list">
         <li><strong>求解器</strong><p>修复 5 道公开题的导入问题，定位 SC205 的溢出，同时保证 SC105 仍能给出可复算的最优证书。补充一组新题验证改进能否迁移。</p></li>
         <li><strong>用户建模</strong><p>从排班、生产和项目选择开始，检查助手能否发现歧义。用户改口以后，已确认且未涉及的条件应当保留。</p></li>
-        <li><strong>商业求解器对照</strong><p>MIPLIB 2017 的 240 题中，原始维度符合当前上限的只有 4 题，2 题取得已核验的可行解。<a href="#commercial">查看商业软件的公开成绩与我们的差距</a>。</p></li>
+        <li><strong>商业求解器对照</strong><p>在<a href="#commercial">同机测试的 11 题</a>中，产品版有 3 题稳定返回核验通过的可行解，COPT 有 11 题。另可查看<a href="#external">ASU 外部评测</a>了解规模差距。</p></li>
       </ul>
     </section>
 
@@ -546,7 +591,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
   <h3>第二阶段 · 在相同预算下扩大可解规模</h3>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>扩展连续 LP</span></summary><p>加入精确稀疏修正单纯形法，复用原始模型上的原始/对偶与 Farkas 证书。用不同实现的有理数复验和 HiGHS 数值参考交叉核对。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>优先修复公开模型的导入与数值限制</span></summary><p>已支持带说明的 MPS 标题、匿名 RHS 和整数界。下一步支持缺省无穷界，能证明等价时再做界收紧，禁止随意填大常数。先解决固定 Netlib 组的 5 次导入失败及 SC205 的算术上限，保留目前已通过的 SC105。另冻一组新题评价泛化能力。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>建立商业对照</span></summary><p>在具备相应许可的机器上接入 Gurobi、CPLEX 和另一种商用引擎。先按各自声明的求解状态和独立核对后的可行性、目标差、最优界比较，再分列精确证书。固定产品版本、硬件、线程数、容差、种子与时限。分开记录模型读取、求解和证书复验时间。保留无法导入、超时、异常和未知状态，先列全量覆盖率，再列共同可解子集的速度分布。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>扩展商业对照</span></summary><p>在 COPT 和 HiGHS 同机测试基础上增加新模型和更长时限，在具备相应许可的机器上接入 Gurobi 和 CPLEX。先按各自声明的求解状态和独立核对后的可行性、目标差、最优界比较，再分列精确证书。固定产品版本、硬件、线程数、容差、种子与时限。分开记录模型读取、求解和证书复验时间。保留无法导入、超时、异常和未知状态，先列全量覆盖率，再列共同可解子集的速度分布。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>先补独立验收题</span></summary><p>保留现有 45 题作回归集。在下一轮调参前，另行固定未用于调参的实例、分组、来源、参考值、容差和内容摘要。按模型类型、规模与难度分别报告。超出建模范围的公开题列明原因，避免截断后沿用原题成绩。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐项试验求解改进</span></summary><p>先分别试验分数约简、精确基重分解和浮点候选基的有理数重建，减少中间分数膨胀，再比较整数分支顺序与界收紧。用相同实例、种子和 2 秒预算重画规模曲线。分别检查 32 变量稀疏 LP 的算术失败能否少于 9 次，48、64 变量全二元组能否分别超过现有 1/10、0/10 的最优证明率。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补强非凸问题的证据</span></summary><p>在 2–8 维双阱上试验更紧的区间界，记录新增多少可复验的全局界、误差和证书大小。若要将平方和证据纳入产品，另行评审核验协议、错误证书测试和兼容性，保持现有 RSI 检查器冻结。</p></details>

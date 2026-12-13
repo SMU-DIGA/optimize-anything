@@ -110,45 +110,17 @@
     <div class="impact-links"><a href="#evolution">Which solutions improved? ↓</a><a href="#defaults">Timing details ↓</a></div>
   </article>
   <article>
-    <div class="eyebrow">Commercial solvers · MIPLIB 2017</div>
-    <h2>Only 4 of 240 models fit</h2>
-    <p>Our integer solver accepts up to 64 variables and 128 constraints. Of the four models within those limits, <strong>3 imported, 2 yielded feasible solutions and 0 had a Rust proof of optimality</strong>.</p>
-    <div class="count-chart">
-      <h3>Solved in the ASU benchmark · 20 Nov 2026</h3>
-      <div class="count-row"><span>COPT 9.0.0</span><strong>225 / 240</strong></div>
-<svg viewBox="0 0 600 40" aria-hidden="true">
-  <defs><pattern id="dots-COPT" width="10" height="10" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" rx="1.3" fill="white"/>
-  </pattern><mask id="grid-COPT"><rect width="600" height="40" fill="url(#dots-COPT)"/></mask></defs>
-  <g mask="url(#grid-COPT)">
-    <rect width="600" height="40" fill="#dbe4e1"/>
-    <path d="M0 0h600v30H0z M0 30h450v10H0z" fill="currentColor"/>
-  </g>
-</svg><div class="count-row"><span>OptVerse 2.0.1</span><strong>210 / 240</strong></div>
-<svg viewBox="0 0 600 40" aria-hidden="true">
-  <defs><pattern id="dots-OptVerse" width="10" height="10" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" rx="1.3" fill="white"/>
-  </pattern><mask id="grid-OptVerse"><rect width="600" height="40" fill="url(#dots-OptVerse)"/></mask></defs>
-  <g mask="url(#grid-OptVerse)">
-    <rect width="600" height="40" fill="#dbe4e1"/>
-    <path d="M0 0h600v30H0z M0 30h300v10H0z" fill="currentColor"/>
-  </g>
-</svg>
-      <h3>Within our size limits before presolve</h3>
-      <div class="count-row"><span>Optimize Anything</span><strong>4 / 240</strong></div>
-<svg viewBox="0 0 600 40" aria-hidden="true">
-  <defs><pattern id="dots-local" width="10" height="10" patternUnits="userSpaceOnUse">
-    <rect width="8" height="8" rx="1.3" fill="white"/>
-  </pattern><mask id="grid-local"><rect width="600" height="40" fill="url(#dots-local)"/></mask></defs>
-  <g mask="url(#grid-local)">
-    <rect width="600" height="40" fill="#dbe4e1"/>
-    <path d="M0 0h600v0H0z M0 0h40v10H0z" fill="currentColor"/>
-  </g>
-</svg>
+    <div class="eyebrow">Commercial solver · Same machine</div>
+    <h2>COPT found feasible points on all 11</h2>
+    <p>The product and v3 each did so on <strong>3 of 11</strong>. We ran the same 4 MIPLIB and 7 Netlib files with one solver thread and 10 seconds per attempt. Each metric requires four successful attempts per model.</p>
+    <div class="match-board">
+      <div class="match-row"><span>Solver</span><div>11 files</div><span>Feasible</span><span>Matched</span></div>
+      <div class="match-row"><span>Product</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · No checked point"></i><i class="miss" title="gen-ip054 · No checked point"></i><i class="feasible" title="markshare_4_0 · Other feasible"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>3</b><b>1</b></div><div class="match-row"><span>RSI v3</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · No checked point"></i><i class="miss" title="gen-ip054 · No checked point"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>3</b><b>2</b></div><div class="match-row"><span>COPT 9.0.1</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="hit" title="neos5 · Reached reference"></i><i class="hit" title="netlib-adlittle · Reached reference"></i><i class="hit" title="netlib-blend · Reached reference"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="hit" title="netlib-sc205 · Reached reference"></i><i class="feasible" title="netlib-scagr7 · Other feasible"></i><i class="hit" title="netlib-share2b · Reached reference"></i><i class="hit" title="netlib-stocfor1 · Reached reference"></i></div><b>11</b><b>8</b></div><div class="match-row"><span>HiGHS 1.10.0</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="feasible" title="markshare_4_0 · Other feasible"></i><i class="hit" title="neos5 · Reached reference"></i><i class="hit" title="netlib-adlittle · Reached reference"></i><i class="hit" title="netlib-blend · Reached reference"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="hit" title="netlib-sc205 · Reached reference"></i><i class="feasible" title="netlib-scagr7 · Other feasible"></i><i class="hit" title="netlib-share2b · Reached reference"></i><i class="hit" title="netlib-stocfor1 · Reached reference"></i></div><b>11</b><b>7</b></div>
+      <div class="match-legend"><span><i class="hit"></i>Reached reference</span><span><i class="feasible"></i>Other feasible</span><span><i class="miss"></i>No checked point</span></div>
     </div>
-    <p class="takeaway"><strong>At least 221 more models must fit to reach COPT’s count.</strong> This assumes we solve every model that fits. For OptVerse the minimum is 206 more.</p>
-    <p class="note">Each square is one model. <a href="https://plato.asu.edu/ftp/milp.html">ASU</a> used presolve, 12 threads and two hours per case. Local runs used original files and 10 seconds. We have no matched speed test.</p>
-    <div class="impact-links"><a href="#four-models">Compare the four cases ↓</a><a href="#capacity">Try larger limits ↓</a></div>
+    <p class="takeaway"><strong>Six imports failed and two reached arithmetic limits.</strong> RSI v3 improved one integer solution. It left all eight failures unresolved.</p>
+    <p class="note">Each square represents one model. Only 4 of 240 MIPLIB models fit our limits. A reference match alone cannot establish optimality.</p>
+    <div class="impact-links"><a href="#commercial">All 176 attempts ↓</a><a href="#external">ASU benchmark ↓</a></div>
   </article>
 </section>
     <section class="section" id="quickstart">
@@ -275,8 +247,81 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="section-heading">
         <div class="eyebrow">Commercial solvers · December 2026</div>
         <h2>How close are we to commercial solvers?</h2>
-        <p class="lede">Size is the first barrier. Even on the four integer models that fit, COPT and OptVerse solved all four in the ASU study. Our product found two feasible points. Neither reached the published minimum. Experimental v3 reached one.</p>
+        <p class="lede">One Apple M2 Pro, identical original MPS files, one solver thread and 10 seconds per attempt. We rotated the order over 11 models × 4 solvers × 4 passes. All 176 attempts count, including six import failures and two arithmetic stops per product pass.</p>
       </div>
+      <h3>Integer programs · All four MIPLIB 2017 models within our size limits</h3>
+      <p>Cells show the median objective, stop reason, reference matches and median end-to-end time. All four minimize. Early exits from errors and search limits say little about speed to a solution.</p>
+<!-- matched-mip -->
+<div class="table-wrap local-results" role="region" tabindex="0" aria-label="MIPLIB 2017">
+  <table><thead><tr><th scope="col">Model · reference</th><th scope="col">Product</th><th scope="col">RSI v3</th><th scope="col">COPT 9.0.1</th><th scope="col">HiGHS 1.10.0</th></tr></thead><tbody>
+  <tr><th scope="row">gen-ip002<small>-4783.733392</small></th><td data-label="Product"><b class="miss">—</b><small>Arithmetic limit</small><small>No point · 48 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Arithmetic limit</small><small>No point · 44 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">-4,655.7364352</b><small>Time limit</small><small>0/4 matched · 9.79 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">-4,762.7873726</b><small>Time limit</small><small>0/4 matched · 9.76 s</small></td></tr><tr><th scope="row">gen-ip054<small>6840.96564179</small></th><td data-label="Product"><b class="miss">—</b><small>Import failed</small><small>No point · 37 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 33 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">6,841.61838639</b><small>Time limit</small><small>0/4 matched · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">6,862.28569829</b><small>Time limit</small><small>0/4 matched · 9.76 s</small></td></tr><tr><th scope="row">markshare_4_0<small>1</small></th><td data-label="Product"><b class="feasible">63</b><small>Node limit</small><small>0/4 matched · 444 ms</small></td><td data-label="RSI v3"><b class="hit">1</b><small>LP limit</small><small>4/4 matched · 353 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">1</b><small>Numeric optimum</small><small>4/4 matched · 6.13 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">5</b><small>Time limit</small><small>0/4 matched · 9.76 s</small></td></tr><tr><th scope="row">neos5<small>15</small></th><td data-label="Product"><b class="feasible">16</b><small>LP limit</small><small>0/4 matched · 1.54 s</small></td><td data-label="RSI v3"><b class="feasible">16</b><small>LP limit</small><small>0/4 matched · 655 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">15</b><small>Time limit</small><small>4/4 matched · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="hit">15</b><small>Time limit</small><small>4/4 matched · 9.76 s</small></td></tr>
+  </tbody></table>
+</div>
+<!-- /matched-mip -->
+      <p class="case-finding"><strong>On markshare_4_0 both v3 and COPT reached 1.</strong> The v3 search exhausted its LP budget and certified feasibility only. COPT reported numerical optimality. On neos5, COPT and HiGHS reached 15 while both local builds stopped at 16.</p>
+      <h3 class="compare-title">Only SC105 consistently reached the reference with all four solvers</h3>
+      <p>These are median end-to-end times and the full range over four runs. The product and v3 also construct and check exact certificates. COPT and HiGHS report numerical optima. One LP cannot establish a general speed ranking.</p>
+<!-- matched-time -->
+<ul class="new-matches"><li><span>Product</span><b>120 ms</b><small>114–125 ms</small></li><li><span>RSI v3</span><b>122 ms</b><small>118–128 ms</small></li><li><span>COPT 9.0.1</span><b>78 ms</b><small>75–85 ms</small></li><li><span>HiGHS 1.10.0</span><b>68 ms</b><small>64–70 ms</small></li></ul>
+<!-- /matched-time -->
+      <details id="matched-netlib"><summary>Linear programs · See all seven Netlib models</summary>
+        <p>The product and v3 returned a checked solution only on SC105, each with an exact optimality proof. COPT and HiGHS reported numerical optima on all seven. On SCAGR7 both returned about −2,331,389.82433, differing from Netlib’s −2,331,389.2548. The point counts as feasible and misses the reference.</p>
+<!-- matched-lp -->
+<div class="table-wrap local-results" role="region" tabindex="0" aria-label="Netlib">
+  <table><thead><tr><th scope="col">Model · reference</th><th scope="col">Product</th><th scope="col">RSI v3</th><th scope="col">COPT 9.0.1</th><th scope="col">HiGHS 1.10.0</th></tr></thead><tbody>
+  <tr><th scope="row">ADLITTLE<small>225494.96316</small></th><td data-label="Product"><b class="miss">—</b><small>Import failed</small><small>No point · 33 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 34 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">225,494.96316238</b><small>Numeric optimum</small><small>4/4 matched · 90 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">225,494.96316238</b><small>Numeric optimum</small><small>4/4 matched · 73 ms</small></td></tr><tr><th scope="row">BLEND<small>-30.812149846</small></th><td data-label="Product"><b class="miss">—</b><small>Import failed</small><small>No point · 37 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 37 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-30.81214985</b><small>Numeric optimum</small><small>4/4 matched · 76 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-30.81214985</b><small>Numeric optimum</small><small>4/4 matched · 66 ms</small></td></tr><tr><th scope="row">SC105<small>-52.202061212</small></th><td data-label="Product"><b class="hit">-52.20206121</b><small>Exact proof</small><small>4/4 matched · 120 ms</small></td><td data-label="RSI v3"><b class="hit">-52.20206121</b><small>Exact proof</small><small>4/4 matched · 122 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-52.20206121</b><small>Numeric optimum</small><small>4/4 matched · 78 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-52.20206121</b><small>Numeric optimum</small><small>4/4 matched · 68 ms</small></td></tr><tr><th scope="row">SC205<small>-52.202061212</small></th><td data-label="Product"><b class="miss">—</b><small>Arithmetic limit</small><small>No point · 71 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Arithmetic limit</small><small>No point · 71 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-52.20206121</b><small>Numeric optimum</small><small>4/4 matched · 80 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-52.20206121</b><small>Numeric optimum</small><small>4/4 matched · 66 ms</small></td></tr><tr><th scope="row">SCAGR7<small>-2331389.2548</small></th><td data-label="Product"><b class="miss">—</b><small>Import failed</small><small>No point · 41 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 42 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">-2,331,389.82433098</b><small>Numeric optimum</small><small>0/4 matched · 75 ms</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">-2,331,389.82433098</b><small>Numeric optimum</small><small>0/4 matched · 68 ms</small></td></tr><tr><th scope="row">SHARE2B<small>-415.73224074</small></th><td data-label="Product"><b class="miss">—</b><small>Import failed</small><small>No point · 42 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 42 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-415.73224074</b><small>Numeric optimum</small><small>4/4 matched · 77 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-415.73224074</b><small>Numeric optimum</small><small>4/4 matched · 66 ms</small></td></tr><tr><th scope="row">STOCFOR1<small>-41131.976219</small></th><td data-label="Product"><b class="miss">—</b><small>Import failed</small><small>No point · 38 ms</small></td><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 40 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">-41,131.97621944</b><small>Numeric optimum</small><small>4/4 matched · 77 ms</small></td><td data-label="HiGHS 1.10.0"><b class="hit">-41,131.97621944</b><small>Numeric optimum</small><small>4/4 matched · 66 ms</small></td></tr>
+  </tbody></table>
+</div>
+<!-- /matched-lp -->
+      </details>
+      <details id="matched-method"><summary>What we controlled and how we checked the results</summary>
+        <p>All four start from the same hashed MPS bytes with no external presolve. Each uses its own import and presolve. Timing runs from fresh process launch to exit, including parsing, conversion and internal checks. All reserve 0.25 s within the 10 s deadline to return results. Both numerical solvers use zero relative and absolute MIP gaps. The product and v3 retain their built-in limits of 512 nodes and 20,000 LP iterations.</p>
+        <p>Outside the timer we read the original model with HiGHS and recompute bounds, integrality, rows and objectives by column name at 10⁻⁶ absolute tolerance. For reference matching we allow 10⁻⁶ or half the last digit in the Netlib summary, whichever is larger. A separate frozen checker replays Rust certificates. A reference match alone cannot establish optimality.</p>
+        <p>These small models were seen before development finished. Only SC105 consistently reached the reference with all four solvers. These times describe specific interfaces on one host and cannot establish an overall speed ranking.</p>
+      </details>
+      <div class="evidence-links"><a href="docs/scaling/commercial/matched.csv" download>176 attempts · CSV</a><a href="docs/scaling/commercial/matched.jsonl" download>Points and hashes · JSONL</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/scaling/commercial/README.md">Reproduce the run ↗</a></div>
+      <h3 class="compare-title" id="external">External benchmarks · The scale gap at ASU</h3>
+      <p>The following comparison puts our input limits alongside published large-scale results. ASU used COPT 9.0.0. We ran 9.0.1 locally. Inputs, hardware, threads and deadlines differ between studies.</p>
+<!-- external-context -->
+<div class="external-context">
+    <div class="count-chart">
+      <h3>Solved in the ASU benchmark · 20 Nov 2026</h3>
+      <div class="count-row"><span>COPT 9.0.0</span><strong>225 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-COPT" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-COPT"><rect width="600" height="40" fill="url(#dots-COPT)"/></mask></defs>
+  <g mask="url(#grid-COPT)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h450v10H0z" fill="currentColor"/>
+  </g>
+</svg><div class="count-row"><span>OptVerse 2.0.1</span><strong>210 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-OptVerse" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-OptVerse"><rect width="600" height="40" fill="url(#dots-OptVerse)"/></mask></defs>
+  <g mask="url(#grid-OptVerse)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h300v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+      <h3>Within our size limits before presolve</h3>
+      <div class="count-row"><span>Optimize Anything</span><strong>4 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-local" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-local"><rect width="600" height="40" fill="url(#dots-local)"/></mask></defs>
+  <g mask="url(#grid-local)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v0H0z M0 0h40v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+    </div>
+    <div><p class="takeaway"><strong>At least 221 more models must fit to reach COPT’s count.</strong> This assumes we solve every model that fits. For OptVerse the minimum is 206 more.</p>
+    <p class="note">Each square is one model. <a href="https://plato.asu.edu/ftp/milp.html">ASU</a> used presolve, 12 threads and two hours per case. Local runs used original files and 10 seconds. The ASU times cannot be compared to our local runs.</p>
+    <a href="#capacity">Try larger limits ↓</a></div>
+</div>
+<!-- /external-context -->
       <div class="compare-head" aria-hidden="true"><span>Benchmark</span><span>Published results · H. Mittelmann, ASU</span><span>Optimize Anything · local build</span></div>
       <article class="compare-row">
         <h3><a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a><small>Linear programs</small></h3>
@@ -302,7 +347,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       </article>
       <p class="note compare-method">ASU tested LPopt on 19 Nov 2026 with an i7-11700K, 64 GB and 15,000 s per model. Its 20 Nov MILP test used a Ryzen 9 5900X, 128 GB, 12 threads and 7,200 s. Our tests used different inputs or preprocessing and much shorter limits. Published solve counts follow each study’s criteria.</p>
 
-      <h3 class="compare-title" id="four-models">The four cases that fit our integer solver</h3>
+      <h3 class="compare-title" id="four-models">ASU solve times and the earlier local screen</h3>
       <p>For each <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB minimum</a>, the local columns show our feasible value and how far it sits above the minimum in parentheses. The <a href="https://plato.asu.edu/ftp/milp_tables/12threads.res">ASU columns</a> give seconds to solve the corresponding preprocessed models. The different inputs and time budgets rule out a speed comparison.</p>
       <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="Local objectives and ASU solve times">
         <table>
@@ -359,7 +404,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <details><summary>Historical LP comparison with Gurobi, CPLEX and MOSEK</summary>
         <div><p>In <a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">a 2021 study, Table 1</a>, Gurobi 9.0 solved 41 of 43 LPs, CPLEX 12.10 solved 39 and MOSEK 9.2 solved 43. The study used single-threaded interior-point methods without crossover, 16 GB and a 10,000 s limit. These older versions and cases are separate from the November 2026 results.</p></div>
       </details>
-      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>Handle unbounded variables and larger sparse models, and test integer search on fresh instances. For a direct test, freeze the original models and solver versions, match hardware, threads, tolerances and time limits, and count every failure. Compare feasibility, objective bounds and gaps before speed. Report independently checked exact certificates separately.</p></div>
+      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>First address the six blocked imports and two arithmetic failures. Then repeat the same-machine test on fresh models, at longer time limits and with more commercial solvers. Track objective bounds and checked solutions over time. Compare runtimes only at equivalent outcomes.</p></div>
     </section>
 
     <section class="section" id="evolution">
@@ -512,7 +557,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <ul class="editorial-list">
         <li><strong>Solver</strong><p>Fix the five import failures, investigate overflow on SC205 and preserve the verifiable optimum on SC105. Use fresh cases to check whether the fixes generalize.</p></li>
         <li><strong>Modeling</strong><p>Check how the assistant handles ambiguity in staffing, production and project selection. A correction to one requirement should preserve the other confirmed constraints.</p></li>
-        <li><strong>Commercial comparisons</strong><p>Only four of the 240 original MIPLIB 2017 models fit our size limits. Two produced verified feasible solutions. <a href="#commercial">Compare our results with commercial solvers</a> and see what limits us.</p></li>
+        <li><strong>Commercial comparisons</strong><p>On the <a href="#commercial">same 11 models</a>, the product consistently returned checked points on 3 and COPT on 11. The separate <a href="#external">ASU study</a> shows the remaining scale gap.</p></li>
       </ul>
     </section>
 
@@ -546,7 +591,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
   <h3>Phase 2 · Solve larger problems within the same budget</h3>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Expand continuous LP support</span></summary><p>The exact sparse revised simplex implementation reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Fix import and arithmetic limits on public models first</span></summary><p>The reader handles descriptive headers, unnamed right-hand sides and integer bounds. Support implicit infinite bounds next. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Benchmark commercial solvers</span></summary><p>Run Gurobi, CPLEX and a third commercial solver on appropriately licensed machines. Compare each solver&#x27;s reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Expand the commercial comparison</span></summary><p>Extend the matched COPT and HiGHS run to fresh models and longer budgets. Add Gurobi and CPLEX on appropriately licensed machines. Compare each solver&#x27;s reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Set aside independent evaluation cases before tuning</span></summary><p>Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test solver changes one at a time</span></summary><p>Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Strengthen proofs for nonconvex problems</span></summary><p>Test tighter interval bounds on double-well problems in 2–8 dimensions. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.</p></details>

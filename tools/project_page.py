@@ -9,7 +9,8 @@ import re
 
 from rsi.direct_summary import render as direct_render
 from project_intro import introduction
-from project_impact import impact, published_results, reference_gains
+from project_impact import external_context, impact, published_results, reference_gains
+import project_matched
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
@@ -24,6 +25,7 @@ FAMILIES = {
 }
 EVIDENCE = ROOT / 'docs/scaling/expanded'
 COMMERCIAL = ROOT / 'docs/scaling/commercial'
+JOURNAL = COMMERCIAL / 'matched.jsonl'
 
 
 def tasks(plan, lang):
@@ -217,7 +219,13 @@ def mip_screen(lang, published):
 
 def render(source, plan, lang):
     published = published_results(COMMERCIAL / 'asu-milp.csv')
-    sections = {'introduction': introduction(lang, impact(ROOT / 'docs', published, lang)),
+    matched = project_matched.results(JOURNAL)
+    board = project_matched.scoreboard(matched, lang)
+    sections = {'introduction': introduction(lang, impact(ROOT / 'docs', board, lang)),
+                'matched-mip': project_matched.detail_table(matched, False, lang),
+                'matched-lp': project_matched.detail_table(matched, True, lang),
+                'matched-time': project_matched.common_timing(matched, lang),
+                'external-context': external_context(published, lang),
                 'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
                 'size-curve': size_curve(lang, published), 'mip-screen': mip_screen(lang, published),
                 'reference-gains': reference_gains(ROOT / 'docs', lang),
@@ -256,7 +264,8 @@ def publish_tree(dest, pages):
                   'scaling/commercial/miplib2017-screen.csv', 'scaling/commercial/miplib2017-current.csv',
                   'scaling/commercial/miplib2017-v2.csv', 'scaling/commercial/miplib2017-v3.csv',
                   'scaling/commercial/netlib-current.csv', 'scaling/commercial/markshare-audit.json',
-                  'scaling/commercial/asu-milp.csv', 'rsi-search-v1.csv',
+                  'scaling/commercial/asu-milp.csv', 'scaling/commercial/matched.csv',
+                  'scaling/commercial/matched.jsonl', 'rsi-search-v1.csv',
                   'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv'):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
@@ -316,6 +325,13 @@ def main():
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--site', type=Path, help='write a Pages site to a new or empty directory')
     args = parser.parse_args()
+    summary = project_matched.summary_csv(JOURNAL)
+    path = JOURNAL.with_suffix('.csv')
+    if args.check:
+        if path.read_text() != summary:
+            raise SystemExit('Stale matched.csv. Run python3 tools/project_page.py')
+    else:
+        path.write_text(summary)
     pages = {}
     for lang, (filename, plan) in PAGES.items():
         old = (ROOT / filename).read_text()

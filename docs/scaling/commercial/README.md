@@ -1,6 +1,65 @@
-# Commercial solver comparison · 13 December 2026
+# Commercial solver comparison
 
 **English** · [简体中文](README.zh-CN.md) · [Project overview](../../../README.md) · [Project comparison charts](../../../solver-plan.html#commercial) · [Expanded LP evaluation](../expanded/README.en.md)
+
+## Same-machine comparison · 14 December 2026
+
+On the same 11 MPS models, **the product returned checked feasible points on 3, compared with 11 for COPT**. The largest gap on this set came before or during the first relaxations. Our reader rejected six inputs without finite bounds, and exact arithmetic stopped on two more. RSI v3 reached one additional published minimum without extending coverage.
+
+| Solver | MIPLIB feasible / 4 | Netlib feasible / 7 | Reference matches / 11 | Solver-reported optimal / 11 |
+| --- | ---: | ---: | ---: | ---: |
+| Product CLI | 2 | 1 | 1 | 1 exact |
+| Experimental v3 CLI | 2 | 1 | 2 | 1 exact |
+| COPT 9.0.1 | 4 | 7 | 8 | 8 numerical |
+| HiGHS 1.10.0 | 4 | 7 | 7 | 7 numerical |
+
+Each model counts once per column, requiring success in **all four attempts**. The 11 models comprise every dimension-eligible MIPLIB 2017 case and the seven Netlib files selected in our earlier screens. We had seen them during development. These results describe this small workload only. For the other 236 MIPLIB models we have only a dimension check.
+
+* **A match can precede a proof.** On `markshare_4_0` the product returned 63. Both v3 and COPT reached 1. COPT reported numerical optimality. The Rust checker certified v3's point as feasible. A separate argument below establishes the minimum. On `neos5` both numerical solvers reached 15 at their time limit. OA and v3 returned 16.
+* **An optimum can disagree with a reference.** On SCAGR7 both numerical solvers reported about −2,331,389.82433. The [Netlib summary](https://netlib.org/lp/data/readme) lists −2,331,389.2548. We retained the discrepancy. Both points are feasible under the common checks and miss the summary value.
+* **Only SC105 met the reference across all four solvers.** Times include startup and each interface's own work. Early exits, feasible incumbents and certified optima answer different questions. A single common success cannot support a general speed ratio.
+
+[Per-attempt data](matched.csv) · [Full-precision points, hashes and settings](matched.jsonl) · [Comparison tables](../../../solver-plan.html#commercial)
+
+### Protocol
+
+* **Machine and builds.** Apple M2 Pro (10 CPU cores, 16 GiB), macOS 15.7.9 arm64, Python 3.10.10. The [builder](../../../tools/rsi/build_search.py) built both release CLIs and one frozen checker from solver sources at `75afc5f`, applying the three reviewed patches for v3. COPT ran locally in its size-limited non-commercial mode. HiGHS used highspy. No remote solve service was involved.
+* **Inputs.** Check each compressed SHA-256 before decompression. Start each attempt from identical unmodified MPS bytes. The OA adapter converts the MPS to JSON and may infer implied bounds. COPT and HiGHS use their own MPS readers. Native presolve and default search strategies remain enabled where available. No external presolve, warm starts or objective targets. The same single solver thread limit applies to every engine. Library support threads can still exist. We left seed settings at each engine's default.
+* **Budget.** The [runner](../../../tools/scaling/matched.py) executes one [worker](../../../tools/scaling/matched_worker.py) at a time. Each solver occupies each of four order positions exactly once per model. The 10 s wall clock starts before launching the worker and ends after exit. It includes imports, parsing, conversion, solver startup, solving, internal checks and output. The worker assigns the remaining time up to 9.75 s to the native solve or CLI subprocess, reserving 0.25 s for returning results. Past the outer deadline the entire process group is stopped and earns no point. A native timeout may still return a checkable incumbent. The product and v3 also stop at 512 nodes or 20,000 LP iterations. [COPT](https://guide.coap.online/copt/en-doc/parameter.html) and HiGHS use zero relative and absolute MIP gaps and 10⁻⁶ primal and integrality tolerances. OA uses exact arithmetic.
+* **Scoring outside the timer.** Recheck every returned point by original column name against bounds, integrality, rows and the reported objective with absolute tolerance 10⁻⁶. The [checker](../../../tools/scaling/matched_check.py) uses HiGHS to parse the original MPS and independently recomputes activities without a solve or rounding the point. This shares a parser with one entrant. A match requires a checked objective within 10⁻⁶ of the published minimum, allowing half a unit of the last printed digit where Netlib is coarser. A hit alone carries no proof. Separately replay all OA evidence with the frozen Rust checker. Unavailable bounds remain empty.
+* **Audit.** The measurement followed a full protocol rehearsal that missed COPT node counts and bounds for binary-only models. We corrected that logging condition and reran all 176 attempts. All 176 attempts agreed between passes on stop status, certificate claim and reference match. Only the complete rerun is tabulated. The journal contains the point vectors, input and binary hashes, statuses, objective bounds when available and proof hashes. Replaying it checks the points and schedule. Reproducing times and regenerating certificates requires a new run.
+
+### Reproduce the local comparison
+
+Use Python 3.10 or later, stable Rust, Git and curl. The [replay tool](../../../tools/scaling/matched_replay.py) requires the original models and highspy only. For a new run, use the [COPT Python package](https://pypi.org/project/coptpy/9.0.1/) under applicable terms. Run the following from the repository root in a fresh shell.
+
+```sh
+set -e
+work=$(mktemp -d)
+python3 -m venv "$work/venv"
+. "$work/venv/bin/activate"
+python3 -m pip install highspy==1.10.0
+for name in gen-ip002 gen-ip054 markshare_4_0 neos5
+do
+  curl --fail --location "https://miplib.zib.de/WebData/instances/$name.mps.gz" -o "$work/$name.mps.gz"
+done
+PYTHONPATH=tools/scaling python3 - "$work" <<'PY'
+from pathlib import Path
+import sys
+from netlib_check import MODELS, read_source
+for name, *_, digest in MODELS:
+    read_source(Path(sys.argv[1]), 'netlib-' + name, digest, True)
+PY
+python3 tools/scaling/matched_replay.py docs/scaling/commercial/matched.jsonl --mips "$work" --netlib "$work"
+```
+
+```sh
+python3 -m pip install coptpy==9.0.1
+cargo fetch --locked
+python3 tools/rsi/build_search.py --version v3 --with-defaults --output "$work/build"
+python3 tools/scaling/matched.py --mips "$work" --netlib "$work" --build "$work/build" --output "$work/run.jsonl"
+python3 tools/scaling/matched_replay.py "$work/run.jsonl" --mips "$work" --netlib "$work"
+```
 
 ## Round 3 · MIPLIB 2017
 
@@ -98,4 +157,4 @@ curl --fail --location https://plato.asu.edu/ftp/milp_tables/12threads.res -o "$
 python3 tools/scaling/asu_milp.py "$work/milp.html" "$work/12threads.res" --check
 ```
 
-Commercial results follow each source's own success criteria. No commercial solver ran locally. There is no common timing or proof-quality ranking across these studies. Future matched tests must preserve model semantics, count all failures, and publish versions, machine, threads, tolerances, time limits, objectives, bounds and proof status.
+The ASU figures follow their own success criteria. Their COPT 9.0.0 run and our local COPT 9.0.1 run differ in input preparation, hardware, time limit and threads. Interpret them separately.
