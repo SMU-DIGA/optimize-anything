@@ -51,7 +51,8 @@ def plot(series, destination, version='v1'):
                          'xtick.major.size': 0, 'ytick.major.size': 0, 'axes.axisbelow': True})
     fig = plt.figure(figsize=(12, 5.8))
     title = {'v1': '整数搜索与全局优化', 'v2': '整数分支预处理  ·  v1 → v2',
-             'v3': '复用松弛模型与整数分支  ·  v2 → v3'}[version]
+             'v3': '复用松弛模型与整数分支  ·  v2 → v3',
+             'v4': '精确乘加与整数可行解恢复  ·  v3 → v4'}[version]
     fig.text(.035, .91, title + '  /  两次独立构建', size=19, weight='bold')
     fig.text(.035, .85, '节点与迭代上限不变   ·   每题先取耗时中位数，再按组求和   ·   不含独立证书复验时间', color=muted)
     left = fig.add_axes([.125, .17, .405, .54])
@@ -107,7 +108,7 @@ def plot(series, destination, version='v1'):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('reports', type=Path, nargs=2)
-    parser.add_argument('--version', choices=['v1', 'v2', 'v3'], default='v1')
+    parser.add_argument('--version', choices=['v1', 'v2', 'v3', 'v4'], default='v1')
     parser.add_argument('--output', type=Path, required=True, help='file prefix for CSV and PNG')
     args = parser.parse_args()
     groups, records = measurements(args.reports)

@@ -10,6 +10,7 @@ from statistics import median
 from string import Template
 
 import direct_summary
+import round_chart
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
 from public_benchmarks import FUNCTIONS, MPS, reference_error
@@ -47,7 +48,7 @@ def read_runs():
             reference[name] = split, dict(minimum=sfu[name][1], tolerance='0')
     runs = {}
     sample_count = 0
-    for version in ('trial', 'v1', 'v2', 'v3'):
+    for version in ('trial', 'v1', 'v2', 'v3', 'v4'):
         trial = version == 'trial'
         for r in rows('rsi-public-v1.csv' if trial else f'rsi-search-{version}.csv'):
             name = r['name']
@@ -83,7 +84,7 @@ def read_runs():
 
     # Narrative, labels and evidence counts below describe this particular experiment.
     # Fail on a missing pair or changed conclusion instead of silently reusing that text.
-    if set(runs) != {'trial', 'v1-1', 'v1-2', 'v2-1', 'v2-2', 'v3-1', 'v3-2'}:
+    if set(runs) != {'trial'} | {f'v{i}-{j}' for i in range(1, 5) for j in (1, 2)}:
         raise ValueError('missing or unexpected build')
     original = runs['v1-1']
     if len(original) != 45 or sum(a['split'] == TRAIN for a, _ in original.values()) != 23:
@@ -96,6 +97,12 @@ def read_runs():
             missing = key == 'trial' and old['split'] == HOLDOUT
             if a is None or (b is None) != missing:
                 raise ValueError(f'{key}: unpaired result for {name}')
+            if key.startswith('v4-'):
+                previous = runs['v3-1'][name][1]
+                for row in (a, b):
+                    if any(row[k] != previous[k] for k in ('family', 'split', 'claim', 'checked_objective')):
+                        raise ValueError(f'{key}: review changed v4 outcome for {name}')
+                continue
             if key.startswith('v3-'):
                 # The new evaluator also records checked values for built-in problems.
                 # The old files only carry those values for public minimization cases.
@@ -251,7 +258,7 @@ def public_table(runs, tr=str):
     # Lead with newly matched cases, then existing matches, then remaining misses.
     for name, a, previous in sorted(public, key=lambda item: (
             item[2]['reference_error'] != '0', item[1]['reference_error'] == '0')):
-        b = runs['v3-1'][name][1]
+        b = runs['v4-1'][name][1]
         changed = a['reference_error'] != '0' and b['reference_error'] == '0'
         rust = '最优' if b['claim'] in EXACT else '可行' if b['claim'] == 'exact_feasible' else '无结论'
         result = '新增吻合' if changed else '吻合' if b['reference_error'] == '0' else (
@@ -298,6 +305,16 @@ def render(template='report_template.html', tr=str):
                   trend_first=progress_lines(runs, '1', tr), trend_rebuild=progress_lines(runs, '2', tr),
                   direct_chart=direct_summary.chart(*direct, lang, DOCS), cases=detail_data(runs, tr))
     values.update(latest_summary(runs, tr))
+    values['round_chart'] = round_chart.chart(round_chart.changes(DOCS), lang)
+    values['v4_defaults'] = direct_summary.v4_defaults(DOCS, lang)
+    values['recovery'] = round_chart.recovery(lang)
+    values['v4_bars'] = bars(runs, 'v4', tr, 50)
+    for i in (1, 2):
+        data = runs[f'v4-{i}']
+        if totals(data, None)[2] <= 0:
+            raise ValueError('Review the round 4 overall timing summary')
+        values[f'v4_total{i}'] = f'{totals(data, None)[2]:.2f}%'
+        values[f'v4_fast{i}'] = faster(data, HOLDOUT)
     for version in ('v1', 'v2'):
         values[version + '_bars'] = bars(runs, version, tr)
         values[version + '_drivers'] = attribution(runs, version, tr)

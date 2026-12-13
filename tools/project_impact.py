@@ -2,7 +2,7 @@
 import csv
 from html import escape
 
-from rsi.direct_summary import cli_changes, load
+from rsi.direct_summary import V4_STAGES, cli_changes, load
 
 
 def published_results(path):
@@ -30,7 +30,7 @@ def reference_gains(directory, lang):
             or sum(r['claim'].endswith('_optimal') for r in after.values()) != 4
             or any(before[n]['claim'] != r['claim'] for n, r in after.items())):
         raise ValueError('Review round-one gains on the 13 public cases')
-    with (directory / 'rsi-defaults.csv').open(newline='') as f:
+    with (directory / 'rsi-defaults-v4.csv').open(newline='') as f:
         for r in csv.DictReader(f):
             stage = before if r['stage'] == 'product' else after
             if r['name'] in stage and any(r[k] != stage[r['name']][k]
@@ -62,7 +62,7 @@ def timing_panel(key, label, builds, lang):
         stats = t(f'{b.faster} faster · {b.slower} slower', f'{b.faster} 题更快 · {b.slower} 题更慢')
         output.append(f'<div class="cost-head"><strong>{title}</strong><span>{stats}</span>'
                       f'<b>−{b.reduction:.2%}</b></div>')
-        output.append(bar(t('Product', '原版'), b.before) + bar('RSI v3', b.after))
+        output.append(bar(t('Product', '原版'), b.before) + bar('RSI v4', b.after))
     a, b = builds
     output.append('<p class="cost-foot">' + t(
         f'Saved {a.saved:,.2f} and {b.saved:,.2f} ms in total. Median reduction per case was '
@@ -91,14 +91,14 @@ def impact(directory, scorecard, lang):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    times, cases = load(directory / 'rsi-defaults.csv')
-    changes = cli_changes(times, cases)
+    times, cases = load(directory / 'rsi-defaults-v4.csv', V4_STAGES)
+    changes = cli_changes(times, cases, candidate='v4')
     if [round(times[build, 'oa', stage, 'miplib3-stein27']) for build in ('1', '2')
-            for stage in ('product', 'v3')] != [480, 120, 498, 113]:
+            for stage in ('product', 'v4')] != [527, 91, 513, 92]:
         raise ValueError('Update the STEIN27 example')
     a, b = changes['other']
     shares = [p.saved / total.saved for p, total in zip(changes['miplib3'], changes['all'])]
-    if any(abs(s - .96) > .01 for s in shares) or any(abs(r.reduction - .40) > .02 for r in changes['all']):
+    if any(abs(s - .96) > .01 for s in shares) or any(abs(r.reduction - .55) > .02 for r in changes['all']):
         raise ValueError('Review the rounded RSI headlines')
     labels = {'all': t('All 45', '全部 45 题'), 'miplib3': t('4 MIPLIB 3 cases', '4 道 MIPLIB 3 题'),
               'other': t('Other 41', '其余 41 题')}
@@ -108,16 +108,16 @@ def impact(directory, scorecard, lang):
     panels = ''.join(timing_panel(k, label, changes[k], lang) for k, label in labels.items())
     return f'''<section class="section" id="impact" aria-label="{t('RSI results and commercial gap', 'RSI 收益与商业差距')}">
   <article>
-    <div class="eyebrow">{t('RSI · Experimental v3', 'RSI 递归自我改进 · 实验版 v3')}</div>
-    <h2>{t('About 40% less time on 45 cases', '45 题总耗时下降约 40%')}</h2>
-    <p>{t('Three rounds of recursive self-improvement (RSI) brought public reference matches from <strong>6 to 10 of 13</strong>. The Rust checker still proved 4 optima. These changes remain experimental.', '三轮实验后，13 道公开题中达到参考值的从 <strong>6 题增至 10 题</strong>。Rust 检查器能证明最优的仍是 4 题。改进尚未合入产品。')}</p>
+    <div class="eyebrow">{t('RSI · Experimental v4', 'RSI 递归自我改进 · 实验版 v4')}</div>
+    <h2>{t('About 55% less time on 45 cases', '45 题总耗时下降约 55%')}</h2>
+    <p>{t('Four rounds of recursive self-improvement (RSI) brought public reference matches from <strong>6 to 10 of 13</strong>. The Rust checker still proved 4 optima. These changes remain experimental.', '四轮实验后，13 道公开题中达到参考值的从 <strong>6 题增至 10 题</strong>。Rust 检查器能证明最优的仍是 4 题。改进尚未合入产品。')}</p>
     <div class="cost-chart">
       <div class="tabs" hidden data-tab-group="cost" role="tablist" aria-label="{t('CLI workload', '选择 CLI 测试题集')}">{tabs}</div>
       {panels}
     </div>
     <p class="takeaway">{t(f'<strong>Four MIPLIB 3 cases account for about 96% of the time saved.</strong> The other 41 took {a.reduction:.2%} and {b.reduction:.2%} less time.', f'<strong>约 96% 的净节省来自 4 道 MIPLIB 3 题。</strong>其余 41 题的合计耗时仅下降 {a.reduction:.2%} 和 {b.reduction:.2%}。')}</p>
-    <p class="note">{t('Default CLI with internal checks, built from <code>69fdb2b</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.', '基于 <code>69fdb2b</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。')}</p>
-    <div class="impact-links"><a href="#evolution">{t('Which solutions improved?', '哪些题找到了更好的解？')} ↓</a><a href="#defaults">{t('Timing details', '计时明细')} ↓</a></div>
+    <p class="note">{t('Default CLI with internal checks, built from <code>c791caf</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.', '基于 <code>c791caf</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。')}</p>
+    <div class="impact-links"><a href="#evolution">{t('Which solutions improved?', '哪些题找到了更好的解？')} ↓</a><a href="#defaults-v4">{t('Timing details', '计时明细')} ↓</a></div>
   </article>
   {scorecard}
 </section>'''

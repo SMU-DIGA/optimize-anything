@@ -34,8 +34,90 @@ BOUNDS
 ENDATA
 """
 
+POSITIVE_COST = b"""NAME repair
+ROWS
+ N price
+ L first
+ L second
+COLUMNS
+ x price .12 first -1
+ y price .35 first -1
+ y second -1
+RHS
+ rhs first -1 second -1
+BOUNDS
+ LI bnd x 0
+ LI bnd y 0
+ENDATA
+"""
+
 
 class MpsTests(unittest.TestCase):
+    def test_positive_cost_box_is_opt_in_and_changes_only_missing_bounds(self):
+        with self.assertRaisesRegex(ValueError, 'cannot derive finite upper'):
+            load_mps(POSITIVE_COST, 'repair')
+        # x repairs one row more cheaply per unit of violation, but y is
+        # required for the other. Undo x, giving budget .35 and floor(.35/.12)=2.
+        model = load_mps(POSITIVE_COST, 'repair', positive_cost_box=True)
+        bounded = POSITIVE_COST.replace(b'ENDATA', b' UI bnd x 2\n UI bnd y 1\nENDATA')
+        expected = load_mps(bounded, 'repair')
+        expected['variables'][1]['kind'] = 'integer'  # No explicit UI 1 in the source.
+        self.assertEqual(model, expected)
+        # Even when a cheaper cutoff is possible, use ordinary row propagation first.
+        propagated = POSITIVE_COST.replace(b'COLUMNS', b' L cap\nCOLUMNS').replace(
+            b'RHS', b' x cap 1\n y cap 1\nRHS\n rhs cap 123')
+        self.assertEqual(load_mps(propagated, 'box', positive_cost_box=True),
+                         load_mps(propagated, 'box'))
+
+    def test_positive_cost_box_respects_exact_decimal_boundaries(self):
+        # x + 3y >= 3 has tied minima (3,0) and (0,1). In binary floating
+        # point floor(.3 / .1) would lose the first one.
+        data = POSITIVE_COST.replace(b'.12', b'.1').replace(b'.35', b'.3')
+        data = data.replace(b'.3 first -1', b'.3 first -3').replace(
+            b'first -1 second -1', b'first -3 second 0')
+        model = load_mps(data, 'decimal', positive_cost_box=True)
+        self.assertEqual([v['upper'] for v in model['variables']], ['3', '1'])
+        # A feasible lower point already attains the minimum cost.
+        lower = data.replace(b'rhs first -3', b'rhs first 0')
+        model = load_mps(lower, 'lower', positive_cost_box=True)
+        self.assertEqual([v['upper'] for v in model['variables']], ['0', '0'])
+
+    def test_positive_cost_box_uses_shifted_budget_and_respects_upper_bounds(self):
+        data = POSITIVE_COST.replace(b'LI bnd x 0', b'LI bnd x -2\n UI bnd x -1')
+        # y must reach 2, since x cannot rise above -1. The shifted budget
+        # is .82 even though the objective is only .58.
+        model = load_mps(data, 'shifted', positive_cost_box=True)
+        self.assertEqual([(v['lower'], v['upper']) for v in model['variables']],
+                         [('-2', '-1'), ('0', '2')])
+        # If y cannot meet its own row, increasing x cannot repair it.
+        with self.assertRaisesRegex(ValueError, 'cannot derive finite upper'):
+            load_mps(data.replace(b'UI bnd x -1', b'UI bnd y 0'), 'blocked',
+                     positive_cost_box=True)
+
+    def test_positive_cost_box_rejects_unsupported_and_stalled_repairs(self):
+        for old, new in [
+            (b'LI bnd y', b'LO bnd y'), (b'x price .12', b'x'),
+            (b'y price .35', b'y price 0'), (b'x price .12', b'x price -.12'),
+            (b'COLUMNS', b' G empty\nCOLUMNS'), (b'COLUMNS', b' E empty\nCOLUMNS'),
+            (b'LI bnd x 0', b'LI bnd x 0\n UP bnd x 2.5'),
+            (b'LI bnd x 0', b'LO bnd x .5\n UI bnd x 2'),
+        ]:
+            with self.subTest(new=new), self.assertRaisesRegex(ValueError, 'cannot derive finite upper'):
+                load_mps(POSITIVE_COST.replace(old, new), 'invalid', positive_cost_box=True)
+        # A simultaneous move to (1, 1) would work. Neither single increment
+        # strictly improves total violation, so no cutoff is justified here.
+        stalled = POSITIVE_COST.replace(b'L second', b'L a\n L b').replace(
+            b' y second -1', b' x a 1 b -2\n y a -2 b 1').replace(b' second -1', b'')
+        with self.assertRaisesRegex(ValueError, 'cannot derive finite upper'):
+            load_mps(stalled, 'stalled', positive_cost_box=True)
+
+    def test_positive_cost_box_has_a_strict_move_limit(self):
+        data = POSITIVE_COST.replace(b'first -1 second -1', b'first 0 second -128')
+        model = load_mps(data, 'limit', positive_cost_box=True)
+        self.assertEqual(model['variables'][1]['upper'], '128')
+        with self.assertRaisesRegex(ValueError, 'cannot derive finite upper'):
+            load_mps(data.replace(b'-128', b'-129'), 'limit', positive_cost_box=True)
+
     def test_li_ui_declare_integrality_even_without_markers(self):
         data = SAMPLE.replace(b'BOUNDS', b'BOUNDS\n LI box z -2\n UI box z 3')
         data = data.replace(b'UP box flag', b'UI box flag')

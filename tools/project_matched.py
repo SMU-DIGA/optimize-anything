@@ -6,6 +6,7 @@ from io import StringIO
 from statistics import median
 
 from scaling.matched_replay import validate
+from scaling import round4
 
 ENGINES = ('product', 'v3', 'copt', 'highs')
 
@@ -33,9 +34,9 @@ def results(path):
     return meta['models'], groups
 
 
-def summary_csv(path):
+def summary_csv(path, validator=validate):
     """Flatten the public journal without duplicating large primal vectors."""
-    meta, rows = validate(path)
+    meta, rows = validator(path)
     output = StringIO()
     keys = ('name engine repeat order status elapsed_s reference reference_tolerance objective '
             'checked_objective reference_hit max_violation bound nodes iterations claim '
@@ -59,7 +60,35 @@ def names(lang):
     return ('Product' if lang == 'en' else '产品版', 'RSI v3', 'COPT 9.0.1', 'HiGHS 1.10.0')
 
 
-def scoreboard(data, lang):
+def round4_results(path, previous):
+    """Link the two-version replay to the published matched panel."""
+    models, original = previous
+    meta, records = round4.validate(path)
+    if models != meta['models'] or meta['platform'] != 'macOS-15.7.9-arm64-arm-64bit':
+        raise ValueError('Review the matched models or machine')
+    groups = defaultdict(list)
+    for row in records:
+        groups[row['name'], row['engine']].append(row)
+
+    def outcomes(rows):
+        keys = ('status', 'claim', 'objective', 'checked_objective', 'reference_hit', 'converted_sha256')
+        return {tuple(r.get(k) for k in keys) for r in rows}
+
+    for name in models:
+        before, after = groups[name, 'v3'], groups[name, 'v4']
+        if outcomes(before) != outcomes(original[name, 'v3']) or len(outcomes(after)) != 1:
+            raise ValueError(f'Review the replay on {name}')
+        if name in ('gen-ip002', 'gen-ip054'):
+            expected = -4595.5350893 if name == 'gen-ip002' else 7366.682710761
+            if (grade(before) != 'miss' or grade(after) != 'feasible'
+                    or after[0]['checked_objective'] != expected or after[0]['status'] != 'arithmetic_limit'):
+                raise ValueError(f'Review the recovered integer point on {name}')
+        elif outcomes(before) != outcomes(after):
+            raise ValueError(f'Review the v4 outcome on {name}')
+    return groups
+
+
+def scoreboard(data, replay, lang):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -67,8 +96,11 @@ def scoreboard(data, lang):
     labels = dict(hit=t('Reached reference', '达到参考值'), feasible=t('Other feasible', '其他可行解'),
                   miss=t('No checked point', '未取得核验解'))
     rows = []
-    for key, label in zip(ENGINES, names(lang)):
-        marks = [grade(groups[name, key]) for name in models]
+    entries = list(zip(ENGINES, names(lang)))
+    entries.insert(2, ('v4', 'RSI v4'))
+    for key, label in entries:
+        source = replay if key == 'v4' else groups
+        marks = [grade(source[name, key]) for name in models]
         cells = ''.join(f'<i class="{mark}" title="{name} · {labels[mark]}"></i>'
                         for name, mark in zip(models, marks))
         rows.append(f'<div class="match-row"><span>{label}</span><div aria-hidden="true">{cells}</div>'
@@ -76,25 +108,30 @@ def scoreboard(data, lang):
     legend = ''.join(f'<span><i class="{key}"></i>{label}</span>' for key, label in labels.items())
     return f'''<article>
     <div class="eyebrow">{t('Commercial solver · Same machine', '商业求解器对照 · 同机实测')}</div>
-    <h2>{t('COPT found feasible points on all 11', 'COPT 在 11 题上都找到了可行解')}</h2>
-    <p>{t('The product and v3 each did so on <strong>3 of 11</strong>. We ran the same 4 MIPLIB and 7 Netlib files with one solver thread and 10 seconds per attempt. Each metric requires four successful attempts per model.', '产品版和 v3 各有 <strong>3/11 题</strong>找到可行解。相同的 4 道 MIPLIB 题和 7 道 Netlib 题，每次单求解线程，限时 10 秒。每项指标均要求同一题 4 次都通过。')}</p>
+    <h2>{t('Checked solutions on 5 of 11 vs COPT’s 11', '核验可行解从 3 题增至 5 题，COPT 为 11 题')}</h2>
+    <p>{t('Experimental v4 recovered two integer solutions. It still missed six linear models. We used the same 4 MIPLIB and 7 Netlib files, one solver thread and 10 seconds per attempt. Each metric requires four passes.', '实验版 v4 多找回 2 道整数题的可行解，仍有 6 道线性题没有结果。相同的 4 道 MIPLIB 题和 7 道 Netlib 题，每次单求解线程，限时 10 秒。每项指标均要求同一题 4 次都通过。')}</p>
     <div class="match-board">
       <div class="match-row"><span>{t('Solver', '求解器')}</span><div>{t('11 files', '11 个模型')}</div><span>{t('Feasible', '可行')}</span><span>{t('Matched', '达标')}</span></div>
       {''.join(rows)}
       <div class="match-legend">{legend}</div>
     </div>
-    <p class="takeaway">{t('<strong>Six imports failed and two reached arithmetic limits.</strong> RSI v3 improved one integer solution. It left all eight failures unresolved.', '<strong>6 题无法导入，2 题触及算术上限。</strong>RSI v3 改善了 1 道整数题的解，仍未解决这 8 道失败题。')}</p>
-    <p class="note">{t('Each square represents one model. Only 4 of 240 MIPLIB models fit our limits. A reference match alone cannot establish optimality.', '每格一题。MIPLIB 2017 的 240 题中仅 4 题符合我们的尺寸上限。达到参考值本身不能证明最优。')}</p>
-    <div class="impact-links"><a href="#commercial">{t('All 176 attempts', '查看 176 次测试')} ↓</a><a href="#external">{t('ASU benchmark', 'ASU 外部基准')} ↓</a></div>
+    <p class="takeaway">{t('<strong>Two reference matches for v4, eight for COPT.</strong> Both new points missed the minimum. Only SC105 has a Rust optimality proof on this panel.', '<strong>v4 有 2 题达到参考值，COPT 有 8 题。</strong>新增的两个可行解都没有达到最小值。这组题中仅 SC105 有 Rust 最优证书。')}</p>
+    <p class="note">{t('Each square is one model. We retested v3 and v4 separately. COPT and HiGHS results come from the earlier four-way run. Only 4 of 240 MIPLIB models fit the size limits.', '每格一题。v3 与 v4 单独复测，COPT 和 HiGHS 沿用上轮四方结果。MIPLIB 2017 的 240 题仅 4 题符合尺寸上限。')}</p>
+    <div class="impact-links"><a href="#round-4">{t('88 new attempts', '本轮 88 次测试')} ↓</a><a href="#earlier">{t('Earlier 176 attempts', '上轮 176 次测试')} ↓</a></div>
   </article>'''
 
 
-def detail_table(data, lp, lang):
+def detail_table(data, lp, lang, replay=None):
     def t(en, zh):
         return en if lang == 'en' else zh
 
     models, groups = data
     labels = names(lang)
+    engines = ENGINES
+    if replay is not None:
+        groups = {**groups, **replay}
+        labels = ('RSI v3', 'RSI v4', *labels[2:])
+        engines = ('v3', 'v4', 'copt', 'highs')
     stops = {'time_limit': t('Time limit', '到时限'), 'wall_limit': t('Wall limit', '硬时限'),
              'arithmetic_limit': t('Arithmetic limit', '算术上限'), 'import_error': t('Import failed', '无法导入'),
              'iteration_limit': t('LP limit', '迭代上限'), 'node_limit': t('Node limit', '节点上限'),
@@ -119,7 +156,7 @@ def detail_table(data, lp, lang):
         if lp != name.startswith('netlib-'):
             continue
         label = name.removeprefix('netlib-').upper() if lp else name
-        cells = ''.join(slot(name, key, label) for key, label in zip(ENGINES, labels))
+        cells = ''.join(slot(name, key, label) for key, label in zip(engines, labels))
         rows.append(f'<tr><th scope="row">{escape(label)}<small>{case["reference"]}</small></th>{cells}</tr>')
     header = ''.join(f'<th scope="col">{k}</th>' for k in (t('Model · reference', '模型 · 参考值'), *labels))
     return f'''<div class="table-wrap local-results" role="region" tabindex="0" aria-label="{'Netlib' if lp else 'MIPLIB 2017'}">

@@ -83,44 +83,44 @@
   <div class="content">
     <section class="section" id="impact" aria-label="RSI results and commercial gap">
   <article>
-    <div class="eyebrow">RSI · Experimental v3</div>
-    <h2>About 40% less time on 45 cases</h2>
-    <p>Three rounds of recursive self-improvement (RSI) brought public reference matches from <strong>6 to 10 of 13</strong>. The Rust checker still proved 4 optima. These changes remain experimental.</p>
+    <div class="eyebrow">RSI · Experimental v4</div>
+    <h2>About 55% less time on 45 cases</h2>
+    <p>Four rounds of recursive self-improvement (RSI) brought public reference matches from <strong>6 to 10 of 13</strong>. The Rust checker still proved 4 optima. These changes remain experimental.</p>
     <div class="cost-chart">
       <div class="tabs" hidden data-tab-group="cost" role="tablist" aria-label="CLI workload"><button type="button" role="tab" id="see-all" aria-controls="cost-all" data-panel="cost-all" aria-selected="true">All 45</button><button type="button" role="tab" id="see-miplib3" aria-controls="cost-miplib3" data-panel="cost-miplib3" aria-selected="false">4 MIPLIB 3 cases</button><button type="button" role="tab" id="see-other" aria-controls="cost-other" data-panel="cost-other" aria-selected="false">Other 41</button></div>
       <div id="cost-all" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-all" tabindex="0"><h3>All 45</h3>
-<div class="cost-head"><strong>Initial</strong><span>25 faster · 20 slower</span><b>−41.93%</b></div>
-<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>3,562.91 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:58.069%"></b></i><span>2,068.94 ms</span></div>
-<div class="cost-head"><strong>Rebuild</strong><span>28 faster · 17 slower</span><b>−39.96%</b></div>
-<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:72.482%"></b></i><span>2,582.46 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:43.520%"></b></i><span>1,550.56 ms</span></div>
-<p class="cost-foot">Saved 1,493.97 and 1,031.90 ms in total. Median reduction per case was 3.21% and 1.06%.</p></div><div id="cost-miplib3" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-miplib3" tabindex="0"><h3>4 MIPLIB 3 cases</h3>
-<div class="cost-head"><strong>Initial</strong><span>4 faster · 0 slower</span><b>−55.09%</b></div>
-<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>2,594.01 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:44.905%"></b></i><span>1,164.84 ms</span></div>
-<div class="cost-head"><strong>Rebuild</strong><span>4 faster · 0 slower</span><b>−55.52%</b></div>
-<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:69.265%"></b></i><span>1,796.74 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:30.812%"></b></i><span>799.25 ms</span></div>
-<p class="cost-foot">Saved 1,429.17 and 997.49 ms in total. Median reduction per case was 55.87% and 57.76%.</p></div><div id="cost-other" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-other" tabindex="0"><h3>Other 41</h3>
-<div class="cost-head"><strong>Initial</strong><span>21 faster · 20 slower</span><b>−6.69%</b></div>
-<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>968.90 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:93.311%"></b></i><span>904.09 ms</span></div>
-<div class="cost-head"><strong>Rebuild</strong><span>24 faster · 17 slower</span><b>−4.38%</b></div>
-<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:81.094%"></b></i><span>785.72 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:77.542%"></b></i><span>751.31 ms</span></div>
-<p class="cost-foot">Saved 64.80 and 34.41 ms in total. Median reduction per case was 0.65% and 0.64%.</p></div>
+<div class="cost-head"><strong>Initial</strong><span>30 faster · 15 slower</span><b>−55.62%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:99.667%"></b></i><span>2,860.99 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:44.229%"></b></i><span>1,269.61 ms</span></div>
+<div class="cost-head"><strong>Rebuild</strong><span>31 faster · 14 slower</span><b>−54.70%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>2,870.53 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:45.300%"></b></i><span>1,300.35 ms</span></div>
+<p class="cost-foot">Saved 1,591.38 and 1,570.18 ms in total. Median reduction per case was 3.03% and 3.19%.</p></div><div id="cost-miplib3" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-miplib3" tabindex="0"><h3>4 MIPLIB 3 cases</h3>
+<div class="cost-head"><strong>Initial</strong><span>4 faster · 0 slower</span><b>−77.11%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>1,983.81 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:22.894%"></b></i><span>454.18 ms</span></div>
+<div class="cost-head"><strong>Rebuild</strong><span>4 faster · 0 slower</span><b>−76.89%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:98.518%"></b></i><span>1,954.41 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:22.772%"></b></i><span>451.76 ms</span></div>
+<p class="cost-foot">Saved 1,529.64 and 1,502.65 ms in total. Median reduction per case was 73.30% and 73.10%.</p></div><div id="cost-other" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-other" tabindex="0"><h3>Other 41</h3>
+<div class="cost-head"><strong>Initial</strong><span>26 faster · 15 slower</span><b>−7.04%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:95.748%"></b></i><span>877.17 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:89.008%"></b></i><span>815.43 ms</span></div>
+<div class="cost-head"><strong>Rebuild</strong><span>27 faster · 14 slower</span><b>−7.37%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>916.13 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:92.628%"></b></i><span>848.59 ms</span></div>
+<p class="cost-foot">Saved 61.74 and 67.54 ms in total. Median reduction per case was 1.86% and 1.85%.</p></div>
     </div>
-    <p class="takeaway"><strong>Four MIPLIB 3 cases account for about 96% of the time saved.</strong> The other 41 took 6.69% and 4.38% less time.</p>
-    <p class="note">Default CLI with internal checks, built from <code>69fdb2b</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.</p>
-    <div class="impact-links"><a href="#evolution">Which solutions improved? ↓</a><a href="#defaults">Timing details ↓</a></div>
+    <p class="takeaway"><strong>Four MIPLIB 3 cases account for about 96% of the time saved.</strong> The other 41 took 7.04% and 7.37% less time.</p>
+    <p class="note">Default CLI with internal checks, built from <code>c791caf</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.</p>
+    <div class="impact-links"><a href="#evolution">Which solutions improved? ↓</a><a href="#defaults-v4">Timing details ↓</a></div>
   </article>
   <article>
     <div class="eyebrow">Commercial solver · Same machine</div>
-    <h2>COPT found feasible points on all 11</h2>
-    <p>The product and v3 each did so on <strong>3 of 11</strong>. We ran the same 4 MIPLIB and 7 Netlib files with one solver thread and 10 seconds per attempt. Each metric requires four successful attempts per model.</p>
+    <h2>Checked solutions on 5 of 11 vs COPT’s 11</h2>
+    <p>Experimental v4 recovered two integer solutions. It still missed six linear models. We used the same 4 MIPLIB and 7 Netlib files, one solver thread and 10 seconds per attempt. Each metric requires four passes.</p>
     <div class="match-board">
       <div class="match-row"><span>Solver</span><div>11 files</div><span>Feasible</span><span>Matched</span></div>
-      <div class="match-row"><span>Product</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · No checked point"></i><i class="miss" title="gen-ip054 · No checked point"></i><i class="feasible" title="markshare_4_0 · Other feasible"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>3</b><b>1</b></div><div class="match-row"><span>RSI v3</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · No checked point"></i><i class="miss" title="gen-ip054 · No checked point"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>3</b><b>2</b></div><div class="match-row"><span>COPT 9.0.1</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="hit" title="neos5 · Reached reference"></i><i class="hit" title="netlib-adlittle · Reached reference"></i><i class="hit" title="netlib-blend · Reached reference"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="hit" title="netlib-sc205 · Reached reference"></i><i class="feasible" title="netlib-scagr7 · Other feasible"></i><i class="hit" title="netlib-share2b · Reached reference"></i><i class="hit" title="netlib-stocfor1 · Reached reference"></i></div><b>11</b><b>8</b></div><div class="match-row"><span>HiGHS 1.10.0</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="feasible" title="markshare_4_0 · Other feasible"></i><i class="hit" title="neos5 · Reached reference"></i><i class="hit" title="netlib-adlittle · Reached reference"></i><i class="hit" title="netlib-blend · Reached reference"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="hit" title="netlib-sc205 · Reached reference"></i><i class="feasible" title="netlib-scagr7 · Other feasible"></i><i class="hit" title="netlib-share2b · Reached reference"></i><i class="hit" title="netlib-stocfor1 · Reached reference"></i></div><b>11</b><b>7</b></div>
+      <div class="match-row"><span>Product</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · No checked point"></i><i class="miss" title="gen-ip054 · No checked point"></i><i class="feasible" title="markshare_4_0 · Other feasible"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>3</b><b>1</b></div><div class="match-row"><span>RSI v3</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · No checked point"></i><i class="miss" title="gen-ip054 · No checked point"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>3</b><b>2</b></div><div class="match-row"><span>RSI v4</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="feasible" title="neos5 · Other feasible"></i><i class="miss" title="netlib-adlittle · No checked point"></i><i class="miss" title="netlib-blend · No checked point"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="miss" title="netlib-sc205 · No checked point"></i><i class="miss" title="netlib-scagr7 · No checked point"></i><i class="miss" title="netlib-share2b · No checked point"></i><i class="miss" title="netlib-stocfor1 · No checked point"></i></div><b>5</b><b>2</b></div><div class="match-row"><span>COPT 9.0.1</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="hit" title="markshare_4_0 · Reached reference"></i><i class="hit" title="neos5 · Reached reference"></i><i class="hit" title="netlib-adlittle · Reached reference"></i><i class="hit" title="netlib-blend · Reached reference"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="hit" title="netlib-sc205 · Reached reference"></i><i class="feasible" title="netlib-scagr7 · Other feasible"></i><i class="hit" title="netlib-share2b · Reached reference"></i><i class="hit" title="netlib-stocfor1 · Reached reference"></i></div><b>11</b><b>8</b></div><div class="match-row"><span>HiGHS 1.10.0</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · Other feasible"></i><i class="feasible" title="gen-ip054 · Other feasible"></i><i class="feasible" title="markshare_4_0 · Other feasible"></i><i class="hit" title="neos5 · Reached reference"></i><i class="hit" title="netlib-adlittle · Reached reference"></i><i class="hit" title="netlib-blend · Reached reference"></i><i class="hit" title="netlib-sc105 · Reached reference"></i><i class="hit" title="netlib-sc205 · Reached reference"></i><i class="feasible" title="netlib-scagr7 · Other feasible"></i><i class="hit" title="netlib-share2b · Reached reference"></i><i class="hit" title="netlib-stocfor1 · Reached reference"></i></div><b>11</b><b>7</b></div>
       <div class="match-legend"><span><i class="hit"></i>Reached reference</span><span><i class="feasible"></i>Other feasible</span><span><i class="miss"></i>No checked point</span></div>
     </div>
-    <p class="takeaway"><strong>Six imports failed and two reached arithmetic limits.</strong> RSI v3 improved one integer solution. It left all eight failures unresolved.</p>
-    <p class="note">Each square represents one model. Only 4 of 240 MIPLIB models fit our limits. A reference match alone cannot establish optimality.</p>
-    <div class="impact-links"><a href="#commercial">All 176 attempts ↓</a><a href="#external">ASU benchmark ↓</a></div>
+    <p class="takeaway"><strong>Two reference matches for v4, eight for COPT.</strong> Both new points missed the minimum. Only SC105 has a Rust optimality proof on this panel.</p>
+    <p class="note">Each square is one model. We retested v3 and v4 separately. COPT and HiGHS results come from the earlier four-way run. Only 4 of 240 MIPLIB models fit the size limits.</p>
+    <div class="impact-links"><a href="#round-4">88 new attempts ↓</a><a href="#earlier">Earlier 176 attempts ↓</a></div>
   </article>
 </section>
     <section class="section" id="quickstart">
@@ -221,7 +221,9 @@ cargo build --locked -p optimize-cli --bin oa
       <div id="netlib" class="tab-panel" role="tabpanel" data-group="results" aria-labelledby="by-source">
         <h3>Only SC105 passed among seven new Netlib cases</h3>
         <p>Each case exceeded the old dimension limits. These models are separate from the synthetic cases and the earlier RSI suite. The new solver imported two and proved one.</p>
-        <dl class="record"><dt>SC105 · Exact optimum</dt><dd>103 variables and 105 constraints. The exact optimum of −5064062500/97008861 agrees with the published minimum to its reported precision.</dd>
+        <dl class="record">
+        <dt>14 December 2026 · RSI round 4</dt>
+        <dd>Rebuilt v3 and v4 from <code>c791caf</code>. Two additional MPS models returned checked points. Neither reached its reference value.</dd><dt>SC105 · Exact optimum</dt><dd>103 variables and 105 constraints. The exact optimum of −5064062500/97008861 agrees with the published minimum to its reported precision.</dd>
         <dt>SC205 · Arithmetic limit</dt><dd>The import succeeded, but exact arithmetic reached its limit before the solve finished.</dd>
         <dt>ADLITTLE, SCAGR7 and SHARE2B · Missing finite bounds</dt><dd>Current propagation rules cannot derive finite upper bounds for every variable from the original constraints.</dd>
         <dt>BLEND and STOCFOR1 · Missing finite bounds</dt><dd>The reader now handles descriptive headers and unnamed right-hand sides. It still cannot derive all required upper bounds.</dd></dl>
@@ -244,9 +246,26 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     </section>
 
     <section class="section" id="commercial">
+      <div id="round-4">
       <div class="section-heading">
+        <div class="eyebrow">RSI v4 · Separate paired run</div>
+        <h2>Two more integer solutions, both short of the minimum</h2>
+      </div>
+<!-- round4-results -->
+<p><strong>Checked solutions rose from 3 to 5 of 11.</strong> After an arithmetic limit, v4 tries bounded integer moves and checks the resulting point. On gen-ip002 this gave −4,595.5351, 3.93% above the reference. On gen-ip054 the importer also needed an optional cost bound that preserves every minimizer. The solver returned 7,366.6827, 7.68% above the reference. Both searches still stopped at the arithmetic limit. Reference matches stayed at 2 and exact optimality proofs at 1 (SC105).</p>
+<div class="table-wrap local-results" role="region" tabindex="0" aria-label="MIPLIB 2017">
+  <table><thead><tr><th scope="col">Model · reference</th><th scope="col">RSI v3</th><th scope="col">RSI v4</th><th scope="col">COPT 9.0.1</th><th scope="col">HiGHS 1.10.0</th></tr></thead><tbody>
+  <tr><th scope="row">gen-ip002<small>-4783.733392</small></th><td data-label="RSI v3"><b class="miss">—</b><small>Arithmetic limit</small><small>No point · 41 ms</small></td><td data-label="RSI v4"><b class="feasible">-4,595.5350893</b><small>Arithmetic limit</small><small>0/4 matched · 52 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">-4,655.7364352</b><small>Time limit</small><small>0/4 matched · 9.79 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">-4,762.7873726</b><small>Time limit</small><small>0/4 matched · 9.76 s</small></td></tr><tr><th scope="row">gen-ip054<small>6840.96564179</small></th><td data-label="RSI v3"><b class="miss">—</b><small>Import failed</small><small>No point · 29 ms</small></td><td data-label="RSI v4"><b class="feasible">7,366.68271076</b><small>Arithmetic limit</small><small>0/4 matched · 181 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">6,841.61838639</b><small>Time limit</small><small>0/4 matched · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">6,862.28569829</b><small>Time limit</small><small>0/4 matched · 9.76 s</small></td></tr><tr><th scope="row">markshare_4_0<small>1</small></th><td data-label="RSI v3"><b class="hit">1</b><small>LP limit</small><small>4/4 matched · 352 ms</small></td><td data-label="RSI v4"><b class="hit">1</b><small>LP limit</small><small>4/4 matched · 177 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">1</b><small>Numeric optimum</small><small>4/4 matched · 6.13 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">5</b><small>Time limit</small><small>0/4 matched · 9.76 s</small></td></tr><tr><th scope="row">neos5<small>15</small></th><td data-label="RSI v3"><b class="feasible">16</b><small>LP limit</small><small>0/4 matched · 675 ms</small></td><td data-label="RSI v4"><b class="feasible">16</b><small>LP limit</small><small>0/4 matched · 377 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">15</b><small>Time limit</small><small>4/4 matched · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="hit">15</b><small>Time limit</small><small>4/4 matched · 9.76 s</small></td></tr>
+  </tbody></table>
+</div>
+<!-- /round4-results -->
+      <p class="note">Each cell shows the median objective, stop reason, reference matches and median end-to-end time. We alternated v3 and v4 on the same 11 files, with one solver thread and 10 seconds per attempt. The COPT and HiGHS columns come from the earlier test below. Early stops with weaker solutions cannot establish a speed advantage.</p>
+      <p>All four eligible MIPLIB models now have checked points. Only 4 of 240 fit our size limits. Netlib is unchanged at 1 of 7. Five files still fail to import, and SC205 exceeds the arithmetic range. The 11 files informed development.</p>
+      <div class="evidence-links"><a href="docs/scaling/commercial/round4.csv" download>88 attempts · CSV</a><a href="docs/scaling/commercial/round4.jsonl" download>Points and hashes · JSONL</a><a href="#evolution">Four rounds of RSI ↓</a></div>
+      </div>
+      <div class="section-heading" id="earlier">
         <div class="eyebrow">Commercial solvers · December 2026</div>
-        <h2>How close are we to commercial solvers?</h2>
+        <h2>Earlier four-way comparison through v3</h2>
         <p class="lede">One Apple M2 Pro, identical original MPS files, one solver thread and 10 seconds per attempt. We rotated the order over 11 models × 4 solvers × 4 passes. All 176 attempts count, including six import failures and two arithmetic stops per product pass.</p>
       </div>
       <h3>Integer programs · All four MIPLIB 2017 models within our size limits</h3>
@@ -404,24 +423,33 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <details><summary>Historical LP comparison with Gurobi, CPLEX and MOSEK</summary>
         <div><p>In <a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">a 2021 study, Table 1</a>, Gurobi 9.0 solved 41 of 43 LPs, CPLEX 12.10 solved 39 and MOSEK 9.2 solved 43. The study used single-threaded interior-point methods without crossover, 16 GB and a 10,000 s limit. These older versions and cases are separate from the November 2026 results.</p></div>
       </details>
-      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>First address the six blocked imports and two arithmetic failures. Then repeat the same-machine test on fresh models, at longer time limits and with more commercial solvers. Track objective bounds and checked solutions over time. Compare runtimes only at equivalent outcomes.</p></div>
+      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>Five Netlib files still fail to import. SC205 still exceeds the arithmetic range, and the new integer solutions need better bounds. Then repeat the same-machine test on fresh models, at longer time limits and with more commercial solvers. Track objective bounds and checked solutions over time. Compare runtimes only at equivalent outcomes.</p></div>
     </section>
 
     <section class="section" id="evolution">
       <div class="section-heading">
         <div class="eyebrow">RSI experiments</div>
         <h2>What each round improved</h2>
-        <p class="lede">In each RSI round we change the search algorithm, rerun the same cases and check the answers independently. Round one improved four solutions. Rounds two and three kept those gains and cut runtime. The patches remain experimental.</p>
+        <p class="lede">In each RSI round we change the search algorithm, rerun the same cases and check the answers independently. Round one improved four solutions. Rounds two through four kept those gains and cut runtime. The patches remain experimental.</p>
       </div>
       <h3>From 6 to 10 reference matches on 13 public cases</h3>
       <p>All four improved objectives reached the published minimum. Only Booth came from the holdout set. Each result still carries a feasibility certificate, leaving the number of Rust-proved optima at 4 of 13.</p>
 <!-- reference-gains -->
 <ul class="new-matches"><li><span>STEIN27</span><b>19 → 18</b><small>Training</small></li><li><span>Rosenbrock</span><b>81/16 → 0</b><small>Training</small></li><li><span>Beale</span><b>909/64 → 0</b><small>Training</small></li><li><span>Booth</span><b>261/4 → 0</b><small>Holdout</small></li></ul>
 <!-- /reference-gains -->
-      <p><strong>On STEIN27, the new solution uses one fewer item.</strong> It selects 18 of 27 items and satisfies the same 118 constraints. From the product to v3, the median CLI time fell from 480 to 120 ms on the first build and from 498 to 113 ms on the second.</p>
+      <p><strong>On STEIN27, the new solution uses one fewer item.</strong> It selects 18 of 27 items and satisfies the same 118 constraints. From the product to v4, median CLI time fell from 527 to 91 ms on the first build and from 513 to 92 ms on the second.</p>
       <p>On MARKSHARE1, v3 ran faster and still returned 104 against a minimum of 1. FLUGPL still had no verified result. <a href="docs/rsi-search-v1.csv" download>Round 1 data · CSV</a></p>
       <h3 class="compare-title">Which changes survived testing?</h3>
-      <p class="note">Each round uses its own baseline. Percentages show the initial run and the rebuild. The <a href="#impact">cumulative comparison</a> measures product and v3 directly.</p>
+      <p class="note">Each round uses its own baseline. Percentages show the initial run and the rebuild. The <a href="#impact">cumulative comparison</a> measures the product and v4 directly.</p>
+<!-- round-chart -->
+<figure style="max-width:570px;margin:0 auto;width:100%;break-inside:avoid">
+  <figcaption style="font-size:.94rem;font-weight:600">Time saved on 45 cases against each round’s baseline</figcaption>
+  <svg style="width:100%;display:block" viewBox="0 0 500 236" font-size="16" fill="#526765" role="img" aria-label="Initial v1 20.79%, v2 16.83%, v3 11.14%, v4 29.44% · Rebuild v1 19.16%, v2 15.68%, v3 9.61%, v4 27.97%">
+    <path d="M51 198.0H480" stroke="#d6e2e0"/><text x="42" y="203.0" text-anchor="end">0%</text><path d="M51 157.5H480" stroke="#d6e2e0"/><text x="42" y="162.5" text-anchor="end">10%</text><path d="M51 117.0H480" stroke="#d6e2e0"/><text x="42" y="122.0" text-anchor="end">20%</text><path d="M51 76.5H480" stroke="#d6e2e0"/><text x="42" y="81.5" text-anchor="end">30%</text><path d="M51 36.0H480" stroke="#d6e2e0"/><text x="42" y="41.0" text-anchor="end">40%</text><text x="83" y="224" text-anchor="middle">v1</text><text x="204" y="224" text-anchor="middle">v2</text><text x="325" y="224" text-anchor="middle">v3</text><text x="446" y="224" text-anchor="middle">v4</text><g fill="#245376"><polyline points="83,113.80 204,129.86 325,152.87 446,78.78" fill="none" stroke="#245376" stroke-width="2.6"/><circle cx="83" cy="113.80" r="4"/><text x="83" y="101.80" text-anchor="middle" font-weight="600">20.79%</text><circle cx="204" cy="129.86" r="4"/><text x="204" y="117.86" text-anchor="middle" font-weight="600">16.83%</text><circle cx="325" cy="152.87" r="4"/><text x="325" y="140.87" text-anchor="middle" font-weight="600">11.14%</text><circle cx="446" cy="78.78" r="4"/><text x="446" y="66.78" text-anchor="middle" font-weight="600">29.44%</text></g><g fill="#007563"><polyline points="83,120.40 204,134.49 325,159.07 446,84.72" fill="none" stroke="#007563" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="83" cy="120.40" r="4"/><text x="83" y="142.40" text-anchor="middle" font-weight="600">19.16%</text><circle cx="204" cy="134.49" r="4"/><text x="204" y="156.49" text-anchor="middle" font-weight="600">15.68%</text><circle cx="325" cy="159.07" r="4"/><text x="325" y="181.07" text-anchor="middle" font-weight="600">9.61%</text><circle cx="446" cy="84.72" r="4"/><text x="446" y="106.72" text-anchor="middle" font-weight="600">27.97%</text></g>
+  </svg>
+  <div style="text-align:center;font-size:.88rem"><span style="color:#245376">━━ Initial</span> &nbsp; <span style="color:#007563">┄┄ Rebuild</span></div>
+</figure>
+<!-- /round-chart -->
       <div class="timeline">
         <div class="phase"><div class="phase-time">Pilot<span>Rejected</span></div>
         <div class="phase-body"><h3>Reuse the reciprocal of each pivot</h3><p>Training time fell by 3.56%, short of the 5% threshold. The candidate did not advance to holdout testing.</p></div></div>
@@ -431,9 +459,22 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <div class="phase-body"><h3>Use variable bounds to detect redundant and conflicting constraints</h3><p>Training time fell by 21.97% and 20.35%, and holdout time by 14.80% and 13.86%. Ten public objectives still matched. The Rust checker proved four optima.</p></div></div>
         <div class="phase"><div class="phase-time">v2 to v3<span>Retained</span></div>
         <div class="phase-body"><h3>Reuse the LP matrix across integer branches and find starting points for binary equalities</h3><p>Training time fell by 22.09% and 20.57%, holdout time by 7.42% and 5.87%, and total time across 45 cases by 11.14% and 9.61%. Checked outcomes were unchanged. Ten of the 13 public objectives still matched.</p></div></div>
+        <div class="phase"><div class="phase-time">v3 → v4<span>Retained</span></div>
+        <div class="phase-body"><h3>Reduce fractions once per update and recover checked integer solutions</h3><p>Time fell by 20.77% and 22.44% on training, 31.96% and 29.71% on holdout. Across 45 cases the reductions were 29.44% and 27.97%. Checked objectives and proof levels held steady. <a href="docs/rsi-search-v4.csv" download>Round 4 data ↓</a></p></div></div>
       </div>
-      <div class="callout amber"><strong>Two integer problems dominate the holdout savings.</strong><p>After excluding MARKSHARE1 and FLUGPL, time on the other 20 holdout cases rose 1.52% and 0.96% in v2 and fell just 0.08% and 0.63% in v3. We have used this split before. A fresh test set is still needed to judge how well the gains generalize.</p></div>
+      <div class="callout amber"><strong>Two integer problems dominate the holdout savings.</strong><p>In round four, the other 20 holdout cases were 3.01% faster initially and 1.16% slower on rebuild. After excluding MARKSHARE1 and FLUGPL, time on the other 20 holdout cases rose 1.52% and 0.96% in v2 and fell just 0.08% and 0.63% in v3. We have used this split before. A fresh test set is still needed to judge how well the gains generalize.</p></div>
       <a class="button" href="docs/rsi.en.html">Read the RSI report and charts</a>
+      <h3 class="compare-title" id="defaults-v4">Default settings · Product, v3 and v4</h3>
+      <p>Across 45 cases, total CLI time fell by 26.32% and 24.42% against v3. Both entry points used their own defaults. We rotated version order by case, reversing it on rebuild. The table sums five-run medians in milliseconds. Negative changes mean shorter times.</p>
+<!-- v4-defaults -->
+<div class="table-wrap" role="region" tabindex="0" aria-label="Default settings · 45 cases (ms)"><table class="measurements"><thead><tr><th scope="col">Entry · build</th><th scope="col">Product</th><th scope="col">v3</th><th scope="col">v4</th><th scope="col">Product → v4</th><th scope="col">v3 → v4</th></tr></thead><tbody>
+<tr><th scope="row">CLI · 1</th><td>2,860.99</td><td>1,723.16</td><td>1,269.61</td><td>-55.62%</td><td>-26.32%</td></tr>
+<tr><th scope="row">CLI · 2</th><td>2,870.53</td><td>1,720.47</td><td>1,300.35</td><td>-54.70%</td><td>-24.42%</td></tr>
+<tr><th scope="row">Lab · 1</th><td>2,717.96</td><td>1,599.72</td><td>1,184.12</td><td>-56.43%</td><td>-25.98%</td></tr>
+<tr><th scope="row">Lab · 2</th><td>2,877.86</td><td>1,611.00</td><td>1,291.26</td><td>-55.13%</td><td>-19.85%</td></tr>
+</tbody></table></div>
+<!-- /v4-defaults -->
+      <div class="evidence-links"><a href="docs/rsi-defaults-v4.csv" download>2,700 measurements · CSV</a></div>
       <h3 class="compare-title" id="defaults">Product, v2 and v3 with default settings</h3>
       <p>The RSI runs specify Dantzig’s rule for continuous LPs. This separate test uses each entry point’s defaults. We ran 45 cases × 3 versions × 2 entry points × 5 repeats × 2 independent builds for 2,700 calls. We rotated version order across cases and reversed it on the rebuild. CLI timings include verification inside <code>oa solve</code>. Both paths exclude the separate checker run.</p>
 <!-- defaults -->
@@ -611,6 +652,8 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     <section class="section" id="sources">
       <div class="section-heading"><div class="eyebrow">Milestones</div><h2>Project history</h2></div>
       <dl class="record">
+        <dt>14 December 2026 · RSI round 4</dt>
+        <dd>Rebuilt v3 and v4 from <code>c791caf</code>. Two additional MPS models returned checked points. Neither reached its reference value.</dd>
         <dt>13 December 2026 · RSI round 3</dt>
         <dd>Tested v3 against v2 on <code>69fdb2b</code>. Added measurements with product defaults, retested public models and independently proved one integer optimum.</dd>
         <dt>13 December 2026 · Local build</dt>

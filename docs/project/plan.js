@@ -230,7 +230,7 @@
       if (opened.length) url.searchParams.set('open', opened.join(','));
       if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
       let id = window.scrollY < 120 ? '' : (document.querySelector('.mast nav .active')?.hash.slice(1) || 'example');
-      for (const anchor of ['first-loop', 'defaults', 'sources', 'decision', 'matched-netlib', 'matched-method']) {
+      for (const anchor of ['first-loop', 'defaults-v4', 'defaults', 'earlier', 'sources', 'decision', 'matched-netlib', 'matched-method']) {
         const node = byId(anchor);
         if (node.matches('details:not([open])')) continue;
         const rect = node.getBoundingClientRect();

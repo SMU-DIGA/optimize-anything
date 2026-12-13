@@ -66,7 +66,8 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 - In a [paired LP evaluation](docs/scaling/expanded/README.en.md), 56 of 78 held-out inputs passed five verified runs within two seconds each, up from 22. Among seven separate Netlib models, only SC105 received an optimality proof.
 - Of 240 original [MIPLIB 2017 benchmark cases](docs/scaling/commercial/README.md), four fit the input dimensions. The evaluation importer handled three. The product certified two feasible points and no optima.
 - [Same-machine comparison](docs/scaling/commercial/README.md) on 11 original MPS files with one solver thread and a 10 s wall limit. On all four passes, the product and experimental v3 each returned checked points on 3 models. COPT 9.0.1 and HiGHS 1.10.0 each returned checked points on 11. Reference matches were 1, 2, 8 and 7 respectively.
-- [Recursive self-improvement experiments](docs/rsi.en.md) use isolated source copies and a frozen checker. The third candidate cut total time by 11.14% and 9.61% against v2 on two builds of 45 regression cases. Excluding two influential cases, the other 20 holdout cases improved by only 0.08% and 0.63%. These patches remain experimental.
+- **Round 4** used the same 11 MPS files in a separate v3/v4 comparison. [Verified feasible points](docs/scaling/commercial/round4.csv) increased from 3 to 5. Both new integer points missed the published minimum, by 3.93% and 7.68%. Reference matches stayed at 2/11 and exact optimality proofs at 1/11. The six remaining failures were all linear programs.
+- [Recursive self-improvement](docs/rsi.en.md) remains experimental. Against v3, v4 cut total time on the 45-case regression by 29.44% and 27.97%. With [default CLI settings](docs/rsi-defaults-v4.csv), v4 used 55.62% and 54.70% less time than the product. Four MIPLIB 3 cases accounted for about 96% of the net savings.
 
 ## Documentation and development
 

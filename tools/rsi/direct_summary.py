@@ -16,6 +16,7 @@ else:
 FIELDS = ('build entry stage order split name family claim sense checked_objective absolute_gap '
           'reference_error median_seconds samples_seconds semantic_sha256 binary_sha256 checker_sha256').split()
 STAGES = ('product', 'v2', 'v3')
+V4_STAGES = ('product', 'v3', 'v4')
 ENTRIES = ('oa', 'oa-solver-lab')
 BUILDS = ('1', '2')
 TRIM = {'miplib3-markshare1', 'miplib3-flugpl'}
@@ -23,7 +24,7 @@ QUALITY = ('claim', 'checked_objective', 'absolute_gap', 'reference_error')
 REFERENCE = Path(__file__).resolve().parents[2] / 'docs/scaling/expanded/cross-family.csv'
 
 
-def load(path):
+def load(path, stages=STAGES):
     # The product regression fixture pins each original input and checked result
     # without requiring the private benchmark cache on the documentation runner.
     with REFERENCE.open(newline='') as f:
@@ -42,10 +43,10 @@ def load(path):
             build, entry, stage, name = (row[k] for k in ('build', 'entry', 'stage', 'name'))
             key = build, entry, stage, name
             case = fixtures.get(name)
-            if (key in timings or build not in BUILDS or entry not in ENTRIES or stage not in STAGES
+            if (key in timings or build not in BUILDS or entry not in ENTRIES or stage not in stages
                     or not case or any(row[k] != case[k] for k in ('semantic_sha256', 'family', 'split', 'sense'))):
                 raise ValueError(f'Unexpected or duplicate measurement {key}')
-            position = (STAGES.index(stage) - order[name]) % 3
+            position = (stages.index(stage) - order[name]) % 3
             if row['order'] != str(position + 1 if build == '1' else 3 - position):
                 raise ValueError(f'Unexpected execution order {key}')
             for store, identity, digest in [(binaries, key[:3], row['binary_sha256']),
@@ -68,7 +69,7 @@ def load(path):
         if len(hashes) != 6 or checkers[build] in hashes:
             raise ValueError(f'Expected six distinct solvers and an independent checker in build {build}')
     for name, case in fixtures.items():
-        a, b, c = (results[name, stage] for stage in STAGES)
+        a, b, c = (results[name, stage] for stage in stages)
         if (any((a[k] or '') != case['candidate_' + k] for k in QUALITY)
                 or not (a['claim'] == b['claim'] == c['claim'])
                 or not no_weaker(a, b) or not no_weaker(b, c)):
@@ -93,14 +94,14 @@ class CliChange:
         return self.saved / self.before
 
 
-def cli_changes(times, cases):
-    """Compare v3 with the product directly, keeping each build separate."""
+def cli_changes(times, cases, candidate='v3', baseline='product'):
+    """Compare CLI builds directly, keeping each build separate."""
     legacy = {name for name in cases if name.startswith('miplib3-')}
     if len(legacy) != 4 or len(cases) != 45:
         raise ValueError('Review the CLI workload split')
 
     def measure(build, names):
-        pairs = [(times[build, 'oa', 'product', n], times[build, 'oa', 'v3', n]) for n in names]
+        pairs = [(times[build, 'oa', baseline, n], times[build, 'oa', candidate, n]) for n in names]
         return CliChange(sum(a for a, b in pairs), sum(b for a, b in pairs),
                          sum(a > b for a, b in pairs), sum(a < b for a, b in pairs),
                          median(1 - b / a for a, b in pairs))
@@ -117,6 +118,23 @@ def concentration(changes, lang):
                 f'from product to v3. The other 41 together took {a.reduction:.2%} and {b.reduction:.2%} less time.')
     return (f'从原版到 v3，4 道 MIPLIB 3 题贡献了两次测试中 CLI 净节省时间的 {first:.2%} 和 {second:.2%}。'
             f'其余 41 题合计用时分别下降 {a.reduction:.2%} 和 {b.reduction:.2%}。')
+
+
+def v4_defaults(directory, lang):
+    """Show the direct comparison separately from the fixed-policy RSI run."""
+    times, cases = load(directory / 'rsi-defaults-v4.csv', V4_STAGES)
+    en = lang == 'en'
+    title = 'Default settings · 45 cases (ms)' if en else '默认参数 · 45 题合计用时（毫秒）'
+    header = ['Entry · build', 'Product', 'v3', 'v4', 'Product → v4', 'v3 → v4'] if en else [
+        '入口 · 构建', '原版', 'v3', 'v4', '原版 → v4', 'v3 → v4']
+    rows = []
+    for entry, label in zip(ENTRIES, ('CLI', 'Lab' if en else '实验入口')):
+        for build in BUILDS:
+            total = [sum(times[build, entry, stage, name] for name in cases) for stage in V4_STAGES]
+            cells = ''.join(f'<td>{v:,.2f}</td>' for v in total)
+            cells += ''.join(f'<td>{total[2]/v-1:+.2%}</td>' for v in total[:2])
+            rows.append(f'<tr><th scope="row">{label} · {build}</th>{cells}</tr>')
+    return table(header, rows, title)
 
 
 def table(headers, rows, title):

@@ -65,13 +65,69 @@ def _complete_bounds(rows, matrix, rhs, lower, upper, *, aggregate=False):
         if len(upper) == previous:
             if aggregate:
                 _aggregate_bounds(rows, matrix, rhs, lower, upper)
-                if len(upper) == len(lower):
-                    return
-            raise ValueError(f'cannot derive finite upper bounds for {sorted(lower.keys() - upper.keys())}')
+            return
 
 
-def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
-    """Convert decompressed MPS bytes to an oa model, rejecting unsupported data."""
+def _repair_positive_cost(rows, matrix, rhs, columns, lower, upper, cost):
+    """Try to prove a finite objective cutoff for a positive-cost integer model."""
+    if (not all(columns.values()) or any(relation != 'L' for relation in rows.values())
+            or any(cost.get(x, 0) <= 0 or lower[x].denominator != 1 for x in columns)
+            or any(hi < lower[x] for x, hi in upper.items())):
+        return None
+
+    point = lower.copy()
+    terms = {x: [] for x in columns}
+    for row in rows:
+        for x, a in matrix[row].items():
+            if a:
+                terms[x].append((row, a))
+
+    def residual(row):
+        return sum(a * point[x] for x, a in matrix[row].items()) - rhs.get(row, 0)
+
+    # Each move must strictly reduce the sum of positive raw residuals.
+    # Prefer the largest reduction per unit cost, breaking ties in MPS order.
+    excess = {row: residual(row) for row in rows}
+    for _ in range(128):
+        if all(v <= 0 for v in excess.values()):
+            break
+        best, score = None, 0
+        for x in columns:
+            if x in upper and point[x] + 1 > upper[x]:
+                continue
+            gain = sum(max(0, excess[r]) - max(0, excess[r] + a) for r, a in terms[x])
+            if gain > score * cost[x]:
+                best, score = x, gain / cost[x]
+        if best is None:
+            return None
+        point[best] += 1
+        for row, a in terms[best]:
+            excess[row] += a
+    if any(v > 0 for v in excess.values()):
+        return None
+
+    # Undo costly increments first. At most 128 increments can be undone.
+    for x in sorted(columns, key=cost.get, reverse=True):
+        for _ in range(int(point[x] - lower[x])):
+            if any(excess[r] > a for r, a in terms[x]):
+                break
+            point[x] -= 1
+            for row, a in terms[x]:
+                excess[row] -= a
+
+    # Recompute from the input, independently of the incremental residuals.
+    if (any(v.denominator != 1 or v < lower[x] or (x in upper and v > upper[x])
+            for x, v in point.items()) or any(residual(row) > 0 for row in rows)):
+        return None
+    return point
+
+
+def load_mps(data: bytes, name: str, *, expanded_lp=False, positive_cost_box=False) -> dict:
+    """Convert decompressed MPS bytes to an oa model, rejecting unsupported data.
+
+    The optional positive-cost cutoff preserves all minimizers but may exclude
+    feasible points more expensive than a verified integer point.
+    """
     transitions = {'': ('NAME',), 'NAME': ('ROWS',), 'ROWS': ('COLUMNS',),
                    'COLUMNS': ('RHS', 'BOUNDS', 'ENDATA'), 'RHS': ('BOUNDS', 'ENDATA'),
                    'BOUNDS': ('ENDATA',), 'ENDATA': ()}
@@ -176,7 +232,20 @@ def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
                 raise ValueError(f'missing explicit integer upper bound for {x}')
             kinds[x] = 'binary' if (lower[x], upper.get(x)) == (0, 1) else 'integer'
     inferred = integer_bounds - upper.keys()
+    can_repair = positive_cost_box and all(hi.denominator == 1 for hi in upper.values())
     _complete_bounds(rows, matrix, rhs, lower, upper, aggregate=bool(inferred))
+    missing = columns.keys() - upper.keys()
+    if missing:
+        cost = matrix[objective]
+        point = (_repair_positive_cost(rows, matrix, rhs, columns, lower, upper, cost)
+                 if can_repair else None)
+        if point is None:
+            raise ValueError(f'cannot derive finite upper bounds for {sorted(missing)}')
+        # For every y no more expensive than point, positivity implies
+        # c[x] * (y[x] - lower[x]) <= c . (point - lower). Keep known bounds.
+        budget = sum(cost[x] * (point[x] - lower[x]) for x in columns)
+        for x in missing:
+            upper[x] = lower[x] + floor(budget / cost[x])
     for x in inferred:
         upper[x] = floor(upper[x])
     for x in integer_bounds:

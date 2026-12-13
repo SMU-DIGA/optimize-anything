@@ -2,11 +2,11 @@
 
 [English](rsi.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [开发计划](../PLAN.md)
 
-递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1、v2 和 v3 都是研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
+递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1 至 v4 都是研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
 
-[运行小型实验](#内部研发运行一次小规模实验) · [公开基准](#公开基准) · [第三轮实测](#第三轮整数松弛复用与初解搜索) · [正确性门槛](#正确性门槛) · [发布验收](#内部发布清单与独立-ci-验收) · [离线回归](#回归验证)
+[运行小型实验](#内部研发运行一次小规模实验) · [公开基准](#公开基准) · [第四轮实测](#第四轮精确乘加与整数可行解恢复) · [第三轮实测](#第三轮整数松弛复用与初解搜索) · [正确性门槛](#正确性门槛) · [发布验收](#内部发布清单与独立-ci-验收) · [离线回归](#回归验证)
 
-[RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、三轮候选的对照和重建结果，以及默认参数的三方实测和交替复测。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-pilots.csv)，其题集和重复次数不同。
+[RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、四轮候选的对照和重建结果，以及默认参数的三方实测和交替复测。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-pilots.csv)，其题集和重复次数不同。
 
 在仓库根目录运行 `python3 tools/rsi/html_report.py` 和 `python3 tools/rsi/html_report_en.py`，可用已保存的 CSV、平方和证书和[报告模板](../tools/rsi/report_template.html)离线重建。加上 `--check` 可核对逐题中位数、公开参考误差、平方和证明和已生成的 HTML。该命令不会重跑求解器。
 
@@ -298,6 +298,53 @@ python3 tools/rsi/search_report.py --version v3 "$work/run-1/report.json" \
   "$work/run-2/report.json" --output "$work/search-v3"
 python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --output "$work/defaults.csv"
 python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --paired --output "$work/paired.csv"
+```
+
+## 第四轮精确乘加与整数可行解恢复
+
+[交互报告](rsi.html#round-4) · [补丁](../tools/rsi/candidates/search-v4.patch) · [1,440 次计时](rsi-search-v4.csv) · [默认参数对照](rsi-defaults-v4.csv)
+
+在 `c791caf` 上冻结补丁，再用相同的混合题集和独立检查器评测。两次独立构建各通过 107 项 Rust 测试，49 个生成模型都没有退步。2 个溢出样例都通过可行性检查，篡改后的证据均被拒绝。其中一道最大化问题只得到 5，已知最优值为 8。
+
+| 逐题耗时中位数之和（毫秒） | 首测 v3 → v4 | 重建 v3 → v4 |
+| --- | ---: | ---: |
+| 训练集 23 题 | 344.88 → 273.25 | 368.60 → 285.88 |
+| 留出集 22 题 | 1,186.56 → 807.39 | 1,173.69 → 825.03 |
+| 全部 45 题 | 1,531.45 → 1,080.63 | 1,542.29 → 1,110.91 |
+| 去掉 MARKSHARE1、FLUGPL 的 20 道留出题 | 541.02 → 524.71 | 528.86 → 535.00 |
+
+**合计用时下降 29.44% 和 27.97%。** 训练集下降 20.77% 和 22.44%，留出集下降 31.96% 和 29.71%。剔除两道主要耗时题后，剩余 20 道留出题首测快 3.01%，复测慢 1.16%。核验目标值与证据等级全部不变。另测默认参数共 2,700 次，每题每版 5 次，按题轮换顺序，重建时反向。CLI 相比 v3 节省 26.32% 和 24.42%，相比产品版节省 55.62% 和 54.70%。后者约 96% 的净节省来自 4 道 MIPLIB 3 题。
+
+![第四轮训练、留出与公开证书结果](rsi-search-v4.png)
+
+单纯形更新 `x + y·z` 时先合并为一个精确分数，只约分一次。如果中间整数超出范围，回退到原有的交叉约分再相加。整数搜索的节点和 LP 预算不变。算术受限且没有可行点时，另尝试至多 128 次单位递增和不多于递增次数的回退。输出前必须独立检查。这种启发式可能停滞或再次溢出而无结果，不能提供目标界或剪枝依据。
+
+[单独复测的 11 题](scaling/commercial/README.zh-CN.md#第-4-轮--同机配对复测)中，gen-ip002 依靠可行解恢复，gen-ip054 还需要新的可选导入上界。返回可行解的题数从 3 增至 5，新增两题均未命中参考值。两题参与过方法设计，45 题中的留出集也已复用。
+
+**计时审计。** 重建的首次测量因中间报告提前写出，与 MPS 测量发生重叠。这两组数据均排除，使用原冻结程序串行重跑。被排除的重建测量总耗时降幅为 25.04%，图表仅使用隔离测量结果。
+
+### 复核 v4
+
+沿用上方 v3 的依赖准备。两次构建和测量串行运行，检查每份报告的 `decision` 后再导出。
+
+```sh
+work=artifacts/rsi/replay-v4
+for run in 1 2; do
+  build="$work/build-$run"
+  python3 tools/rsi/build_search.py --version v4 --with-defaults --output "$build"
+  for suite in rsi_search_candidate rsi_recovery_candidate; do
+    python3 "tests/$suite.py" --baseline "$build/baseline" \
+      --candidate "$build/candidate" --checker "$build/oa-check-all"
+  done
+  repeats=9
+  if [ "$run" = 2 ]; then repeats=7; fi
+  python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats "$repeats" \
+    --baseline "[\"$build/baseline\",\"--rule\",\"dantzig\"]" \
+    --candidate "[\"$build/candidate\",\"--rule\",\"dantzig\"]" \
+    --checker "$build/oa-check-all" --output "$work/run-$run"
+done
+python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --output "$work/defaults-v4.csv"
+python3 tools/rsi/search_report.py --version v4 "$work/run-1/report.json" "$work/run-2/report.json" --output "$work/search-v4"
 ```
 
 ## 正确性门槛

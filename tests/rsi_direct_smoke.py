@@ -13,6 +13,16 @@ import direct_summary as summary
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_v4_cli_comparison(self):
+        data = summary.load(ROOT / 'docs/rsi-defaults-v4.csv', summary.V4_STAGES)
+        for baseline, expected in [('product', [55.62, 54.70]), ('v3', [26.32, 24.42])]:
+            groups = summary.cli_changes(*data, candidate='v4', baseline=baseline)
+            self.assertEqual([round(100 * c.reduction, 2) for c in groups['all']], expected)
+        for build in (1, 2):
+            for paired in (False, True):
+                for _, _, stages, _ in direct.schedule(build, paired, summary.V4_STAGES):
+                    self.assertEqual(set(stages), {'v3', 'v4'} if paired else set(summary.V4_STAGES))
+
     def test_cli_impact(self):
         groups = summary.cli_changes(*summary.load(ROOT / 'docs/rsi-defaults.csv'))
         for i, total in enumerate(groups['all']):

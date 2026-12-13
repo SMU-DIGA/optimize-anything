@@ -83,44 +83,44 @@
   <div class="content">
     <section class="section" id="impact" aria-label="RSI 收益与商业差距">
   <article>
-    <div class="eyebrow">RSI 递归自我改进 · 实验版 v3</div>
-    <h2>45 题总耗时下降约 40%</h2>
-    <p>三轮实验后，13 道公开题中达到参考值的从 <strong>6 题增至 10 题</strong>。Rust 检查器能证明最优的仍是 4 题。改进尚未合入产品。</p>
+    <div class="eyebrow">RSI 递归自我改进 · 实验版 v4</div>
+    <h2>45 题总耗时下降约 55%</h2>
+    <p>四轮实验后，13 道公开题中达到参考值的从 <strong>6 题增至 10 题</strong>。Rust 检查器能证明最优的仍是 4 题。改进尚未合入产品。</p>
     <div class="cost-chart">
       <div class="tabs" hidden data-tab-group="cost" role="tablist" aria-label="选择 CLI 测试题集"><button type="button" role="tab" id="see-all" aria-controls="cost-all" data-panel="cost-all" aria-selected="true">全部 45 题</button><button type="button" role="tab" id="see-miplib3" aria-controls="cost-miplib3" data-panel="cost-miplib3" aria-selected="false">4 道 MIPLIB 3 题</button><button type="button" role="tab" id="see-other" aria-controls="cost-other" data-panel="cost-other" aria-selected="false">其余 41 题</button></div>
       <div id="cost-all" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-all" tabindex="0"><h3>全部 45 题</h3>
-<div class="cost-head"><strong>首测</strong><span>25 题更快 · 20 题更慢</span><b>−41.93%</b></div>
-<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>3,562.91 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:58.069%"></b></i><span>2,068.94 ms</span></div>
-<div class="cost-head"><strong>重建复测</strong><span>28 题更快 · 17 题更慢</span><b>−39.96%</b></div>
-<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:72.482%"></b></i><span>2,582.46 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:43.520%"></b></i><span>1,550.56 ms</span></div>
-<p class="cost-foot">合计分别节省 1,493.97 和 1,031.90 毫秒。逐题耗时降幅的中位数为 3.21% 和 1.06%。</p></div><div id="cost-miplib3" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-miplib3" tabindex="0"><h3>4 道 MIPLIB 3 题</h3>
-<div class="cost-head"><strong>首测</strong><span>4 题更快 · 0 题更慢</span><b>−55.09%</b></div>
-<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>2,594.01 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:44.905%"></b></i><span>1,164.84 ms</span></div>
-<div class="cost-head"><strong>重建复测</strong><span>4 题更快 · 0 题更慢</span><b>−55.52%</b></div>
-<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:69.265%"></b></i><span>1,796.74 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:30.812%"></b></i><span>799.25 ms</span></div>
-<p class="cost-foot">合计分别节省 1,429.17 和 997.49 毫秒。逐题耗时降幅的中位数为 55.87% 和 57.76%。</p></div><div id="cost-other" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-other" tabindex="0"><h3>其余 41 题</h3>
-<div class="cost-head"><strong>首测</strong><span>21 题更快 · 20 题更慢</span><b>−6.69%</b></div>
-<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>968.90 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:93.311%"></b></i><span>904.09 ms</span></div>
-<div class="cost-head"><strong>重建复测</strong><span>24 题更快 · 17 题更慢</span><b>−4.38%</b></div>
-<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:81.094%"></b></i><span>785.72 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:77.542%"></b></i><span>751.31 ms</span></div>
-<p class="cost-foot">合计分别节省 64.80 和 34.41 毫秒。逐题耗时降幅的中位数为 0.65% 和 0.64%。</p></div>
+<div class="cost-head"><strong>首测</strong><span>30 题更快 · 15 题更慢</span><b>−55.62%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:99.667%"></b></i><span>2,860.99 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:44.229%"></b></i><span>1,269.61 ms</span></div>
+<div class="cost-head"><strong>重建复测</strong><span>31 题更快 · 14 题更慢</span><b>−54.70%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>2,870.53 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:45.300%"></b></i><span>1,300.35 ms</span></div>
+<p class="cost-foot">合计分别节省 1,591.38 和 1,570.18 毫秒。逐题耗时降幅的中位数为 3.03% 和 3.19%。</p></div><div id="cost-miplib3" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-miplib3" tabindex="0"><h3>4 道 MIPLIB 3 题</h3>
+<div class="cost-head"><strong>首测</strong><span>4 题更快 · 0 题更慢</span><b>−77.11%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>1,983.81 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:22.894%"></b></i><span>454.18 ms</span></div>
+<div class="cost-head"><strong>重建复测</strong><span>4 题更快 · 0 题更慢</span><b>−76.89%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:98.518%"></b></i><span>1,954.41 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:22.772%"></b></i><span>451.76 ms</span></div>
+<p class="cost-foot">合计分别节省 1,529.64 和 1,502.65 毫秒。逐题耗时降幅的中位数为 73.30% 和 73.10%。</p></div><div id="cost-other" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-other" tabindex="0"><h3>其余 41 题</h3>
+<div class="cost-head"><strong>首测</strong><span>26 题更快 · 15 题更慢</span><b>−7.04%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:95.748%"></b></i><span>877.17 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:89.008%"></b></i><span>815.43 ms</span></div>
+<div class="cost-head"><strong>重建复测</strong><span>27 题更快 · 14 题更慢</span><b>−7.37%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>916.13 ms</span></div><div class="cost-bar"><span>RSI v4</span><i aria-hidden="true"><b style="width:92.628%"></b></i><span>848.59 ms</span></div>
+<p class="cost-foot">合计分别节省 61.74 和 67.54 毫秒。逐题耗时降幅的中位数为 1.86% 和 1.85%。</p></div>
     </div>
-    <p class="takeaway"><strong>约 96% 的净节省来自 4 道 MIPLIB 3 题。</strong>其余 41 题的合计耗时仅下降 6.69% 和 4.38%。</p>
-    <p class="note">基于 <code>69fdb2b</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。</p>
-    <div class="impact-links"><a href="#evolution">哪些题找到了更好的解？ ↓</a><a href="#defaults">计时明细 ↓</a></div>
+    <p class="takeaway"><strong>约 96% 的净节省来自 4 道 MIPLIB 3 题。</strong>其余 41 题的合计耗时仅下降 7.04% 和 7.37%。</p>
+    <p class="note">基于 <code>c791caf</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。</p>
+    <div class="impact-links"><a href="#evolution">哪些题找到了更好的解？ ↓</a><a href="#defaults-v4">计时明细 ↓</a></div>
   </article>
   <article>
     <div class="eyebrow">商业求解器对照 · 同机实测</div>
-    <h2>COPT 在 11 题上都找到了可行解</h2>
-    <p>产品版和 v3 各有 <strong>3/11 题</strong>找到可行解。相同的 4 道 MIPLIB 题和 7 道 Netlib 题，每次单求解线程，限时 10 秒。每项指标均要求同一题 4 次都通过。</p>
+    <h2>核验可行解从 3 题增至 5 题，COPT 为 11 题</h2>
+    <p>实验版 v4 多找回 2 道整数题的可行解，仍有 6 道线性题没有结果。相同的 4 道 MIPLIB 题和 7 道 Netlib 题，每次单求解线程，限时 10 秒。每项指标均要求同一题 4 次都通过。</p>
     <div class="match-board">
       <div class="match-row"><span>求解器</span><div>11 个模型</div><span>可行</span><span>达标</span></div>
-      <div class="match-row"><span>产品版</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · 未取得核验解"></i><i class="miss" title="gen-ip054 · 未取得核验解"></i><i class="feasible" title="markshare_4_0 · 其他可行解"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>3</b><b>1</b></div><div class="match-row"><span>RSI v3</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · 未取得核验解"></i><i class="miss" title="gen-ip054 · 未取得核验解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>3</b><b>2</b></div><div class="match-row"><span>COPT 9.0.1</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="hit" title="neos5 · 达到参考值"></i><i class="hit" title="netlib-adlittle · 达到参考值"></i><i class="hit" title="netlib-blend · 达到参考值"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="hit" title="netlib-sc205 · 达到参考值"></i><i class="feasible" title="netlib-scagr7 · 其他可行解"></i><i class="hit" title="netlib-share2b · 达到参考值"></i><i class="hit" title="netlib-stocfor1 · 达到参考值"></i></div><b>11</b><b>8</b></div><div class="match-row"><span>HiGHS 1.10.0</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="feasible" title="markshare_4_0 · 其他可行解"></i><i class="hit" title="neos5 · 达到参考值"></i><i class="hit" title="netlib-adlittle · 达到参考值"></i><i class="hit" title="netlib-blend · 达到参考值"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="hit" title="netlib-sc205 · 达到参考值"></i><i class="feasible" title="netlib-scagr7 · 其他可行解"></i><i class="hit" title="netlib-share2b · 达到参考值"></i><i class="hit" title="netlib-stocfor1 · 达到参考值"></i></div><b>11</b><b>7</b></div>
+      <div class="match-row"><span>产品版</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · 未取得核验解"></i><i class="miss" title="gen-ip054 · 未取得核验解"></i><i class="feasible" title="markshare_4_0 · 其他可行解"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>3</b><b>1</b></div><div class="match-row"><span>RSI v3</span><div aria-hidden="true"><i class="miss" title="gen-ip002 · 未取得核验解"></i><i class="miss" title="gen-ip054 · 未取得核验解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>3</b><b>2</b></div><div class="match-row"><span>RSI v4</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="feasible" title="neos5 · 其他可行解"></i><i class="miss" title="netlib-adlittle · 未取得核验解"></i><i class="miss" title="netlib-blend · 未取得核验解"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="miss" title="netlib-sc205 · 未取得核验解"></i><i class="miss" title="netlib-scagr7 · 未取得核验解"></i><i class="miss" title="netlib-share2b · 未取得核验解"></i><i class="miss" title="netlib-stocfor1 · 未取得核验解"></i></div><b>5</b><b>2</b></div><div class="match-row"><span>COPT 9.0.1</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="hit" title="markshare_4_0 · 达到参考值"></i><i class="hit" title="neos5 · 达到参考值"></i><i class="hit" title="netlib-adlittle · 达到参考值"></i><i class="hit" title="netlib-blend · 达到参考值"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="hit" title="netlib-sc205 · 达到参考值"></i><i class="feasible" title="netlib-scagr7 · 其他可行解"></i><i class="hit" title="netlib-share2b · 达到参考值"></i><i class="hit" title="netlib-stocfor1 · 达到参考值"></i></div><b>11</b><b>8</b></div><div class="match-row"><span>HiGHS 1.10.0</span><div aria-hidden="true"><i class="feasible" title="gen-ip002 · 其他可行解"></i><i class="feasible" title="gen-ip054 · 其他可行解"></i><i class="feasible" title="markshare_4_0 · 其他可行解"></i><i class="hit" title="neos5 · 达到参考值"></i><i class="hit" title="netlib-adlittle · 达到参考值"></i><i class="hit" title="netlib-blend · 达到参考值"></i><i class="hit" title="netlib-sc105 · 达到参考值"></i><i class="hit" title="netlib-sc205 · 达到参考值"></i><i class="feasible" title="netlib-scagr7 · 其他可行解"></i><i class="hit" title="netlib-share2b · 达到参考值"></i><i class="hit" title="netlib-stocfor1 · 达到参考值"></i></div><b>11</b><b>7</b></div>
       <div class="match-legend"><span><i class="hit"></i>达到参考值</span><span><i class="feasible"></i>其他可行解</span><span><i class="miss"></i>未取得核验解</span></div>
     </div>
-    <p class="takeaway"><strong>6 题无法导入，2 题触及算术上限。</strong>RSI v3 改善了 1 道整数题的解，仍未解决这 8 道失败题。</p>
-    <p class="note">每格一题。MIPLIB 2017 的 240 题中仅 4 题符合我们的尺寸上限。达到参考值本身不能证明最优。</p>
-    <div class="impact-links"><a href="#commercial">查看 176 次测试 ↓</a><a href="#external">ASU 外部基准 ↓</a></div>
+    <p class="takeaway"><strong>v4 有 2 题达到参考值，COPT 有 8 题。</strong>新增的两个可行解都没有达到最小值。这组题中仅 SC105 有 Rust 最优证书。</p>
+    <p class="note">每格一题。v3 与 v4 单独复测，COPT 和 HiGHS 沿用上轮四方结果。MIPLIB 2017 的 240 题仅 4 题符合尺寸上限。</p>
+    <div class="impact-links"><a href="#round-4">本轮 88 次测试 ↓</a><a href="#earlier">上轮 176 次测试 ↓</a></div>
   </article>
 </section>
     <section class="section" id="quickstart">
@@ -221,7 +221,9 @@ cargo build --locked -p optimize-cli --bin oa
       <div id="netlib" class="tab-panel" role="tabpanel" data-group="results" aria-labelledby="by-source">
         <h3>新增的 7 道 Netlib 题中只有 SC105 通过</h3>
         <p>这批公开题全部超过旧版维度上限，独立于合成题和早期 RSI 题集。新版可以导入 2 道，最终证明 1 道。</p>
-        <dl class="record"><dt>SC105 · 精确最优</dt><dd>103 个变量，105 行约束。已证明最优值为 −5064062500/97008861，与公开最优值的舍入精度一致。</dd>
+        <dl class="record">
+        <dt>2026 年 12 月 14 日 · RSI 第 4 轮</dt>
+        <dd>在 <code>c791caf</code> 上重建 v3 和 v4。另测的 MPS 模型中，新增两题可核验的可行解，均未达到参考值。</dd><dt>SC105 · 精确最优</dt><dd>103 个变量，105 行约束。已证明最优值为 −5064062500/97008861，与公开最优值的舍入精度一致。</dd>
         <dt>SC205 · 算术上限</dt><dd>可以导入，精确求解过程未能完成。</dd>
         <dt>ADLITTLE、SCAGR7、SHARE2B · 缺少可证明的有限界</dt><dd>目前无法从原始约束推出所有变量的有限上界。</dd>
         <dt>BLEND、STOCFOR1 · 缺少有限界</dt><dd>读取器已支持带说明的标题和匿名右端项，仍无法从原约束推出全部有限上界。</dd></dl>
@@ -244,9 +246,26 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     </section>
 
     <section class="section" id="commercial">
+      <div id="round-4">
       <div class="section-heading">
+        <div class="eyebrow">RSI v4 · 独立配对复测</div>
+        <h2>多找到两个整数可行解，仍未达到最小值</h2>
+      </div>
+<!-- round4-results -->
+<p><strong>返回核验可行解的题数从 3/11 增至 5/11。</strong>触及算术上限后，v4 尝试有限次整数移动，再核验得到的点。gen-ip002 返回 −4,595.5351，比参考值高 3.93%。gen-ip054 还需要在导入时启用可选的成本上界，保留全部最优解。求解器返回 7,366.6827，比参考值高 7.68%。两次搜索仍因算术上限停止。达到参考值的仍为 2 题，精确最优证书仍为 1 份（SC105）。</p>
+<div class="table-wrap local-results" role="region" tabindex="0" aria-label="MIPLIB 2017">
+  <table><thead><tr><th scope="col">模型 · 参考值</th><th scope="col">RSI v3</th><th scope="col">RSI v4</th><th scope="col">COPT 9.0.1</th><th scope="col">HiGHS 1.10.0</th></tr></thead><tbody>
+  <tr><th scope="row">gen-ip002<small>-4783.733392</small></th><td data-label="RSI v3"><b class="miss">—</b><small>算术上限</small><small>无可行点返回 · 41 ms</small></td><td data-label="RSI v4"><b class="feasible">-4,595.5350893</b><small>算术上限</small><small>0/4 达标 · 52 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">-4,655.7364352</b><small>到时限</small><small>0/4 达标 · 9.79 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">-4,762.7873726</b><small>到时限</small><small>0/4 达标 · 9.76 s</small></td></tr><tr><th scope="row">gen-ip054<small>6840.96564179</small></th><td data-label="RSI v3"><b class="miss">—</b><small>无法导入</small><small>无可行点返回 · 29 ms</small></td><td data-label="RSI v4"><b class="feasible">7,366.68271076</b><small>算术上限</small><small>0/4 达标 · 181 ms</small></td><td data-label="COPT 9.0.1"><b class="feasible">6,841.61838639</b><small>到时限</small><small>0/4 达标 · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">6,862.28569829</b><small>到时限</small><small>0/4 达标 · 9.76 s</small></td></tr><tr><th scope="row">markshare_4_0<small>1</small></th><td data-label="RSI v3"><b class="hit">1</b><small>迭代上限</small><small>4/4 达标 · 352 ms</small></td><td data-label="RSI v4"><b class="hit">1</b><small>迭代上限</small><small>4/4 达标 · 177 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">1</b><small>数值最优</small><small>4/4 达标 · 6.13 s</small></td><td data-label="HiGHS 1.10.0"><b class="feasible">5</b><small>到时限</small><small>0/4 达标 · 9.76 s</small></td></tr><tr><th scope="row">neos5<small>15</small></th><td data-label="RSI v3"><b class="feasible">16</b><small>迭代上限</small><small>0/4 达标 · 675 ms</small></td><td data-label="RSI v4"><b class="feasible">16</b><small>迭代上限</small><small>0/4 达标 · 377 ms</small></td><td data-label="COPT 9.0.1"><b class="hit">15</b><small>到时限</small><small>4/4 达标 · 9.77 s</small></td><td data-label="HiGHS 1.10.0"><b class="hit">15</b><small>到时限</small><small>4/4 达标 · 9.76 s</small></td></tr>
+  </tbody></table>
+</div>
+<!-- /round4-results -->
+      <p class="note">每格给出目标值中位数、停止原因、达到参考值的次数和端到端时间中位数。11 题每题单求解线程、每次限时 10 秒，交替运行 v3 和 v4。COPT 和 HiGHS 沿用下方上轮同条件实测。因受限而提前停止、返回较差的解，不能据此宣称更快。</p>
+      <p>符合尺寸限制的 4 道 MIPLIB 题均得到可行解，但它们只占全套 240 题的 4 题。Netlib 仍为 1/7，5 题导入失败，SC205 超出算术范围。这 11 题都参与过开发。</p>
+      <div class="evidence-links"><a href="docs/scaling/commercial/round4.csv" download>88 次尝试 · CSV</a><a href="docs/scaling/commercial/round4.jsonl" download>解向量与哈希 · JSONL</a><a href="#evolution">四轮 RSI 进展 ↓</a></div>
+      </div>
+      <div class="section-heading" id="earlier">
         <div class="eyebrow">商业求解器对照 · 2026 年 12 月</div>
-        <h2>我们离商业求解器还有多远？</h2>
+        <h2>截至 v3 的四方同机对照</h2>
         <p class="lede">同一台 Apple M2 Pro，同一批原始 MPS 文件，单求解线程，每次 10 秒。11 题 × 4 个版本 × 4 遍，共 176 次，按题轮换先后顺序。6 题导入失败、2 题算术受限，都计入产品版的分母。</p>
       </div>
       <h3>整数规划 · MIPLIB 2017 中符合尺寸上限的全部 4 题</h3>
@@ -404,24 +423,33 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <details><summary>Gurobi、CPLEX 与 MOSEK 的历史同场评测</summary>
         <div><p><a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">2021 年论文表 1</a>在同一组 43 道 LP 上报告，Gurobi 9.0 解出 41 题，CPLEX 12.10 解出 39 题，MOSEK 9.2 解出 43 题。测试使用单线程内点法，关闭交叉转换，内存 16 GB，每题限时 10,000 秒。这里记录的是历史版本，与上方 2026 年 11 月的实验分开解读。</p></div>
       </details>
-      <div class="callout"><strong>怎样才能证明达到商业水平？</strong><p>先解决 6 道导入失败和 2 道触及算术上限的题。再用新模型、更长时限和更多商业求解器重复同机对照，记录目标界和可行解随时间的变化。只有在取得同等结果时才比较速度。</p></div>
+      <div class="callout"><strong>怎样才能证明达到商业水平？</strong><p>先处理 5 道仍无法导入的 Netlib 题、SC205 的算术上限，并为新增的整数可行解寻找更紧的界。再用新模型、更长时限和更多商业求解器重复同机对照，记录目标界和可行解随时间的变化。只有在取得同等结果时才比较速度。</p></div>
     </section>
 
     <section class="section" id="evolution">
       <div class="section-heading">
         <div class="eyebrow">递归自我改进 · RSI</div>
         <h2>每轮实验改进了什么</h2>
-        <p class="lede">每轮 RSI 都修改搜索算法，用同一批题重测，再独立核验结果。第一轮在 4 道公开题上找到了更好的可行解。第二轮和第三轮保留了解的质量，进一步缩短了用时。三轮改动均以实验补丁保留。</p>
+        <p class="lede">每轮 RSI 都修改搜索算法，用同一批题重测，再独立核验结果。第一轮在 4 道公开题上找到了更好的可行解。第二轮到第四轮保留了解的质量，进一步缩短了用时。四轮改动均以实验补丁保留。</p>
       </div>
       <h3>13 道公开题中，达到参考值的从 6 题增至 10 题</h3>
       <p>这 4 题都达到了公开最小值，其中只有 Booth 来自留出集。求解器对这 4 题仍只给出可行性证书。Rust 能证明最优的仍为 4/13。</p>
 <!-- reference-gains -->
 <ul class="new-matches"><li><span>STEIN27</span><b>19 → 18</b><small>训练集</small></li><li><span>Rosenbrock</span><b>81/16 → 0</b><small>训练集</small></li><li><span>Beale</span><b>909/64 → 0</b><small>训练集</small></li><li><span>Booth</span><b>261/4 → 0</b><small>留出集</small></li></ul>
 <!-- /reference-gains -->
-      <p><strong>在 STEIN27 上，改进后可以少选一项。</strong>从 27 个候选项中选出 18 项，就能满足同样的 118 条约束。从原版到 v3，默认 CLI 的用时中位数首测从 480 降到 120 毫秒，重建复测从 498 降到 113 毫秒。</p>
+      <p><strong>在 STEIN27 上，改进后可以少选一项。</strong>从 27 个候选项中选出 18 项，就能满足同样的 118 条约束。从原版到 v4，默认 CLI 的用时中位数首测从 527 降到 91 毫秒，重建复测从 513 降到 92 毫秒。</p>
       <p>在 MARKSHARE1 上，v3 耗时更短，目标值仍为 104，公开最小值为 1。FLUGPL 依然没有可验证的结果。<a href="docs/rsi-search-v1.csv" download>第一轮数据 · CSV</a></p>
       <h3 class="compare-title">哪些改动通过了测试？</h3>
-      <p class="note">每一轮的降幅都相对于当轮基线，依次列出首测和独立重建复测。<a href="#impact">累计收益</a>来自原版和 v3 的直接对照。</p>
+      <p class="note">每一轮的降幅都相对于当轮基线，依次列出首测和独立重建复测。<a href="#impact">累计收益</a>来自原版和 v4 的直接对照。</p>
+<!-- round-chart -->
+<figure style="max-width:570px;margin:0 auto;width:100%;break-inside:avoid">
+  <figcaption style="font-size:.94rem;font-weight:600">45 题合计耗时相对各轮基线的降幅</figcaption>
+  <svg style="width:100%;display:block" viewBox="0 0 500 236" font-size="16" fill="#526765" role="img" aria-label="首测 v1 20.79%, v2 16.83%, v3 11.14%, v4 29.44% · 独立重建 v1 19.16%, v2 15.68%, v3 9.61%, v4 27.97%">
+    <path d="M51 198.0H480" stroke="#d6e2e0"/><text x="42" y="203.0" text-anchor="end">0%</text><path d="M51 157.5H480" stroke="#d6e2e0"/><text x="42" y="162.5" text-anchor="end">10%</text><path d="M51 117.0H480" stroke="#d6e2e0"/><text x="42" y="122.0" text-anchor="end">20%</text><path d="M51 76.5H480" stroke="#d6e2e0"/><text x="42" y="81.5" text-anchor="end">30%</text><path d="M51 36.0H480" stroke="#d6e2e0"/><text x="42" y="41.0" text-anchor="end">40%</text><text x="83" y="224" text-anchor="middle">v1</text><text x="204" y="224" text-anchor="middle">v2</text><text x="325" y="224" text-anchor="middle">v3</text><text x="446" y="224" text-anchor="middle">v4</text><g fill="#245376"><polyline points="83,113.80 204,129.86 325,152.87 446,78.78" fill="none" stroke="#245376" stroke-width="2.6"/><circle cx="83" cy="113.80" r="4"/><text x="83" y="101.80" text-anchor="middle" font-weight="600">20.79%</text><circle cx="204" cy="129.86" r="4"/><text x="204" y="117.86" text-anchor="middle" font-weight="600">16.83%</text><circle cx="325" cy="152.87" r="4"/><text x="325" y="140.87" text-anchor="middle" font-weight="600">11.14%</text><circle cx="446" cy="78.78" r="4"/><text x="446" y="66.78" text-anchor="middle" font-weight="600">29.44%</text></g><g fill="#007563"><polyline points="83,120.40 204,134.49 325,159.07 446,84.72" fill="none" stroke="#007563" stroke-width="2.6" stroke-dasharray="6 4"/><circle cx="83" cy="120.40" r="4"/><text x="83" y="142.40" text-anchor="middle" font-weight="600">19.16%</text><circle cx="204" cy="134.49" r="4"/><text x="204" y="156.49" text-anchor="middle" font-weight="600">15.68%</text><circle cx="325" cy="159.07" r="4"/><text x="325" y="181.07" text-anchor="middle" font-weight="600">9.61%</text><circle cx="446" cy="84.72" r="4"/><text x="446" y="106.72" text-anchor="middle" font-weight="600">27.97%</text></g>
+  </svg>
+  <div style="text-align:center;font-size:.88rem"><span style="color:#245376">━━ 首测</span> &nbsp; <span style="color:#007563">┄┄ 独立重建</span></div>
+</figure>
+<!-- /round-chart -->
       <div class="timeline">
         <div class="phase"><div class="phase-time">前置实验<span>未保留</span></div>
         <div class="phase-body"><h3>复用枢轴行倒数</h3><p>训练集耗时降低 3.56%，未达到 5% 的保留门槛，没有进入候选留出评测。</p></div></div>
@@ -431,9 +459,22 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         <div class="phase-body"><h3>用变量界识别冗余约束和矛盾</h3><p>训练耗时降低 21.97% 和 20.35%，留出耗时降低 14.80% 和 13.86%。公开题仍有 10 道目标值吻合，Rust 核验器证明其中 4 道最优。</p></div></div>
         <div class="phase"><div class="phase-time">v2 → v3<span>保留</span></div>
         <div class="phase-body"><h3>复用整数分支的松弛矩阵，改进特定等式模型的初解</h3><p>训练耗时下降 22.09% 和 20.57%，留出耗时下降 7.42% 和 5.87%。全部 45 题合计下降 11.14% 和 9.61%。逐题核验结果不变，公开目标仍吻合 10/13。</p></div></div>
+        <div class="phase"><div class="phase-time">v3 → v4<span>保留</span></div>
+        <div class="phase-body"><h3>合并分数约分，算术受限后尝试恢复整数可行解</h3><p>训练集耗时下降 20.77% 和 22.44%，留出集下降 31.96% 和 29.71%。45 题合计下降 29.44% 和 27.97%。核验目标值和证明等级保持不变。 <a href="docs/rsi-search-v4.csv" download>第 4 轮数据 ↓</a></p></div></div>
       </div>
-      <div class="callout amber"><strong>留出收益主要来自两道整数题。</strong><p>去掉 MARKSHARE1 和 FLUGPL 后，其余 20 道留出题在 v2 中总耗时增加 1.52% 和 0.96%，在 v3 中仅减少 0.08% 和 0.63%。这组题已多次复用，仍需新题验证泛化能力。</p></div>
+      <div class="callout amber"><strong>留出收益主要来自两道整数题。</strong><p>第四轮中，其余 20 道留出题首测快了 3.01%，重建后慢了 1.16%。去掉 MARKSHARE1 和 FLUGPL 后，其余 20 道留出题在 v2 中总耗时增加 1.52% 和 0.96%，在 v3 中仅减少 0.08% 和 0.63%。这组题已多次复用，仍需新题验证泛化能力。</p></div>
       <a class="button" href="docs/rsi.html">查看 RSI 逐轮报告与折线图</a>
+      <h3 class="compare-title" id="defaults-v4">默认参数 · 原版、v3 与 v4</h3>
+      <p>与 v3 相比，45 题的 CLI 合计耗时下降 26.32% 和 24.42%。两种入口各用默认参数，按题轮换三个版本的顺序，重建时反向。表内为逐题 5 次用时中位数之和，单位为毫秒，负数表示用时下降。</p>
+<!-- v4-defaults -->
+<div class="table-wrap" role="region" tabindex="0" aria-label="默认参数 · 45 题合计用时（毫秒）"><table class="measurements"><thead><tr><th scope="col">入口 · 构建</th><th scope="col">原版</th><th scope="col">v3</th><th scope="col">v4</th><th scope="col">原版 → v4</th><th scope="col">v3 → v4</th></tr></thead><tbody>
+<tr><th scope="row">CLI · 1</th><td>2,860.99</td><td>1,723.16</td><td>1,269.61</td><td>-55.62%</td><td>-26.32%</td></tr>
+<tr><th scope="row">CLI · 2</th><td>2,870.53</td><td>1,720.47</td><td>1,300.35</td><td>-54.70%</td><td>-24.42%</td></tr>
+<tr><th scope="row">实验入口 · 1</th><td>2,717.96</td><td>1,599.72</td><td>1,184.12</td><td>-56.43%</td><td>-25.98%</td></tr>
+<tr><th scope="row">实验入口 · 2</th><td>2,877.86</td><td>1,611.00</td><td>1,291.26</td><td>-55.13%</td><td>-19.85%</td></tr>
+</tbody></table></div>
+<!-- /v4-defaults -->
+      <div class="evidence-links"><a href="docs/rsi-defaults-v4.csv" download>2,700 次计时 · CSV</a></div>
       <h3 class="compare-title" id="defaults">用默认参数直接对比原版、v2 和 v3</h3>
       <p>正式 RSI 对连续 LP 指定 Dantzig。下面的补测保留各入口默认参数。每次构建都对同样 45 题、3 个版本、2 个入口各跑 5 次，共 2,700 次调用。按题轮换先后顺序，独立重建后反转顺序。CLI 包含 <code>oa solve</code> 内部复验，两种入口的外部复验都在计时之外。</p>
 <!-- defaults -->
@@ -611,6 +652,8 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     <section class="section" id="sources">
       <div class="section-heading"><div class="eyebrow">里程碑</div><h2>项目记录</h2></div>
       <dl class="record">
+        <dt>2026 年 12 月 14 日 · RSI 第 4 轮</dt>
+        <dd>在 <code>c791caf</code> 上重建 v3 和 v4。另测的 MPS 模型中，新增两题可核验的可行解，均未达到参考值。</dd>
         <dt>2026 年 12 月 13 日 · RSI 第 3 轮</dt>
         <dd>基于 <code>69fdb2b</code> 验证 v3，补充默认参数对照、公开题导入复测和单题独立证明。</dd>
         <dt>2026 年 12 月 13 日 · 本地开发版</dt>

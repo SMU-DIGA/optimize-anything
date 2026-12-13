@@ -73,9 +73,9 @@ def metadata(meta):
     return list(schedule(raw))
 
 
-def audit_record(r, model, converted):
+def audit_record(r, model, converted, *, allow_arithmetic_incumbent=False):
     status, engine, elapsed = r['status'], r['engine'], r['elapsed_s']
-    oa = engine in ('product', 'v3')
+    oa = engine in ('product', 'v3') or (engine == 'v4' and allow_arithmetic_incumbent)
     require(finite(elapsed) and elapsed > 0 and
             (elapsed >= WALL if status == 'wall_limit' else elapsed <= WALL), 'Inconsistent wall time')
     require(isinstance(status, str) and status.strip(), 'Missing status')
@@ -114,7 +114,11 @@ def audit_record(r, model, converted):
         return
     if oa:
         optimal = 'exact_optimal' if r['name'].startswith('netlib-') else 'exact_integer_optimal'
-        require(status in ('optimal_candidate', 'node_limit', 'iteration_limit') and digest(r['proof_sha256']) and
+        # v4 can recover a feasible integer point after arithmetic stops the search.
+        recovered = (allow_arithmetic_incumbent and engine == 'v4' and status == 'arithmetic_limit'
+                     and not r['name'].startswith('netlib-'))
+        require((status in ('optimal_candidate', 'node_limit', 'iteration_limit') or recovered)
+                and digest(r['proof_sha256']) and
                 r['claim'] == (optimal if status == 'optimal_candidate' else 'exact_feasible'),
                 'Missing or inconsistent OA evidence')
     else:

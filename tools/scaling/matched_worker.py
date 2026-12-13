@@ -13,12 +13,13 @@ def remaining(end):
     return seconds
 
 
-def oa(path, binary, end):
+def oa(path, binary, end, *, positive_cost_box=False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'rsi'))
     from benchmark_mps import load_mps
     lp = path.stem.startswith('netlib-')
     try:
-        model = load_mps(path.read_bytes(), path.stem, expanded_lp=lp)
+        options = {'positive_cost_box': True} if positive_cost_box else {}
+        model = load_mps(path.read_bytes(), path.stem, expanded_lp=lp, **options)
     except ValueError as exc:
         return dict(status='import_error', reason=str(exc))
     model_file = path.parent / 'input.json'
@@ -96,8 +97,8 @@ if __name__ == '__main__':
     _, engine, filename, deadline, binary = sys.argv
     path, end = Path(filename), float(deadline)
     try:
-        if engine in ('product', 'v3'):
-            answer = oa(path, binary, end)
+        if engine in ('product', 'v3', 'v4'):
+            answer = oa(path, binary, end, positive_cost_box=engine == 'v4')
         else:
             answer = {'copt': copt, 'highs': highs}[engine](path, end)
     except TimeoutError:

@@ -358,3 +358,6 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .local-results :is(th,td,small,b) {font-size:8pt;padding:3px}
   .local-results tr {break-inside:avoid}
 }
+
+#round-4 {padding-bottom:32px;margin-bottom:36px;border-bottom:1px solid var(--line)}
+#round-4 .local-results {margin-block:18px}

@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Project overview](../../../README.md) · [Project comparison charts](../../../solver-plan.html#commercial) · [Expanded LP evaluation](../expanded/README.en.md)
 
+**Latest experiment** · [v4 on the same 11 files](#round-4--paired-follow-up) returned checked points on 5 models. The earlier four-way comparison follows below.
+
 ## Same-machine comparison · 14 December 2026
 
 On the same 11 MPS models, **the product returned checked feasible points on 3, compared with 11 for COPT**. The largest gap on this set came before or during the first relaxations. Our reader rejected six inputs without finite bounds, and exact arithmetic stopped on two more. RSI v3 reached one additional published minimum without extending coverage.
@@ -158,3 +160,55 @@ python3 tools/scaling/asu_milp.py "$work/milp.html" "$work/12threads.res" --chec
 ```
 
 The ASU figures follow their own success criteria. Their COPT 9.0.0 run and our local COPT 9.0.1 run differ in input preparation, hardware, time limit and threads. Interpret them separately.
+
+## Round 4 · Paired follow-up
+
+[All 88 attempts](round4.csv) · [Primal vectors and hashes](round4.jsonl) · [RSI timings](../../rsi.en.html#round-4)
+
+The same 11 models, hardware and one-thread, 10-second settings were used again. We alternated v3 and v4 over four passes. The v3 binary, frozen checker and original MPS files have the same hashes as in the earlier comparison. All 44 v3 outcomes repeated. COPT and HiGHS figures below come from that earlier run. The models guided development and do not measure generalization.
+
+| Four successful passes required | v3 | v4 |
+| --- | ---: | ---: |
+| Imported | 5/11 | 6/11 |
+| Checked point | 3/11 | 5/11 |
+| Reference match | 2/11 | 2/11 |
+| Exact optimum | 1/11 | 1/11 |
+
+The two new points passed the Rust checker and the original MPS checks. Both searches stopped at `arithmetic_limit` with no certified bound. Netlib still has five import failures and one arithmetic failure (SC205). The table compares median objective excess `(z − reference) / |reference|`. It uses the published minimum, not a solver's dual bound.
+
+| Model | v4 objective | v4 excess | COPT 9.0.1 excess | HiGHS 1.10.0 excess |
+| --- | ---: | ---: | ---: | ---: |
+| gen-ip002 | −4595.5350893 | 3.934% | 2.676% | 0.438% |
+| gen-ip054 | 7366.682710761 | 7.685% | 0.010% | 0.312% |
+
+The journal alone supports a structural audit. To recheck the conversions and all 32 returned points, prepare `$work` and highspy as above. To repeat the solves use a fresh build directory. No COPT package is needed for this pair.
+
+```sh
+python3 tools/scaling/round4.py --check docs/scaling/commercial/round4.jsonl
+python3 tools/scaling/round4.py --check docs/scaling/commercial/round4.jsonl --mips "$work" --netlib "$work"
+cargo fetch --locked
+python3 tools/rsi/build_search.py --version v4 --with-defaults --output "$work/build-v4"
+python3 tools/scaling/round4.py --build "$work/build-v4" --mips "$work" --netlib "$work" --output "$work/v4.jsonl"
+```
+
+## Round 4 · Experimental methods
+
+The [v4 patch](../../../tools/rsi/candidates/search-v4.patch) builds on v3. During simplex pivots it evaluates `x + y·z` with one rational reduction when the intermediate integers fit in signed 128 bits. Otherwise it retries with cross-cancellation. The pivot rule and exact arithmetic stay unchanged. Overflow can still stop the search.
+
+### Deriving finite bounds for gen-ip054
+
+Only v4 enables `positive_cost_box` in the [MPS reader](../../../tools/rsi/benchmark_mps.py). It applies only when ordinary bound inference stalls on an integer minimization problem with finite lower bounds `l`, strictly positive costs `c` and rows `Ax ≤ b`.
+
+Start at `l`. For at most 128 unit increments, respect all known bounds and choose the largest strict decrease in `Σᵢ max(0, (Ax − b)ᵢ)` per unit cost, breaking ties in column order. Once feasible, undo unnecessary increments in descending cost order. Import requires an exact recheck of the resulting point `p`.
+
+On [gen-ip054](https://miplib.zib.de/WebData/instances/gen-ip054.mps.gz), 82 increments and 24 reversals give `c·p = 7366.682710761`. To verify this calculation, substitute these 30 values in original MPS column order into the 27 rows and objective.
+
+```text
+0 4 0 0 0 0 1 0 0 3 0 0 9 0 0 6 7 2 10 0 0 0 0 4 0 2 10 0 0 0
+```
+
+For every feasible `x` costing at most `c·p`, each nonnegative term `cⱼ(xⱼ − lⱼ)` is at most `c·(p − l)`. Thus each missing upper bound can be set to `lⱼ + floor(c·(p − l) / cⱼ)`. **All minimizers survive.** More expensive feasible points may be excluded. The reader passes only the bounded model to the solver and discards the point.
+
+### Recovering a feasible point after overflow
+
+If the search stops at `arithmetic_limit` without an incumbent, v4 can independently try up to 128 unit increments on general-integer models with only ≤ rows. It starts at the lower bounds and first tries to repair any violations. On `gen-ip002`, ordinary row aggregation already supplies the bounds and the zero vector is feasible. Recovery goes straight to ranking coordinates by attainable objective improvement, taking one feasible step and recomputing. A recovered point leaves the stop reason unchanged and carries no optimality proof.

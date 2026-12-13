@@ -1,0 +1,242 @@
+--- a/crates/solver-core/src/simplex.rs
++++ b/crates/solver-core/src/simplex.rs
+@@ -397,6 +397,52 @@
+     // Lower bounds become z >= 0. Keep all upper bounds even in empty boxes.
+     rows.extend((bounds..lp.b.len()).step_by(2));
+     Ok(Reduction::Rows(rows))
++}
++
++/// Form x + y*z with one reduction when the unreduced products fit.
++/// If the large denominator would overflow, retry the usual cross-cancelled
++/// operations. Neither branch rounds an entry or changes the pivot rule.
++#[inline]
++fn add_product(x: Rational, y: Rational, z: Rational) -> Result<Rational, ModelError> {
++    let direct = || {
++        let yz = y.numerator().checked_mul(z.numerator())?;
++        let denom = y.denominator().checked_mul(z.denominator())?;
++        let lhs = x.numerator().checked_mul(denom)?;
++        let rhs = yz.checked_mul(x.denominator())?;
++        Rational::new(lhs.checked_add(rhs)?, x.denominator().checked_mul(denom)?).ok()
++    };
++    match direct() {
++        Some(value) => Ok(value),
++        None => x.checked_add(y.checked_mul(z)?),
++    }
++}
++
++#[test]
++fn pivot_add_product_preserves_reduction_and_overflow() {
++    let small = Rational::new(1, i128::MAX).unwrap();
++    let large = Rational::new(i128::MAX, 1).unwrap();
++    // The direct denominator would be MAX^2. Cross-cancelling recovers zero.
++    assert_eq!(
++        add_product(small, small, Rational::NEG_ONE).unwrap(),
++        Rational::ZERO
++    );
++    assert!(add_product(large, large, Rational::ONE).is_err());
++    let mut values = Vec::new();
++    for n in -3..=3 {
++        for d in 1..=4 {
++            values.push(Rational::new(n, d).unwrap());
++        }
++    }
++    for &x in &values {
++        for &y in &values {
++            for &z in &values {
++                assert_eq!(
++                    add_product(x, y, z).unwrap(),
++                    x.checked_add(y.checked_mul(z).unwrap()).unwrap()
++                );
++            }
++        }
++    }
+ }
+
+ struct Tableau {
+@@ -590,10 +636,10 @@
+             let target = &mut self.rows[row];
+             target[entering] = Rational::ZERO;
+             for &(j, value) in &nonzero {
+-                target[j] = target[j].checked_add(multiplier.checked_mul(value)?)?;
++                target[j] = add_product(target[j], multiplier, value)?;
+             }
+             if !pivot_rhs.is_zero() {
+-                self.rhs[row] = self.rhs[row].checked_add(multiplier.checked_mul(pivot_rhs)?)?;
++                self.rhs[row] = add_product(self.rhs[row], multiplier, pivot_rhs)?;
+             }
+         }
+         let factor = self.reduced[entering];
+@@ -601,7 +647,7 @@
+             let multiplier = factor.checked_neg()?;
+             self.reduced[entering] = Rational::ZERO;
+             for &(j, value) in &nonzero {
+-                self.reduced[j] = self.reduced[j].checked_add(multiplier.checked_mul(value)?)?;
++                self.reduced[j] = add_product(self.reduced[j], multiplier, value)?;
+             }
+             self.value = self
+                 .value
+--- a/crates/solver-mip/src/lib.rs
++++ b/crates/solver-mip/src/lib.rs
+@@ -128,6 +128,14 @@
+             error.to_string(),
+         ),
+     };
++    if status == "arithmetic_limit" && search.incumbent.is_none() && !cancellation_requested(cancellation) {
++        if let Ok(Some(candidate)) = recover_integer_point(model, cancellation) {
++            if let Ok(canonical) = validate_model(model) {
++                // Any secondary overflow leaves the original limit in place.
++                let _ = update_incumbent(model, &canonical.objective, candidate, &mut search);
++            }
++        }
++    }
+     let complete = matches!(
+         status.as_str(),
+         "optimal_candidate" | "infeasible_candidate"
+@@ -609,6 +617,147 @@
+     Ok(())
+ }
+
++/// A bounded primal heuristic for pure integer models. Only attempted if the
++/// LP search has already stopped on arithmetic and has no incumbent. Nothing
++/// computed here can close a node or change the search termination reason.
++fn recover_integer_point(
++    model: &Model,
++    cancellation: Option<&AtomicBool>,
++) -> Result<Option<Vec<String>>, ModelError> {
++    const MOVES: i128 = 128;
++    if model.variables.iter().any(|v| v.kind != "integer")
++        || model.constraints.iter().any(|r| r.relation != "le")
++    {
++        return Ok(None);
++    }
++    let canonical = validate_model(model)?;
++    let m = model.constraints.len();
++    let rows = &canonical.a[..m];
++    let gain = &canonical.objective; // Internal maximization.
++    let mut x = Vec::new();
++    let mut upper = Vec::new();
++    for var in &model.variables {
++        let lo: Rational = var.lower.parse()?;
++        let hi: Rational = var.upper.parse()?;
++        if !lo.is_integer() || !hi.is_integer() || lo.numerator() > hi.numerator() {
++            return Ok(None);
++        }
++        x.push(lo);
++        upper.push(hi);
++    }
++    let mut slack = rows
++        .iter()
++        .zip(&canonical.b)
++        .map(|(row, &b)| b.checked_sub(dot(row, &x)?))
++        .collect::<Result<Vec<_>, ModelError>>()?;
++    let mut increments = vec![0; x.len()];
++    for _ in 0..MOVES {
++        if cancellation_requested(cancellation) {
++            return Ok(None);
++        }
++        let repair = slack.iter().any(|s| s.is_negative());
++        let mut best = None;
++        let mut score = Rational::ZERO;
++        for (j, &value) in gain.iter().enumerate() {
++            if x[j] == upper[j] {
++                continue;
++            }
++            let candidate = if repair {
++                // Strict decrease in sum of row violations per unit cost.
++                let mut reduction = Rational::ZERO;
++                for (row, &s) in rows.iter().zip(&slack) {
++                    let next = s.checked_sub(row[j])?;
++                    if s.is_negative() {
++                        reduction = reduction.checked_sub(s)?;
++                    }
++                    if next.is_negative() {
++                        reduction = reduction.checked_add(next)?;
++                    }
++                }
++                if value.is_negative() {
++                    reduction.checked_div(value.checked_neg()?)?
++                } else {
++                    reduction
++                }
++            } else {
++                if value.numerator() <= 0 {
++                    continue;
++                }
++                // Rank by the objective improvement attainable along this
++                // single coordinate, then spend just one unit and recompute.
++                let mut units = MOVES.min(upper[j].checked_sub(x[j])?.numerator());
++                for (row, &s) in rows.iter().zip(&slack) {
++                    if row[j].numerator() > 0 {
++                        units = units.min(s.checked_div(row[j])?.floor()?);
++                    }
++                }
++                value.checked_mul(Rational::new(units, 1)?)?
++            };
++            if candidate.checked_cmp(score)?.is_gt() {
++                best = Some(j);
++                score = candidate;
++            }
++        }
++        let Some(j) = best else { break };
++        x[j] = x[j].checked_add(Rational::ONE)?;
++        increments[j] += 1;
++        for (row, s) in rows.iter().zip(&mut slack) {
++            *s = s.checked_sub(row[j])?;
++        }
++    }
++    if slack.iter().any(|s| s.is_negative()) {
++        return Ok(None);
++    }
++    // Undo dispensable, costly repair steps first. At most MOVES decrements.
++    while !cancellation_requested(cancellation) {
++        let mut best = None;
++        let mut cost = Rational::ZERO;
++        for (j, &value) in gain.iter().enumerate() {
++            if increments[j] > 0 && value.checked_cmp(cost)?.is_lt() {
++                best = Some(j);
++                cost = value;
++            }
++        }
++        let Some(j) = best else { break };
++        for _ in 0..increments[j] {
++            let next = rows
++                .iter()
++                .zip(&slack)
++                .map(|(row, &s)| s.checked_add(row[j]))
++                .collect::<Result<Vec<_>, ModelError>>()?;
++            if next.iter().any(|s| s.is_negative()) {
++                break;
++            }
++            x[j] = x[j].checked_sub(Rational::ONE)?;
++            slack = next;
++        }
++        increments[j] = 0;
++    }
++    Ok(Some(x.iter().map(ToString::to_string).collect()))
++}
++
++#[test]
++fn recovery_respects_bounds_and_cancellation() {
++    let mut model: Model = serde_json::from_value(serde_json::json!({
++        "name": "unit moves", "sense": "min",
++        "variables": [{"name": "x", "lower": "-1", "upper": "3", "kind": "integer"}],
++        "objective": ["2"],
++        "constraints": [{"name": "minimum", "coefficients": ["-1"], "relation": "le", "rhs": "-1"}]
++    }))
++    .unwrap();
++    assert_eq!(recover_integer_point(&model, None).unwrap().unwrap(), ["1"]);
++    assert!(recover_integer_point(&model, Some(&AtomicBool::new(true)))
++        .unwrap()
++        .is_none());
++    model.objective[0] = "-2".into();
++    assert_eq!(recover_integer_point(&model, None).unwrap().unwrap(), ["3"]);
++    model.constraints[0].rhs = "-4".into();
++    assert!(recover_integer_point(&model, None).unwrap().is_none());
++    model.variables[0].upper = "300".into();
++    model.constraints[0].rhs = "-129".into();
++    assert!(recover_integer_point(&model, None).unwrap().is_none());
++}
++
+ fn update_incumbent(
+     model: &Model,
+     objective: &[Rational],

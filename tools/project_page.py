@@ -7,7 +7,9 @@ import json
 from pathlib import Path
 import re
 
-from rsi.direct_summary import render as direct_render
+from rsi.direct_summary import render as direct_render, v4_defaults
+from rsi import round_chart
+from scaling import round4
 from project_intro import introduction
 from project_impact import external_context, impact, published_results, reference_gains
 import project_matched
@@ -26,6 +28,7 @@ FAMILIES = {
 EVIDENCE = ROOT / 'docs/scaling/expanded'
 COMMERCIAL = ROOT / 'docs/scaling/commercial'
 JOURNAL = COMMERCIAL / 'matched.jsonl'
+REPLAY = COMMERCIAL / 'round4.jsonl'
 
 
 def tasks(plan, lang):
@@ -220,8 +223,13 @@ def mip_screen(lang, published):
 def render(source, plan, lang):
     published = published_results(COMMERCIAL / 'asu-milp.csv')
     matched = project_matched.results(JOURNAL)
-    board = project_matched.scoreboard(matched, lang)
+    replay = project_matched.round4_results(REPLAY, matched)
+    board = project_matched.scoreboard(matched, replay, lang)
     sections = {'introduction': introduction(lang, impact(ROOT / 'docs', board, lang)),
+                'round-chart': round_chart.chart(round_chart.changes(ROOT / 'docs'), lang),
+                'v4-defaults': v4_defaults(ROOT / 'docs', lang),
+                'round4-results': '<p>' + round_chart.recovery(lang) + '</p>\n'
+                                  + project_matched.detail_table(matched, False, lang, replay),
                 'matched-mip': project_matched.detail_table(matched, False, lang),
                 'matched-lp': project_matched.detail_table(matched, True, lang),
                 'matched-time': project_matched.common_timing(matched, lang),
@@ -266,6 +274,8 @@ def publish_tree(dest, pages):
                   'scaling/commercial/netlib-current.csv', 'scaling/commercial/markshare-audit.json',
                   'scaling/commercial/asu-milp.csv', 'scaling/commercial/matched.csv',
                   'scaling/commercial/matched.jsonl', 'rsi-search-v1.csv',
+                  'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
+                  'rsi-search-v4.csv', 'rsi-defaults-v4.csv',
                   'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv'):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
@@ -292,8 +302,10 @@ def publish_tree(dest, pages):
         links = (f'<a href="{back}#evolution">{title}</a>'
                  f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
         report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}'
-                                + ('<a href="rsi-search-v3.csv">Round 3 data</a><a href="rsi-defaults.csv">Default settings</a><a href="rsi-paired.csv">CLI pairs</a>' if english else
-                                   '<a href="rsi-search-v3.csv">第 3 轮数据</a><a href="rsi-defaults.csv">默认参数对照</a><a href="rsi-paired.csv">CLI 交替测试</a>')
+                                + ('<a href="rsi-search-v4.csv">Round 4 data</a><a href="rsi-defaults-v4.csv">v4 defaults</a>'
+                                   '<a href="rsi-search-v3.csv">Round 3 data</a><a href="rsi-defaults.csv">v3 defaults</a><a href="rsi-paired.csv">CLI pairs</a>' if english else
+                                   '<a href="rsi-search-v4.csv">第 4 轮数据</a><a href="rsi-defaults-v4.csv">v4 默认参数</a>'
+                                   '<a href="rsi-search-v3.csv">第 3 轮数据</a><a href="rsi-defaults.csv">v3 默认参数</a><a href="rsi-paired.csv">CLI 交替测试</a>')
                                 + '</div>', report, flags=re.S)
         if count != 1:
             raise ValueError('The RSI report download panel changed')
@@ -325,13 +337,14 @@ def main():
     parser.add_argument('--check', action='store_true')
     parser.add_argument('--site', type=Path, help='write a Pages site to a new or empty directory')
     args = parser.parse_args()
-    summary = project_matched.summary_csv(JOURNAL)
-    path = JOURNAL.with_suffix('.csv')
-    if args.check:
-        if path.read_text() != summary:
-            raise SystemExit('Stale matched.csv. Run python3 tools/project_page.py')
-    else:
-        path.write_text(summary)
+    for journal, summary in ((JOURNAL, project_matched.summary_csv(JOURNAL)),
+                             (REPLAY, project_matched.summary_csv(REPLAY, round4.validate))):
+        path = journal.with_suffix('.csv')
+        if args.check:
+            if path.read_text() != summary:
+                raise SystemExit(f'Stale {path.name}. Run python3 tools/project_page.py')
+        else:
+            path.write_text(summary)
     pages = {}
     for lang, (filename, plan) in PAGES.items():
         old = (ROOT / filename).read_text()

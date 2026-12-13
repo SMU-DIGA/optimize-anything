@@ -13,17 +13,17 @@ ENTRY = ('oa-solver-lab', 'oa')
 CORPUS = 'c90f4518a352306a0044ad22663f0cc6d4a5f6f5a5c4a900f01e660d253d7f26'
 
 
-def schedule(index, paired):
+def schedule(index, paired, stages=STAGES):
     if paired:
         # Separate sensitivity check. Each member of the pair goes first three times.
         for pair in range(6):
             for i in range(45):
-                versions = ('v2', 'v3') if (i + index + pair) % 2 else ('v3', 'v2')
+                versions = stages[1:] if (i + index + pair) % 2 else stages[1:][::-1]
                 yield 'oa', i, versions, pair + 1
     else:
         for entry in ENTRY:
             for i in range(45):
-                order = STAGES[i % 3:] + STAGES[:i % 3]
+                order = stages[i % 3:] + stages[:i % 3]
                 yield entry, i, order if index == 1 else order[::-1], None
 
 
@@ -31,7 +31,8 @@ def measure(build, index, args):
     meta = json.loads((build / 'manifest.json').read_text())
     checker = build / 'oa-check-all'
     protected = {str(checker): meta['binaries']['oa-check-all']}
-    for stage in STAGES:
+    stages = ('product', 'v3', 'v4') if meta['version'] == 'v4' else STAGES
+    for stage in stages:
         for entry in ENTRY:
             name = stage + '-' + entry
             protected[str(build / name)] = meta['defaults'][name]
@@ -43,7 +44,7 @@ def measure(build, index, args):
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         run.freeze_split(work / 'cases', inputs, protected)
-        for entry, i, order, pair in schedule(index, args.paired):
+        for entry, i, order, pair in schedule(index, args.paired, stages):
             case, spec = inputs[i], manifest[i]
             for position, stage in enumerate(order, start=1):
                 binary = build / (stage + '-' + entry)
@@ -69,7 +70,7 @@ if __name__ == '__main__':
     parser.add_argument('builds', type=Path, nargs=2)
     parser.add_argument('--benchmark-cache', type=Path, default=run.CACHE)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--paired', action='store_true', help='six interleaved v2/v3 CLI pairs per case')
+    parser.add_argument('--paired', action='store_true', help='six interleaved predecessor/candidate CLI pairs per case')
     parser.set_defaults(corpus='combined', cases_per_split=None, repeats=5, timeout=30)
     args = parser.parse_args()
     if args.paired:

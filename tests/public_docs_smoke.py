@@ -114,17 +114,34 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual((self.site / snapshot).read_bytes(), (ROOT / snapshot).read_bytes())
         with (self.site / snapshot).open(newline='') as f:
             solvers = list(csv.DictReader(f))
-        for file in ('matched.csv', 'matched.jsonl'):
+        for file in ('matched.csv', 'matched.jsonl', 'round4.csv', 'round4.jsonl'):
             target = Path(snapshot).with_name(file)
             self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
         with (self.site / Path(snapshot).with_name('matched.csv')).open(newline='') as f:
             self.assertEqual(len(list(csv.DictReader(f))), 176)
+        with (self.site / Path(snapshot).with_name('round4.csv')).open(newline='') as f:
+            self.assertEqual(len(list(csv.DictReader(f))), 88)
+        for filename, count in [('rsi-search-v4.csv', 180), ('rsi-defaults-v4.csv', 540)]:
+            target = Path('docs') / filename
+            self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
+            with (self.site / target).open(newline='') as f:
+                self.assertEqual(len(list(csv.DictReader(f))), count)
+        for filename in ('docs/rsi.html', 'docs/rsi.zh.html'):
+            page = self.site / filename
+            self.assertTrue({'round-4', 'defaults-v4'} <= document(page).ids)
+            self.assertIn('value="v4-1" selected', page.read_text())
+            self.assertIn('value="v4-2"', page.read_text())
         for name, unit in (('index.html', 's'), ('zh.html', '秒')):
             page = self.site / name
             self.assertTrue({'impact', 'cost-all', 'cost-miplib3', 'cost-other',
                              'four-models', 'capacity', 'matched-netlib', 'matched-method',
-                             'external'} <= document(page).ids)
+                             'round-4', 'defaults-v4', 'earlier', 'external'} <= document(page).ids)
             text = page.read_text()
+            comparison = text.split('<!-- round4-results -->')[1].split('<!-- /round4-results -->')[0]
+            self.assertEqual(comparison.count('data-label="RSI v4"'), 4)
+            chart = text.split('<!-- round-chart -->')[1].split('<!-- /round-chart -->')[0]
+            self.assertEqual(chart.count('<polyline '), 2)
+            self.assertEqual(chart.count('<circle '), 8)
             for group, count in (('matched-mip', 4), ('matched-lp', 7)):
                 table = text.split(f'<!-- {group} -->')[1].split(f'<!-- /{group} -->')[0]
                 self.assertEqual(table.count('<th scope="row">'), count)

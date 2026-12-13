@@ -4,7 +4,7 @@
 
 Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
 
-**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1, v2 and v3 patches described here are research results. Retaining a candidate for further study is separate from integrating it into a product release.
+**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v4 patches described here are research results. Retaining a candidate for further study is separate from integrating it into a product release.
 
 [Run a small experiment](#run-a-small-experiment) · [Benchmarks](#benchmark-design) · [Selection rules](#how-a-candidate-qualifies) · [Results](#results-by-round) · [Reproduce the builds](#reproduce-the-fixed-candidates) · [Coding agents](#propose-new-changes) · [Release checks](#independent-release-checks)
 
@@ -94,6 +94,7 @@ The archived comparisons ran on an Apple M2 Pro. Each reduction is relative to t
 | [Original to v1](rsi-search-v1.csv) | 33.56% / 28.51% | 14.37% / 14.69% | Retain v1 |
 | [v1 to v2](rsi-search-v2.csv) | 21.97% / 20.35% | 14.80% / 13.86% | Retain v2 |
 | [v2 to v3](rsi-search-v3.csv) | 22.09% / 20.57% | 7.42% / 5.87% | Retain v3 |
+| [v3 to v4](rsi-search-v4.csv) | 20.77% / 22.44% | 31.96% / 29.71% | Retain v4 |
 
 The [interactive report](rsi.en.html) shows every public objective, timing contribution and proof status. Download it and open it locally for the interactive charts. The [earlier pilots](rsi-pilots.csv) used different problem sets and repeat counts.
 
@@ -134,6 +135,51 @@ The v3 experiments rebuilt the implementations on `69fdb2b`. A [separate compari
 
 On the first CLI run, MARKSHARE1 went from 586 ms to 767 ms. After rebuilding it went from 579 ms to 555 ms. The [interleaved follow-up](rsi-paired.csv) used the same binaries and six pairs per case and build, alternating which version ran first. Summed median CLI time fell by 12.06% and 10.39%. These 1,080 extra calls were excluded from candidate selection. The paired and unpaired records are both available so readers can assess variability.
 
+### Round 4 · Exact pivot arithmetic and integer recovery
+
+[Interactive report](rsi.en.html#round-4) · [Patch](../tools/rsi/candidates/search-v4.patch) · [All 1,440 timings](rsi-search-v4.csv) · [Default settings](rsi-defaults-v4.csv)
+
+The candidate was frozen before the 45-case evaluation. Two independent builds from `c791caf` used the same combined corpus and fixed checker. Both passed 107 Rust tests and 49 generated comparisons. Two overflow examples verified feasibility after recovery and rejected altered witnesses. In one example the heuristic returned 5 against an optimum of 8.
+
+| Sum of case medians (ms) | Initial v3 → v4 | Rebuild v3 → v4 |
+| --- | ---: | ---: |
+| Training (23) | 344.88 → 273.25 | 368.60 → 285.88 |
+| Holdout (22) | 1,186.56 → 807.39 | 1,173.69 → 825.03 |
+| All (45) | 1,531.45 → 1,080.63 | 1,542.29 → 1,110.91 |
+| Holdout excluding MARKSHARE1 and FLUGPL | 541.02 → 524.71 | 528.86 → 535.00 |
+
+**Time fell 29.44% and 27.97% overall.** The remaining 20 holdout cases ran 3.01% faster initially and 1.16% slower on rebuild. All checked objectives and proof levels stayed fixed. A separate 2,700-call default comparison used five runs per case, rotating version order by case and reversing it on rebuild. The CLI saved 26.32% and 24.42% against v3, or 55.62% and 54.70% against the product. Four MIPLIB 3 cases account for about 96% of the product-to-v4 savings.
+
+For the simplex update `x + y·z`, form one common numerator and denominator and reduce once. Retry the previous cross-cancelled operations if an intermediate exceeds the checked range. Integer search retains its LP and node budgets. If it stops on arithmetic without an incumbent, a separate heuristic tries at most 128 increments and at most that many reversals. Every exported point needs independent verification. Recovery can stall or overflow again and return nothing. It supplies no bound or pruning evidence.
+
+In the [separate 11-model comparison](scaling/commercial/README.md#round-4--paired-follow-up), gen-ip002 required recovery and gen-ip054 also required a new, opt-in importer bound. Feasible coverage increased from 3 to 5. Neither new point matched the reference. Both cases informed the design. The 45-case holdout is also reused.
+
+**Timing audit.** The first rebuild attempt overlapped the MPS benchmark when an intermediate report appeared. We excluded both overlapping runs and repeated them sequentially with the frozen executables. The excluded rebuild recorded 25.04% lower total time. Only the isolated measurements enter the chart.
+
+### Reproduce v4
+
+Prepare the dependencies and public inputs described below, then run the builds sequentially. Check both decisions before exporting.
+
+```sh
+work=artifacts/rsi/replay-v4
+for run in 1 2; do
+  build="$work/build-$run"
+  python3 tools/rsi/build_search.py --version v4 --with-defaults --output "$build"
+  for suite in rsi_search_candidate rsi_recovery_candidate; do
+    python3 "tests/$suite.py" --baseline "$build/baseline" \
+      --candidate "$build/candidate" --checker "$build/oa-check-all"
+  done
+  repeats=9
+  if [ "$run" = 2 ]; then repeats=7; fi
+  python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats "$repeats" \
+    --baseline "[\"$build/baseline\",\"--rule\",\"dantzig\"]" \
+    --candidate "[\"$build/candidate\",\"--rule\",\"dantzig\"]" \
+    --checker "$build/oa-check-all" --output "$work/run-$run"
+done
+python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --output "$work/defaults-v4.csv"
+python3 tools/rsi/search_report.py --version v4 "$work/run-1/report.json" "$work/run-2/report.json" --output "$work/search-v4"
+```
+
 ## Reproduce the fixed candidates
 
 Run the commands from the repository root with Git, Python and Cargo. Prepare the dependencies for both the lab and CLI before the isolated offline builds. The public fetch step needs a network connection only for missing inputs. Plotting requires Matplotlib and a supported Chinese font. The other replay commands do not require plotting.
@@ -143,7 +189,7 @@ cargo build --locked -p solver-lab -p optimize-cli --bins
 python3 tools/rsi/public_benchmarks.py --fetch
 ```
 
-The [builder](../tools/rsi/build_search.py) copies the source, compiles the checker before applying any patch, verifies the allowed file changes, runs Rust tests and records file and binary digests in `manifest.json`. Use a fresh directory. The script below runs each timing experiment sequentially. The archived comparison used separate builds for the formal and default-policy experiments. For convenience the replay builds both entry points together.
+The [builder](../tools/rsi/build_search.py) copies the source, compiles the checker before applying any patch, verifies the allowed file changes, runs Rust tests and records file and binary digests in `manifest.json`. Use a fresh directory. The script below runs each timing experiment sequentially. The archived v3 comparison used separate builds for the formal and default-policy experiments. For convenience the replay builds both entry points together.
 
 ```sh
 work=artifacts/rsi/replay-v3

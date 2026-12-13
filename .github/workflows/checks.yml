@@ -39,6 +39,7 @@ jobs:
           python3 tests/netlib_check_smoke.py
           python3 tests/miplib_residual_smoke.py
           python3 tests/matched_check_smoke.py
+          python3 tests/round4_smoke.py
           python3 tools/scaling/expanded_report.py --check
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check
@@ -71,6 +72,13 @@ jobs:
           for suite in tests/rsi_search_candidate.py tests/rsi_pruning_candidate.py tests/rsi_residual_candidate.py; do
             python3 "$suite" --baseline artifacts/rsi/ci-v3/baseline \
               --candidate artifacts/rsi/ci-v3/candidate --checker artifacts/rsi/ci-v3/oa-check-all
+          done
+      - name: Check v4 exact pivots and feasible recovery against v3
+        run: |
+          python3 tools/rsi/build_search.py --version v4 --output artifacts/rsi/ci-v4
+          for suite in tests/rsi_search_candidate.py tests/rsi_recovery_candidate.py; do
+            python3 "$suite" --baseline artifacts/rsi/ci-v4/baseline \
+              --candidate artifacts/rsi/ci-v4/candidate --checker artifacts/rsi/ci-v4/oa-check-all
           done
       - name: Test installation without Rust
         run: |
