@@ -42,6 +42,8 @@ python3 tools/rsi/run.py \
 
 runner 在命令后追加 `solve MODEL.json --json`。可以多次提供 `--candidate`，或使用 `--proposer` 在每轮后提出下一个候选。每次最多 20 轮、每实例最多重复 20 次；solver/proposer 有独立超时，runner 监控其标准输出与错误输出的 8 MiB 上限，并在超时后终止作业进程组。Lean 仅在显式启用时运行，也有独立超时。
 
+RSI 运行器对命令和子进程输出的 JSON 统一限制嵌套深度。对象和数组合计最多 127 层，根容器算第 1 层。字符串中的括号不计入深度。证书通过节点编号表示分支，搜索深度不受此限制。
+
 ## 公开基准
 
 `--corpus public` 使用固定的 7 题训练集和 6 题留出集。`--corpus combined` 加入全部 32 道内置题，合计 23 题训练、22 题留出。这两个模式都禁止用 `--cases-per-split` 截短。`--corpus builtin` 保留原来的离线默认行为。

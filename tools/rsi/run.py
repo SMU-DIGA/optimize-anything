@@ -27,6 +27,8 @@ from registry import NAME, model_scope, rational
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_OUTPUT = 8 * 1024 * 1024
+# Match the default container limit in the Rust checker's serde_json decoder.
+MAX_JSON_DEPTH = 127
 PROVEN = EXACT
 LEAN_THEOREMS = {
     "exact_optimal": "checked_optimum",
@@ -40,6 +42,22 @@ LIMITS = {"iteration_limit", "node_limit", "arithmetic_limit", "unsupported", "u
 
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def check_json_depth(value):
+    """Count open containers without depending on Python's recursion limit."""
+    # One iterator per ancestor keeps memory proportional to depth, even for
+    # certificates with large, flat node arrays. The root container is level 1.
+    stack = [iter((value,))]
+    while stack:
+        for item in stack[-1]:
+            if isinstance(item, (list, dict)):
+                if len(stack) > MAX_JSON_DEPTH:
+                    raise ValueError('JSON nesting limit exceeded')
+                stack.append(iter(item.values() if isinstance(item, dict) else item))
+                break
+        else:
+            stack.pop()
 
 
 def decode_json(data):
@@ -61,8 +79,10 @@ def decode_json(data):
         return result
 
     try:
-        return json.loads(data, parse_float=finite_float, parse_constant=invalid_constant,
-                          object_pairs_hook=unique_fields)
+        value = json.loads(data, parse_float=finite_float, parse_constant=invalid_constant,
+                           object_pairs_hook=unique_fields)
+        check_json_depth(value)
+        return value
     except (ValueError, UnicodeDecodeError, RecursionError, OverflowError) as error:
         raise ValueError('invalid, ambiguous or excessively nested JSON') from error
 

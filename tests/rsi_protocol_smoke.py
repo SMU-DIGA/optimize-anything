@@ -169,6 +169,22 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(rsi.decode_json('{"elapsed":0.5,"objective":"1/2"}'),
                          {'elapsed': .5, 'objective': '1/2'})
 
+    def test_json_depth_counts_arrays_and_objects_including_empty_containers(self):
+        for start, end in (('[', ']'), ('{"child":', '}')):
+            with self.subTest(start=start):
+                # 126 wrappers plus an empty container is within the limit.
+                allowed = start * 126 + '[]' + end * 126
+                rsi.decode_json(allowed)
+                rsi.decode_json(allowed.encode())
+                with self.assertRaises(ValueError):
+                    rsi.decode_json('[' + allowed + ']')
+                with self.assertRaises(ValueError):
+                    rsi.decode_json(('{"root":' + allowed + '}').encode())
+
+    def test_json_depth_ignores_brackets_in_strings_and_sibling_count(self):
+        text = '[{"label":"' + '[{' * 200 + '"},' + '[],' * 500 + '{}]'
+        self.assertEqual(len(rsi.decode_json(text)), 502)
+
     def test_advanced_numeric_values_require_exact_strings(self):
         envelope, checked = self.qp_response()
         for field, value in (('objective', float('inf')), ('objective', -1), ('solution', [1]),

@@ -30,6 +30,8 @@ python3 tools/rsi/run.py --cases-per-split 16 --repeats 5 \
 
 The lab executable covers linear, mixed-integer linear, convex quadratic, bounded polynomial and combinatorial models. The pivot rule affects the LP path. The default `oa-check-all` verifies legacy LP/MIP bundles and extended `schema_version: 3` evidence. The older `oa-check` handles only the legacy protocol.
 
+The RSI runner accepts up to 127 nested JSON objects and arrays in commands and subprocess output, counting the root container as level one. Brackets in strings do not count. Proof trees use node indices, so this limit does not restrict search depth.
+
 ## Benchmark design
 
 | Corpus | Training | Holdout | How to select it |
