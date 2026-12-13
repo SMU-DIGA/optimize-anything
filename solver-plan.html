@@ -23,7 +23,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="docs/project/mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#quickstart">Quickstart</a><a href="#architecture">Capabilities</a><a href="#acceptance">Benchmarks</a><a href="#commercial">Comparison</a><a href="#evolution">RSI</a><a href="#roadmap">Roadmap</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#impact">Results</a><a href="#quickstart">Quickstart</a><a href="#architecture">Capabilities</a><a href="#acceptance">Benchmarks</a><a href="#commercial">Comparison</a><a href="#evolution">RSI</a><a href="#roadmap">Roadmap</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="solver-plan.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="Navigation" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -41,6 +41,7 @@
         <p class="deck">Turn a decision into a model you can inspect. Solve it in Rust, export the evidence and check exactly what your solution proves.</p>
         <div class="actions">
           <a class="button primary" href="#quickstart">Run the example <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#impact">RSI &amp; solver gap <span aria-hidden="true">↓</span></a>
           <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md">User guide <span aria-hidden="true">↗</span></a>
         </div>
         <p class="platform">macOS and Linux · No AI account needed for local models</p>
@@ -80,6 +81,76 @@
     </div>
   </div>
   <div class="content">
+    <section class="section" id="impact" aria-label="RSI results and commercial gap">
+  <article>
+    <div class="eyebrow">RSI · Experimental v3</div>
+    <h2>About 40% less time on 45 cases</h2>
+    <p>Three rounds of recursive self-improvement (RSI) brought public reference matches from <strong>6 to 10 of 13</strong>. The Rust checker still proved 4 optima. These changes remain experimental.</p>
+    <div class="cost-chart">
+      <div class="tabs" hidden data-tab-group="cost" role="tablist" aria-label="CLI workload"><button type="button" role="tab" id="see-all" aria-controls="cost-all" data-panel="cost-all" aria-selected="true">All 45</button><button type="button" role="tab" id="see-miplib3" aria-controls="cost-miplib3" data-panel="cost-miplib3" aria-selected="false">4 MIPLIB 3 cases</button><button type="button" role="tab" id="see-other" aria-controls="cost-other" data-panel="cost-other" aria-selected="false">Other 41</button></div>
+      <div id="cost-all" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-all" tabindex="0"><h3>All 45</h3>
+<div class="cost-head"><strong>Initial</strong><span>25 faster · 20 slower</span><b>−41.93%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>3,562.91 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:58.069%"></b></i><span>2,068.94 ms</span></div>
+<div class="cost-head"><strong>Rebuild</strong><span>28 faster · 17 slower</span><b>−39.96%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:72.482%"></b></i><span>2,582.46 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:43.520%"></b></i><span>1,550.56 ms</span></div>
+<p class="cost-foot">Saved 1,493.97 and 1,031.90 ms in total. Median reduction per case was 3.21% and 1.06%.</p></div><div id="cost-miplib3" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-miplib3" tabindex="0"><h3>4 MIPLIB 3 cases</h3>
+<div class="cost-head"><strong>Initial</strong><span>4 faster · 0 slower</span><b>−55.09%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>2,594.01 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:44.905%"></b></i><span>1,164.84 ms</span></div>
+<div class="cost-head"><strong>Rebuild</strong><span>4 faster · 0 slower</span><b>−55.52%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:69.265%"></b></i><span>1,796.74 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:30.812%"></b></i><span>799.25 ms</span></div>
+<p class="cost-foot">Saved 1,429.17 and 997.49 ms in total. Median reduction per case was 55.87% and 57.76%.</p></div><div id="cost-other" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-other" tabindex="0"><h3>Other 41</h3>
+<div class="cost-head"><strong>Initial</strong><span>21 faster · 20 slower</span><b>−6.69%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>968.90 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:93.311%"></b></i><span>904.09 ms</span></div>
+<div class="cost-head"><strong>Rebuild</strong><span>24 faster · 17 slower</span><b>−4.38%</b></div>
+<div class="cost-bar"><span>Product</span><i aria-hidden="true"><b style="width:81.094%"></b></i><span>785.72 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:77.542%"></b></i><span>751.31 ms</span></div>
+<p class="cost-foot">Saved 64.80 and 34.41 ms in total. Median reduction per case was 0.65% and 0.64%.</p></div>
+    </div>
+    <p class="takeaway"><strong>Four MIPLIB 3 cases account for about 96% of the time saved.</strong> The other 41 took 6.69% and 4.38% less time.</p>
+    <p class="note">Default CLI with internal checks, built from <code>69fdb2b</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.</p>
+    <div class="impact-links"><a href="#evolution">Which solutions improved? ↓</a><a href="#defaults">Timing details ↓</a></div>
+  </article>
+  <article>
+    <div class="eyebrow">Commercial solvers · MIPLIB 2017</div>
+    <h2>Only 4 of 240 models fit</h2>
+    <p>Our integer solver accepts up to 64 variables and 128 constraints. Of the four models within those limits, <strong>3 imported, 2 yielded feasible solutions and 0 had a Rust proof of optimality</strong>.</p>
+    <div class="count-chart">
+      <h3>Solved in the ASU benchmark · 20 Nov 2026</h3>
+      <div class="count-row"><span>COPT 9.0.0</span><strong>225 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-COPT" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-COPT"><rect width="600" height="40" fill="url(#dots-COPT)"/></mask></defs>
+  <g mask="url(#grid-COPT)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h450v10H0z" fill="currentColor"/>
+  </g>
+</svg><div class="count-row"><span>OptVerse 2.0.1</span><strong>210 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-OptVerse" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-OptVerse"><rect width="600" height="40" fill="url(#dots-OptVerse)"/></mask></defs>
+  <g mask="url(#grid-OptVerse)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h300v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+      <h3>Within our size limits before presolve</h3>
+      <div class="count-row"><span>Optimize Anything</span><strong>4 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-local" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-local"><rect width="600" height="40" fill="url(#dots-local)"/></mask></defs>
+  <g mask="url(#grid-local)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v0H0z M0 0h40v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+    </div>
+    <p class="takeaway"><strong>At least 221 more models must fit to reach COPT’s count.</strong> This assumes we solve every model that fits. For OptVerse the minimum is 206 more.</p>
+    <p class="note">Each square is one model. <a href="https://plato.asu.edu/ftp/milp.html">ASU</a> used presolve, 12 threads and two hours per case. Local runs used original files and 10 seconds. We have no matched speed test.</p>
+    <div class="impact-links"><a href="#four-models">Compare the four cases ↓</a><a href="#capacity">Try larger limits ↓</a></div>
+  </article>
+</section>
     <section class="section" id="quickstart">
       <div class="start-grid">
         <div class="section-heading">
@@ -204,7 +275,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="section-heading">
         <div class="eyebrow">Commercial solvers · December 2026</div>
         <h2>How close are we to commercial solvers?</h2>
-        <p class="lede">Our solver can certify small, bounded models with exact arithmetic. It is still far behind on model size, supported formats and integer search. We have no matched timing results against commercial engines.</p>
+        <p class="lede">Size is the first barrier. Even on the four integer models that fit, COPT and OptVerse solved all four in the ASU study. Our product found two feasible points. Neither reached the published minimum. Experimental v3 reached one.</p>
       </div>
       <div class="compare-head" aria-hidden="true"><span>Benchmark</span><span>Published results · H. Mittelmann, ASU</span><span>Optimize Anything · local build</span></div>
       <article class="compare-row">
@@ -215,7 +286,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         </div>
         <div><h4>Our local build</h4>
           <strong>1,024 variables · 2,048 rows</strong>
-          <p>All 49 models with dimensions in the table exceed our variable limit. The other 16 are undisclosed. We verified all eight structured <a href="#timing">1,024-variable tests</a> and just <a href="#netlib">one of seven Netlib cases</a>.</p>
+          <p>Even the smallest column count in the 49 disclosed models is 6,624 (<code>neos3</code>), <b>6.47×</b> our limit. Sizes for 16 are private. We verified <a href="#timing">8 of 8 structured tests</a> and <a href="#netlib">1 of 7 Netlib cases</a> separately.</p>
         </div>
       </article>
       <article class="compare-row">
@@ -231,26 +302,29 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       </article>
       <p class="note compare-method">ASU tested LPopt on 19 Nov 2026 with an i7-11700K, 64 GB and 15,000 s per model. Its 20 Nov MILP test used a Ryzen 9 5900X, 128 GB, 12 threads and 7,200 s. Our tests used different inputs or preprocessing and much shorter limits. Published solve counts follow each study’s criteria.</p>
 
-      <h3 class="compare-title">Where the four small models stopped</h3>
-      <p>We screened all 240 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 benchmark instances</a> by original dimensions. We ran each solver on every importable model under a 10 s limit and replayed the certificates with the same frozen checker. This comparison measures solution quality. The four models are all minimizations.</p>
-      <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="MIPLIB 2017 local results">
-        <table><thead><tr><th scope="col">Instance</th><th scope="col">Variables × rows</th><th scope="col">Published minimum</th><th scope="col">Product and v2</th><th scope="col">v3</th></tr></thead><tbody>
+      <h3 class="compare-title" id="four-models">The four cases that fit our integer solver</h3>
+      <p>For each <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB minimum</a>, the local columns show our feasible value and how far it sits above the minimum in parentheses. The <a href="https://plato.asu.edu/ftp/milp_tables/12threads.res">ASU columns</a> give seconds to solve the corresponding preprocessed models. The different inputs and time budgets rule out a speed comparison.</p>
+      <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="Local objectives and ASU solve times">
+        <table>
 <!-- mip-screen -->
-<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>Arithmetic limit</td><td>Arithmetic limit</td></tr>
-<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>Unbounded domain</td><td>Unbounded domain</td></tr>
-<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>63 feasible · node limit</td><td>1 feasible · LP iteration limit</td></tr>
-<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>16 feasible · LP iteration limit</td><td>16 feasible · LP iteration limit</td></tr>
+<thead><tr><th scope="col">Model · vars × rows</th><th scope="col">Minimum</th><th scope="col">Product &amp; v2</th><th scope="col">Experimental v3</th><th scope="col">COPT · ASU</th><th scope="col">OptVerse · ASU</th></tr></thead><tbody>
+<tr><th scope="row">gen-ip002<small>41 × 24</small></th><td data-label="Minimum">-4783.733392</td><td data-label="Product &amp; v2">Arithmetic limit</td><td data-label="Experimental v3">Arithmetic limit</td><td data-label="COPT · ASU">51 s</td><td data-label="OptVerse · ASU">195 s</td></tr>
+<tr><th scope="row">gen-ip054<small>30 × 27</small></th><td data-label="Minimum">6840.96564179</td><td data-label="Product &amp; v2">Import blocked · no finite bound</td><td data-label="Experimental v3">Import blocked · no finite bound</td><td data-label="COPT · ASU">6 s</td><td data-label="OptVerse · ASU">89 s</td></tr>
+<tr><th scope="row">markshare_4_0<small>34 × 4</small></th><td data-label="Minimum">1</td><td data-label="Product &amp; v2"><b>63 (+62)</b><small>node limit</small></td><td data-label="Experimental v3"><b>1 (+0)</b><small>LP iteration limit</small></td><td data-label="COPT · ASU">2 s</td><td data-label="OptVerse · ASU">1 s</td></tr>
+<tr><th scope="row">neos5<small>63 × 63</small></th><td data-label="Minimum">15</td><td data-label="Product &amp; v2"><b>16 (+1)</b><small>LP iteration limit</small></td><td data-label="Experimental v3"><b>16 (+1)</b><small>LP iteration limit</small></td><td data-label="COPT · ASU">23 s</td><td data-label="OptVerse · ASU">14 s</td></tr>
+</tbody>
 <!-- /mip-screen -->
-        </tbody></table>
+        </table>
       </div>
+      <p class="case-finding"><strong>On markshare_4_0, v3 reduced the objective from 63 to the minimum of 1.</strong> On neos5, 16 is still 6.67% above 15. The Rust checker verified feasibility only in both cases. A separate argument establishes the optimum for markshare_4_0.</p>
       <p class="note">The reader now accepts integer bounds and derives finite bounds from nonnegative sums of constraints. On gen-ip002, exact arithmetic stopped after two pivots. On gen-ip054, one variable can increase without bound while preserving feasibility. Both feasible points passed a second check against the original MPS read by HiGHS 1.10.0.</p>
       <details><summary>Why 1 is optimal on markshare_4_0</summary>
         <div><p>Each of the four nonnegative slacks is an integer because it equals an integer right-hand side minus an integer sum of binary variables. To beat 1, all four slacks must be zero. We split the 30 binary variables into two groups of 15 and enumerated 32,768 partial sums per group. No pair adds to all four right-hand sides. The verified point with cost 1 therefore attains the minimum.</p>
         <p>This independent argument applies to one known model. The solver stopped after 20,000 LP iterations and certified feasibility only. The search heuristic was designed with this structure in mind. We count this result separately from the 45-case regression and Rust proof rates.</p></div>
       </details>
-      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-current.csv" download>Product CSV</a><a href="docs/scaling/commercial/miplib2017-v2.csv" download>v2 CSV</a><a href="docs/scaling/commercial/miplib2017-v3.csv" download>v3 CSV</a><a href="docs/scaling/commercial/markshare-audit.json" download>Proof data · JSON</a><a href="docs/scaling/commercial/milp-limits.csv" download>Size counts · CSV</a></div>
+      <div class="evidence-links"><a href="docs/scaling/commercial/asu-milp.csv" download>ASU snapshot · CSV</a><a href="docs/scaling/commercial/miplib2017-current.csv" download>Product CSV</a><a href="docs/scaling/commercial/miplib2017-v2.csv" download>v2 CSV</a><a href="docs/scaling/commercial/miplib2017-v3.csv" download>v3 CSV</a><a href="docs/scaling/commercial/markshare-audit.json" download>Proof data · JSON</a><a href="docs/scaling/commercial/milp-limits.csv" download>Size counts · CSV</a></div>
 
-      <figure class="size-study">
+      <figure class="size-study" id="capacity">
         <figcaption><h3>How many models would fit a larger MILP solver?</h3>
         <p>Just 28 of 240 would fit at 1,024 variables and 2,048 rows. The chart counts original dimensions only. Import, memory, search and proof can still fail.</p></figcaption>
 <!-- size-curve -->
@@ -270,6 +344,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     <input id="size-limit" type="range" min="0" max="12" value="0" data-counts="4,6,13,20,28,42,75,95,130,162,190,211,227">
     <output for="size-limit"></output>
   </div>
+  <div class="capacity-gap" aria-live="polite">Additional models needed to match each published count if every fitting model were solved<span>COPT <b data-target="225">221</b></span><span>OptVerse <b data-target="210">206</b></span></div>
 </div>
 <!-- /size-curve -->
         <p class="note">Horizontal axis · variable limit, doubling at each step. The row limit is twice that value. Labels show how many of 240 models fit. Only the first point is implemented.</p>
@@ -291,8 +366,17 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="section-heading">
         <div class="eyebrow">RSI experiments</div>
         <h2>What each round improved</h2>
-        <p class="lede">All three candidates remain experimental. The product solver is unchanged. Each time reduction uses that round’s baseline. The first number is the initial run and the second comes from an independent rebuild.</p>
+        <p class="lede">In each RSI round we change the search algorithm, rerun the same cases and check the answers independently. Round one improved four solutions. Rounds two and three kept those gains and cut runtime. The patches remain experimental.</p>
       </div>
+      <h3>From 6 to 10 reference matches on 13 public cases</h3>
+      <p>All four improved objectives reached the published minimum. Only Booth came from the holdout set. Each result still carries a feasibility certificate, leaving the number of Rust-proved optima at 4 of 13.</p>
+<!-- reference-gains -->
+<ul class="new-matches"><li><span>STEIN27</span><b>19 → 18</b><small>Training</small></li><li><span>Rosenbrock</span><b>81/16 → 0</b><small>Training</small></li><li><span>Beale</span><b>909/64 → 0</b><small>Training</small></li><li><span>Booth</span><b>261/4 → 0</b><small>Holdout</small></li></ul>
+<!-- /reference-gains -->
+      <p><strong>On STEIN27, the new solution uses one fewer item.</strong> It selects 18 of 27 items and satisfies the same 118 constraints. From the product to v3, the median CLI time fell from 480 to 120 ms on the first build and from 498 to 113 ms on the second.</p>
+      <p>On MARKSHARE1, v3 ran faster and still returned 104 against a minimum of 1. FLUGPL still had no verified result. <a href="docs/rsi-search-v1.csv" download>Round 1 data · CSV</a></p>
+      <h3 class="compare-title">Which changes survived testing?</h3>
+      <p class="note">Each round uses its own baseline. Percentages show the initial run and the rebuild. The <a href="#impact">cumulative comparison</a> measures product and v3 directly.</p>
       <div class="timeline">
         <div class="phase"><div class="phase-time">Pilot<span>Rejected</span></div>
         <div class="phase-body"><h3>Reuse the reciprocal of each pivot</h3><p>Training time fell by 3.56%, short of the 5% threshold. The candidate did not advance to holdout testing.</p></div></div>
@@ -308,7 +392,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <h3 class="compare-title" id="defaults">Product, v2 and v3 with default settings</h3>
       <p>The RSI runs specify Dantzig’s rule for continuous LPs. This separate test uses each entry point’s defaults. We ran 45 cases × 3 versions × 2 entry points × 5 repeats × 2 independent builds for 2,700 calls. We rotated version order across cases and reversed it on the rebuild. CLI timings include verification inside <code>oa solve</code>. Both paths exclude the separate checker run.</p>
 <!-- defaults -->
-<figure style="margin:16px 0;break-inside:avoid"><figcaption class="note" style="margin-bottom:10px">Sum of 45 case medians in milliseconds · Lower is faster</figcaption><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px"><div style="min-width:0;text-align:center"><strong>CLI · oa solve</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="CLI · oa solve · Sum of 45 case medians in milliseconds · Lower is faster · Product → v2 → v3 · Initial 3562.91 / 2075.87 / 2068.94 · Rebuild 2582.46 / 1704.37 / 1550.56" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">Product</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,26.93 215,64.10 318,64.28" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">Initial</text><text x="112" y="160">3562.91</text><text x="215" y="160">2075.87</text><text x="318" y="160">2068.94</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="26.93" r="4"/><circle cx="215" cy="64.10" r="4"/><circle cx="318" cy="64.28" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,51.44 215,73.39 318,77.24" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">Rebuild</text><text x="112" y="182">2582.46</text><text x="215" y="182">1704.37</text><text x="318" y="182">1550.56</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="45.44" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="67.39" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="71.24" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div><div style="min-width:0;text-align:center"><strong>Lab · oa-solver-lab</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="Lab · oa-solver-lab · Sum of 45 case medians in milliseconds · Lower is faster · Product → v2 → v3 · Initial 2683.68 / 1712.45 / 1554.45 · Rebuild 2521.60 / 1641.86 / 1448.66" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">Product</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,48.91 215,73.19 318,77.14" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">Initial</text><text x="112" y="160">2683.68</text><text x="215" y="160">1712.45</text><text x="318" y="160">1554.45</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="48.91" r="4"/><circle cx="215" cy="73.19" r="4"/><circle cx="318" cy="77.14" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,52.96 215,74.95 318,79.78" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">Rebuild</text><text x="112" y="182">2521.60</text><text x="215" y="182">1641.86</text><text x="318" y="182">1448.66</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="46.96" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="68.95" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="73.78" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div></div><p class="note" style="margin-top:10px"><strong>CLI time fell by 0.33% and 9.02% from v2 to v3.</strong> Given the variation, we tested sensitivity to run order with the same binaries on all 45 cases. For each case and build, we ran six pairs, alternating which version went first. The sum of medians fell by 12.06% and 10.39%. These 1,080 additional calls were separate from candidate selection.</p></figure>
+<figure style="margin:16px 0;break-inside:avoid"><figcaption class="note" style="margin-bottom:10px">Sum of 45 case medians in milliseconds · Lower is faster</figcaption><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px"><div style="min-width:0;text-align:center"><strong>CLI · oa solve</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="CLI · oa solve · Sum of 45 case medians in milliseconds · Lower is faster · Product → v2 → v3 · Initial 3562.91 / 2075.87 / 2068.94 · Rebuild 2582.46 / 1704.37 / 1550.56" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">Product</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,26.93 215,64.10 318,64.28" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">Initial</text><text x="112" y="160">3562.91</text><text x="215" y="160">2075.87</text><text x="318" y="160">2068.94</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="26.93" r="4"/><circle cx="215" cy="64.10" r="4"/><circle cx="318" cy="64.28" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,51.44 215,73.39 318,77.24" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">Rebuild</text><text x="112" y="182">2582.46</text><text x="215" y="182">1704.37</text><text x="318" y="182">1550.56</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="45.44" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="67.39" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="71.24" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div><div style="min-width:0;text-align:center"><strong>Lab · oa-solver-lab</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="Lab · oa-solver-lab · Sum of 45 case medians in milliseconds · Lower is faster · Product → v2 → v3 · Initial 2683.68 / 1712.45 / 1554.45 · Rebuild 2521.60 / 1641.86 / 1448.66" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">Product</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,48.91 215,73.19 318,77.14" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">Initial</text><text x="112" y="160">2683.68</text><text x="215" y="160">1712.45</text><text x="318" y="160">1554.45</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="48.91" r="4"/><circle cx="215" cy="73.19" r="4"/><circle cx="318" cy="77.14" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,52.96 215,74.95 318,79.78" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">Rebuild</text><text x="112" y="182">2521.60</text><text x="215" y="182">1641.86</text><text x="318" y="182">1448.66</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="46.96" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="68.95" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="73.78" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div></div><p style="margin-top:10px">Four MIPLIB 3 cases account for 95.66% and 96.67% of net CLI time saved from product to v3. The other 41 together took 6.69% and 4.38% less time.</p><p class="note" style="margin-top:10px"><strong>CLI time fell by 0.33% and 9.02% from v2 to v3.</strong> Given the variation, we tested sensitivity to run order with the same binaries on all 45 cases. For each case and build, we ran six pairs, alternating which version went first. The sum of medians fell by 12.06% and 10.39%. These 1,080 additional calls were separate from candidate selection.</p></figure>
 <div class="table-wrap" role="region" tabindex="0" aria-label="Default-policy comparison"><table class="measurements"><thead><tr><th scope="col">Entry · build</th><th scope="col">Product (ms)</th><th scope="col">Version</th><th scope="col">Total (ms)</th><th scope="col">Change</th><th scope="col">Faster / slower</th><th scope="col">Change on 43</th></tr></thead><tbody>
 <tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v2</td><td>2,075.87</td><td>-41.74%</td><td>30 / 15</td><td>-26.23%</td></tr>
 <tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v3</td><td>2,068.94</td><td>-41.93%</td><td>25 / 20</td><td>-32.14%</td></tr>

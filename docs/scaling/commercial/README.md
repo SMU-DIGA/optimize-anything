@@ -85,6 +85,17 @@ python3 tools/scaling/netlib_check.py --fetch --cache "$work/netlib" \
 
 ## Interpreting the external results
 
-Hans Mittelmann’s [LPopt table](https://plato.asu.edu/ftp/lpopt.html) dated 19 November 2026 lists 65 cases. The smallest column count among the 49 published problem sizes is 6,624. The [20 November MILP benchmark](https://plato.asu.edu/ftp/milp.html) used randomized row and column order and a short SCIP presolve. See its [12-thread results](https://plato.asu.edu/ftp/milp_tables/12threads.res) for the four corresponding `p_` rows. These tables change over time. The page identifies the tested versions and dates.
+Hans Mittelmann’s [LPopt table](https://plato.asu.edu/ftp/lpopt.html) dated 19 November 2026 lists 65 cases. The smallest column count among the 49 published problem sizes is 6,624.
+
+In the [20 November 2026 MILP benchmark](https://plato.asu.edu/ftp/milp.html), **COPT 9.0.0 solved 225/240** and **OptVerse 2.0.1 solved 210/240**. Both solved all four cases that fit our size limits. The [12-thread results](https://plato.asu.edu/ftp/milp_tables/12threads.res) use a two-hour limit per case on an AMD Ryzen 9 5900X. SCIP randomized row and column order and ran a short presolve. The [snapshot](asu-milp.csv) reports seconds for the four corresponding `p_` rows and includes SHA-256 hashes of both sources.
+
+To check the snapshot, run the following from the repository root. The [extractor](../../../tools/scaling/asu_milp.py) checks the counts across all 240 rows. A change to either online file can cause a hash mismatch. Omit `--check` to print the extracted CSV.
+
+```sh
+work=$(mktemp -d)
+curl --fail --location https://plato.asu.edu/ftp/milp.html -o "$work/milp.html"
+curl --fail --location https://plato.asu.edu/ftp/milp_tables/12threads.res -o "$work/12threads.res"
+python3 tools/scaling/asu_milp.py "$work/milp.html" "$work/12threads.res" --check
+```
 
 Commercial results follow each source's own success criteria. No commercial solver ran locally. There is no common timing or proof-quality ranking across these studies. Future matched tests must preserve model semantics, count all failures, and publish versions, machine, threads, tolerances, time limits, objectives, bounds and proof status.

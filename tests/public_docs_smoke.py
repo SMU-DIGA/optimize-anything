@@ -1,4 +1,5 @@
 """Offline checks for the bilingual documentation, static site and CLI quickstart."""
+import csv
 from functools import cache
 from html.parser import HTMLParser
 import json
@@ -109,6 +110,22 @@ class PublicDocs(unittest.TestCase):
                     self.check_links(page)
         self.assertEqual((self.site / 'examples/production.json').read_bytes(),
                          (ROOT / 'examples/production.json').read_bytes())
+        snapshot = 'docs/scaling/commercial/asu-milp.csv'
+        self.assertEqual((self.site / snapshot).read_bytes(), (ROOT / snapshot).read_bytes())
+        with (self.site / snapshot).open(newline='') as f:
+            solvers = list(csv.DictReader(f))
+        for name, unit in (('index.html', 's'), ('zh.html', '秒')):
+            page = self.site / name
+            self.assertTrue({'impact', 'cost-all', 'cost-miplib3', 'cost-other',
+                             'four-models', 'capacity'} <= document(page).ids)
+            text = page.read_text()
+            screen = text.split('<!-- mip-screen -->')[1].split('<!-- /mip-screen -->')[0]
+            models = re.findall(r'<tr><th scope="row">([^<]+)<small>.*?</tr>', screen)
+            self.assertEqual(models, ['gen-ip002', 'gen-ip054', 'markshare_4_0', 'neos5'])
+            for row in solvers:
+                self.assertIn(f'{row["solved"]} / 240', text)
+                values = re.findall(rf'data-label="{row["solver"]} · ASU">(\d+) {unit}</td>', screen)
+                self.assertEqual(values, [row[model] for model in models])
 
     def test_quickstart(self):
         # Only execute these fixed commands. Code snippets from docs are data.

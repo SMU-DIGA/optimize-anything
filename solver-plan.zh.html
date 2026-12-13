@@ -23,7 +23,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="docs/project/mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="章节导航"><a href="#quickstart">快速开始</a><a href="#architecture">功能</a><a href="#acceptance">评测</a><a href="#commercial">商业对照</a><a href="#evolution">RSI</a><a href="#roadmap">计划</a></nav>
+    <nav id="sections" aria-label="章节导航"><a href="#impact">实测结论</a><a href="#quickstart">快速开始</a><a href="#architecture">功能</a><a href="#acceptance">评测</a><a href="#commercial">商业对照</a><a href="#evolution">RSI</a><a href="#roadmap">计划</a></nav>
     <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="solver-plan.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html" aria-current="page">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="导航菜单" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -41,6 +41,7 @@
         <p class="deck">把生产安排、项目选择或配送需求写成可审阅的数学模型。用 Rust 在本地求解，导出证书，再独立核验结果。</p>
         <div class="actions">
           <a class="button primary" href="#quickstart">运行示例 <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#impact">RSI 收益与商业差距 <span aria-hidden="true">↓</span></a>
           <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md">使用指南 <span aria-hidden="true">↗</span></a>
         </div>
         <p class="platform">macOS 与 Linux · 本地模型无需 AI 账号</p>
@@ -80,6 +81,76 @@
     </div>
   </div>
   <div class="content">
+    <section class="section" id="impact" aria-label="RSI 收益与商业差距">
+  <article>
+    <div class="eyebrow">RSI 递归自我改进 · 实验版 v3</div>
+    <h2>45 题总耗时下降约 40%</h2>
+    <p>三轮实验后，13 道公开题中达到参考值的从 <strong>6 题增至 10 题</strong>。Rust 检查器能证明最优的仍是 4 题。改进尚未合入产品。</p>
+    <div class="cost-chart">
+      <div class="tabs" hidden data-tab-group="cost" role="tablist" aria-label="选择 CLI 测试题集"><button type="button" role="tab" id="see-all" aria-controls="cost-all" data-panel="cost-all" aria-selected="true">全部 45 题</button><button type="button" role="tab" id="see-miplib3" aria-controls="cost-miplib3" data-panel="cost-miplib3" aria-selected="false">4 道 MIPLIB 3 题</button><button type="button" role="tab" id="see-other" aria-controls="cost-other" data-panel="cost-other" aria-selected="false">其余 41 题</button></div>
+      <div id="cost-all" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-all" tabindex="0"><h3>全部 45 题</h3>
+<div class="cost-head"><strong>首测</strong><span>25 题更快 · 20 题更慢</span><b>−41.93%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>3,562.91 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:58.069%"></b></i><span>2,068.94 ms</span></div>
+<div class="cost-head"><strong>重建复测</strong><span>28 题更快 · 17 题更慢</span><b>−39.96%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:72.482%"></b></i><span>2,582.46 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:43.520%"></b></i><span>1,550.56 ms</span></div>
+<p class="cost-foot">合计分别节省 1,493.97 和 1,031.90 毫秒。逐题耗时降幅的中位数为 3.21% 和 1.06%。</p></div><div id="cost-miplib3" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-miplib3" tabindex="0"><h3>4 道 MIPLIB 3 题</h3>
+<div class="cost-head"><strong>首测</strong><span>4 题更快 · 0 题更慢</span><b>−55.09%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>2,594.01 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:44.905%"></b></i><span>1,164.84 ms</span></div>
+<div class="cost-head"><strong>重建复测</strong><span>4 题更快 · 0 题更慢</span><b>−55.52%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:69.265%"></b></i><span>1,796.74 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:30.812%"></b></i><span>799.25 ms</span></div>
+<p class="cost-foot">合计分别节省 1,429.17 和 997.49 毫秒。逐题耗时降幅的中位数为 55.87% 和 57.76%。</p></div><div id="cost-other" class="tab-panel" role="tabpanel" data-group="cost" aria-labelledby="see-other" tabindex="0"><h3>其余 41 题</h3>
+<div class="cost-head"><strong>首测</strong><span>21 题更快 · 20 题更慢</span><b>−6.69%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:100.000%"></b></i><span>968.90 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:93.311%"></b></i><span>904.09 ms</span></div>
+<div class="cost-head"><strong>重建复测</strong><span>24 题更快 · 17 题更慢</span><b>−4.38%</b></div>
+<div class="cost-bar"><span>原版</span><i aria-hidden="true"><b style="width:81.094%"></b></i><span>785.72 ms</span></div><div class="cost-bar"><span>RSI v3</span><i aria-hidden="true"><b style="width:77.542%"></b></i><span>751.31 ms</span></div>
+<p class="cost-foot">合计分别节省 64.80 和 34.41 毫秒。逐题耗时降幅的中位数为 0.65% 和 0.64%。</p></div>
+    </div>
+    <p class="takeaway"><strong>约 96% 的净节省来自 4 道 MIPLIB 3 题。</strong>其余 41 题的合计耗时仅下降 6.69% 和 4.38%。</p>
+    <p class="note">基于 <code>69fdb2b</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。</p>
+    <div class="impact-links"><a href="#evolution">哪些题找到了更好的解？ ↓</a><a href="#defaults">计时明细 ↓</a></div>
+  </article>
+  <article>
+    <div class="eyebrow">商业求解器差距 · MIPLIB 2017</div>
+    <h2>240 题中仅 4 题符合尺寸限制</h2>
+    <p>我们的整数求解器上限为 64 个变量、128 行约束。符合尺寸的 4 题中，<strong>3 题能导入，2 题找到可行解，0 题由 Rust 证明最优</strong>。</p>
+    <div class="count-chart">
+      <h3>ASU 解出题数 · 2026 年 11 月 20 日</h3>
+      <div class="count-row"><span>COPT 9.0.0</span><strong>225 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-COPT" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-COPT"><rect width="600" height="40" fill="url(#dots-COPT)"/></mask></defs>
+  <g mask="url(#grid-COPT)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h450v10H0z" fill="currentColor"/>
+  </g>
+</svg><div class="count-row"><span>OptVerse 2.0.1</span><strong>210 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-OptVerse" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-OptVerse"><rect width="600" height="40" fill="url(#dots-OptVerse)"/></mask></defs>
+  <g mask="url(#grid-OptVerse)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v30H0z M0 30h300v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+      <h3>原始模型符合本地尺寸限制的题数</h3>
+      <div class="count-row"><span>Optimize Anything</span><strong>4 / 240</strong></div>
+<svg viewBox="0 0 600 40" aria-hidden="true">
+  <defs><pattern id="dots-local" width="10" height="10" patternUnits="userSpaceOnUse">
+    <rect width="8" height="8" rx="1.3" fill="white"/>
+  </pattern><mask id="grid-local"><rect width="600" height="40" fill="url(#dots-local)"/></mask></defs>
+  <g mask="url(#grid-local)">
+    <rect width="600" height="40" fill="#dbe4e1"/>
+    <path d="M0 0h600v0H0z M0 0h40v10H0z" fill="currentColor"/>
+  </g>
+</svg>
+    </div>
+    <p class="takeaway"><strong>要追平 COPT 的解题数，至少还要多容纳 221 题。</strong>这个下限假设每道能放下的题都能解出。追平 OptVerse 至少还要多容纳 206 题。</p>
+    <p class="note">每格一题。<a href="https://plato.asu.edu/ftp/milp.html">ASU</a> 做了预处理，用 12 线程，每题 2 小时。本地用原始文件，每题 10 秒。现有数据无法比较相对速度。</p>
+    <div class="impact-links"><a href="#four-models">逐题对照商业求解器 ↓</a><a href="#capacity">模拟扩大规模 ↓</a></div>
+  </article>
+</section>
     <section class="section" id="quickstart">
       <div class="start-grid">
         <div class="section-heading">
@@ -204,7 +275,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="section-heading">
         <div class="eyebrow">商业求解器对照 · 2026 年 12 月</div>
         <h2>我们离商业求解器还有多远？</h2>
-        <p class="lede">我们能为部分小型有界模型提供可独立复验的精确证书。与商业求解器相比，模型规模、格式兼容性和整数搜索能力仍有明显差距。目前还没有同机同条件的速度对比。</p>
+        <p class="lede">第一道门槛是规模。再看能放下的 4 道整数题，COPT 和 OptVerse 在 ASU 评测中都解出了全部 4 题。我们的产品版找到 2 个可行解，均未达到公开最小值。实验版 v3 有 1 题达到了最小值。</p>
       </div>
       <div class="compare-head" aria-hidden="true"><span>基准</span><span>独立评测 · 亚利桑那州立大学 H. Mittelmann</span><span>Optimize Anything · 本地版本</span></div>
       <article class="compare-row">
@@ -215,7 +286,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
         </div>
         <div><h4>我们的本地版本</h4>
           <strong>1,024 个变量 · 2,048 行约束</strong>
-          <p>公开规模表里的 49 题全部超过我们的变量上限，其余 16 题未公开模型。我们的 <a href="#timing">8 道千变量结构化题</a>全部通过，另测的 <a href="#netlib">7 道 Netlib 题</a>仅 1 道通过。</p>
+          <p>公开规模的 49 题中，变量最少的 <code>neos3</code> 也有 6,624 个变量，是我们上限的 <b>6.47 倍</b>。另 16 题未公开规模。本地另测的 <a href="#timing">8 道结构化题</a>全部通过，<a href="#netlib">7 道 Netlib 题</a>仅 1 道通过。</p>
         </div>
       </article>
       <article class="compare-row">
@@ -231,26 +302,29 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       </article>
       <p class="note compare-method">ASU 在 2026 年 11 月 19 日用 i7-11700K、64 GB 内存测 LPopt，每题限时 15,000 秒。11 月 20 日的 MILP 测试使用 Ryzen 9 5900X、128 GB 内存、12 线程，每题 7,200 秒。商业软件解题数按原评测标准统计。我们的输入或预处理方式不同，时限也短得多。</p>
 
-      <h3 class="compare-title">4 道小模型分别卡在哪里？</h3>
-      <p>按原始维度筛选 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 的 240 道基准题</a>。原始 MPS 不做手工改写，各版本对能导入的模型限时 10 秒求解，用同一个冻结的检查器复验。这里比较解质量，4 题均为最小化问题。</p>
-      <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="MIPLIB 2017 本地实测">
-        <table><thead><tr><th scope="col">题目</th><th scope="col">变量 × 行数</th><th scope="col">公开最优值</th><th scope="col">产品与 v2</th><th scope="col">v3</th></tr></thead><tbody>
+      <h3 class="compare-title" id="four-models">符合尺寸上限的 4 题，差在哪里？</h3>
+      <p>4 题均求最小值。本地列显示可行解的目标值，括号内是超出 <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 公开最小值</a>的数值。<a href="https://plato.asu.edu/ftp/milp_tables/12threads.res">ASU 两列</a>是商业求解器解出同名预处理模型的用时。输入和时限不同，无法据此比较速度。</p>
+      <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="本地目标值与 ASU 解题时间">
+        <table>
 <!-- mip-screen -->
-<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>触及算术上限</td><td>触及算术上限</td></tr>
-<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>可行域无界</td><td>可行域无界</td></tr>
-<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>可行值 63 · 节点上限</td><td>可行值 1 · LP 迭代上限</td></tr>
-<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>可行值 16 · LP 迭代上限</td><td>可行值 16 · LP 迭代上限</td></tr>
+<thead><tr><th scope="col">模型 · 变量 × 行数</th><th scope="col">最小值</th><th scope="col">产品版与 v2</th><th scope="col">实验版 v3</th><th scope="col">COPT · ASU</th><th scope="col">OptVerse · ASU</th></tr></thead><tbody>
+<tr><th scope="row">gen-ip002<small>41 × 24</small></th><td data-label="最小值">-4783.733392</td><td data-label="产品版与 v2">触及算术上限</td><td data-label="实验版 v3">触及算术上限</td><td data-label="COPT · ASU">51 秒</td><td data-label="OptVerse · ASU">195 秒</td></tr>
+<tr><th scope="row">gen-ip054<small>30 × 27</small></th><td data-label="最小值">6840.96564179</td><td data-label="产品版与 v2">无法导入 · 缺有限上界</td><td data-label="实验版 v3">无法导入 · 缺有限上界</td><td data-label="COPT · ASU">6 秒</td><td data-label="OptVerse · ASU">89 秒</td></tr>
+<tr><th scope="row">markshare_4_0<small>34 × 4</small></th><td data-label="最小值">1</td><td data-label="产品版与 v2"><b>63（+62）</b><small>节点上限</small></td><td data-label="实验版 v3"><b>1（+0）</b><small>LP 迭代上限</small></td><td data-label="COPT · ASU">2 秒</td><td data-label="OptVerse · ASU">1 秒</td></tr>
+<tr><th scope="row">neos5<small>63 × 63</small></th><td data-label="最小值">15</td><td data-label="产品版与 v2"><b>16（+1）</b><small>LP 迭代上限</small></td><td data-label="实验版 v3"><b>16（+1）</b><small>LP 迭代上限</small></td><td data-label="COPT · ASU">23 秒</td><td data-label="OptVerse · ASU">14 秒</td></tr>
+</tbody>
 <!-- /mip-screen -->
-        </tbody></table>
+        </table>
       </div>
+      <p class="case-finding"><strong>在 markshare_4_0 上，v3 将目标值从 63 降到最小值 1。</strong>在 neos5 上，16 仍比 15 高 6.67%。同一 Rust 检查器对这两题都只验证了可行性。markshare_4_0 的最优性另有单独证明。</p>
       <p class="note">导入器已识别整数界，并可从约束的非负线性组合推导有限上界。gen-ip002 在两次枢轴后触及精确算术上限。gen-ip054 有一个变量可在保持可行的前提下无限增大。对两道有解的题，另用 HiGHS 1.10.0 读取原始 MPS，逐项核对了可行点。</p>
       <details><summary>为什么能单独证明 markshare_4_0 的最优值为 1？</summary>
         <div><p>目标是最小化 4 个非负松弛量之和。每个松弛量等于整数右端项减去二元变量的整数线性组合，因此也取整数。要优于 1，四者必须同时为零。把 30 个二元变量平分成两组，各枚举 32,768 个部分和，没有任何一对能同时满足四个等式。因此，已核验的可行值 1 就是全局最优值。</p>
         <p>Rust 求解器用完 20,000 次 LP 迭代，只认证了可行性。新初解方法在设计时已见过这类结构，这份独立证明只针对该题，单列于 45 题回归集与 Rust 证书统计之外。</p></div>
       </details>
-      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-current.csv" download>产品 CSV</a><a href="docs/scaling/commercial/miplib2017-v2.csv" download>v2 CSV</a><a href="docs/scaling/commercial/miplib2017-v3.csv" download>v3 CSV</a><a href="docs/scaling/commercial/markshare-audit.json" download>独立证明数据 · JSON</a><a href="docs/scaling/commercial/milp-limits.csv" download>规模统计 · CSV</a></div>
+      <div class="evidence-links"><a href="docs/scaling/commercial/asu-milp.csv" download>ASU 存档 · CSV</a><a href="docs/scaling/commercial/miplib2017-current.csv" download>产品 CSV</a><a href="docs/scaling/commercial/miplib2017-v2.csv" download>v2 CSV</a><a href="docs/scaling/commercial/miplib2017-v3.csv" download>v3 CSV</a><a href="docs/scaling/commercial/markshare-audit.json" download>独立证明数据 · JSON</a><a href="docs/scaling/commercial/milp-limits.csv" download>规模统计 · CSV</a></div>
 
-      <figure class="size-study">
+      <figure class="size-study" id="capacity">
         <figcaption><h3>如果提高 MILP 上限，能容纳多少题？</h3>
         <p>即便提高到 1,024 个变量、2,048 行约束，也只有 28/240 题能放下。曲线只统计原始尺寸，导入、内存、搜索和证明仍可能受限。</p></figcaption>
 <!-- size-curve -->
@@ -270,6 +344,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     <input id="size-limit" type="range" min="0" max="12" value="0" data-counts="4,6,13,20,28,42,75,95,130,162,190,211,227">
     <output for="size-limit"></output>
   </div>
+  <div class="capacity-gap" aria-live="polite">假设能容纳的题全部解出，要追平公布的解题数，至少还需多容纳的题数<span>COPT <b data-target="225">221</b></span><span>OptVerse <b data-target="210">206</b></span></div>
 </div>
 <!-- /size-curve -->
         <p class="note">横轴为变量上限，每步翻倍，约束行数上限为变量上限的两倍。标注为 240 题中尺寸符合的题数。当前仅实现第一个点。</p>
@@ -291,8 +366,17 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div class="section-heading">
         <div class="eyebrow">递归自我改进 · RSI</div>
         <h2>每轮实验改进了什么</h2>
-        <p class="lede">三轮候选均以可复现的补丁保留，尚未应用于产品。下面的用时降幅各自相对于当轮基线，分别列出首测和独立重建复测。</p>
+        <p class="lede">每轮 RSI 都修改搜索算法，用同一批题重测，再独立核验结果。第一轮在 4 道公开题上找到了更好的可行解。第二轮和第三轮保留了解的质量，进一步缩短了用时。三轮改动均以实验补丁保留。</p>
       </div>
+      <h3>13 道公开题中，达到参考值的从 6 题增至 10 题</h3>
+      <p>这 4 题都达到了公开最小值，其中只有 Booth 来自留出集。求解器对这 4 题仍只给出可行性证书。Rust 能证明最优的仍为 4/13。</p>
+<!-- reference-gains -->
+<ul class="new-matches"><li><span>STEIN27</span><b>19 → 18</b><small>训练集</small></li><li><span>Rosenbrock</span><b>81/16 → 0</b><small>训练集</small></li><li><span>Beale</span><b>909/64 → 0</b><small>训练集</small></li><li><span>Booth</span><b>261/4 → 0</b><small>留出集</small></li></ul>
+<!-- /reference-gains -->
+      <p><strong>在 STEIN27 上，改进后可以少选一项。</strong>从 27 个候选项中选出 18 项，就能满足同样的 118 条约束。从原版到 v3，默认 CLI 的用时中位数首测从 480 降到 120 毫秒，重建复测从 498 降到 113 毫秒。</p>
+      <p>在 MARKSHARE1 上，v3 耗时更短，目标值仍为 104，公开最小值为 1。FLUGPL 依然没有可验证的结果。<a href="docs/rsi-search-v1.csv" download>第一轮数据 · CSV</a></p>
+      <h3 class="compare-title">哪些改动通过了测试？</h3>
+      <p class="note">每一轮的降幅都相对于当轮基线，依次列出首测和独立重建复测。<a href="#impact">累计收益</a>来自原版和 v3 的直接对照。</p>
       <div class="timeline">
         <div class="phase"><div class="phase-time">前置实验<span>未保留</span></div>
         <div class="phase-body"><h3>复用枢轴行倒数</h3><p>训练集耗时降低 3.56%，未达到 5% 的保留门槛，没有进入候选留出评测。</p></div></div>
@@ -308,7 +392,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <h3 class="compare-title" id="defaults">用默认参数直接对比原版、v2 和 v3</h3>
       <p>正式 RSI 对连续 LP 指定 Dantzig。下面的补测保留各入口默认参数。每次构建都对同样 45 题、3 个版本、2 个入口各跑 5 次，共 2,700 次调用。按题轮换先后顺序，独立重建后反转顺序。CLI 包含 <code>oa solve</code> 内部复验，两种入口的外部复验都在计时之外。</p>
 <!-- defaults -->
-<figure style="margin:16px 0;break-inside:avoid"><figcaption class="note" style="margin-bottom:10px">45 题耗时中位数之和（毫秒） · 越低越快</figcaption><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px"><div style="min-width:0;text-align:center"><strong>CLI · oa solve</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="CLI · oa solve · 45 题耗时中位数之和（毫秒） · 越低越快 · 原版 → v2 → v3 · 首测 3562.91 / 2075.87 / 2068.94 · 重建 2582.46 / 1704.37 / 1550.56" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">原版</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,26.93 215,64.10 318,64.28" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">首测</text><text x="112" y="160">3562.91</text><text x="215" y="160">2075.87</text><text x="318" y="160">2068.94</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="26.93" r="4"/><circle cx="215" cy="64.10" r="4"/><circle cx="318" cy="64.28" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,51.44 215,73.39 318,77.24" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">重建</text><text x="112" y="182">2582.46</text><text x="215" y="182">1704.37</text><text x="318" y="182">1550.56</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="45.44" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="67.39" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="71.24" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div><div style="min-width:0;text-align:center"><strong>实验入口 · oa-solver-lab</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="实验入口 · oa-solver-lab · 45 题耗时中位数之和（毫秒） · 越低越快 · 原版 → v2 → v3 · 首测 2683.68 / 1712.45 / 1554.45 · 重建 2521.60 / 1641.86 / 1448.66" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">原版</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,48.91 215,73.19 318,77.14" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">首测</text><text x="112" y="160">2683.68</text><text x="215" y="160">1712.45</text><text x="318" y="160">1554.45</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="48.91" r="4"/><circle cx="215" cy="73.19" r="4"/><circle cx="318" cy="77.14" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,52.96 215,74.95 318,79.78" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">重建</text><text x="112" y="182">2521.60</text><text x="215" y="182">1641.86</text><text x="318" y="182">1448.66</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="46.96" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="68.95" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="73.78" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div></div><p class="note" style="margin-top:10px"><strong>单看 v2 到 v3，CLI 的耗时降幅为 0.33% 和 9.02%。</strong>两次构建的结果差异较大。为检查运行顺序的影响，我们用相同的二进制文件另测全部 45 题，每题每次构建交替执行 6 对，每版各先跑 3 次。按同样方法汇总，耗时分别降低 12.06% 和 10.39%。这 1,080 次补测单独统计，不参与候选筛选。</p></figure>
+<figure style="margin:16px 0;break-inside:avoid"><figcaption class="note" style="margin-bottom:10px">45 题耗时中位数之和（毫秒） · 越低越快</figcaption><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px"><div style="min-width:0;text-align:center"><strong>CLI · oa solve</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="CLI · oa solve · 45 题耗时中位数之和（毫秒） · 越低越快 · 原版 → v2 → v3 · 首测 3562.91 / 2075.87 / 2068.94 · 重建 2582.46 / 1704.37 / 1550.56" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">原版</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,26.93 215,64.10 318,64.28" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">首测</text><text x="112" y="160">3562.91</text><text x="215" y="160">2075.87</text><text x="318" y="160">2068.94</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="26.93" r="4"/><circle cx="215" cy="64.10" r="4"/><circle cx="318" cy="64.28" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,51.44 215,73.39 318,77.24" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">重建</text><text x="112" y="182">2582.46</text><text x="215" y="182">1704.37</text><text x="318" y="182">1550.56</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="45.44" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="67.39" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="71.24" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div><div style="min-width:0;text-align:center"><strong>实验入口 · oa-solver-lab</strong><svg viewBox="0 0 360 192" style="display:block;width:100%;max-width:460px;margin:auto" role="img" aria-label="实验入口 · oa-solver-lab · 45 题耗时中位数之和（毫秒） · 越低越快 · 原版 → v2 → v3 · 首测 2683.68 / 1712.45 / 1554.45 · 重建 2521.60 / 1641.86 / 1448.66" text-anchor="middle" font-size="15" fill="#425969"><path d="M48 116.0H348" stroke="#cddadd"/><text x="40" y="121.0" text-anchor="end">0</text><path d="M48 66.0H348" stroke="#cddadd"/><text x="40" y="71.0" text-anchor="end">2000</text><path d="M48 16.0H348" stroke="#cddadd"/><text x="40" y="21.0" text-anchor="end">4000</text><text x="112" y="137" font-weight="600">原版</text><text x="215" y="137" font-weight="600">v2</text><text x="318" y="137" font-weight="600">v3</text><g fill="#285275" font-weight="600"><polyline points="112,48.91 215,73.19 318,77.14" fill="none" stroke="#285275" stroke-width="2.5"/><text x="65" y="160" text-anchor="end" font-size="13">首测</text><text x="112" y="160">2683.68</text><text x="215" y="160">1712.45</text><text x="318" y="160">1554.45</text><circle cx="12" cy="155.00" r="4"/><circle cx="112" cy="48.91" r="4"/><circle cx="215" cy="73.19" r="4"/><circle cx="318" cy="77.14" r="4"/></g><g fill="#006c5a" font-weight="600"><polyline points="112,52.96 215,74.95 318,79.78" fill="none" stroke="#006c5a" stroke-width="2.5" stroke-dasharray="6 4"/><text x="65" y="182" text-anchor="end" font-size="13">重建</text><text x="112" y="182">2521.60</text><text x="215" y="182">1641.86</text><text x="318" y="182">1448.66</text><rect x="6" y="171.00" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="106" y="46.96" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="209" y="68.95" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/><rect x="312" y="73.78" width="12" height="12" fill="none" stroke="#006c5a" stroke-width="2"/></g></svg></div></div><p style="margin-top:10px">从原版到 v3，4 道 MIPLIB 3 题贡献了两次测试中 CLI 净节省时间的 95.66% 和 96.67%。其余 41 题合计用时分别下降 6.69% 和 4.38%。</p><p class="note" style="margin-top:10px"><strong>单看 v2 到 v3，CLI 的耗时降幅为 0.33% 和 9.02%。</strong>两次构建的结果差异较大。为检查运行顺序的影响，我们用相同的二进制文件另测全部 45 题，每题每次构建交替执行 6 对，每版各先跑 3 次。按同样方法汇总，耗时分别降低 12.06% 和 10.39%。这 1,080 次补测单独统计，不参与候选筛选。</p></figure>
 <div class="table-wrap" role="region" tabindex="0" aria-label="默认策略对照"><table class="measurements"><thead><tr><th scope="col">入口 · 构建</th><th scope="col">原版（ms）</th><th scope="col">版本</th><th scope="col">合计（ms）</th><th scope="col">变化</th><th scope="col">变快 / 变慢</th><th scope="col">其余 43 题</th></tr></thead><tbody>
 <tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v2</td><td>2,075.87</td><td>-41.74%</td><td>30 / 15</td><td>-26.23%</td></tr>
 <tr><th scope="row">CLI · 1</th><td>3,562.91</td><td>v3</td><td>2,068.94</td><td>-41.93%</td><td>25 / 20</td><td>-32.14%</td></tr>

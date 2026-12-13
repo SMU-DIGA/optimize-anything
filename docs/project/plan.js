@@ -15,6 +15,7 @@
       const name = group.dataset.tabGroup;
       const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
       const panels = Array.from(document.querySelectorAll('[data-group="' + name + '"]'));
+      group.hidden = false;
       const select = tab => {
         tabs.forEach(item => {
           const active = item === tab;
@@ -180,10 +181,13 @@
     // Preserve the current section, active results tab and task view across translations.
     const alternatives = document.querySelectorAll('.language a:not([aria-current])');
     const params = new URLSearchParams(location.search);
+    const costTabs = Array.from(document.querySelectorAll('[data-tab-group="cost"] [role="tab"]'));
+    costTabs.find(tab => tab.dataset.panel === params.get('workload'))?.click();
     const size = document.querySelector('#size-limit');
     const counts = size.dataset.counts.split(',').map(Number);
     const dot = document.querySelector('.fit-plot i');
     const readout = document.querySelector('.fit-tools output');
+    const targets = document.querySelectorAll('.capacity-gap [data-target]');
     function showCapacity() {
       const i = size.valueAsNumber;
       const n = 64 * 2 ** i;
@@ -192,6 +196,7 @@
       const mode = english ? (i ? 'Hypothetical' : 'Current') : (i ? '假设' : '当前');
       const message = mode + ' · ' + variables + ' × ' + rows + ' → ' + counts[i] + ' / 240';
       readout.textContent = message;
+      targets.forEach(el => { el.textContent = Math.max(0, Number(el.dataset.target) - counts[i]); });
       size.setAttribute('aria-valuetext', message);
       dot.style.left = (100 * i / (counts.length - 1)) + '%';
       dot.style.bottom = (100 * counts[i] / 240) + '%';
@@ -217,6 +222,8 @@
       const filter = filters.querySelector('[aria-pressed=true]').dataset.filter;
       if (filter !== 'all') url.searchParams.set('filter', filter);
       if (size.valueAsNumber) url.searchParams.set('size', size.value);
+      const workload = costTabs.find(tab => tab.getAttribute('aria-selected') === 'true').dataset.panel;
+      if (workload !== 'cost-all') url.searchParams.set('workload', workload);
       const opened = tasks.flatMap((task, i) => task.open ? [i] : []);
       if (opened.length) url.searchParams.set('open', opened.join(','));
       if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);

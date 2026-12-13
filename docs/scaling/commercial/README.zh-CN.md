@@ -87,6 +87,17 @@ python3 tools/scaling/netlib_check.py --fetch --cache "$work/netlib" \
 
 ## 怎样解读外部评测
 
-Hans Mittelmann 于 2026 年 11 月 19 日公布的 [LPopt 表格](https://plato.asu.edu/ftp/lpopt.html)列出 65 道题。在公布了规模的 49 题中，最小的变量数为 6,624。[11 月 20 日的 MILP 评测](https://plato.asu.edu/ftp/milp.html)对行列顺序做了随机化，并使用 SCIP 进行短时间预处理。[12 线程结果](https://plato.asu.edu/ftp/milp_tables/12threads.res)中，四道对应题的名称以 `p_` 开头。公开表格会更新，项目页保留当时的版本和日期。
+Hans Mittelmann 于 2026 年 11 月 19 日公布的 [LPopt 表格](https://plato.asu.edu/ftp/lpopt.html)列出 65 道题。在公布了规模的 49 题中，最小的变量数为 6,624。
+
+在 [2026 年 11 月 20 日的 MILP 评测](https://plato.asu.edu/ftp/milp.html)中，**COPT 9.0.0 解出 225/240 题**，**OptVerse 2.0.1 解出 210/240 题**。符合本项目尺寸上限的 4 题，两者均全部解出。[12 线程评测](https://plato.asu.edu/ftp/milp_tables/12threads.res)使用 AMD Ryzen 9 5900X，每题限时 2 小时，先用 SCIP 随机打乱行列顺序并做短时预处理。[数据快照](asu-milp.csv)列出 4 道对应题（名称以 `p_` 开头）的耗时，单位为秒，并记录两份源文件的 SHA-256。
+
+在仓库根目录运行以下命令即可核对快照。[提取脚本](../../../tools/scaling/asu_milp.py)根据全部 240 行复算解出题数。任一在线文件更新都可能引起哈希不一致。去掉 `--check` 可打印提取的 CSV。
+
+```sh
+work=$(mktemp -d)
+curl --fail --location https://plato.asu.edu/ftp/milp.html -o "$work/milp.html"
+curl --fail --location https://plato.asu.edu/ftp/milp_tables/12threads.res -o "$work/12threads.res"
+python3 tools/scaling/asu_milp.py "$work/milp.html" "$work/12threads.res" --check
+```
 
 各来源按自己的成功标准统计商业求解器成绩。将来进行同条件测试时，应保持模型语义一致，记录全部失败，公开软件版本、机器、线程数、容差、限时、目标值、最优界和证明状态。

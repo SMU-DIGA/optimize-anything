@@ -346,7 +346,8 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
     </svg>
     <div class="eyebrow">SOLVER LAB &nbsp;/&nbsp; 2026.12.13</div>
     <h1>RSI 逐轮实验报告</h1>
-    <p>在同一组 45 道题上，v3 首测总耗时降低 <b>$v3_total1</b>，独立重建后降低 <b>$v3_total2</b>。两次都以当次重新构建的 v2 为基线。</p>
+    <p>13 道公开题中，RSI 让达到参考值的题数从 <b>6 提高到 10</b>，Rust 能证明最优的仍为 4 题。与产品版相比，实验版 v3 在 45 题上的 <a href="#defaults">CLI 总耗时下降约 40%</a>，约 96% 的净节省来自 4 道 MIPLIB 3 题。</p>
+    <p>单看第三轮，在以 v2 为基线的受控实验中，首测和独立重建复测的总耗时分别下降 <b>$v3_total1</b> 和 <b>$v3_total2</b>。</p>
     <div class="facts">
       <span>45 道题 · 32 道内置，13 道公开</span><span>RSI 计时 $samples 次</span><span>默认参数计时 2,700 次</span><span>Apple M2 Pro</span><span>实验候选，尚未发布</span>
     </div>

@@ -9,6 +9,7 @@ import re
 
 from rsi.direct_summary import render as direct_render
 from project_intro import introduction
+from project_impact import impact, published_results, reference_gains
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
@@ -93,7 +94,7 @@ def timing(lang):
     return '\n'.join(result)
 
 
-def size_curve(lang):
+def size_curve(lang, published):
     """Count only whether original MIPLIB dimensions fit hypothetical size limits."""
     with (COMMERCIAL / 'milp-limits.csv').open(newline='') as stream:
         rows = [tuple(map(int, r)) for r in list(csv.reader(stream))[1:]]
@@ -111,6 +112,10 @@ def size_curve(lang):
     alt = ('Models within the variable and constraint limits, out of 240' if lang == 'en'
            else '240 题中原始维度落在变量与约束上限内的题数')
     values = ','.join(str(r[2]) for r in rows)
+    needed = ('Additional models needed to match each published count if every fitting model were solved'
+              if lang == 'en' else '假设能容纳的题全部解出，要追平公布的解题数，至少还需多容纳的题数')
+    targets = ''.join(f'<span>{r["solver"]} <b data-target="{r["solved"]}">{int(r["solved"]) - rows[0][2]}</b></span>'
+                      for r in published)
     return f"""<div class="fit-curve">
   <div class="fit-plot" role="img" aria-label="{alt} · 64 × 128 → 4, 1,024 × 2,048 → 28, 262,144 × 524,288 → 227">
     <svg viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
@@ -127,10 +132,11 @@ def size_curve(lang):
     <input id="size-limit" type="range" min="0" max="12" value="0" data-counts="{values}">
     <output for="size-limit"></output>
   </div>
+  <div class="capacity-gap" aria-live="polite">{needed}{targets}</div>
 </div>"""
 
 
-def mip_screen(lang):
+def mip_screen(lang, published):
     """Match the original data, checked evidence and independent argument across runs."""
     cases = {}
     names = ('gen-ip002', 'gen-ip054', 'markshare_4_0', 'neos5')
@@ -182,26 +188,39 @@ def mip_screen(lang):
 
     def outcome(r):
         if r['solve_status'] == 'not_run':
-            return ('Unbounded domain', '可行域无界')[lang == 'zh']
+            return ('Import blocked · no finite bound', '无法导入 · 缺有限上界')[lang == 'zh']
         if r['solve_status'] == 'arithmetic_limit':
             return ('Arithmetic limit', '触及算术上限')[lang == 'zh']
         stop = {'node_limit': ('node limit', '节点上限'),
                 'iteration_limit': ('LP iteration limit', 'LP 迭代上限')}[r['solve_status']]
-        return (f"{r['objective']} feasible · {stop[0]}" if lang == 'en'
-                else f"可行值 {r['objective']} · {stop[1]}")
+        excess = int(r['objective']) - int(r['reference'])
+        return (f"<b>{r['objective']} (+{excess})</b><small>{stop[0]}</small>" if lang == 'en'
+                else f"<b>{r['objective']}（+{excess}）</b><small>{stop[1]}</small>")
 
-    result = []
+    labels = (['Model · vars × rows', 'Minimum', 'Product & v2', 'Experimental v3'] if lang == 'en'
+              else ['模型 · 变量 × 行数', '最小值', '产品版与 v2', '实验版 v3'])
+    labels += [row['solver'] + ' · ASU' for row in published]
+    headers = ''.join(f'<th scope="col">{html.escape(s)}</th>' for s in labels)
+    result = [f'<thead><tr>{headers}</tr></thead><tbody>']
     for name, (base, v2, v3) in cases.items():
         if outcome(base) != outcome(v2):
             raise ValueError(f'Split the product and v2 columns for {name}')
-        result.append(f'<tr><th scope="row">{name}</th><td>{int(base["n"])} × {int(base["m"])}</td>'
-                      f'<td>{html.escape(base["reference"])}</td><td>{outcome(base)}</td><td>{outcome(v3)}</td></tr>')
+        values = [html.escape(base['reference']), outcome(base), outcome(v3)]
+        values += [f'{int(row[name])} {"s" if lang == "en" else "秒"}' for row in published]
+        cells = ''.join(f'<td data-label="{html.escape(label)}">{value}</td>'
+                        for label, value in zip(labels[1:], values))
+        result.append(f'<tr><th scope="row">{name}<small>{int(base["n"])} × {int(base["m"])}</small></th>'
+                      f'{cells}</tr>')
+    result.append('</tbody>')
     return '\n'.join(result)
 
 
 def render(source, plan, lang):
-    sections = {'introduction': introduction(lang), 'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
-                'size-curve': size_curve(lang), 'mip-screen': mip_screen(lang),
+    published = published_results(COMMERCIAL / 'asu-milp.csv')
+    sections = {'introduction': introduction(lang, impact(ROOT / 'docs', published, lang)),
+                'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
+                'size-curve': size_curve(lang, published), 'mip-screen': mip_screen(lang, published),
+                'reference-gains': reference_gains(ROOT / 'docs', lang),
                 'defaults': direct_render(ROOT / 'docs/rsi-defaults.csv', lang)}
     for name, content in sections.items():
         start, end = f'<!-- {name} -->', f'<!-- /{name} -->'
@@ -237,6 +256,7 @@ def publish_tree(dest, pages):
                   'scaling/commercial/miplib2017-screen.csv', 'scaling/commercial/miplib2017-current.csv',
                   'scaling/commercial/miplib2017-v2.csv', 'scaling/commercial/miplib2017-v3.csv',
                   'scaling/commercial/netlib-current.csv', 'scaling/commercial/markshare-audit.json',
+                  'scaling/commercial/asu-milp.csv', 'rsi-search-v1.csv',
                   'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv'):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)

@@ -207,3 +207,98 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   #evolution details thead th {position:static}
   #evolution details {break-inside:auto}
 }
+
+/* Results at a glance. The two experiments have different denominators. */
+#impact {display:grid;grid-template-columns:1fr 1fr;gap:13px 7%;font-variant-numeric:tabular-nums}
+#impact article {min-width:0;display:grid;grid-row:span 7;grid-template-rows:subgrid;gap:13px}
+#impact h2 {margin:0;font-size:clamp(1.55rem,2.38vw,2rem);line-height:1.2;letter-spacing:-.04em;text-wrap:balance}
+#impact p {margin:0;line-height:1.6}
+#impact .note,.cost-foot {font-size:.893rem;color:var(--muted)}
+#impact .takeaway {padding-top:15px;border-top:1px solid var(--line)}
+#impact .takeaway strong {color:var(--green)}
+#impact article+article .takeaway strong {color:var(--amber)}
+.impact-links {display:flex;flex-wrap:wrap;align-items:end;gap:5px 25px;font-size:.93rem;font-weight:600}
+.cost-chart,.count-chart {padding:9px 0 6px;align-self:center;min-width:0}
+.cost-chart .tabs {margin:0;width:100%;background:#eef4f1;padding:4px;gap:1px}
+.cost-chart .tabs button {flex:1;padding:7px 3px;white-space:nowrap}
+.cost-chart .tabs button:nth-child(2) {flex:1.6}
+.cost-chart .tabs:not([hidden]) ~ .tab-panel h3 {display:none}
+.cost-head,.count-row,.cost-bar {display:flex;align-items:center;gap:12px}
+.cost-head {margin:14px 0 3px;font-size:.94rem}
+.cost-head span {color:var(--muted);font-size:.86rem}
+.cost-head b {margin-left:auto;font-size:1.07rem;color:var(--green)}
+.cost-bar {font-size:.88rem;line-height:1.8}
+.cost-bar span:first-child {width:4em}
+.cost-bar i {flex:1;background:#eff3f1}
+.cost-bar span:last-child {min-width:6.9em;text-align:right;font-family:var(--mono)}
+.cost-bar b {display:block;height:10px;background:#8ca5a0}
+.cost-bar+.cost-bar b {background:var(--green)}
+#impact .cost-foot {margin-top:13px}
+.count-chart h3 {font-size:1rem;margin:2px 0 0}
+.count-chart svg+h3 {border-top:1px dashed #c0cfca;padding-top:17px;margin-top:18px}
+.count-row {justify-content:space-between;margin:12px 0 6px;font-size:.94rem}
+.count-chart svg {display:block;width:100%;color:var(--green)}
+.count-chart svg:last-child {color:#ab6207}
+.new-matches {display:grid;grid-template-columns:repeat(4,1fr);gap:18px;list-style:none;padding:0;margin:21px 0}
+.new-matches li {margin:0;border-top:2px solid #75ad9b;padding-top:10px}
+.new-matches b {display:block;font-size:1.32rem;color:var(--green);font-variant-numeric:tabular-nums}
+.new-matches small,.screen-results small {font-size:.84rem;color:var(--muted);font-weight:400}
+.screen-results small {display:block}
+.screen-results :is(td,th):nth-child(3) {text-align:left}
+.screen-results :is(td,th):is(:nth-child(2),:nth-child(5),:nth-child(6)) {text-align:right}
+.screen-results :is(td,th):nth-child(5) {border-left:1px solid var(--line)}
+.screen-results td b {color:var(--green)}
+.case-finding {margin:16px 0 8px}
+.capacity-gap {display:flex;gap:6px 20px;align-items:center;flex-wrap:wrap;font-size:.9rem;margin-top:12px}
+.capacity-gap span {white-space:nowrap}
+.capacity-gap b {color:var(--amber);display:inline-block;min-width:2em;font-variant-numeric:tabular-nums}
+@media screen and (max-width:1230px) {
+  .mast-inner {gap:13px}
+  .mast nav {gap:12px}
+  .actions {gap:12px 18px}
+  .actions .button {padding:12px 16px}
+  .manual {font-size:.92rem}
+  #impact {column-gap:4.5%}
+}
+@media screen and (min-width:981px) and (max-width:1090px) {
+  .mast .repo span:last-child {display:none}
+  .mast nav a {font-size:.804rem}
+  .mast nav {gap:10px}
+  .mast-inner {gap:9px}
+}
+@media screen and (max-width:980px) {
+  .screen-results :is(th,td) {padding:10px 8px}
+  .cost-chart .tabs button {font-size:.8rem}
+  .cost-bar,.cost-head {gap:7px}
+  .cost-bar {font-size:.83rem}
+}
+@media screen and (max-width:760px) {
+  #impact {display:block}
+  #impact article {display:flex;flex-direction:column}
+  #impact article+article {margin-top:36px;border-top:1px solid var(--line);padding-top:36px}
+  .cost-chart,.count-chart {width:100%}
+  #impact .cost-chart .tabs button {padding-inline:2px;font-size:.8rem}
+  .new-matches {grid-template-columns:repeat(2,1fr)}
+  .screen-results table,.screen-results tbody,.screen-results tr {display:block;min-width:0;width:100%}
+  .screen-results thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .screen-results tr {border-top:1px solid var(--line);padding:9px 0}
+  .screen-results :is(td,th):nth-child(n) {display:grid;grid-template-columns:42% 1fr;gap:0 6px;padding:4px 0;text-align:right;border:none;white-space:normal}
+  .screen-results tbody th:nth-child(n) {grid-template-columns:1fr auto;text-align:left;font-size:1.03rem}
+  .screen-results td::before {content:attr(data-label);text-align:left;color:var(--muted)}
+  .screen-results td small {grid-column:2}
+}
+@media screen and (max-width:390px) {
+  .cost-head span {font-size:.76rem}
+  .cost-head,.cost-head b {font-size:.875rem}
+  .cost-bar {font-size:.78rem}
+}
+@media print {
+  #impact {display:block}
+  #impact h2 {margin:10px 0}
+  #impact article+article {margin-top:12px}
+  #impact .tab-panel,.count-chart,.new-matches {break-inside:avoid;print-color-adjust:exact}
+  .count-chart svg {max-width:460px}
+  .cost-chart .tabs:not([hidden]) ~ .tab-panel h3 {display:block}
+  .impact-links,.capacity-gap {display:none}
+  .screen-results :is(th,td),.screen-results small {font-size:8pt;padding:5px}
+}

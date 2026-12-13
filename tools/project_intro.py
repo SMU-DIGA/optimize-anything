@@ -12,7 +12,7 @@ cargo build --locked -p optimize-cli --bin oa
 ./target/debug/oa verify production-proof.json --json"""
 
 
-def introduction(lang):
+def introduction(lang, impact):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -29,7 +29,7 @@ def introduction(lang):
             != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
         raise ValueError('Update the interactive example to match production.json')
     template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
-    nav = [('quickstart', 'Quickstart', '快速开始'), ('architecture', 'Capabilities', '功能'),
+    nav = [('impact', 'Results', '实测结论'), ('quickstart', 'Quickstart', '快速开始'), ('architecture', 'Capabilities', '功能'),
            ('acceptance', 'Benchmarks', '评测'), ('commercial', 'Comparison', '商业对照'),
            ('evolution', 'RSI', 'RSI'), ('roadmap', 'Roadmap', '计划')]
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
@@ -65,6 +65,7 @@ def introduction(lang):
         <p class="deck">{t('Turn a decision into a model you can inspect. Solve it in Rust, export the evidence and check exactly what your solution proves.', '把生产安排、项目选择或配送需求写成可审阅的数学模型。用 Rust 在本地求解，导出证书，再独立核验结果。')}</p>
         <div class="actions">
           <a class="button primary" href="#quickstart">{t('Run the example', '运行示例')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#impact">{t('RSI &amp; solver gap', 'RSI 收益与商业差距')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="{guide}">{t('User guide', '使用指南')} <span aria-hidden="true">↗</span></a>
         </div>
         <p class="platform">{t('macOS and Linux · No AI account needed for local models', 'macOS 与 Linux · 本地模型无需 AI 账号')}</p>
@@ -104,6 +105,7 @@ def introduction(lang):
     </div>
   </div>
   <div class="content">
+    {impact}
     <section class="section" id="quickstart">
       <div class="start-grid">
         <div class="section-heading">

@@ -13,6 +13,19 @@ import direct_summary as summary
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_cli_impact(self):
+        groups = summary.cli_changes(*summary.load(ROOT / 'docs/rsi-defaults.csv'))
+        for i, total in enumerate(groups['all']):
+            heavy, other = groups['miplib3'][i], groups['other'][i]
+            self.assertAlmostEqual(heavy.before + other.before, total.before)
+            self.assertAlmostEqual(heavy.after + other.after, total.after)
+            self.assertEqual((heavy.faster, heavy.slower), (4, 0))
+            self.assertEqual((total.faster, total.slower), [(25, 20), (28, 17)][i])
+            self.assertEqual(round(total.reduction * 100, 2), [41.93, 39.96][i])
+            self.assertEqual(round(total.median_reduction * 100, 2), [3.21, 1.06][i])
+            self.assertEqual(round(100 * heavy.saved / total.saved, 2), [95.66, 96.67][i])
+            self.assertEqual(round(other.reduction * 100, 2), [6.69, 4.38][i])
+
     def test_schedule(self):
         for build in (1, 2):
             initial = list(direct.schedule(build, False))

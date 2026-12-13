@@ -1,5 +1,6 @@
 """Validate the direct default-policy measurements and render the shared chart and tables."""
 import csv
+from dataclasses import dataclass
 from html import escape
 import json
 import math
@@ -73,6 +74,49 @@ def load(path):
                 or not no_weaker(a, b) or not no_weaker(b, c)):
             raise ValueError(f'Review changed evidence or objective on {name}')
     return timings, fixtures
+
+
+@dataclass(frozen=True)
+class CliChange:
+    before: float
+    after: float
+    faster: int
+    slower: int
+    median_reduction: float
+
+    @property
+    def saved(self):
+        return self.before - self.after
+
+    @property
+    def reduction(self):
+        return self.saved / self.before
+
+
+def cli_changes(times, cases):
+    """Compare v3 with the product directly, keeping each build separate."""
+    legacy = {name for name in cases if name.startswith('miplib3-')}
+    if len(legacy) != 4 or len(cases) != 45:
+        raise ValueError('Review the CLI workload split')
+
+    def measure(build, names):
+        pairs = [(times[build, 'oa', 'product', n], times[build, 'oa', 'v3', n]) for n in names]
+        return CliChange(sum(a for a, b in pairs), sum(b for a, b in pairs),
+                         sum(a > b for a, b in pairs), sum(a < b for a, b in pairs),
+                         median(1 - b / a for a, b in pairs))
+
+    return {key: [measure(build, names) for build in BUILDS] for key, names in (
+        ('all', cases), ('miplib3', sorted(legacy)), ('other', [n for n in cases if n not in legacy]))}
+
+
+def concentration(changes, lang):
+    first, second = (part.saved / total.saved for part, total in zip(changes['miplib3'], changes['all']))
+    a, b = changes['other']
+    if lang == 'en':
+        return (f'Four MIPLIB 3 cases account for {first:.2%} and {second:.2%} of net CLI time saved '
+                f'from product to v3. The other 41 together took {a.reduction:.2%} and {b.reduction:.2%} less time.')
+    return (f'从原版到 v3，4 道 MIPLIB 3 题贡献了两次测试中 CLI 净节省时间的 {first:.2%} 和 {second:.2%}。'
+            f'其余 41 题合计用时分别下降 {a.reduction:.2%} 和 {b.reduction:.2%}。')
 
 
 def table(headers, rows, title):
@@ -177,11 +221,13 @@ def chart(times, cases, lang, directory):
                 f'fill="#425969">{"".join(parts)}</svg></div>')
 
     variation = paired_cli(directory, lang)
+    impact = concentration(cli_changes(times, cases), lang)
     return ('<figure style="margin:16px 0;break-inside:avoid">'
             f'<figcaption class="note" style="margin-bottom:10px">{caption}</figcaption>'
             '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:20px">'
             + ''.join(panel(entry, title) for entry, title in zip(ENTRIES, titles))
-            + f'</div><p class="note" style="margin-top:10px">{variation}</p></figure>')
+            + f'</div><p style="margin-top:10px">{impact}</p>'
+            + f'<p class="note" style="margin-top:10px">{variation}</p></figure>')
 
 
 def render(path, lang):
