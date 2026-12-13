@@ -1,6 +1,8 @@
 //! Exact constraint activity and slack for the terminal resource view.
 //! Percentages are a display aid only; feasibility is never decided with floats.
-use solver_core::{dot, parse_vector, validate_model, Model, ModelError, Rational};
+use solver_core::{
+    dot, parse_vector, validate_model_shape_and_numbers, Model, ModelError, Rational,
+};
 
 #[derive(Debug)]
 pub struct ResourceReport {
@@ -27,7 +29,7 @@ pub fn analyze(model: &Model, solution: &[String]) -> Result<ResourceReport, Str
 }
 
 fn analyze_exact(model: &Model, solution: &[String]) -> Result<ResourceReport, ModelError> {
-    validate_model(model)?;
+    validate_model_shape_and_numbers(model)?;
     if solution.len() != model.variables.len() {
         return Err(ModelError::unsupported(
             "解的维度与模型不一致，无法统计资源。",

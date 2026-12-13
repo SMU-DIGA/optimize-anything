@@ -160,6 +160,44 @@ fn batch_examples_produce_known_optima_and_correct_verification_claims() {
 }
 
 #[test]
+fn expanded_continuous_lp_exports_a_compact_replayable_bundle() {
+    let workspace = Workspace::new();
+    let variables: Vec<_> = (0..65)
+        .map(|i| serde_json::json!({"name":format!("x{i}"), "kind":"continuous", "lower":"0", "upper":"1"}))
+        .collect();
+    let row = serde_json::json!({"name":"limit", "coefficients":vec!["1";65], "relation":"le", "rhs":"1/2"});
+    let mut model = serde_json::json!({
+        "name":"expanded", "sense":"max", "variables":variables,
+        "objective":vec!["0";65], "constraints":vec![row;129]
+    });
+    model["objective"][64] = "1".into();
+    let path = workspace.0.join("lp.json");
+    fs::write(&path, serde_json::to_vec(&model).unwrap()).unwrap();
+    let solved = workspace.run(
+        &["solve", "lp.json", "--json", "--output", "proof.json"],
+        "",
+    );
+    assert_success(&solved);
+    assert_eq!(String::from_utf8_lossy(&solved.stdout).lines().count(), 1);
+    let proof = fs::read_to_string(workspace.0.join("proof.json")).unwrap();
+    assert_eq!(proof.lines().count(), 1);
+    assert_eq!(workspace.read("proof.json")["model"], model);
+    let replay = workspace.run(&["verify", "proof.json", "--json"], "");
+    assert_success(&replay);
+    let details = json_stdout(&replay);
+    assert_eq!(details["claim"], "exact_optimal");
+    assert_eq!(details["objective"], "1/2");
+    assert_eq!(details["solution"][64], "1/2");
+
+    model["variables"][0]["kind"] = "binary".into();
+    model["constraints"].as_array_mut().unwrap().truncate(128);
+    fs::write(path, serde_json::to_vec(&model).unwrap()).unwrap();
+    let rejected = workspace.run(&["solve", "lp.json", "--json"], "");
+    assert!(!rejected.status.success());
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("64"));
+}
+
+#[test]
 fn advanced_models_export_and_replay_evidence_against_original_input() {
     let workspace = Workspace::new();
     for example in [

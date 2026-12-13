@@ -17,7 +17,8 @@ import re
 import statistics
 import sys
 from fractions import Fraction
-from protocol import EXACT, GAP, better_guarantee, family as problem_family, no_weaker
+from protocol import (EXACT, GAP, OBJECTIVE_CLAIMS, better_guarantee, family as problem_family,
+                      no_weaker, objective_sense)
 from public_benchmarks import manifest_digest, reference_error, validate_public_manifest
 
 LIMIT = 8 * 1024 * 1024
@@ -26,7 +27,7 @@ PROVEN = EXACT
 CLAIMS = PROVEN | {'exact_feasible', GAP}
 REQUIRED_SUITES = {'solver-core', 'solver-mip', 'solver-checker', 'solver-lab', 'solver-quadratic',
                    'solver-global', 'prototype-api', 'protocol-regression'}
-POLICY = {'version': 1, 'minimum_repeats': 5, 'minimum_cases_per_split': 3,
+POLICY = {'version': 2, 'minimum_repeats': 5, 'minimum_cases_per_split': 3,
           'minimum_speedup': 0.05, 'maximum_holdout_slowdown': 0.10,
           'certificate_checker_required': True, 'formal_verification': False}
 NAME = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\Z')
@@ -118,7 +119,10 @@ def candidate_identity(candidate):
 
 def rational(token):
     require(isinstance(token, str) and len(token) <= 256 and NUMBER.fullmatch(token), 'invalid rational model token')
-    return str(Fraction(token))
+    try:
+        return str(Fraction(token))
+    except ZeroDivisionError as error:
+        raise ValueError('invalid rational denominator') from error
 
 
 def model_scope(model):
@@ -126,11 +130,19 @@ def model_scope(model):
     if isinstance(model, dict) and 'kind' in model:
         require(set(model) == {'kind', 'model'} and isinstance(model['model'], dict), 'invalid extended problem')
         body, kind = model['model'], model['kind']
-        family = problem_family(model)
         if kind == 'quadratic':
             require(set(body) == {'linear', 'quadratic'}, 'unsupported quadratic protocol')
-            _, linear_hash = model_scope(body['linear'])
-            semantic = {'kind': kind, 'linear': linear_hash, 'quadratic': [list(map(rational, row)) for row in body['quadratic']]}
+            # The quadratic fallback must still fit the polynomial domain.
+            # Check before classifying convexity or normalizing the linear part.
+            linear = body['linear']
+            require(isinstance(linear, dict) and isinstance(linear.get('variables'), list) and
+                    1 <= len(linear['variables']) <= 8 and isinstance(linear.get('constraints'), list) and
+                    len(linear['constraints']) <= 64, 'quadratic dimensions outside supported scope')
+            n, matrix = len(linear['variables']), body['quadratic']
+            require(isinstance(matrix, list) and len(matrix) == n and
+                    all(isinstance(row, list) and len(row) == n for row in matrix), 'invalid quadratic matrix')
+            _, linear_hash = model_scope(linear)
+            semantic = {'kind': kind, 'linear': linear_hash, 'quadratic': [list(map(rational, row)) for row in matrix]}
         elif kind == 'polynomial':
             require(set(body) == {'name', 'sense', 'variables', 'objective', 'constraints'}, 'unsupported polynomial protocol')
             n = len(body['variables'])
@@ -181,15 +193,15 @@ def model_scope(model):
                 raise ValueError('unsupported combinatorial problem type')
         else:
             raise ValueError('unsupported extended problem')
-        return family, hashlib.sha256(encoded(semantic)).hexdigest()
+        return problem_family(model), hashlib.sha256(encoded(semantic)).hexdigest()
     require(isinstance(model, dict) and not set(model) -
             {'name', 'sense', 'variables', 'objective', 'constraints', 'objective_unit', 'assumptions'},
             'unsupported model protocol')
     variables, objective, rows = model.get('variables'), model.get('objective'), model.get('constraints')
-    require(model.get('sense') in ('min', 'max') and isinstance(variables, list) and 1 <= len(variables) <= 64,
+    require(model.get('sense') in ('min', 'max') and isinstance(variables, list) and 1 <= len(variables) <= 1024,
             'invalid bounded linear model')
     require(isinstance(objective, list) and len(objective) == len(variables) and
-            isinstance(rows, list) and len(rows) <= 128, 'invalid linear dimensions')
+            isinstance(rows, list) and len(rows) <= 2048, 'invalid linear dimensions')
     normalized_variables = []
     for variable in variables:
         require(isinstance(variable, dict) and not set(variable) - {'name', 'kind', 'lower', 'upper', 'unit'},
@@ -201,6 +213,8 @@ def model_scope(model):
         if kind == 'binary':
             require(0 <= Fraction(lower) <= Fraction(upper) <= 1, 'binary bounds must remain within 0/1')
         normalized_variables.append({'kind': kind, 'lower': lower, 'upper': upper})
+    mixed = any(v['kind'] != 'continuous' for v in normalized_variables)
+    require(not mixed or (len(variables) <= 64 and len(rows) <= 128), 'invalid mixed-integer linear dimensions')
     normalized_rows = []
     for row in rows:
         require(isinstance(row, dict) and not set(row) - {'name', 'coefficients', 'relation', 'rhs'},
@@ -211,7 +225,7 @@ def model_scope(model):
                                 'relation': row['relation'], 'rhs': rational(row.get('rhs'))})
     semantic = {'sense': model['sense'], 'variables': normalized_variables,
                 'objective': list(map(rational, objective)), 'constraints': normalized_rows}
-    family = 'mixed_integer_linear' if any(v['kind'] != 'continuous' for v in normalized_variables) else 'linear_program'
+    family = 'mixed_integer_linear' if mixed else 'linear_program'
     return family, hashlib.sha256(encoded(semantic)).hexdigest()
 
 
@@ -219,7 +233,7 @@ def monotonic(old, new):
     return no_weaker({'claim': old}, {'claim': new})
 
 
-def checked_score(score, models, repeats):
+def checked_score(score, models, repeats, *, legacy=False):
     require(isinstance(score, dict) and score.get('eligible') is True and not score.get('rejection'), 'ineligible evaluation')
     cases = score.get('cases')
     require(isinstance(cases, list) and len(cases) == len(models), 'incomplete evaluation cases')
@@ -249,18 +263,28 @@ def checked_score(score, models, repeats):
         require(type(case.get('median_seconds')) in (int, float) and
                 math.isclose(case['median_seconds'], median, rel_tol=1e-9, abs_tol=1e-12), 'inconsistent case median')
         checked[case['name']] = {**model, 'claim': claim, 'absolute_gap': gap, 'median_seconds': median}
+        if not legacy or 'sense' in case:
+            require(case.get('sense') == model['sense'], 'objective direction differs from the frozen model')
+        objective = None
+        if claim not in OBJECTIVE_CLAIMS:
+            require(case.get('checked_objective') is None, 'claim without a solution cannot carry an objective')
+        elif not legacy or 'reference' in model or 'checked_objective' in case:
+            objective = rational(case.get('checked_objective'))
+        if not legacy or 'objective_samples' in case:
+            values = case.get('objective_samples')
+            require(isinstance(values, list) and len(values) == repeats and
+                    all((v is None if objective is None else rational(v) == objective) for v in values),
+                    'missing or inconsistent checked objective samples')
+        checked[case['name']]['checked_objective'] = objective
         if 'reference' in model:
             reference = model['reference']
             require(case.get('reference_minimum') == reference['minimum'], 'published minimum changed')
             error = None
             if claim != 'no_claim':
-                objective = rational(case.get('checked_objective'))
                 evidence = dict(claim=claim, objective=objective)
                 if claim == GAP:
                     evidence['global_bound'] = str(Fraction(objective) - Fraction(gap))
                 error = reference_error(reference, evidence)
-            else:
-                require(case.get('checked_objective') is None, 'no_claim cannot carry an objective')
             require(case.get('reference_error') == error, 'inconsistent reference error')
             checked[case['name']]['reference_error'] = error
     total = sum(case['median_seconds'] for case in checked.values())
@@ -295,11 +319,12 @@ def check_manifest(report, models):
     require(not expected, 'incomplete corpus manifest')
 
 
-def inspect_report(path):
+def inspect_report(path, *, for_release=False):
     path = Path(path).resolve()
     report = load(path)
-    require(isinstance(report, dict) and report.get('schema_version') == 1 and report.get('status') == 'completed' and
+    require(isinstance(report, dict) and report.get('schema_version') in (1, 2) and report.get('status') == 'completed' and
             report.get('production_modified') is False, 'report is not a completed unpromoted experiment')
+    legacy = report['schema_version'] == 1
     require(isinstance(report.get('config'), dict), 'missing experiment config')
     repeats = report['config'].get('repeats')
     require(type(repeats) is int and POLICY['minimum_repeats'] <= repeats <= 20,
@@ -328,8 +353,10 @@ def inspect_report(path):
         for filename, expected in frozen.items():
             name = Path(filename).stem
             require(NAME.fullmatch(name), 'invalid case name')
-            family, semantic_hash = model_scope(load(filename))
-            models[split][name] = {'family': family, 'model_sha256': expected, 'semantic_sha256': semantic_hash}
+            problem = load(filename)
+            family, semantic_hash = model_scope(problem)
+            models[split][name] = {'family': family, 'sense': objective_sense(problem),
+                                   'model_sha256': expected, 'semantic_sha256': semantic_hash}
     check_manifest(report, models)
     train_hashes = {value['semantic_sha256'] for value in models['train'].values()}
     holdout_hashes = {value['semantic_sha256'] for value in models['holdout'].values()}
@@ -340,7 +367,14 @@ def inspect_report(path):
         ('train', baseline.get('train'), selected[0].get('train')),
         ('holdout', report.get('baseline_holdout'), report.get('finalist_holdout')),
     ):
-        before, after = checked_score(before, models[split], repeats), checked_score(after, models[split], repeats)
+        before = checked_score(before, models[split], repeats, legacy=legacy)
+        after = checked_score(after, models[split], repeats, legacy=legacy)
+        # Keep old reports readable for historical analyses. They did not
+        # record non-public incumbent values, so cannot justify that promotion.
+        if legacy and for_release:
+            require(all(row['claim'] not in ('exact_feasible', GAP) or 'reference' in row
+                        for score in (before, after) for row in score['cases'].values()),
+                    'legacy report lacks checked objective history for release; rerun the experiment')
         require(all(no_weaker(before['cases'][name], row) for name, row in after['cases'].items()),
                 f'{split} certificate guarantee regressed or contradicted the baseline')
         comparisons[split] = {'baseline': before, 'candidate': after}
@@ -383,7 +417,7 @@ def checked_regressions(results, experiment):
 
 
 def attest(report_path, regressions_path, key):
-    experiment = inspect_report(report_path)
+    experiment = inspect_report(report_path, for_release=True)
     results = load(regressions_path)
     suites = checked_regressions(results, experiment)
     return sign({'schema_version': 1, 'kind': 'rsi-regression-receipt',
@@ -397,7 +431,7 @@ def prepare(report_path, receipt_path, key, *, solver_id, families, claims, prev
     families, claims = set(families), set(claims)
     require(families and families <= SUPPORTED, 'unsupported release family; a label cannot extend measured scope')
     require(claims and claims <= CLAIMS, 'unsupported release claim')
-    experiment = inspect_report(report_path)
+    experiment = inspect_report(report_path, for_release=True)
     receipt = authenticated(load(receipt_path), key, 'rsi-regression-receipt')
     checked_regressions(receipt, experiment)
     record = receipt['regression_record']
@@ -410,7 +444,7 @@ def prepare(report_path, receipt_path, key, *, solver_id, families, claims, prev
         observed = {row['claim'] for row in rows.values() if row['family'] in families}
         require(claims <= observed, f'{split} does not support requested claims')
         guarantees[split] = {row['semantic_sha256']: {key: row[key] for key in
-                             ('family', 'claim', 'absolute_gap', 'reference_error') if key in row}
+                             ('family', 'claim', 'sense', 'checked_objective', 'absolute_gap', 'reference_error') if key in row}
                              for row in rows.values() if row['family'] in families}
     for family in sorted(families):
         observed = []

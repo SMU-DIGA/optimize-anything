@@ -8,6 +8,24 @@ from fractions import Fraction
 EXACT = {'exact_optimal', 'exact_integer_optimal', 'exact_infeasible', 'exact_integer_infeasible',
          'exact_convex_quadratic_optimal'}
 GAP = 'certified_global_gap'
+OBJECTIVE_CLAIMS = (EXACT - {'exact_infeasible', 'exact_integer_infeasible'}) | {GAP, 'exact_feasible'}
+
+
+def objective_sense(problem):
+    """Read the original objective, including the fixed combinatorial reductions."""
+    kind = problem.get('kind')
+    if kind == 'combinatorial':
+        sense = {'knapsack': 'max', 'assignment': 'min', 'traveling_salesperson': 'min'}.get(
+            problem['model']['type'])
+    elif kind == 'quadratic':
+        sense = problem['model']['linear']['sense']
+    elif kind in (None, 'polynomial'):
+        sense = (problem if kind is None else problem['model'])['sense']
+    else:
+        raise ValueError('unsupported problem family')
+    if sense not in ('min', 'max'):
+        raise ValueError('invalid objective direction')
+    return sense
 
 
 def family(problem):
@@ -60,8 +78,21 @@ def rank(claim):
 
 def no_weaker(before, after):
     old, new = before['claim'], after['claim']
-    # Public minimization cases also measure the checked incumbent. A faster
-    # search must not discard a better solution, even at the same proof level.
+    # Compare the actual incumbent, even when there is no published optimum.
+    # Historical rows without objectives retain their original evidence checks.
+    if before.get('checked_objective') is not None:
+        sense = before.get('sense')
+        if sense not in ('min', 'max') or after.get('sense') != sense or new not in OBJECTIVE_CLAIMS:
+            return False
+        try:
+            x, y = before['checked_objective'], after['checked_objective']
+            if not isinstance(x, str) or not isinstance(y, str):
+                return False
+            a, b = Fraction(x), Fraction(y)
+            if (a != b and old in EXACT) or (b > a if sense == 'min' else b < a):
+                return False
+        except (KeyError, ValueError, ZeroDivisionError):
+            return False
     if before.get('reference_error') is not None:
         try:
             if not 0 <= Fraction(after['reference_error']) <= Fraction(before['reference_error']):
@@ -133,8 +164,7 @@ def validate_advanced(envelope, problem, verified):
         gap, bound, objective = (exact(verified[field]) for field in ('absolute_gap', 'global_bound', 'objective'))
         if result.get('absolute_gap') is None or result.get('global_bound') is None or gap <= 0:
             raise ValueError('global-gap claim requires a positive independently checked gap and bound')
-        model = problem['model']
-        sense = model['linear']['sense'] if problem['kind'] == 'quadratic' else model['sense']
+        sense = objective_sense(problem)
         if gap != (bound - objective if sense == 'max' else objective - bound):
             raise ValueError('checked gap does not match original objective direction')
         return str(gap)

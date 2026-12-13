@@ -554,10 +554,13 @@ fn load_session(path: &Path) -> Result<Session, String> {
 }
 
 fn save_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
-    let mut bytes = serde_json::to_vec_pretty(value).map_err(|e| e.to_string())?;
-    bytes.push(b'\n');
+    // Indenting a large LP's coefficient matrix can exceed the reader's file limit.
+    let mut bytes = serde_json::to_vec(value).map_err(|e| e.to_string())?;
     if bytes.len() as u64 > FILE_LIMIT {
         return Err("导出文件超过 8 MiB。".into());
+    }
+    if (bytes.len() as u64) < FILE_LIMIT {
+        bytes.push(b'\n');
     }
     let parent = path
         .parent()
@@ -590,7 +593,7 @@ fn save_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
 }
 
 fn print_json(value: &impl Serialize) -> Result<(), String> {
-    let json = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(value).map_err(|e| e.to_string())?;
     match writeln!(std::io::stdout().lock(), "{json}") {
         // An early-exiting pipe reader must not prevent a requested file export.
         Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),

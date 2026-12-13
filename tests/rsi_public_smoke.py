@@ -73,8 +73,9 @@ class PublicTests(unittest.TestCase):
         self.assertFalse(run.improved(baseline, score('0', 1), .05))
 
     def test_registry_rechecks_reference(self):
-        model = dict(family='mixed_integer_linear', reference=dict(minimum='18', tolerance='0'))
+        model = dict(family='mixed_integer_linear', sense='min', reference=dict(minimum='18', tolerance='0'))
         row = dict(name='case', claim='exact_feasible', samples_seconds=[1]*5, median_seconds=1,
+                   sense='min', objective_samples=['19']*5,
                    checked_objective='19', reference_minimum='18', reference_error='1')
         score = dict(eligible=True, cases=[row], proven=0, median_total_seconds=1)
         result = registry.checked_score(score, {'case': model}, 5)

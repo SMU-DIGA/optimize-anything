@@ -1,0 +1,92 @@
+# Optimize Anything development plan
+
+[Project overview](solver-plan.html) · [中文计划](PLAN.md)
+
+Updated 2026-12-13. Commit `325ac2b` is the baseline from before the LP expansion. The phases below suggest an order of work. We track experimental results separately from features available in the product.
+
+**Our goal** is to help people start with a rough idea, clarify the decision they need to make, review the model and get a plan they can put into action. They should know how far the plan is from optimal. When the solver cannot bound that gap, it should explain exactly what it can prove.
+
+Two priorities come next. For the solver, reduce failures in exact arithmetic on random linear programs (LPs) and benchmark several commercial solvers under the same conditions. For modeling, check that the model still reflects the user's intent after they add information or change their mind.
+
+## 1. What works today
+
+| Area | Available now | Current limits |
+| --- | --- | --- |
+| [Terminal and sessions](README.md#在终端里定义问题) | Full-screen, scrolling and batch modes. Users can review the model, revise requirements, undo changes, retry, save sessions and resume them. | Sessions retain the last 20 model versions. Users need to solve again after restoring a session. Pending edits block the use of an older model. |
+| [Clarifying requirements and building models](crates/prototype-server/src/planning.rs) | Codex, Claude CLI or a compatible API can ask follow-up questions about objectives, hard constraints, preferences and missing data. | Offline users can record requirements and use the production planning template, examples and JSON. General natural language modeling still requires a provider. Users need to review what the model means. |
+| [Voice input](README.md#口述需求) | Press F8 or enter `/voice` to record. Confirm before sending audio to Codex for transcription, then edit the draft before submitting it. | Requires a signed-in Codex account with audio support. Automated tests use synthetic audio and simulated transcription. |
+| [Solving and verification](docs/optimization-guarantees.md) | Rust selects an algorithm for linear, mixed-integer linear, convex quadratic and bounded polynomial problems, as well as knapsack, assignment and traveling salesperson problems. Users can export certificates and check them again with `oa verify`. | Variables need finite lower and upper bounds. Results distinguish proven optimality, a certified gap, proven infeasibility, feasibility alone and no conclusion. The checker verifies the mathematics. Users still need to confirm that the model captures their requirements. |
+| [Recursive self-improvement (RSI)](docs/rsi.md) | The development tools propose, build and test candidates in a copy of the source tree. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from a saved patch. | The project retained v1 and v2 as experimental candidates. The product solver has yet to adopt these changes. |
+| [Installation and releases](docs/releasing.md) | Scripts build, package, verify and install binaries for two architectures each on macOS and Linux. | The release guide still lists the first binary release as pending. The actual distribution archives need testing. |
+
+## 2. What the measurements show
+
+### How large a problem can the product solve?
+
+Continuous LPs now accept up to 1,024 variables and 2,048 explicit constraints. The CLI still limits each file to 8 MiB. Mixed-integer LPs still allow up to 64 variables and 128 explicit constraints. Convex quadratic and bounded polynomial problems allow up to 8 variables. Problem structure also affects whether the solver can prove optimality.
+
+The [expanded benchmarks and charts](docs/scaling/expanded/README.md) cover 1,170 end-to-end calls. Across two holdout sets, the number of cases that returned within two seconds and passed exact verification on all five runs rose from 22/78 to 56/78. All 34 additional cases exceeded the old input limits. Timings were similar on the 22 cases both versions solved. The new version passed all 48 structured cases and 8 of 24 random LPs with resource constraints. The denominator includes all 6 cases that probed the input limits.
+
+In a separate test of [7 Netlib problems](docs/scaling/expanded/netlib.csv), only SC105 passed. Five imports failed and one problem hit the exact arithmetic limit. These results leave open how the solver compares with commercial products.
+
+The [commercial comparison](solver-plan.html#commercial) separates published benchmarks from our [MIPLIB 2017 checks](docs/scaling/commercial/README.md). Only 4 of the 240 models fit our original MILP dimensions. Two imports stopped at integer lower bounds. Two feasible points were verified, neither optimal. A matched commercial benchmark remains open.
+
+The [earlier scaling study](docs/scaling/README.md) recorded 1,090 runs on an Apple M2 Pro. The table below covers 10 runs at each size. A success required proof of exact optimality within the two-second experimental time limit.
+
+| Problem | Observed results | What needs work |
+| --- | --- | --- |
+| LPs with pairwise constraints and dense LPs | At 64 variables and 128 constraints, the two groups passed 10/10 and 0/10 respectively. | All dense cases timed out. Extending the limit to 10 seconds yielded optimality proofs for 9/10. |
+| Sparse LPs with four nonzero coefficients per row | 1/10 at 32 variables | The other 9 runs hit the exact arithmetic limit. Looking at time alone could make early failures look like speed improvements. |
+| Project selection with all binary variables | 10/10, 9/10, 1/10 and 0/10 at 24, 32, 48 and 64 variables respectively | At 64 variables the solver found feasible solutions in every case. All optimality proofs remained incomplete. |
+| Nonconvex double-well problems | All 70 runs across 2–8 dimensions proved feasibility only. | The objective values matched the known optima, but the solver still lacked verifiable global bounds. |
+
+### What changed in each RSI round?
+
+The [interactive report and charts](docs/rsi.html) cover 32 built-in cases and 13 [public benchmarks](docs/rsi.md#公开基准) from Netlib LP, MIPLIB 3.0 and the SFU test function library. The split comprises 23 training cases and 22 holdout cases. Each percentage below measures the reduction in total time against that round's baseline. Paired figures show the first test followed by an independent rebuild.
+
+| Round | Method | Training time reduction | Holdout time reduction | Solution quality and decision |
+| --- | --- | ---: | ---: | --- |
+| Preliminary trial | Codex reused the reciprocal of the pivot element across the pivot row. | 3.56% | Untested | The improvement fell short of the 5% threshold. Keep the original. |
+| Original → v1 | Improve initial integer solutions, reuse the model at search nodes and check additional feasible points for polynomials. | 33.56% / 28.51% | 14.37% / 14.69% | Public objective matches rose from 6/13 to 10/13. Retain the candidate. |
+| v1 → v2 | Use variable bounds to remove redundant constraints and construct infeasibility certificates. | 21.97% / 20.35% | 14.80% / 13.86% | Matches remained at 10/13. Every case retained its level of proof. Retain the candidate. |
+
+**How broadly the gains apply remains open.** In the first test of round two, MARKSHARE1 accounted for 92.8% of net time saved on the holdout set. Excluding it and FLUGPL, total time on the other 20 cases increased by 1.52% in the first test and 0.96% after rebuilding. The chart estimates cumulative reductions of 34.12% and 31.84% across all 45 cases by multiplying the two rounds' time ratios. The experiments used Dantzig's rule for continuous LPs. At the time, the product defaulted to Bland's rule.
+
+**Proofs are counted separately.** Across the 13 public problems, the Rust checker verified 4 optima and 8 feasible solutions, with 1 case unresolved. Independent [sum-of-squares identities over the rationals](docs/rsi-search-v2-sos.json) prove optimality for 4 additional problems in both v1 and v2. These additional proofs do not count toward the product score.
+
+## 3. Next steps
+
+### Phase 1 · Check modeling accuracy and measure product gains
+
+- [ ] **Build a test set for multi-turn modeling.** Start with shift scheduling, production planning and project selection. For each conversation, annotate confirmed requirements, open questions, acceptable models and counterexamples. Cover units, negation, integrality, hard and soft constraints, and changes of mind. Track missed questions, invented values, unintended changes to earlier requirements and the number of turns needed to complete the model.
+- [ ] **Show users what changed in the model.** Link conditions to the user's own words, show the before-and-after differences and flag unconfirmed assumptions. Check that unrelated constraints stay intact, undo restores the previous version and the assistant cannot answer from an old model while clarification is pending.
+- [x] **Check solution quality when no reference answer exists.** Both the [protocol](tools/rsi/protocol.py) and [release checks](tools/rsi/registry.py) compare the optimization direction and verified objective values. The [regression tests](tests/rsi_registry_smoke.py) include counterexamples for maximization and minimization.
+- [x] **Verify reports offline.** [Routine CI](.github/workflows/checks.yml) checks whether the RSI HTML report is up to date and recomputes the LP summary from all timing records and the archived, compressed exact certificates.
+- [ ] **Compare the original solver directly with v2.** Build the original and a candidate with both v1 and v2 patches in separate directories. Use the same default product policies, budgets, inputs and frozen independent checker for both. Run each problem at least five times, then rebuild independently and repeat. Record solve time at the experimental entry point separately from end-to-end time for the product's `oa solve`, which includes verification.
+- [ ] **Update the report.** Keep the original experiments and estimated trend lines. Add the direct comparison, which cases ran faster or slower, the level of proof for each case and the effect of excluding the most time-consuming problems.
+
+Consider a modeling test that starts with “Each shift needs two people.” The assistant should first ask whether a third person can work the same shift. If the user says “at least two,” a three-person shift should be feasible whenever the other conditions allow it. If the user changes that to “exactly two,” the same shift should become infeasible. Both models could yield the same minimum payroll, so checking the optimal value alone could miss this error.
+
+### Phase 2 · Solve larger problems within the same budget
+
+- [x] **Expand continuous LP support.** The [exact sparse revised simplex implementation](crates/solver-core/src/sparse.rs) reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.
+- [ ] **Fix import and arithmetic limits on public models first.** Handle descriptive MPS headers, unnamed right-hand sides and implicit infinite bounds. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.
+- [ ] **Benchmark commercial solvers.** Run Gurobi, CPLEX and a third commercial solver on appropriately licensed machines. Compare each solver's reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.
+- [ ] **Set aside independent evaluation cases before tuning.** Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.
+- [ ] **Test solver changes one at a time.** Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.
+- [ ] **Strengthen proofs for nonconvex problems.** Test tighter interval bounds on double-well problems in 2–8 dimensions. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.
+- [ ] **Decide which candidates to keep after each round.** Document the mathematical reasoning, conditions of use, budgets, measured changes and regressions for each candidate. Prioritize justified equivalence transformations and pruning rules. Heuristics can suggest better feasible points. Excluding any region of the search space still requires verifiable evidence.
+
+Continue using the [existing acceptance rules](docs/rsi.md#比较与保留). Every case must retain at least its previous level of proof. Neither certified gaps nor deviations from public reference values may increase. When proof quality is unchanged, the sum of per-case median times on the training set must fall by at least 5%. Holdout coverage must hold steady or improve, and total holdout time may increase by at most 10%. State the limits of any gains confined to a few instances.
+
+### Phase 3 · Deliver verified improvements to users
+
+- [ ] **Test voice input on real devices.** Use microphones on macOS and Linux to test denied permissions, cancellation, timeouts and draft editing. Check transcription of “at least,” “at most,” “cannot,” numbers and units. Confirm that users can correct the draft before submission and that temporary recordings are removed afterward.
+- [ ] **Complete the release checks for candidates.** Use independent CI to run tests for seven Rust packages and the protocol regression suite. Retain test provenance, logs and binary hashes. Generate attestations and a release manifest with [registry.py](tools/rsi/registry.py), verify the code and policies actually merged, and keep a baseline for rollback. Continue using the original solver if the candidate fails the checks.
+- [ ] **Validate the first binary release.** Manually trigger the [four-platform build](.github/workflows/release.yml). Install the actual archives in clean environments without Rust. Check command name conflicts, protection against failed upgrades, example solves and certificate replay. Follow the [release guide](docs/releasing.md) and verify download paths after publication. Preparation for the original solver's first release can proceed alongside the RSI experiments.
+
+## 4. Work on hold
+
+[Formal verification in Lean and Rust](docs/formal-verification.md) remains paused. General theorems already cover LPs over the rationals and complete integer branching trees. An end-to-end formal proof covering JSON parsing, model translation, Rust arithmetic and the full verification implementation is still outstanding. Day-to-day development and RSI continue to use the independent Rust checker.
+
+When updating this plan, link each completed task to reproducible tests, data or a release record. After changing tasks or benchmark data, run `python3 tools/project_page.py` to refresh the task list, pass rates by group and timing table on the [project page](solver-plan.html). Review the summary and date manually, then generate the GitHub Pages directory with `python3 tools/project_page.py --check --site <empty-directory>`. Count experimental candidates as user-facing capabilities only once the product code enables them.

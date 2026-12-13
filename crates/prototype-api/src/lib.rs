@@ -8,7 +8,6 @@ use solver_checker::{
 };
 use solver_core::{
     solve_lp_with_limit_and_cancellation, Model, SolveResult, DEFAULT_LP_ITERATIONS,
-    MAX_CONSTRAINTS, MAX_VARIABLES,
 };
 pub use solver_mip::SolveOptions;
 use std::sync::atomic::AtomicBool;
@@ -349,36 +348,18 @@ fn read_template_turn<'a>(
     Ok(())
 }
 
-/// Schema/size checks precede core validation to constrain generated model inputs.
+/// Check user-facing metadata without copying the coefficient matrix.
 pub fn validate_model_input(model: &Model) -> Result<(), String> {
-    let value = serde_json::to_value(model).map_err(|_| "模型编码失败")?;
-    let variables = value["variables"].as_array().ok_or("缺少变量")?;
-    if variables.is_empty() || variables.len() > MAX_VARIABLES {
-        return Err(format!(
-            "当前后端支持 1–{MAX_VARIABLES} 个连续、整数或二元变量。"
-        ));
-    }
-    let constraints = value["constraints"].as_array().ok_or("缺少约束")?;
-    if constraints.len() > MAX_CONSTRAINTS {
-        return Err(format!("当前后端最多支持 {MAX_CONSTRAINTS} 条显式约束。"));
-    }
-    if value["name"].as_str().unwrap_or("").len() > 200 {
+    if model.name.len() > 200 {
         return Err("模型名称过长。".into());
     }
-    for var in variables {
-        if var["name"].as_str().unwrap_or("").len() > 120 {
-            return Err("变量名称过长。".into());
-        }
+    if model.variables.iter().any(|var| var.name.len() > 120) {
+        return Err("变量名称过长。".into());
     }
-    if let Some(items) = value["assumptions"].as_array() {
-        if items.len() > 12 || items.iter().any(|x| x.as_str().unwrap_or("").len() > 600) {
-            return Err("假设说明过长。".into());
-        }
+    if model.assumptions.len() > 12 || model.assumptions.iter().any(|x| x.len() > 600) {
+        return Err("假设说明过长。".into());
     }
-    // Core is the authority on exact arithmetic and supported linear semantics.
-    solver_core::validate_model(model)
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+    solver_core::validate_model_shape_and_numbers(model).map_err(|error| error.to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -587,6 +568,32 @@ pub fn invoke(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_input_validates_metadata_in_bytes_and_checks_numbers() {
+        let mut model: Model = serde_json::from_value(json!({
+            "name":"m".repeat(200), "sense":"max",
+            "variables":[{"name":"甲".repeat(40), "lower":"0", "upper":"1"}],
+            "objective":["1"], "constraints":[], "assumptions":vec!["a".repeat(600); 12]
+        }))
+        .unwrap();
+        validate_model_input(&model).unwrap();
+        model.name.push('x');
+        assert!(validate_model_input(&model).is_err());
+        model.name.pop();
+        model.variables[0].name.push('x');
+        assert!(validate_model_input(&model).is_err());
+        model.variables[0].name.pop();
+        model.assumptions.push(String::new());
+        assert!(validate_model_input(&model).is_err());
+        model.assumptions.pop();
+        model.assumptions[0].push('x');
+        assert!(validate_model_input(&model).is_err());
+        model.assumptions.clear();
+        model.objective[0] = "1/0".into();
+        assert!(validate_model_input(&model).is_err());
+    }
+
     #[test]
     fn cancelled_requests_do_not_produce_verified_claims() {
         let cancellation = AtomicBool::new(true);

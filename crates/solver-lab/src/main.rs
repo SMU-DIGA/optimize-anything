@@ -87,7 +87,7 @@ fn solve_linear(
     rule: PivotRule,
     seen_iterations: bool,
 ) -> Result<SolveEnvelope, String> {
-    solver_core::validate_model(model).map_err(|e| e.to_string())?;
+    solver_core::validate_model_shape_and_numbers(model).map_err(|e| e.to_string())?;
     let envelope = if solver_checker::has_discrete(model) {
         if seen_iterations {
             return Err("--iterations applies only to LP policy experiments".into());

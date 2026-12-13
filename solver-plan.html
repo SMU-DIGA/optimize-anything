@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore the Optimize Anything roadmap, Rust solver capabilities, public benchmarks and recursive self-improvement experiments.">
+  <meta name="color-scheme" content="light">
+  <link rel="alternate" hreflang="en" href="solver-plan.html">
+  <link rel="alternate" hreflang="zh-CN" href="solver-plan.zh.html">
+  <link rel="alternate" hreflang="x-default" href="solver-plan.html">
+  <title>Optimize Anything · Roadmap and implementation</title>
+  <link rel="stylesheet" href="docs/project/plan.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<aside class="rail" aria-label="Contents">
+  <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">∀</span><span>Optimize Anything<small>RESEARCH &amp; ENGINEERING</small></span></a>
+  <div class="rail-meta">Roadmap and progress<br>13 December 2026</div>
+  <nav aria-label="On this page">
+    <a href="#decision" class="active">Priorities</a>
+    <a href="#roadmap">Roadmap</a>
+    <a href="#architecture">Implementation</a>
+    <a href="#acceptance">Benchmarks</a>
+    <a href="#commercial">Commercial solvers</a>
+    <a href="#evolution">RSI experiments</a>
+    <a href="#sources">Project history</a>
+  </nav>
+  <div class="rail-bottom"><div class="progress" aria-hidden="true"><span id="reading-progress"></span></div></div>
+</aside>
+<div class="page">
+  <header class="topbar"><span class="topbar-text"><span>Optimize Anything &nbsp; / &nbsp; </span>Roadmap and implementation</span><div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="solver-plan.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html">中文</a></div><button type="button" class="button" id="print-button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z"/><path d="M17 11h1"/></svg>Print / Save PDF</button></header>
+  <main id="main" class="content">
+    <noscript><div class="nojs">All sections remain readable without JavaScript. Use your browser’s print menu to save a PDF.</div></noscript>
+    <div class="hero">
+      <div>
+        <div class="eyebrow">PROJECT LOG · 2026.12.13</div>
+        <h1>Describe the problem.<br><span>Verify the solution.</span></h1>
+        <p class="intro">Turn a practical question into an optimization model you can review. The Rust solver produces a plan and evidence you can check. Our priorities are to catch modeling errors and solve more real-world problems.</p>
+        <div class="hero-actions"><a class="button primary" href="#roadmap">Explore the roadmap</a><a class="button" href="#architecture">See what works</a></div>
+      </div>
+      <div class="hero-visual">
+        <div class="visual-top"><span>Production planning</span><span class="tag">LP example</span></div>
+        <svg viewBox="0 0 350 300" role="img" aria-label="Production planning LP. Two resource constraints intersect at one tonne of A and three tonnes of B, giving a maximum daily profit of 9,000 yuan.">
+          <defs><pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse" x="44" y="22"><path d="M44 0H0V44" fill="none" stroke="#dae6e2" stroke-width="1"/></pattern></defs>
+          <rect x="44" y="22" width="264" height="242" fill="url(#grid)"/>
+          <path d="M44 264L154 264L88 132L44 88Z" fill="#b9dfcc" fill-opacity=".8"/>
+          <path d="M44 44L154 264M44 88L220 264" stroke="#619482" stroke-width="1.6"/>
+          <path d="M44 66L176 264" stroke="#0b6d58" stroke-width="2" stroke-dasharray="5 5"/>
+          <path d="M44 20V264H316" stroke="#7e9993" stroke-width="1.4" fill="none"/>
+          <path d="M88 132V264M44 132H88" stroke="#126e58" stroke-dasharray="3 5" fill="none"/>
+          <circle cx="88" cy="132" r="11" fill="#fff"/><circle cx="88" cy="132" r="5" fill="#08695b"/>
+          <rect x="109" y="94" width="122" height="47" rx="7" fill="#fff" stroke="#c2dcd0"/>
+          <text x="123" y="114" font-size="13" font-family="monospace" fill="#08695b">x = 1, y = 3</text><text x="123" y="132" font-size="12" font-family="sans-serif" fill="#526770">Profit ¥9,000</text>
+          <text x="29" y="281" font-size="12" font-family="monospace" fill="#526770">0</text><text x="85" y="282" font-size="12" font-family="monospace" fill="#526770">1</text><text x="26" y="137" font-size="12" font-family="monospace" fill="#526770">3</text><text x="320" y="269" font-size="14" font-family="monospace" fill="#526770">x</text><text x="39" y="14" font-size="14" font-family="monospace" fill="#526770">y</text><text x="64" y="226" font-size="13" font-family="sans-serif" fill="#356c59">Feasible</text>
+        </svg>
+        <div class="visual-note">3x + 2y ≤ 4 + 5 = 9　<a href="#first-loop">Proof</a></div>
+      </div>
+    </div>
+    <div class="meta-strip" aria-label="Local build results">
+      <div><strong>1,024 variables</strong><span>Continuous LP input limit, with up to 2,048 explicit constraints</span></div>
+      <div><strong>56 of 78 proved</strong><span>Synthetic holdout cases with five successful runs each, up from 22</span></div>
+      <div><strong>1 of 7 proved</strong><span>Five of the new Netlib models failed to import</span></div>
+    </div>
+
+    <section class="section" id="decision">
+      <div class="section-heading">
+        <div class="eyebrow">Current focus</div>
+        <h2>Making public models solvable</h2>
+        <p class="lede">The new continuous LP backend handles larger structured problems. Public benchmarks reveal two obstacles. Some MPS files cannot yet be converted to equivalent bounded models, and exact arithmetic can overflow during a solve.</p>
+      </div>
+      <ul class="editorial-list">
+        <li><strong>Solver</strong><p>Fix the five import failures, investigate overflow on SC205 and preserve the verifiable optimum on SC105. Use fresh cases to check whether the fixes generalize.</p></li>
+        <li><strong>Modeling</strong><p>Check how the assistant handles ambiguity in staffing, production and project selection. A correction to one requirement should preserve the other confirmed constraints.</p></li>
+        <li><strong>Commercial comparisons</strong><p>Only four of the 240 original MIPLIB 2017 models fit our size limits. Two produced verified feasible solutions. <a href="#commercial">Compare our results with commercial solvers</a> and see what limits us.</p></li>
+      </ul>
+    </section>
+
+    <section class="section" id="roadmap">
+      <div class="section-heading">
+        <div class="eyebrow" id="start">Roadmap</div>
+        <h2>Roadmap and acceptance criteria</h2>
+        <p class="lede">Expand a task to see how we will test it or what has passed. The counts cover this planning cycle. The next section covers existing capabilities.</p>
+      </div>
+      <div class="tools" hidden id="filters">
+        <div class="tabs" role="group" aria-label="Filter tasks by status">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="todo" aria-pressed="false">Open</button>
+          <button type="button" data-filter="done" aria-pressed="false">Done</button>
+        </div>
+        <span class="task-count" role="status"></span>
+        <button type="button" class="button" id="expand">Expand all</button>
+      </div>
+      <div id="tasks">
+<!-- tasks -->
+<div class="task-group">
+  <h3>Phase 1 · Check modeling accuracy and measure product gains</h3>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Build a test set for multi-turn modeling</span></summary><p>Start with shift scheduling, production planning and project selection. For each conversation, annotate confirmed requirements, open questions, acceptable models and counterexamples. Cover units, negation, integrality, hard and soft constraints, and changes of mind. Track missed questions, invented values, unintended changes to earlier requirements and the number of turns needed to complete the model.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Show users what changed in the model</span></summary><p>Link conditions to the user&#x27;s own words, show the before-and-after differences and flag unconfirmed assumptions. Check that unrelated constraints stay intact, undo restores the previous version and the assistant cannot answer from an old model while clarification is pending.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Check solution quality when no reference answer exists</span></summary><p>Both the protocol and release checks compare the optimization direction and verified objective values. The regression tests include counterexamples for maximization and minimization.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Verify reports offline</span></summary><p>Routine CI checks whether the RSI HTML report is up to date and recomputes the LP summary from all timing records and the archived, compressed exact certificates.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Compare the original solver directly with v2</span></summary><p>Build the original and a candidate with both v1 and v2 patches in separate directories. Use the same default product policies, budgets, inputs and frozen independent checker for both. Run each problem at least five times, then rebuild independently and repeat. Record solve time at the experimental entry point separately from end-to-end time for the product&#x27;s <code>oa solve</code>, which includes verification.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Update the report</span></summary><p>Keep the original experiments and estimated trend lines. Add the direct comparison, which cases ran faster or slower, the level of proof for each case and the effect of excluding the most time-consuming problems.</p></details>
+</div>
+<div class="task-group">
+  <h3>Phase 2 · Solve larger problems within the same budget</h3>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Expand continuous LP support</span></summary><p>The exact sparse revised simplex implementation reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Fix import and arithmetic limits on public models first</span></summary><p>Handle descriptive MPS headers, unnamed right-hand sides and implicit infinite bounds. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Benchmark commercial solvers</span></summary><p>Run Gurobi, CPLEX and a third commercial solver on appropriately licensed machines. Compare each solver&#x27;s reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Set aside independent evaluation cases before tuning</span></summary><p>Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test solver changes one at a time</span></summary><p>Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Strengthen proofs for nonconvex problems</span></summary><p>Test tighter interval bounds on double-well problems in 2–8 dimensions. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Decide which candidates to keep after each round</span></summary><p>Document the mathematical reasoning, conditions of use, budgets, measured changes and regressions for each candidate. Prioritize justified equivalence transformations and pruning rules. Heuristics can suggest better feasible points. Excluding any region of the search space still requires verifiable evidence.</p></details>
+</div>
+<div class="task-group">
+  <h3>Phase 3 · Deliver verified improvements to users</h3>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test voice input on real devices</span></summary><p>Use microphones on macOS and Linux to test denied permissions, cancellation, timeouts and draft editing. Check transcription of “at least,” “at most,” “cannot,” numbers and units. Confirm that users can correct the draft before submission and that temporary recordings are removed afterward.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Complete the release checks for candidates</span></summary><p>Use independent CI to run tests for seven Rust packages and the protocol regression suite. Retain test provenance, logs and binary hashes. Generate attestations and a release manifest with registry.py, verify the code and policies actually merged, and keep a baseline for rollback. Continue using the original solver if the candidate fails the checks.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Validate the first binary release</span></summary><p>Manually trigger the four-platform build. Install the actual archives in clean environments without Rust. Check command name conflicts, protection against failed upgrades, example solves and certificate replay. Follow the release guide and verify download paths after publication. Preparation for the original solver&#x27;s first release can proceed alongside the RSI experiments.</p></details>
+</div>
+<!-- /tasks -->
+      </div>
+      <p class="note paper">End-to-end formal verification of the Rust checker is on hold. A certificate applies to the model the user confirmed. Its validity still depends on the parser, model translation and checker implementation.</p>
+    </section>
+
+    <section class="section" id="architecture">
+      <div class="section-heading">
+        <div class="eyebrow">Implementation</div>
+        <h2>What works today</h2>
+        <p class="lede">The current product runs in the terminal. The capabilities and results below refer to the Rust implementation.</p>
+      </div>
+      <ul class="editorial-list">
+        <li id="usability"><strong>Modeling sessions<span class="tag">Implemented</span></strong><p>Clarify requirements over several turns, review and edit a model, undo changes, save a session and resume it. The terminal retains the last 20 model versions. Use Codex, Claude CLI or a compatible provider, or work offline with templates and JSON. F8 produces an editable voice draft. Testing on real microphones is pending.</p></li>
+        <li id="solvers"><strong>Solver coverage<span class="tag">Implemented</span></strong><p>The solver selects a backend for linear, mixed-integer linear, convex quadratic and bounded polynomial models. It also handles 0/1 knapsack, assignment and traveling salesperson problems. Mixed-integer linear models are limited to 64 variables and 128 rows. Quadratic and polynomial models allow up to eight variables.</p></li>
+        <li id="guarantees"><strong>Independent checks<span class="tag">Implemented</span></strong><p>Export a certificate bundle and check it with <code>oa verify</code>. Results distinguish exact optimality, a certified gap, infeasibility, feasibility alone and an inconclusive search. When the budget runs out, only claims supported by the evidence survive.</p></li>
+        <li><strong>Larger LPs<span class="tag">Tested locally</span></strong><p>Above 64 variables or 128 rows, continuous LPs use exact sparse revised simplex. Dantzig pricing falls back to Bland’s rule on a repeated basis or a full history buffer. Inputs need finite bounds. The 8 MiB file cap prevents filling both dimension limits at once.</p></li>
+        <li id="engineering"><strong>Candidate checks<span class="tag">Tested locally</span></strong><p>Recursive self-improvement (RSI) builds and tests candidates in isolated copies. Even without a reference answer, a verified objective cannot get worse. A minimization value cannot rise, a maximization value cannot fall and evidence cannot weaken.</p></li>
+        <li><strong>Distribution<span class="tag amber">Pending</span></strong><p>Build, packaging and installer scripts cover ARM64 and x86-64 on macOS and Linux. The first binary release still needs testing on real systems. Experimental candidates need independent regression tests, release checks and a rollback plan.</p></li>
+      </ul>
+      <details id="first-loop">
+        <summary>Why is ¥9,000 the maximum daily profit?</summary>
+        <div><p>Let x and y be daily output in tonnes for two products. Fractional amounts are allowed and all output sells. Processing capacity gives x + y ≤ 4, and machine time gives 2x + y ≤ 5. Adding the constraints bounds profit in thousands of yuan.</p>
+        <div class="formula">3x + 2y = (x + y) + (2x + y) ≤ 4 + 5 = 9</div>
+        <p>One tonne of the first product and three of the second use both resources fully and attain the bound. If products must ship in whole batches or overtime is allowed, change the model and solve it again.</p></div>
+      </details>
+    </section>
+
+    <section class="section" id="acceptance">
+      <div class="section-heading">
+        <div class="eyebrow">Evaluation</div>
+        <h2>Which models did the solver certify?</h2>
+        <p class="lede">Across two holdout sets, the number of cases proved on every run rose from 22 to 56 out of 78. The new solver proved 44 optima and 12 instances of infeasibility. All 34 additions were beyond the previous input limits.</p>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Benchmark views" data-tab-group="results">
+        <button type="button" id="by-family" role="tab" aria-selected="true" aria-controls="coverage" data-panel="coverage">By family</button>
+        <button type="button" id="by-size" role="tab" aria-selected="false" aria-controls="timing" data-panel="timing">1,024 variables</button>
+        <button type="button" id="by-source" role="tab" aria-selected="false" aria-controls="netlib" data-panel="netlib">Netlib</button>
+      </div>
+      <div id="coverage" class="tab-panel" role="tabpanel" data-group="results" aria-labelledby="by-family">
+        <h3>All structured cases passed. Random instances remain harder.</h3>
+        <p>Both versions ran each input five times. A case passed only if all five runs returned a verified proof within two seconds each. Timeouts, arithmetic limits and input refusals count as failures.</p>
+        <div class="rates">
+          <div class="legend"><span>Family</span><span>Baseline</span><span>New solver</span></div>
+<!-- coverage -->
+<div class="pair"><strong>Path</strong><div class="rate baseline" aria-label="Baseline proved 4 / 12"><div class="track"><span style="width:33.3333%"></span></div><b>4/12</b></div><div class="rate candidate" aria-label="New solver proved 12 / 12"><div class="track"><span style="width:100.0000%"></span></div><b>12/12</b></div></div>
+<div class="pair"><strong>Rational blocks</strong><div class="rate baseline" aria-label="Baseline proved 4 / 12"><div class="track"><span style="width:33.3333%"></span></div><b>4/12</b></div><div class="rate candidate" aria-label="New solver proved 12 / 12"><div class="track"><span style="width:100.0000%"></span></div><b>12/12</b></div></div>
+<div class="pair"><strong>Transport</strong><div class="rate baseline" aria-label="Baseline proved 4 / 12"><div class="track"><span style="width:33.3333%"></span></div><b>4/12</b></div><div class="rate candidate" aria-label="New solver proved 12 / 12"><div class="track"><span style="width:100.0000%"></span></div><b>12/12</b></div></div>
+<div class="pair"><strong>Infeasible transport</strong><div class="rate baseline" aria-label="Baseline proved 4 / 12"><div class="track"><span style="width:33.3333%"></span></div><b>4/12</b></div><div class="rate candidate" aria-label="New solver proved 12 / 12"><div class="track"><span style="width:100.0000%"></span></div><b>12/12</b></div></div>
+<div class="pair"><strong>Random sparse</strong><div class="rate baseline" aria-label="Baseline proved 2 / 12"><div class="track"><span style="width:16.6667%"></span></div><b>2/12</b></div><div class="rate candidate" aria-label="New solver proved 2 / 12"><div class="track"><span style="width:16.6667%"></span></div><b>2/12</b></div></div>
+<div class="pair"><strong>Random dense</strong><div class="rate baseline" aria-label="Baseline proved 4 / 12"><div class="track"><span style="width:33.3333%"></span></div><b>4/12</b></div><div class="rate candidate" aria-label="New solver proved 6 / 12"><div class="track"><span style="width:50.0000%"></span></div><b>6/12</b></div></div>
+<div class="pair"><strong>Size limits</strong><div class="rate baseline" aria-label="Baseline proved 0 / 6"><div class="track"><span style="width:0.0000%"></span></div><b>0/6</b></div><div class="rate candidate" aria-label="New solver proved 0 / 6"><div class="track"><span style="width:0.0000%"></span></div><b>0/6</b></div></div>
+<!-- /coverage -->
+        </div>
+        <p class="note">For the 22 cases both versions proved, the sum of per-case median times fell from 883.434 to 878.400 ms. A 0.57% difference gives little evidence of a general speedup. Of the 22 cases the new solver missed, 16 hit arithmetic limits, two timed out and four deliberately exceeded its input limits.</p>
+      </div>
+      <div id="timing" class="tab-panel" role="tabpanel" data-group="results" aria-labelledby="by-size">
+        <h3>All eight 1,024-variable inputs passed</h3>
+        <p>Each seed column reports the median of five end-to-end solves. Peak memory is the highest reading across all ten runs in that family. The baseline rejected all eight inputs.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Time and memory for structured LPs">
+        <table class="measurements"><thead><tr><th>Family</th><th>Rows</th><th>Seed 41<br>ms</th><th>Seed 73<br>ms</th><th>Peak RSS<br>MiB</th></tr></thead><tbody>
+<!-- timing -->
+<tr><td>Path</td><td>1023</td><td>255.8</td><td>246.7</td><td>122.7</td></tr>
+<tr><td>Rational blocks</td><td>1024</td><td>593.0</td><td>595.5</td><td>125.0</td></tr>
+<tr><td>Transport</td><td>64</td><td>407.9</td><td>381.3</td><td>23.8</td></tr>
+<tr><td>Infeasible transport</td><td>64</td><td>158.7</td><td>164.6</td><td>21.1</td></tr>
+<!-- /timing -->
+        </tbody></table></div>
+        <p class="note">Measured on an Apple M2 Pro with 16 GiB of memory. Two inputs per family cannot establish a two-second guarantee for other models of this size.</p>
+      </div>
+      <div id="netlib" class="tab-panel" role="tabpanel" data-group="results" aria-labelledby="by-source">
+        <h3>Only SC105 passed among seven new Netlib cases</h3>
+        <p>Each case exceeded the old dimension limits. These models are separate from the synthetic cases and the earlier RSI suite. The new solver imported two and proved one.</p>
+        <dl class="record"><dt>SC105 · Exact optimum</dt><dd>103 variables and 105 constraints. The exact optimum of −5064062500/97008861 agrees with the published minimum to its reported precision.</dd>
+        <dt>SC205 · Arithmetic limit</dt><dd>The import succeeded, but exact arithmetic reached its limit before the solve finished.</dd>
+        <dt>ADLITTLE, SCAGR7 and SHARE2B · Missing finite bounds</dt><dd>Current propagation rules cannot derive finite upper bounds for every variable from the original constraints.</dd>
+        <dt>BLEND and STOCFOR1 · Unsupported format</dt><dd>The MPS reader cannot yet handle descriptive text on the NAME line.</dd></dl>
+        <p class="note">HiGHS read the original MPS files with no time limit and returned a numerical optimum for all seven. Its SCAGR7 value differs from the <a href="https://netlib.org/lp/data/readme">Netlib summary</a>. This check compares numerical results only.</p>
+      </div>
+      <details class="paper">
+        <summary>How we checked 1,170 runs</summary>
+        <div><p>The 117 inputs comprised 39 development cases from seed 0 and 78 holdout cases from seeds 41 and 73. Each version ran each input five times, alternating which version went first. The two-second limit covered startup, parsing, solving, internal verification and output.</p>
+        <p>A separate Rust process checked all 580 results with proofs. Python then recomputed the 83 distinct certificates against the original inputs using exact fractions. We timed replay separately. On 45 cross-family regression cases, no certificate level, objective or gap deteriorated.</p>
+        <pre><code>python3 tools/scaling/expanded_report.py --check
+python3 tests/netlib_check_smoke.py</code></pre></div>
+      </details>
+      <div class="evidence-links">
+        <a href="docs/scaling/expanded/cross-family.csv" download>45-case regression CSV</a>
+        <a href="docs/scaling/expanded/scaling.png">Scaling curves</a>
+        <a href="docs/scaling/expanded/summary.csv" download>Per-case CSV</a>
+        <a href="docs/scaling/expanded/netlib.csv" download>Netlib CSV</a>
+        <a href="docs/scaling/expanded/sc105-candidate.json" download>SC105 certificate</a>
+      </div>
+    </section>
+
+    <section class="section" id="commercial">
+      <div class="section-heading">
+        <div class="eyebrow">Commercial solvers · December 2026</div>
+        <h2>How close are we to commercial solvers?</h2>
+        <p class="lede">Our solver can certify small, bounded models with exact arithmetic. It is still far behind on model size, supported formats and integer search. We have no matched timing results against commercial engines.</p>
+      </div>
+      <div class="compare-head" aria-hidden="true"><span>Benchmark</span><span>Published results · H. Mittelmann, ASU</span><span>Optimize Anything · local build</span></div>
+      <article class="compare-row">
+        <h3><a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a><small>Linear programs</small></h3>
+        <div><h4>Published results</h4>
+          <strong>COPT 9.0.0 <b>65/65</b> · MOSEK 11.2.3 <b>53/65</b></strong>
+          <p>On <code>dlr2</code>, with 38,868,107 variables and 7,132,926 rows, COPT took 330 s and MOSEK took 3,792 s to find an optimal basic solution.</p>
+        </div>
+        <div><h4>Our local build</h4>
+          <strong>1,024 variables · 2,048 rows</strong>
+          <p>All 49 models with dimensions in the table exceed our variable limit. The other 16 are undisclosed. We verified all eight structured <a href="#timing">1,024-variable tests</a> and just <a href="#netlib">one of seven Netlib cases</a>.</p>
+        </div>
+      </article>
+      <article class="compare-row">
+        <h3><a href="https://plato.asu.edu/ftp/milp.html">MIPLIB 2017</a><small>Mixed-integer LP</small></h3>
+        <div><h4>Published results</h4>
+          <strong>COPT 9.0.0 <b>225/240</b> · OptVerse 2.0.1 <b>210/240</b></strong>
+          <p>Both solved all four cases that fit our size limits in the <a href="https://plato.asu.edu/ftp/milp_tables/12threads.res">12-thread results</a>. The study permuted rows and columns and applied a short SCIP presolve.</p>
+        </div>
+        <div><h4>Our local build</h4>
+          <strong>64 variables · 128 rows</strong>
+          <p>Only 4 of 240 original models fit. Of these, two failed to import and two yielded verified feasible solutions. We proved no optima. The other 236 did not enter the solver.</p>
+        </div>
+      </article>
+      <p class="note compare-method">ASU tested LPopt on 19 Nov 2026 with an i7-11700K, 64 GB and 15,000 s per model. Its 20 Nov MILP test used a Ryzen 9 5900X, 128 GB, 12 threads and 7,200 s. Our tests used different inputs or preprocessing and much shorter limits. Published solve counts follow each study’s criteria.</p>
+
+      <h3 class="compare-title">Where the four small models stopped</h3>
+      <p>We screened the full <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 benchmark set</a> by original dimensions. We tried every eligible MPS file unchanged, with one 10 s solve per successful import and a separate certificate check. All four objectives are minimized.</p>
+      <div class="table-wrap screen-results" tabindex="0" role="region" aria-label="MIPLIB 2017 local results">
+        <table><thead><tr><th scope="col">Instance</th><th scope="col">Variables × rows</th><th scope="col">Published minimum</th><th scope="col">Local result</th></tr></thead><tbody>
+<!-- mip-screen -->
+<tr><th scope="row">gen-ip002</th><td>41 × 24</td><td>-4783.733392</td><td>Import failed at <code>LI</code></td></tr>
+<tr><th scope="row">gen-ip054</th><td>30 × 27</td><td>6840.96564179</td><td>Import failed at <code>LI</code></td></tr>
+<tr><th scope="row">markshare_4_0</th><td>34 × 4</td><td>1</td><td>63 feasible · node limit</td></tr>
+<tr><th scope="row">neos5</th><td>63 × 63</td><td>15</td><td>16 feasible · LP iteration limit</td></tr>
+<!-- /mip-screen -->
+        </tbody></table>
+      </div>
+      <p class="note">The importer rejected integer lower bounds (<code>LI</code>). The other runs stopped at 512 search nodes and 20,000 LP iterations respectively. We also read the original MPS files with HiGHS 1.10.0 and checked both points against the bounds, integrality conditions, rows and objective. This confirms feasibility only.</p>
+      <div class="evidence-links"><a href="docs/scaling/commercial/miplib2017-screen.csv" download>Four-case results and hashes · CSV</a><a href="docs/scaling/commercial/milp-limits.csv" download>Size counts · CSV</a></div>
+
+      <figure class="size-study">
+        <figcaption><h3>How many models would fit a larger MILP solver?</h3>
+        <p>Just 28 of 240 would fit at 1,024 variables and 2,048 rows. The chart counts original dimensions only. Import, memory, search and proof can still fail.</p></figcaption>
+<!-- size-curve -->
+<div class="fit-curve">
+  <div class="fit-plot" role="img" aria-label="Models within the variable and constraint limits, out of 240 · 64 × 128 → 4, 1,024 × 2,048 → 28, 262,144 × 524,288 → 227">
+    <svg viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0H1200 M0 60H1200 M0 120H1200 M0 180H1200 M0 240H1200" stroke="#cfddd9" fill="none" vector-effect="non-scaling-stroke"/>
+      <polygon points="0,240 0,236 100,234 200,227 300,220 400,212 500,198 600,165 700,145 800,110 900,78 1000,50 1100,29 1200,13 1200,240" fill="#d8ede5" fill-opacity=".72"/>
+      <polyline points="0,236 100,234 200,227 300,220 400,212 500,198 600,165 700,145 800,110 900,78 1000,50 1100,29 1200,13" stroke="#08695b" fill="none" vector-effect="non-scaling-stroke" stroke-width="2.5"/>
+    </svg>
+    <span style="left:0%;bottom:1.66667%">4</span><span style="left:16.6667%;bottom:5.41667%">13</span><span style="left:33.3333%;bottom:11.6667%">28</span><span style="left:50%;bottom:31.25%">75</span><span style="left:66.6667%;bottom:54.1667%">130</span><span style="left:83.3333%;bottom:79.1667%">190</span><span style="left:100%;bottom:94.5833%">227</span>
+    <i hidden></i>
+  </div>
+  <div class="fit-axis" aria-hidden="true"><span>64</span><span>1,024</span><span>16,384</span><span>262,144</span></div>
+  <div class="fit-tools" hidden>
+    <label for="size-limit">MILP variable limit</label>
+    <input id="size-limit" type="range" min="0" max="12" value="0" data-counts="4,6,13,20,28,42,75,95,130,162,190,211,227">
+    <output for="size-limit"></output>
+  </div>
+</div>
+<!-- /size-curve -->
+        <p class="note">Horizontal axis · variable limit, doubling at each step. The row limit is twice that value. Labels show how many of 240 models fit. Only the first point is implemented.</p>
+      </figure>
+
+      <h3 class="compare-title">Where the product capabilities differ</h3>
+      <ul class="editorial-list capability-list">
+        <li><strong>Gurobi</strong><p>Its <a href="https://docs.gurobi.com/projects/optimizer/en/current/concepts/parameters/guidelines.html">LP optimizer</a> can run competing algorithms concurrently. For <a href="https://docs.gurobi.com/projects/optimizer/en/current/features/nonlinear.html">nonlinear models</a>, spatial branch-and-bound can handle logarithms and exponentials. We use exact simplex for LP and support bounded polynomials up to degree eight in at most eight variables.</p></li>
+        <li><strong>IBM CPLEX</strong><p>Uses <a href="https://www.ibm.com/docs/en/icos/22.1.2?topic=concepts-branch-cut-in-cplex">branch-and-cut</a> and handles <a href="https://www.ibm.com/docs/en/icos/22.1.2?topic=mip-stating-problem">mixed-integer quadratic objectives and constraints</a>. Our MILP search uses branch-and-bound with a default budget of 512 nodes. Discrete quadratic models use our smaller polynomial solver.</p></li>
+        <li><strong>MOSEK</strong><p>Supports <a href="https://docs.mosek.com/latest/intro/overview.html">second-order, exponential, power and semidefinite cones</a>. Our convex quadratic solver accepts linear constraints and up to eight variables. We lack a general conic or semidefinite interface.</p></li>
+      </ul>
+      <details><summary>Historical LP comparison with Gurobi, CPLEX and MOSEK</summary>
+        <div><p>In <a href="https://www.pure.ed.ac.uk/ws/portalfiles/portal/186294768/ALT2020_MPC_Tulip.pdf#page=22">a 2021 study, Table 1</a>, Gurobi 9.0 solved 41 of 43 LPs, CPLEX 12.10 solved 39 and MOSEK 9.2 solved 43. The study used single-threaded interior-point methods without crossover, 16 GB and a 10,000 s limit. These older versions and cases are separate from the November 2026 results.</p></div>
+      </details>
+      <div class="callout"><strong>What it will take to demonstrate parity</strong><p>First support integer bounds and sparse input, then improve integer search on fresh instances. For a direct test, freeze the original models and solver versions, match hardware, threads, tolerances and time limits, and count every failure. Compare feasibility, objective bounds and gaps before speed. Report independently checked exact certificates separately.</p></div>
+    </section>
+
+    <section class="section" id="evolution">
+      <div class="section-heading">
+        <div class="eyebrow">RSI experiments</div>
+        <h2>What each round improved</h2>
+        <p class="lede">Both candidates remain experimental. Neither ships in the solver. Each time reduction uses that round’s baseline. The first number is the initial run and the second comes from an independent rebuild.</p>
+      </div>
+      <div class="timeline">
+        <div class="phase"><div class="phase-time">Pilot<span>Rejected</span></div>
+        <div class="phase-body"><h3>Reuse the reciprocal of each pivot</h3><p>Training time fell by 3.56%, short of the 5% threshold. The candidate did not advance to holdout testing.</p></div></div>
+        <div class="phase"><div class="phase-time">Baseline to v1<span>Retained</span></div>
+        <div class="phase-body"><h3>Improve integer starting solutions and find feasible polynomial points</h3><p>The candidate also reused node models. Training time fell by 33.56% and 28.51%, and holdout time by 14.37% and 14.69%. Objective matches on the 13 public benchmarks increased from six to ten.</p></div></div>
+        <div class="phase"><div class="phase-time">v1 to v2<span>Retained</span></div>
+        <div class="phase-body"><h3>Use variable bounds to detect redundant and conflicting constraints</h3><p>Training time fell by 21.97% and 20.35%, and holdout time by 14.80% and 13.86%. Ten public objectives still matched. The Rust checker proved four optima.</p></div></div>
+      </div>
+      <div class="callout amber"><strong>One case accounts for most of the improvement.</strong><p>MARKSHARE1 accounted for 92.8% of the net holdout savings in the first v2 run. Excluding it and FLUGPL, total time increased by 1.52% across the remaining 20 cases. The next comparison will test the original solver directly against v2 using product defaults.</p></div>
+      <a class="button" href="docs/rsi.en.html">Read the RSI report and charts</a>
+    </section>
+
+    <section class="section" id="sources">
+      <div class="section-heading"><div class="eyebrow">Milestones</div><h2>Project history</h2></div>
+      <dl class="record">
+        <dt>13 December 2026 · Local build</dt>
+        <dd>Expanded continuous LP support, added independent proof replay and regression checks for solution quality, and tested additional public models. The baseline commit is <code>325ac2b</code>. The new implementation has passed local tests and is awaiting release.</dd>
+        <dt>12–13 December 2026 · Terminal and RSI</dt>
+        <dd>Made the terminal the primary interface. Added multiple solver families, reproducible candidate experiments, scaling curves and round-by-round reports.</dd>
+        <dt>25 November 2026 · Initial design</dt>
+        <dd>Designed a browser prototype and a certificate verification flow. Staffing, dates and automated release plans from that draft remain proposals.</dd>
+      </dl>
+      <div class="evidence-links"><a href="https://github.com/SMU-DIGA/optimize-anything">Repository (members)</a><a href="PLAN.en.md" download>Download the plan</a></div>
+    </section>
+    <footer><span>Optimize Anything · Roadmap and progress</span><span>Updated 13 December 2026</span></footer>
+  </main>
+</div>
+<script src="docs/project/plan.js"></script>
+</body>
+</html>

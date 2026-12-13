@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'docs/rsi*', 'PLAN*.md', 'solver-plan*.html', 'docs/project/**', 'tools/project_page.py', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/scaling/**', 'docs/rsi*', 'PLAN*.md', 'solver-plan*.html', 'docs/project/**', 'tools/project_page.py', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,15 @@ jobs:
           python3 tests/voice_smoke.py
           python3 tests/optimization_smoke.py
           python3 tests/scaling_smoke.py
+          python3 tests/expanded_cases_smoke.py
+          python3 tests/expanded_bench_smoke.py
+          python3 tests/expanded_audit_smoke.py
+          python3 tests/expanded_report_smoke.py
+          python3 tests/netlib_check_smoke.py
+          python3 tools/scaling/expanded_report.py --check
+          python3 tools/rsi/html_report.py --check
+          python3 tools/rsi/html_report_en.py --check
+          python3 tools/project_page.py --check --site "$RUNNER_TEMP/project-pages"
           python3 tests/rsi_process_smoke.py
           python3 tests/rsi_agent_smoke.py
           python3 tests/rsi_smoke.py

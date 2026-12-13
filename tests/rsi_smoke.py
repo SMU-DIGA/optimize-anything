@@ -72,6 +72,29 @@ class RsiTests(unittest.TestCase):
         self.assertFalse(score['eligible'])
         self.assertIn('checker rejected', score['rejection'])
 
+    def test_faster_worse_feasible_incumbent_never_passes(self):
+        for sense, old, worse in [('min', '1', '2'), ('max', '2', '1')]:
+            model = dict(name='choice', sense=sense, objective=['1'], constraints=[],
+                         variables=[dict(name='x', kind='integer', lower='0', upper='3')])
+            self.model_path.write_text(json.dumps(model))
+            self.protected[str(self.model_path)] = rsi.digest(self.model_path)
+            self.case['model'] = model
+            scores = []
+            for value, seconds in [(old, 1), (worse, .1)]:
+                envelope = dict(bundle=dict(schema_version=2, model=model, feasible_solution=[value]),
+                                result=dict(status='node_limit', objective=value, solution=[value]),
+                                verification=dict(claim='exact_optimal', objective='999'))
+                score = self.evaluate(envelope)
+                self.assertTrue(score['eligible'], score)
+                row = score['cases'][0]
+                self.assertEqual((row['claim'], row['sense'], row['checked_objective']),
+                                 ('exact_feasible', sense, value))
+                score['median_total_seconds'] = seconds
+                scores.append(score)
+            self.assertFalse(rsi.improved(*scores, .05))
+            self.assertFalse(rsi.no_regressions(*scores))
+            self.assertTrue(rsi.no_regressions(*reversed(scores)))
+
     def test_rejects_valid_proof_for_a_changed_input_model(self):
         false = copy.deepcopy(self.valid)
         false['bundle']['model']['name'] = 'different input'
@@ -106,6 +129,7 @@ class RsiTests(unittest.TestCase):
         self.assertTrue(score['eligible'])
         self.assertEqual(score['proven'], 0)
         self.assertEqual(score['cases'][0]['claim'], 'no_claim')
+        self.assertIsNone(score['cases'][0]['checked_objective'])
 
     def test_cancelled_solver_is_no_claim_and_cannot_hide_a_result_or_crash(self):
         for code in (0, 1):
@@ -191,6 +215,7 @@ class RsiTests(unittest.TestCase):
                 score = self.evaluate(envelope)
                 self.assertTrue(score['eligible'], score)
                 self.assertTrue(score['cases'][0]['lean_checked'])
+                self.assertEqual(score['cases'][0]['checked_objective'], None if infeasible else '1')
                 self.assertEqual(gate.call_args.args[1], claim)
             with patch.object(rsi, 'check_lean', side_effect=ValueError('kernel rejected')):
                 self.assertFalse(self.evaluate(envelope)['eligible'])
@@ -284,6 +309,7 @@ class RsiTests(unittest.TestCase):
                                       '--cases-per-split', '1',
                                       '--timeout', '10', '--output', str(destination)]), 0)
         report = json.loads((destination / 'report.json').read_text())
+        self.assertEqual(report['schema_version'], 2)
         self.assertEqual(report['retained']['name'], 'candidate-1', report)
         self.assertEqual(len(report['rounds']), 1)
         self.assertFalse(report['production_modified'])

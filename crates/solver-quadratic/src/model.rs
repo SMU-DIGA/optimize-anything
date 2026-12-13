@@ -10,13 +10,19 @@ pub(crate) struct Prepared {
 }
 
 pub(crate) fn prepare(problem: &QpProblem) -> Result<Prepared, ModelError> {
-    let linear = validate_model(&problem.linear)?;
     let n = problem.linear.variables.len();
-    if n > MAX_VARIABLES || linear.b.len() > MAX_CANONICAL_ROWS {
+    // Check the QP budget before the LP normalizer allocates a dense matrix.
+    // Both variable bounds and each equality contribute two canonical rows.
+    let constraints = &problem.linear.constraints;
+    if n > MAX_VARIABLES
+        || 2 * n + constraints.len() + constraints.iter().filter(|c| c.relation == "eq").count()
+            > MAX_CANONICAL_ROWS
+    {
         return Err(ModelError::unsupported(format!(
             "精确 QP 后端仅支持最多 {MAX_VARIABLES} 个变量和 {MAX_CANONICAL_ROWS} 条规范化约束。"
         )));
     }
+    let linear = validate_model(&problem.linear)?;
     if problem
         .linear
         .variables

@@ -764,7 +764,7 @@ impl Terminal {
         self.line(
             2,
             &format!(
-                "模型  {} / 64 个变量 · {} / 128 条约束",
+                "模型  {} 个变量 · {} 条约束",
                 self.context.variables, self.context.constraints
             ),
             None,

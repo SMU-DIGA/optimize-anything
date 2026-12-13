@@ -10,7 +10,7 @@ RSI 在这里指一个有反馈的开发循环：提出候选 solver → 测量 
 
 **当前开发状态：Lean / Rust 形式化证明任务已暂停，先完成代码实现。** 默认 RSI 依靠独立 Rust checker，不需要或启动 Lean；`--require-lean` 仅保留为恢复证明任务后显式启用的实验选项。新增 JSON 解析/模型翻译与 Rust 算术证明草稿尚未完成验收，不能把它们计作已证明能力。下文的历史实验记录不代表这些新草稿已通过。
 
-本轮开发中，agent 实际实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品的线性内核仍使用 Bland；二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
+本轮开发中，agent 实际实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品在 64 变量、128 行以内默认用 Bland。更大的连续 LP 默认用稀疏修正单纯形法和 Dantzig，必要时退回 Bland。二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
 
 ## 内部研发：运行一次小规模实验
 
@@ -48,7 +48,9 @@ runner 在命令后追加 `solve MODEL.json --json`。可以多次提供 `--cand
 | [MIPLIB 3.0](https://miplib2010.zib.de/miplib3/miplib3.html) | P0033、STEIN27 | FLUGPL、[MARKSHARE1](https://miplib.zib.de/instance_details_markshare1.html) |
 | [SFU 测试函数库](https://www.sfu.ca/~ssurjano/optimization.html) | Matyas、Rosenbrock（二维）、Beale | Booth、Three-Hump Camel、Goldstein–Price |
 
-这些是按当前建模能力选取的小型子集，不能代表全库成绩。线性模型上限为 64 变量、128 条约束。例如 Netlib 的 ADLITTLE 有 97 列，[AIR03](https://miplib.zib.de/instance_details_air03.html) 有 10,757 列，均超出上限。[Branin](https://www.sfu.ca/~ssurjano/branin.html) 有余弦项，当前多项式接口无法无损表示。未对这些题截断、降维或作近似替代。若要观察规模随变量数的变化，可另看[合成实例的规模曲线](scaling/README.md)。
+这套冻结子集沿用原有的 64 变量、128 条显式约束范围，不能代表全库成绩。产品和实验注册现允许连续 LP 达到 1,024 变量、2,048 条约束，含整数的线性模型仍限 64 变量、128 行。文件和实验输出另受字节上限约束。[连续 LP 扩展评测](scaling/expanded/README.md)单独报告新版结果，不混入原有 45 题的 RSI 曲线。共享规范化和核验逻辑的变动属于独立架构开发，常规 RSI 候选仍不能修改核验器、评测器或参考答案。
+
+[AIR03](https://miplib.zib.de/instance_details_air03.html) 有 10,757 列，超出上限。[Branin](https://www.sfu.ca/~ssurjano/branin.html) 有余弦项，当前多项式接口无法无损表示。未对这些题截断、降维或作近似替代。若要观察规模随变量数的变化，可另看[合成实例的规模曲线](scaling/README.md)。
 
 ### 复现实验
 
@@ -259,6 +261,10 @@ python3 tools/rsi/run.py --require-lean \
 该模式尚未提供仅可行证据的 Lean 定理，因此 `exact_feasible` 会被拒绝。正常预算停止可记录为 `no_claim`，但不计入已证明覆盖率，`lean_checked` 也保持 `false`；异常退出或进程崩溃不会当作正常预算停止。
 
 ## 比较与保留
+
+新实验采用 `schema_version: 2`。每道题的方向 `sense` 来自冻结模型。所有有解的结论都记录核验后的 `checked_objective` 与每次的 `objective_samples`，包括没有公开参考值的内置题。重复结果必须一致。最小化不能上升，最大化不能下降，已证最优的目标值须完全相同。已有可行解不能退化成无解或无结论。旧版 Lean 入口未返回目标值时，从已核验的点与原始目标重算。
+
+[实验筛选](../tools/rsi/protocol.py)和[发布验收](../tools/rsi/registry.py)都检查上述条件。历史 v1 报告可回看，缺少目标值而无法比较的仅可行解或误差界不能据此重新认证。报告版本与候选 v1、v2 的名称相互独立。
 
 首先要求**逐实例证据保证不退步**：精确最优/不可行不能退化为近似、仅可行或无结论，最优不能变成不可行；已认证的正 gap 不得增大。更多精确结论、从无结论获得全局界，或缩小已认证 gap 都可形成改进；证据质量相同时，训练集所有实例的中位时间之和须至少改善 5%。自报 pivot 数只供观察，不参与可信评分。
 

@@ -20,9 +20,10 @@ from fractions import Fraction
 
 from corpus import corpus
 from process_control import Cancelled, run_bounded
-from protocol import EXACT, GAP, better_guarantee, family, no_weaker, original_problem, validate_advanced
+from protocol import (EXACT, GAP, OBJECTIVE_CLAIMS, better_guarantee, family, no_weaker,
+                      objective_sense, original_problem, validate_advanced)
 from public_benchmarks import CACHE, manifest_digest, public_cases, reference_error, validate_public_manifest
-from registry import NAME, model_scope
+from registry import NAME, model_scope, rational
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_OUTPUT = 8 * 1024 * 1024
@@ -151,6 +152,7 @@ def validate_result(envelope, model, checker_claim):
         objective = sum(Fraction(a) * Fraction(b) for a, b in zip(model["objective"], point))
         if Fraction(result["objective"]) != objective:
             raise ValueError("result objective differs from exact model objective")
+        return str(objective)
     except (TypeError, KeyError, ZeroDivisionError) as error:
         raise ValueError("invalid exact solution or objective") from error
 
@@ -248,11 +250,21 @@ def evaluate(candidate, cases, checker, protected, directory, args):
                     else:
                         if claim == GAP:
                             raise ValueError('legacy certificate cannot establish a global gap')
-                        validate_result(envelope, case["model"], claim)
+                        point_value = validate_result(envelope, case["model"], claim)
                         gaps.append(None)
-                    if case.get('reference'):
-                        error = reference_error(case['reference'], verified)
-                        observations.append((str(Fraction(verified['objective'])), error))
+                        # The legacy Lean gate can use oa-check. It validates
+                        # the LP/MIP witness but omits its numeric details.
+                        if getattr(args, 'require_lean', False) and 'objective' not in verified:
+                            verified = dict(verified, objective=point_value)
+                    objective = None
+                    if claim in OBJECTIVE_CLAIMS:
+                        objective = rational(verified.get('objective'))
+                        if Fraction(result['objective']) != Fraction(objective):
+                            raise ValueError('result objective differs from checker')
+                    elif verified.get('objective') is not None:
+                        raise ValueError('infeasibility cannot carry an objective')
+                    error = reference_error(case['reference'], verified) if case.get('reference') else None
+                    observations.append((objective, error))
                     if getattr(args, 'require_lean', False):
                         if bundle.get('schema_version') == 3:
                             raise ValueError('Lean experiment does not support advanced problem families')
@@ -264,9 +276,12 @@ def evaluate(candidate, cases, checker, protected, directory, args):
                 return {"eligible": False, "rejection": f'{case["name"]}: {error}', "cases": rows}
         if len(set(claims)) != 1 or len(set(gaps)) != 1:
             return {"eligible": False, "rejection": f'{case["name"]}: inconsistent repeated claims', "cases": rows}
-        if case.get('reference') and len(set(observations)) != 1:
+        if len(set(observations)) != 1:
             return {"eligible": False, "rejection": f'{case["name"]}: inconsistent checked objectives', "cases": rows}
+        objective, error = observations[0]
         rows.append({"name": case["name"], "family": family(case['model']), "claim": claims[0],
+                     "sense": objective_sense(case['model']), "checked_objective": objective,
+                     "objective_samples": [value for value, _ in observations],
                      "absolute_gap": gaps[0], "median_seconds": statistics.median(elapsed),
                      "samples_seconds": elapsed, "reported_pivots": work,
                      "reported_termination": reasons,
@@ -274,9 +289,7 @@ def evaluate(candidate, cases, checker, protected, directory, args):
         if polynomial_point is not None:
             rows[-1]['checked_solution'] = polynomial_point
         if case.get('reference'):
-            objective, error = observations[0]
-            rows[-1].update(checked_objective=objective, reference_minimum=case['reference']['minimum'],
-                            reference_error=error)
+            rows[-1].update(reference_minimum=case['reference']['minimum'], reference_error=error)
     return {"eligible": True, "proven": sum(row["claim"] in PROVEN for row in rows),
             "median_total_seconds": sum(row["median_seconds"] for row in rows), "cases": rows}
 
@@ -417,7 +430,7 @@ def main(argv=None):
     candidate_queue = list(args.candidate)
     if not candidate_queue and not args.proposer:
         candidate_queue = [json.dumps([lab, '--rule', 'dantzig'])]
-    report = {'schema_version': 1, 'config': {key: str(value) if isinstance(value, Path) else value
+    report = {'schema_version': 2, 'config': {key: str(value) if isinstance(value, Path) else value
                                             for key, value in vars(args).items() if not key.startswith('_')},
               'checker_sha256': digest(checker), 'protected_inputs_sha256': dict(protected),
               'corpus_sha256': manifest_digest(manifest),

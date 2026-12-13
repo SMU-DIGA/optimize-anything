@@ -103,6 +103,29 @@ fn combinatorial() -> Value {
 }
 
 #[test]
+fn continuous_lp_dimension_endpoints_replay_through_frozen_checker() {
+    let fixture = Fixture::new();
+    for (n, m, rule) in [(1024, 0, "bland"), (1, 2048, "dantzig")] {
+        let variables: Vec<_> = (0..n)
+            .map(|i| json!({"name":format!("x{i}"), "lower":"0", "upper":"1"}))
+            .collect();
+        let row = json!({"name":"cap", "coefficients":["1"], "relation":"le", "rhs":"1"});
+        let mut objective = vec!["0"; n];
+        objective[n - 1] = "1";
+        let problem = json!({
+            "name":"endpoint", "sense":"max", "variables":variables,
+            "objective":objective, "constraints":vec![row; m]
+        });
+        let output = decoded(fixture.candidate(&problem, rule, &[]));
+        let checked = decoded(fixture.check(&output["bundle"], true));
+        assert_eq!(checked["claim"], "exact_optimal");
+        assert_eq!(checked["objective"], "1");
+        assert_eq!(checked["solution"].as_array().unwrap().len(), n);
+        assert_eq!(checked["solution"][n - 1], "1");
+    }
+}
+
+#[test]
 fn native_candidates_and_external_checker_cover_all_advanced_families() {
     let fixture = Fixture::new();
     for (problem, objective, claim) in [

@@ -9,16 +9,21 @@
 
 mod rational;
 mod simplex;
+mod sparse;
 pub use rational::Rational;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::sync::atomic::AtomicBool;
 
+/// Dense backend and mixed-integer model limits.
 pub const MAX_VARIABLES: usize = 64;
 pub const MAX_CONSTRAINTS: usize = 128;
+/// Only all-continuous linear models are routed to the expanded backend.
+pub const MAX_LP_VARIABLES: usize = 1024;
+pub const MAX_LP_CONSTRAINTS: usize = 2048;
 pub const DEFAULT_LP_ITERATIONS: usize = 10_000;
 
-/// Experimental entering-variable policies. Production calls retain Bland.
+/// Explicit entering-variable policies. The small-model default remains Bland.
 /// Every policy produces candidate certificates that still require verification.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum PivotRule {
@@ -140,8 +145,8 @@ pub struct SolveResult {
     pub vertices_checked: usize,
 }
 #[derive(Clone, Debug)]
-pub struct CanonicalModel {
-    pub a: Vec<Vec<Rational>>,
+pub struct CanonicalModel<Row = Vec<Rational>> {
+    pub a: Vec<Row>,
     pub b: Vec<Rational>,
     pub objective: Vec<Rational>,
     pub original_objective: Vec<Rational>,
@@ -149,15 +154,58 @@ pub struct CanonicalModel {
 
 /// Validate and normalize without running any optimization algorithm.
 pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
+    canonicalize(
+        model,
+        |row| row,
+        |n, j, value| {
+            let mut row = vec![Rational::ZERO; n];
+            row[j] = value;
+            row
+        },
+    )
+}
+
+pub type SparseRow = Vec<(usize, Rational)>;
+
+/// Same row order, signs and bounds as the dense representation. No slack
+/// columns or tableau, even when used to replay an untrusted certificate.
+pub fn sparse_model(model: &Model) -> Result<CanonicalModel<SparseRow>, ModelError> {
+    canonicalize(
+        model,
+        |row| {
+            row.into_iter()
+                .enumerate()
+                .filter(|(_, value)| !value.is_zero())
+                .collect()
+        },
+        |_, j, value| vec![(j, value)],
+    )
+}
+
+/// Validate an input without retaining the matrix or materializing bound rows.
+pub fn validate_model_shape_and_numbers(model: &Model) -> Result<(), ModelError> {
+    canonicalize(model, |_| (), |_, _, _| ()).map(|_| ())
+}
+
+fn canonicalize<Row>(
+    model: &Model,
+    convert: impl Fn(Vec<Rational>) -> Row,
+    unit: impl Fn(usize, usize, Rational) -> Row,
+) -> Result<CanonicalModel<Row>, ModelError> {
     let n = model.variables.len();
-    if !(1..=MAX_VARIABLES).contains(&n) {
+    let (variables, constraints) = if model.variables.iter().all(|v| v.kind == "continuous") {
+        (MAX_LP_VARIABLES, MAX_LP_CONSTRAINTS)
+    } else {
+        (MAX_VARIABLES, MAX_CONSTRAINTS)
+    };
+    if !(1..=variables).contains(&n) {
         return Err(ModelError::unsupported(format!(
-            "仅支持 1–{MAX_VARIABLES} 个变量。"
+            "仅支持 1–{variables} 个变量。"
         )));
     }
-    if model.constraints.len() > MAX_CONSTRAINTS {
+    if model.constraints.len() > constraints {
         return Err(ModelError::unsupported(format!(
-            "仅支持最多 {MAX_CONSTRAINTS} 条原始线性约束。"
+            "仅支持最多 {constraints} 条原始线性约束。"
         )));
     }
     if model.sense != "max" && model.sense != "min" {
@@ -198,17 +246,18 @@ pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
         let rhs: Rational = constraint.rhs.parse()?;
         match constraint.relation.as_str() {
             "le" => {
-                a.push(row);
+                a.push(convert(row));
                 b.push(rhs);
             }
             "ge" => {
-                a.push(negate(&row)?);
+                a.push(convert(negate(&row)?));
                 b.push(rhs.checked_neg()?);
             }
             "eq" => {
-                a.push(row.clone());
+                let opposite = negate(&row)?;
+                a.push(convert(row));
                 b.push(rhs);
-                a.push(negate(&row)?);
+                a.push(convert(opposite));
                 b.push(rhs.checked_neg()?);
             }
             _ => return Err(ModelError::unsupported("约束关系必须为 le、ge 或 eq。")),
@@ -227,12 +276,9 @@ pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
                 "binary 变量必须显式提供位于 [0,1] 内的上下界；不会截断或取整。",
             ));
         }
-        let mut row = vec![Rational::ZERO; n];
-        row[i] = Rational::ONE;
-        a.push(row.clone());
+        a.push(unit(n, i, Rational::ONE));
         b.push(upper);
-        row[i] = Rational::NEG_ONE;
-        a.push(row);
+        a.push(unit(n, i, Rational::NEG_ONE));
         b.push(lower.checked_neg()?);
     }
     Ok(CanonicalModel {
@@ -244,7 +290,15 @@ pub fn validate_model(model: &Model) -> Result<CanonicalModel, ModelError> {
 }
 
 pub fn parse_vector(values: &[String]) -> Result<Vec<Rational>, ModelError> {
-    values.iter().map(|v| v.parse()).collect()
+    values
+        .iter()
+        .map(|v| match v.as_str() {
+            "0" => Ok(Rational::ZERO),
+            "1" => Ok(Rational::ONE),
+            "-1" => Ok(Rational::NEG_ONE),
+            _ => v.parse(),
+        })
+        .collect()
 }
 fn negate(values: &[Rational]) -> Result<Vec<Rational>, ModelError> {
     values.iter().map(|v| v.checked_neg()).collect()
@@ -268,7 +322,11 @@ pub fn solve_lp(model: &Model) -> SolveResult {
 
 /// Explicit pivot budget, shared across Phase I, artificial cleanup, and Phase II.
 pub fn solve_lp_with_limit(model: &Model, max_iterations: usize) -> SolveResult {
-    solve_lp_with_rule(model, max_iterations, PivotRule::Bland)
+    solve_lp_with_limit_and_cancellation(model, max_iterations, None)
+}
+
+fn needs_sparse(model: &Model) -> bool {
+    model.variables.len() > MAX_VARIABLES || model.constraints.len() > MAX_CONSTRAINTS
 }
 
 /// Development entry point for comparing exact pivot policies. This does not
@@ -277,7 +335,8 @@ pub fn solve_lp_with_rule(model: &Model, max_iterations: usize, rule: PivotRule)
     solve_lp_with_rule_and_cancellation(model, max_iterations, rule, None)
 }
 
-/// Solve with Bland's rule and an optional cross-thread cancellation flag.
+/// Large continuous problems use Dantzig with a bounded fallback to Bland.
+/// Smaller LPs and MIP relaxations retain their original Bland policy.
 /// A flag set to true stops at the next iteration boundary and returns `cancelled`
 /// without a candidate certificate. Keep the flag set until the call returns.
 pub fn solve_lp_with_limit_and_cancellation(
@@ -285,7 +344,12 @@ pub fn solve_lp_with_limit_and_cancellation(
     max_iterations: usize,
     cancellation: Option<&AtomicBool>,
 ) -> SolveResult {
-    solve_lp_with_rule_and_cancellation(model, max_iterations, PivotRule::Bland, cancellation)
+    let rule = if needs_sparse(model) {
+        PivotRule::Dantzig
+    } else {
+        PivotRule::Bland
+    };
+    solve_lp_with_rule_and_cancellation(model, max_iterations, rule, cancellation)
 }
 
 /// Cancellable version of the development pivot-policy entry point.

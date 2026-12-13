@@ -36,7 +36,14 @@ pub(crate) fn solve(
         iterations: 0,
         vertices_checked: 0,
     };
-    if let Err(error) = run(model, max_iterations, rule, cancellation, &mut result) {
+    // The dense tableau is bounded by the original small-model limits.
+    // Oversized mixed-integer relaxations are rejected during validation.
+    let backend = if crate::needs_sparse(model) {
+        crate::sparse::run
+    } else {
+        run
+    };
+    if let Err(error) = backend(model, max_iterations, rule, cancellation, &mut result) {
         result.status = match error.kind {
             ErrorKind::Unsupported => "unsupported",
             ErrorKind::ArithmeticLimit => "arithmetic_limit",

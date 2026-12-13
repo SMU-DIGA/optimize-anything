@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/rsi'))
 import run as rsi
 from corpus import corpus
-from protocol import GAP, family, no_weaker, validate_advanced
+from protocol import GAP, family, no_weaker, objective_sense, validate_advanced
 
 
 def linear(kind='continuous'):
@@ -47,11 +47,12 @@ class ProtocolTests(unittest.TestCase):
                    'global_bound': '0', 'absolute_gap': '1/100'}
         return envelope, checked
 
-    def evaluate(self, problem, envelope, checked):
+    def evaluate(self, problem, envelope, checked, *more):
         with tempfile.TemporaryDirectory(prefix='oa-protocol-') as temporary:
             directory = Path(temporary)
-            args = argparse.Namespace(timeout=1, repeats=1)
-            with patch.object(rsi, 'invoke', side_effect=[(0, envelope, .001), (0, checked, .001)]):
+            args = argparse.Namespace(timeout=1, repeats=1+len(more))
+            replies = [(0, item, .001) for pair in [(envelope, checked), *more] for item in pair]
+            with patch.object(rsi, 'invoke', side_effect=replies):
                 return rsi.evaluate({'command': ['fixture-native'], 'files': {}},
                     [{'name': 'fixture', 'model': problem, 'path': directory / 'input.json'}],
                     directory / 'fixture-checker', {}, directory, args)
@@ -70,6 +71,43 @@ class ProtocolTests(unittest.TestCase):
         changed['model']['quadratic'] = [['2']]
         changed['model']['linear']['variables'][0]['kind'] = 'integer'
         self.assertEqual(family(changed), 'bounded_polynomial')
+
+    def test_sense_uses_original_model_and_template_semantics(self):
+        self.assertEqual(objective_sense(self.knapsack), 'max')
+        for kind in ('assignment', 'traveling_salesperson'):
+            self.assertEqual(objective_sense(dict(kind='combinatorial', model=dict(type=kind))), 'min')
+        self.assertEqual(objective_sense(self.polynomial), 'min')
+        self.qp['model']['linear']['sense'] = 'max'
+        self.assertEqual(objective_sense(self.qp), 'max')
+
+    def test_repeated_checked_values_must_agree_without_a_reference(self):
+        def response(x, value):
+            bundle = dict(schema_version=3, problem=self.polynomial)
+            fields = dict(solution=[x], objective=value)
+            return (dict(bundle=bundle, result=dict(status='feasible', **fields)),
+                    dict(accepted=True, claim='exact_feasible', **fields))
+        first = response('1', '1')
+        score = self.evaluate(self.polynomial, *first, response('1', '2/2'))
+        self.assertEqual(score['cases'][0]['objective_samples'], ['1', '1'])
+        score = self.evaluate(self.polynomial, *first, response('2', '4'))
+        self.assertFalse(score['eligible'])
+        self.assertIn('inconsistent checked objectives', score['rejection'])
+
+    def test_solver_cannot_supply_a_missing_or_conflicting_checker_value(self):
+        problem = linear('integer')
+        envelope = dict(bundle=dict(schema_version=2, model=problem, feasible_solution=['1']),
+                        result=dict(status='node_limit', objective='-2', solution=['1']))
+        for value in (None, '1', '-2/0', -2):
+            checked = dict(accepted=True, claim='exact_feasible', objective=value)
+            with self.subTest(value=value):
+                self.assertFalse(self.evaluate(problem, envelope, checked)['eligible'])
+
+    def test_smaller_gap_cannot_hide_worse_incumbent(self):
+        old = dict(claim=GAP, absolute_gap='1/4', checked_objective='-1/2', sense='min')
+        better = dict(old, absolute_gap='1/8', checked_objective='-2/4')
+        self.assertTrue(no_weaker(old, better))
+        for change in [dict(checked_objective='-7/16'), dict(checked_objective=None), dict(sense='max')]:
+            self.assertFalse(no_weaker(old, dict(better, **change)))
 
     def test_advanced_exact_result_uses_independent_numeric_details(self):
         envelope, checked = self.qp_response()

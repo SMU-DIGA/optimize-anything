@@ -112,7 +112,7 @@ def faster(data, split):
     return sum(a['ms'] > b['ms'] for a, b in data.values() if a['split'] == split)
 
 
-def progress_lines(runs, run):
+def progress_lines(runs, run, tr=str):
     """Chain within-build ratios. The intermediate v1 was timed again in round two."""
     lines = []
     for split, label in [(TRAIN, '训练'), (None, '全部'), (HOLDOUT, '留出')]:
@@ -124,19 +124,20 @@ def progress_lines(runs, run):
             raise ValueError('review the progress chart range')
         # The plot covers 0–50%. Labels use the same coordinates as the SVG.
         y1, y2 = (100 - 200 * value for value in (first, cumulative))
+        description = tr('{label}题目，原版 0%，v1 实测降低 {first:.2%}，v2 估算累计降低 {cumulative:.2%}')
         lines.append(f'''<div class="series {split or 'all'}" role="img"
-            aria-label="{label}题目，原版 0%，v1 实测降低 {first:.2%}，v2 估算累计降低 {cumulative:.2%}">
+            aria-label="{description.format(label=tr(label), first=first, cumulative=cumulative)}">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <line x1="0" y1="100" x2="50" y2="{y1:.4f}"/>
             <line x1="50" y1="{y1:.4f}" x2="100" y2="{y2:.4f}" stroke-dasharray="6 5"/>
           </svg>
           <span class="mid" style="top:{y1:.4f}%">{first:.2%}</span>
-          <span class="end" style="top:{y2:.4f}%">{label} <b>{cumulative:.2%}</b></span>
+          <span class="end" style="top:{y2:.4f}%">{tr(label)} <b>{cumulative:.2%}</b></span>
         </div>''')
     return '\n'.join(lines)
 
 
-def bars(runs, version):
+def bars(runs, version, tr=str):
     groups = []
     for split, name in SPLITS.items():
         lines = []
@@ -145,15 +146,15 @@ def bars(runs, version):
             if not 0 < pct <= 40 or (split == TRAIN and pct < 5):
                 raise ValueError('review recorded decision and axis range')
             lines.append(f'''<div class="metric run{run}">
-              <span>{title}</span><span class="measure">{a:.2f} <i>→</i> {b:.2f}</span>
+              <span>{tr(title)}</span><span class="measure">{a:.2f} <i>→</i> {b:.2f}</span>
               <div class="track" aria-hidden="true"><div style="width:{pct / 40:.3%}"></div></div>
               <strong>{pct:.2f}%</strong></div>''')
-        groups.append(f'''<div class="group"><h4>{name}集 <small>{23 if split == TRAIN else 22} 题</small></h4>
+        groups.append(f'''<div class="group"><h4>{tr(name + '集')} <small>{23 if split == TRAIN else 22} {tr('题')}</small></h4>
             {''.join(lines)}</div>''')
     return '\n'.join(groups)
 
 
-def attribution(runs, version):
+def attribution(runs, version, tr=str):
     first, second = runs[version + '-1'], runs[version + '-2']
     lines = []
     for group, name in [(TRAIN, STEIN), (HOLDOUT, MARK)]:
@@ -165,13 +166,13 @@ def attribution(runs, version):
             shares.append(f'{100 * saving / (a - b):.1f}%')
         a, b, _ = totals(first, group)
         old, new = first[name]
-        lines.append(f'''<tr><td>{SPLITS[group]}集</td><th scope="row">{label(name)}</th>
+        lines.append(f'''<tr><td>{tr(SPLITS[group] + '集')}</td><th scope="row">{label(name)}</th>
           <td>{old["ms"] - new["ms"]:.2f} / {a - b:.2f} ms</td>
           <td>{shares[0]}</td><td>{shares[1]}</td></tr>''')
     return ''.join(lines)
 
 
-def public_table(runs):
+def public_table(runs, tr=str):
     audit = json.loads((DOCS / 'rsi-search-v2-sos.json').read_text(encoding='utf-8'))
     replay(audit)
     proved = set()
@@ -202,51 +203,51 @@ def public_table(runs):
         cls = 'new' if changed else 'warn' if b['reference_error'] != '0' else ''
         sos = '已证最优' if name in proved else '未证明' if name == 'sfu-goldstein-price' else '—'
         lines.append(f'''<tr class="{cls}"><th scope="row">{escape(label(name))}</th>
-          <td>{SPLITS[a['split']]}</td><td>{escape(a['checked_objective']) or '—'}</td>
+          <td>{tr(SPLITS[a['split']])}</td><td>{escape(a['checked_objective']) or '—'}</td>
           <td>{escape(b['checked_objective']) or '—'}</td><td>{escape(b['reference_minimum'])}</td>
-          <td class="result">{result}</td><td>{rust}</td><td>{sos}</td></tr>''')
+          <td class="result">{tr(result)}</td><td>{tr(rust)}</td><td>{tr(sos)}</td></tr>''')
     return '\n'.join(lines)
 
 
-def pilot_table():
+def pilot_table(tr=str):
     def pair(r, split):
         a = float(r[split + '_before_ms'])
         if not r[split + '_after_ms']:
-            return f'{a:.3f} → 未测'
+            return f"{a:.3f} → {tr('未测')}"
         b = float(r[split + '_after_ms'])
         return f'{a:.3f} → {b:.3f} <b class="{"good" if b < a else "loss"}">{(b/a-1):+.2%}</b>'
 
-    return '\n'.join(f'''<tr><th scope="row">{escape(r['method'])}</th>
+    return '\n'.join(f'''<tr><th scope="row">{escape(tr(r['method']))}</th>
         <td>{int(r['train_n'])} / {int(r['holdout_n'])}</td><td>{int(r['repeats'])}</td>
         <td>{pair(r, TRAIN)}</td><td>{pair(r, HOLDOUT)}</td>
-        <td>{'保留试跑' if r['accepted'] == '1' else '未入选'}</td></tr>''' for r in rows('rsi-pilots.csv'))
+        <td>{tr('保留试跑' if r['accepted'] == '1' else '未入选')}</td></tr>''' for r in rows('rsi-pilots.csv'))
 
 
-def detail_data(runs):
+def detail_data(runs, tr=str):
     cases = []
     for name, (row, _) in runs['v1-1'].items():
         times = {key: [side['ms'] if side else None for side in data[name]] for key, data in runs.items()}
-        cases.append(dict(name=label(name), split=row['split'], family=FAMILIES[row['family']], times=times))
+        cases.append(dict(name=label(name), split=row['split'], family=tr(FAMILIES[row['family']]), times=times))
     return json.dumps(cases, ensure_ascii=False, indent=None).replace('<', r'\u003c')
 
 
-def render():
+def render(template='report_template.html', tr=str):
     runs, count = read_runs()
     trial_a, trial_b, trial_gain = totals(runs['trial'], TRAIN)
     values = dict(trial_a=f'{trial_a:.3f}', trial_b=f'{trial_b:.3f}', trial_gain=f'{trial_gain:.2f}%',
-                  public_table=public_table(runs), pilots=pilot_table(), samples=f'{count:,}',
-                  trend_first=progress_lines(runs, '1'), trend_rebuild=progress_lines(runs, '2'),
-                  cases=detail_data(runs))
+                  public_table=public_table(runs, tr), pilots=pilot_table(tr), samples=f'{count:,}',
+                  trend_first=progress_lines(runs, '1', tr), trend_rebuild=progress_lines(runs, '2', tr),
+                  cases=detail_data(runs, tr))
     for version in ('v1', 'v2'):
-        values[version + '_bars'] = bars(runs, version)
-        values[version + '_drivers'] = attribution(runs, version)
+        values[version + '_bars'] = bars(runs, version, tr)
+        values[version + '_drivers'] = attribution(runs, version, tr)
         for run in ('1', '2'):
             data = runs[version + '-' + run]
             values[f'{version}_fast{run}'] = faster(data, HOLDOUT)
             if version == 'v2':
                 _, _, gain = totals(data, HOLDOUT, [MARK, FLUG])
                 values['rest' + run] = f'{-gain:.2f}%'
-    return Template(Path(__file__).with_name('report_template.html').read_text(encoding='utf-8')).substitute(values)
+    return Template(Path(__file__).with_name(template).read_text(encoding='utf-8')).substitute(values)
 
 
 if __name__ == '__main__':

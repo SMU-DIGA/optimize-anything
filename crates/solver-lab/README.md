@@ -16,7 +16,7 @@ its requested model and pass the evidence to its own frozen `oa-check-all` execu
 The candidate's `verification`, `status`, or timing claims are not an acceptance
 authority. A successful in-process check is convenient diagnostic output only.
 
-`bland` uses the unchanged production pivot order. `dantzig` chooses the largest
+`bland` uses the lowest eligible index. `dantzig` chooses the largest
 positive reduced cost, breaking ties by index. It records exact ordered bases;
 the first repeated basis permanently selects Bland for the remaining phase.
 Leaving-variable ties always use Bland. Both phases and artificial-variable
@@ -25,8 +25,10 @@ cleanup share the same pivot budget. The optional `--iterations N` accepts
 certificate and exits unsuccessfully. Checked arithmetic never rounds a proof.
 
 The experimental rule affects continuous LPs only. Integer and binary models use
-the unchanged production MIP search. The core default remains Bland, and this
-binary is not included in end-user release packages.
+the unchanged production MIP search. The product defaults to Bland within
+64 variables and 128 rows, and to Dantzig with bounded Bland fallback for
+larger continuous LPs. See the [backend limits](../solver-core/README.md).
+This binary is excluded from end-user release packages.
 
 The same command prefix also accepts tagged `quadratic`, `polynomial` and
 `combinatorial` problems through `prototype_api::optimization::Problem`:

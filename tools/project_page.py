@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Refresh both project pages and optionally build a standalone GitHub Pages tree."""
+import argparse
+import csv
+import html
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = {
+    'en': ('solver-plan.html', 'PLAN.en.md'),
+    'zh': ('solver-plan.zh.html', 'PLAN.md'),
+}
+FAMILIES = {
+    'path': ('Path', '路径'), 'blocks': ('Rational blocks', '有理数分块'),
+    'transport': ('Transport', '平衡运输'), 'unbalanced': ('Infeasible transport', '供需矛盾'),
+    'sparse': ('Random sparse', '随机稀疏'), 'dense': ('Random dense', '随机稠密'),
+    'boundary': ('Size limits', '维度边界'),
+}
+EVIDENCE = ROOT / 'docs/scaling/expanded'
+COMMERCIAL = ROOT / 'docs/scaling/commercial'
+
+
+def tasks(plan, lang):
+    groups = []
+    for line in plan.splitlines():
+        if line.startswith(('### 第', '### Phase ')) and ' · ' in line:
+            groups.append((line[4:], []))
+        if not line.startswith(('- [x] ', '- [ ] ')):
+            continue
+        match = re.fullmatch(r'- \[([x ])\] \*\*(.+?)\*\* (.+)', line)
+        if not groups or not match:
+            raise ValueError(f'Unrecognized task: {line}')
+        state, name, body = match.groups()
+        # Only render the displayed text of source references on the hosted site.
+        body = html.escape(re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', body))
+        body = re.sub(r'`([^`]+)`', r'<code>\1</code>', body)
+        status, label = ('done', '已完成') if state == 'x' else ('todo', '待完成')
+        if lang == 'en':
+            label = 'Done' if state == 'x' else 'Open'
+        name = name.rstrip('。.')
+        groups[-1][1].append(
+            f'  <details class="task" data-status="{status}"><summary>'
+            f'<span class="state">{label}</span><span>{html.escape(name)}</span>'
+            f'</summary><p>{body}</p></details>')
+    if not groups or any(not items for _, items in groups):
+        raise ValueError('Missing plan sections')
+    return '\n'.join(f'<div class="task-group">\n  <h3>{html.escape(name)}</h3>\n' +
+                     '\n'.join(items) + '\n</div>' for name, items in groups)
+
+
+def metrics(lang):
+    with (EVIDENCE / 'summary.csv').open(newline='') as stream:
+        rows = [r for r in csv.DictReader(stream) if r['seed'] in ('41', '73')]
+    if len(rows) != 78 or len({r['input_sha256'] for r in rows}) != 78:
+        raise ValueError('Expected 78 distinct evaluation inputs')
+    result = []
+    for family, labels in FAMILIES.items():
+        label = labels[lang == 'zh']
+        subset = [r for r in rows if r['family'] == family]
+        if len(subset) != (6 if family == 'boundary' else 12):
+            raise ValueError(f'Unexpected case count for {family}')
+        bars = []
+        for side, names in [('baseline', ('Baseline', '旧版')), ('candidate', ('New solver', '新版'))]:
+            version = names[lang == 'zh']
+            passed = ' proved ' if lang == 'en' else '通过 '
+            n = sum(r[side + '_proofs'] == '5' for r in subset)
+            bars.append(f'<div class="rate {side}" aria-label="{version}{passed}{n} / {len(subset)}">'
+                        f'<div class="track"><span style="width:{n * 100 / len(subset):.4f}%"></span></div>'
+                        f'<b>{n}/{len(subset)}</b></div>')
+        result.append(f'<div class="pair"><strong>{label}</strong>{"".join(bars)}</div>')
+    return '\n'.join(result)
+
+
+def timing(lang):
+    with (EVIDENCE / 'summary.csv').open(newline='') as stream:
+        rows = [r for r in csv.DictReader(stream)
+                if r['n'] == '1024' and r['seed'] in ('41', '73')]
+    result = []
+    for family in ('path', 'blocks', 'transport', 'unbalanced'):
+        label = FAMILIES[family][lang == 'zh']
+        samples = sorted((r for r in rows if r['family'] == family), key=lambda r: r['seed'])
+        if [r['seed'] for r in samples] != ['41', '73'] or any(r['candidate_proofs'] != '5' for r in samples):
+            raise ValueError('Update the 1,024-variable findings before regenerating')
+        times = [float(r['candidate_median_ms']) for r in samples]
+        peak = max(float(r['candidate_peak_mib']) for r in samples)
+        result.append(f'<tr><td>{label}</td><td>{samples[0]["m"]}</td>'
+                      f'<td>{times[0]:.1f}</td><td>{times[1]:.1f}</td><td>{peak:.1f}</td></tr>')
+    return '\n'.join(result)
+
+
+def size_curve(lang):
+    """Count only whether original MIPLIB dimensions fit hypothetical size limits."""
+    with (COMMERCIAL / 'milp-limits.csv').open(newline='') as stream:
+        rows = [tuple(map(int, r)) for r in list(csv.reader(stream))[1:]]
+    if (len(rows) != 13 or rows[0] != (64, 128, 4, 240)
+            or rows[4][2] != 28 or rows[-1][2] != 227):
+        raise ValueError('Review the comparison text before changing the dimension screen')
+    points, ticks = [], []
+    for i, (n, m, count, total) in enumerate(rows):
+        if (n, m, total) != (64 << i, 128 << i, 240) or count > total or (i and count < rows[i-1][2]):
+            raise ValueError('Unexpected MIPLIB size data')
+        points.append(f'{100*i},{total-count}')
+        if i % 2 == 0:
+            ticks.append(f'<span style="left:{100*i/12:g}%;bottom:{100*count/total:g}%">{count}</span>')
+    label = ('MILP variable limit' if lang == 'en' else 'MILP 变量上限')
+    alt = ('Models within the variable and constraint limits, out of 240' if lang == 'en'
+           else '240 题中原始维度落在变量与约束上限内的题数')
+    values = ','.join(str(r[2]) for r in rows)
+    return f"""<div class="fit-curve">
+  <div class="fit-plot" role="img" aria-label="{alt} · 64 × 128 → 4, 1,024 × 2,048 → 28, 262,144 × 524,288 → 227">
+    <svg viewBox="0 0 1200 240" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0H1200 M0 60H1200 M0 120H1200 M0 180H1200 M0 240H1200" stroke="#cfddd9" fill="none" vector-effect="non-scaling-stroke"/>
+      <polygon points="0,240 {' '.join(points)} 1200,240" fill="#d8ede5" fill-opacity=".72"/>
+      <polyline points="{' '.join(points)}" stroke="#08695b" fill="none" vector-effect="non-scaling-stroke" stroke-width="2.5"/>
+    </svg>
+    {''.join(ticks)}
+    <i hidden></i>
+  </div>
+  <div class="fit-axis" aria-hidden="true"><span>64</span><span>1,024</span><span>16,384</span><span>262,144</span></div>
+  <div class="fit-tools" hidden>
+    <label for="size-limit">{label}</label>
+    <input id="size-limit" type="range" min="0" max="12" value="0" data-counts="{values}">
+    <output for="size-limit"></output>
+  </div>
+</div>"""
+
+
+def mip_screen(lang):
+    """Keep site outcomes in sync with the four unmodified MPS inputs and replay log."""
+    with (COMMERCIAL / 'miplib2017-screen.csv').open(newline='') as stream:
+        cases = list(csv.DictReader(stream))
+    expected = {'gen-ip002': ('not_run', ''), 'gen-ip054': ('not_run', ''),
+                'markshare_4_0': ('node_limit', '63'), 'neos5': ('iteration_limit', '16')}
+    if len(cases) != 4 or {r['name']: (r['solve_status'], r['objective']) for r in cases} != expected:
+        raise ValueError('Review the commercial comparison after a change in MIPLIB results')
+    result = []
+    for r in cases:
+        name = r['name']
+        if r['solve_status'] == 'not_run':
+            if not r['record'].startswith('LI ') or r['replay'] != 'not_run':
+                raise ValueError(f'Check the import failure on {name}')
+            outcome = ('Import failed at <code>LI</code>', '导入时不支持 <code>LI</code>')[lang == 'zh']
+        else:
+            if (r['import_status'], r['claim'], r['replay'], r['mps_point_check']) != (
+                    'ok', 'exact_feasible', 'accepted', 'passed (HiGHS 1.10.0 reader)'):
+                raise ValueError(f'Feasible point has not been verified on {name}')
+            if (r['nodes_explored'], r['lp_iterations']) != {
+                    'markshare_4_0': ('512', '16358'), 'neos5': ('164', '20000')}[name]:
+                raise ValueError(f'Check the search budgets on {name}')
+            stop = {'node_limit': ('node limit', '节点上限'),
+                    'iteration_limit': ('LP iteration limit', 'LP 迭代上限')}[r['solve_status']]
+            outcome = (f"{r['objective']} feasible · {stop[0]}" if lang == 'en'
+                       else f"可行值 {r['objective']} · 触及{stop[1]}")
+        result.append(f'<tr><th scope="row">{name}</th><td>{int(r["n"])} × {int(r["m"])}</td>'
+                      f'<td>{html.escape(r["reference"])}</td><td>{outcome}</td></tr>')
+    return '\n'.join(result)
+
+
+def render(source, plan, lang):
+    sections = {'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
+                'size-curve': size_curve(lang), 'mip-screen': mip_screen(lang)}
+    for name, content in sections.items():
+        start, end = f'<!-- {name} -->', f'<!-- /{name} -->'
+        if source.count(start) != 1 or source.count(end) != 1:
+            raise ValueError(f'Invalid marker for {name}')
+        before, region = source.split(start)
+        _, after = region.split(end)
+        source = before + start + '\n' + content + '\n' + end + after
+    return source
+
+
+def check_tasks(pages):
+    """The two plans must agree on the status of every task in every phase."""
+    def groups(page):
+        return [re.findall(r'data-status="(done|todo)"', section.split('</div>', 1)[0])
+                for section in page.split('<div class="task-group">')[1:]]
+    if not groups(pages['en']) or groups(pages['en']) != groups(pages['zh']):
+        raise ValueError('Plan translations have different task states or phase sizes')
+
+
+def publish_tree(dest, pages):
+    """Publish an explicit list of reader-facing files only. Never copy the checkout."""
+    if dest.exists() and any(dest.iterdir()):
+        raise ValueError(f'Choose an empty directory for the site: {dest}')
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / '.nojekyll').touch()
+    for asset in ('project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',
+                  'scaling/expanded/summary.csv', 'scaling/expanded/netlib.csv',
+                  'scaling/expanded/cross-family.csv', 'scaling/commercial/milp-limits.csv',
+                  'scaling/commercial/miplib2017-screen.csv'):
+        path = Path('docs') / asset
+        (dest / path).parent.mkdir(parents=True, exist_ok=True)
+        (dest / path).write_bytes((ROOT / path).read_bytes())
+    for lang, page in pages.items():
+        english = lang == 'en'
+        # The repository is private. Omit private file links and full proof bundles.
+        page = re.sub(r'(?:\n[ \t]*)?<a href="(?:PLAN(?:\.en)?\.md|docs/scaling/expanded/sc105-candidate\.json)" download>[^<]+</a>', '', page)
+        page = page.replace('solver-plan.zh.html', 'zh.html').replace('solver-plan.html', 'index.html')
+        page = page.replace('docs/rsi.html', 'docs/rsi.zh.html').replace('docs/rsi.en.html', 'docs/rsi.html')
+        (dest / ('index.html' if english else 'zh.html')).write_text(page)
+        report = (ROOT / 'docs' / ('rsi.en.html' if english else 'rsi.html')).read_text()
+        # Preserve the interactive report and replace its source download panel
+        # with public navigation. Experiment patches and raw logs stay private.
+        back = '../index.html' if english else '../zh.html'
+        title = 'Project roadmap' if english else '项目计划与实现'
+        switch = 'rsi.zh.html' if english else 'rsi.html'
+        switch_label = '中文' if english else 'English'
+        if english:
+            report = report.replace('href="rsi.html"', 'href="rsi.zh.html"')
+        else:
+            report = report.replace('href="rsi.en.html"', 'href="rsi.html"')
+        report = re.sub(r'<a [^>]*href="rsi(?:\.zh)?\.html"[^>]*>[^<]*</a>', '', report)
+        links = (f'<a href="{back}#evolution">{title}</a>'
+                 f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
+        report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}</div>', report, flags=re.S)
+        if count != 1:
+            raise ValueError('The RSI report download panel changed')
+        report, count = re.subn(r'<body[^>]*>', lambda tag: tag[0] + '\n<div class="page-links">' + links + '</div>', report, count=1)
+        if count != 1:
+            raise ValueError('Missing report body')
+        report = report.replace('</style>', '''
+header {position:relative}
+.page-links {display:flex;gap:18px;padding:10px 5%;background:#eff6f4;font-size:14px}
+.page-links a {color:#08695b}
+.page-links a:last-child {margin-left:auto}
+@media print {.page-links {display:none}}
+</style>''', 1)
+        (dest / 'docs' / ('rsi.html' if english else 'rsi.zh.html')).write_text(report)
+    for page in dest.rglob('*.html'):
+        data = page.read_text()
+        if any(key in data for key in ('/Users/', 'chatgpt.site', 'file://', 'github_pat_')):
+            raise ValueError(f'Found a local or private reference in {page}')
+        for href in re.findall(r'(?:href|src)="([^"]+)"', data):
+            if href.startswith(('https://', '#')):
+                continue
+            target = (page.parent / href.split('#')[0]).resolve()
+            if not target.is_relative_to(dest.resolve()) or not target.is_file():
+                raise ValueError(f'Broken link in {page.name}: {href}')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
+    parser.add_argument('--site', type=Path, help='write a Pages site to a new or empty directory')
+    args = parser.parse_args()
+    pages = {}
+    for lang, (filename, plan) in PAGES.items():
+        old = (ROOT / filename).read_text()
+        pages[lang] = render(old, (ROOT / plan).read_text(), lang)
+        if args.check and old != pages[lang]:
+            raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')
+    check_tasks(pages)
+    if not args.check:
+        for lang, data in pages.items():
+            path = ROOT / PAGES[lang][0]
+            if path.read_text() != data:
+                path.write_text(data)
+    if args.site:
+        publish_tree(args.site, pages)
+    print('Both plans, LP measurements and the MIPLIB screen are in sync.')
+
+
+if __name__ == '__main__':
+    main()

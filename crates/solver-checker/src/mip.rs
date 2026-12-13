@@ -75,7 +75,6 @@ fn verify_tree(
     certificate: &MipCertificate,
     checks: &mut Vec<Check>,
 ) -> Result<(), ModelError> {
-    let canonical = validate_model(model)?;
     record(
         checks,
         "mip_version",
@@ -94,6 +93,7 @@ fn verify_tree(
         super::has_discrete(model),
         "MIP 证明要求至少一个整数或二元变量。".into(),
     )?;
+    let canonical = validate_model(model)?;
     let incumbent_objective = if let Some(primal) = &certificate.incumbent {
         check_feasible(model, primal, checks)?;
         Some(dot(&canonical.objective, &parse_vector(primal)?)?)

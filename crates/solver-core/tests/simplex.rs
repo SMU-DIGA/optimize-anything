@@ -1,7 +1,7 @@
 use serde_json::json;
 use solver_core::{
     dot, parse_vector, solve_lp, solve_lp_with_rule, validate_model, Model, PivotRule, Rational,
-    SolveResult, MAX_CONSTRAINTS, MAX_VARIABLES,
+    SolveResult, MAX_LP_CONSTRAINTS, MAX_VARIABLES,
 };
 
 fn checked_certificate(model: &Model, result: &SolveResult) {
@@ -134,7 +134,7 @@ fn larger_transportation_uses_sixty_four_variables() {
 
 #[test]
 fn supports_full_constraint_limit_and_rejects_one_more() {
-    let constraints: Vec<_> = (0..MAX_CONSTRAINTS)
+    let constraints: Vec<_> = (0..MAX_LP_CONSTRAINTS)
         .map(|i| json!({"name":format!("bound{i}"),"coefficients":["1"],"relation":"le","rhs":"2"}))
         .collect();
     let mut model = parse(

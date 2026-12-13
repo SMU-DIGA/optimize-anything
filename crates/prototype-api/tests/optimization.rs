@@ -32,6 +32,29 @@ fn automatic_dispatch_and_exported_evidence_round_trip() {
 }
 
 #[test]
+fn larger_continuous_lp_limits_do_not_expand_mixed_integer_or_combinatorial_models() {
+    let mut model = serde_json::to_value(problem("production")).unwrap();
+    model["constraints"] = json!(vec![model["constraints"][0].clone(); 129]);
+    validate_problem(&serde_json::from_value(model.clone()).unwrap()).unwrap();
+    model["variables"][1]["kind"] = json!("integer");
+    let items: Vec<_> = (0..65)
+        .map(|i| json!({"name":format!("item{i}"), "value":"1", "weight":"1"}))
+        .collect();
+    let mut knapsack = json!({"kind":"combinatorial", "model":{
+        "type":"knapsack", "name":"capacity", "capacity":"8", "items":items
+    }});
+    for oversized in [model, knapsack.clone()] {
+        let parsed = serde_json::from_value(oversized).unwrap();
+        assert!(validate_problem(&parsed).is_err());
+        let result = solve_problem(&parsed);
+        assert_eq!(result.result["status"], "unsupported");
+        assert!(result.bundle.is_none() && result.verification.is_none());
+    }
+    knapsack["model"]["items"].as_array_mut().unwrap().pop();
+    validate_problem(&serde_json::from_value(knapsack).unwrap()).unwrap();
+}
+
+#[test]
 fn nonconvex_result_does_not_confuse_gap_with_exact_optimality() {
     let result = solve_problem(&problem("nonconvex"));
     let v = result.verification.as_ref().unwrap();

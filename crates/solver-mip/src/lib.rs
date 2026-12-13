@@ -196,12 +196,12 @@ fn run(
     if cancellation_requested(cancellation) {
         return Ok("cancelled");
     }
-    let canonical = validate_model(model)?;
     if !has_discrete(model) {
         return Err(ModelError::unsupported(
             "分支定界要求至少一个整数或二元变量；连续模型使用 LP 后端。",
         ));
     }
+    let canonical = validate_model(model)?;
     if options.node_limit == 0
         || options.node_limit > MAX_PROOF_NODES
         || options.iteration_limit == 0

@@ -16,6 +16,37 @@ sys.path.insert(0, str(ROOT / 'tools/rsi'))
 import registry
 
 
+class ModelScopeTests(unittest.TestCase):
+    @staticmethod
+    def linear(n, m, kind='continuous'):
+        variables = [dict(name=f'x{i}', lower='0', upper='1') for i in range(n)]
+        variables[-1]['kind'] = kind
+        rows = [dict(name=f'r{i}', coefficients=['1'] * n, relation='le', rhs='1') for i in range(m)]
+        return dict(name='scope', sense='min', variables=variables, objective=['1'] * n, constraints=rows)
+
+    def test_continuous_lp_dimensions(self):
+        # Exercise both limits without constructing a two-million-entry matrix.
+        for n, m in [(1024, 1), (1, 2048), (65, 129)]:
+            self.assertEqual(registry.model_scope(self.linear(n, m))[0], 'linear_program')
+        for n, m in [(1025, 1), (1, 2049)]:
+            with self.subTest(n=n, m=m), self.assertRaises(ValueError):
+                registry.model_scope(self.linear(n, m))
+
+    def test_one_discrete_variable_keeps_the_mip_limits(self):
+        for kind in ('integer', 'binary'):
+            self.assertEqual(registry.model_scope(self.linear(64, 128, kind))[0], 'mixed_integer_linear')
+            for n, m in [(65, 1), (1, 129)]:
+                with self.subTest(kind=kind, n=n, m=m), self.assertRaisesRegex(ValueError, 'mixed-integer'):
+                    registry.model_scope(self.linear(n, m, kind))
+
+    def test_quadratic_linear_part_does_not_get_lp_limits(self):
+        for n, m in [(9, 1), (1, 65)]:
+            problem = dict(kind='quadratic', model=dict(linear=self.linear(n, m),
+                                                        quadratic=[['0'] * n for _ in range(n)]))
+            with self.subTest(n=n, m=m), self.assertRaisesRegex(ValueError, 'quadratic dimensions'):
+                registry.model_scope(problem)
+
+
 class RegistryTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix='oa-registry-')
@@ -47,7 +78,7 @@ class RegistryTests(unittest.TestCase):
                 path = self.directory / split / f'{name}.json'
                 self.write(path, model)
                 protected[str(path)] = registry.digest(path)
-        self.report = {'schema_version': 1, 'status': 'completed', 'production_modified': False,
+        self.report = {'schema_version': 2, 'status': 'completed', 'production_modified': False,
                        'config': {'repeats': 5, 'min_speedup': .05, 'max_holdout_slowdown': .10},
                        'checker_sha256': registry.digest(self.checker), 'protected_inputs_sha256': protected,
                        'baseline': {'candidate': self.baseline, 'train': self.score('train', .01)},
@@ -68,10 +99,17 @@ class RegistryTests(unittest.TestCase):
 
     def score(self, split, seconds):
         claims = ['exact_optimal', 'exact_infeasible', 'exact_integer_optimal']
+        values = ['2', None, '4'] if split == 'train' else ['22', None, '24']
         return {'eligible': True, 'proven': 3, 'median_total_seconds': seconds * 3,
                 'cases': [{'name': name, 'claim': claim, 'median_seconds': seconds,
+                           'sense': 'max', 'checked_objective': value, 'objective_samples': [value] * 5,
                            'samples_seconds': [seconds] * 5, 'reported_pivots': [1] * 5, 'lean_checked': False}
-                          for name, claim in zip(self.names[split], claims)]}
+                          for name, claim, value in zip(self.names[split], claims, values)]}
+
+    def feasible(self, score, value, sense='max'):
+        row = score['cases'][2]
+        score['proven'] -= row['claim'] in registry.PROVEN
+        row.update(claim='exact_feasible', sense=sense, checked_objective=value, objective_samples=[value]*5)
 
     def sign_current(self):
         self.write(self.report_path, self.report)
@@ -178,6 +216,48 @@ class RegistryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.prepare(families=['linear_program'], claims=['exact_integer_optimal'])
 
+    def test_worse_checked_objective_fails_before_attestation(self):
+        for split, sense, old, new in [('train', 'min', '1', '2'), ('holdout', 'max', '2', '1')]:
+            before = self.report['baseline']['train'] if split == 'train' else self.report['baseline_holdout']
+            after = self.report['rounds'][0]['train'] if split == 'train' else self.report['finalist_holdout']
+            path = self.directory / split / f'{split}-2.json'
+            model = registry.load(path)
+            self.write(path, dict(model, sense=sense))
+            self.report['protected_inputs_sha256'][str(path)] = registry.digest(path)
+            self.feasible(before, old, sense)
+            self.feasible(after, new, sense)
+            self.write(self.report_path, self.report)
+            with self.subTest(split=split), self.assertRaisesRegex(ValueError, split + '.*regressed'):
+                registry.inspect_report(self.report_path)
+            self.feasible(after, old, sense)
+            self.sign_current()
+
+    def test_report_cannot_choose_direction_or_hide_bad_repeats(self):
+        for fields in [dict(sense='min'), dict(checked_objective=None), dict(objective_samples=['4']*4),
+                       dict(objective_samples=['4']*4 + ['3']), dict(checked_objective='1/0')]:
+            report = copy.deepcopy(self.report)
+            report['rounds'][0]['train']['cases'][2].update(fields)
+            self.write(self.report_path, report)
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                registry.inspect_report(self.report_path)
+        self.report['baseline_holdout']['cases'][1].update(checked_objective='0', objective_samples=['0']*5)
+        self.write(self.report_path, self.report)
+        with self.assertRaisesRegex(ValueError, 'without a solution'):
+            registry.inspect_report(self.report_path)
+
+    def test_legacy_reports_remain_readable_without_inventing_incumbents(self):
+        self.report['schema_version'] = 1
+        for score in (self.report['baseline']['train'], self.report['rounds'][0]['train'],
+                      self.report['baseline_holdout'], self.report['finalist_holdout']):
+            self.feasible(score, '1')
+            for row in score['cases']:
+                for field in ('sense', 'checked_objective', 'objective_samples'):
+                    del row[field]
+        self.write(self.report_path, self.report)
+        registry.inspect_report(self.report_path)
+        with self.assertRaisesRegex(ValueError, 'legacy report'):
+            self.sign_current()
+
     def test_new_families_need_real_problem_fixtures_and_gap_cannot_regress(self):
         for split, offset in (('train', 0), ('holdout', 10)):
             linear = {'name': f'{split}-qp', 'sense': 'min', 'variables': [
@@ -201,7 +281,10 @@ class RegistryTests(unittest.TestCase):
                 self.write(path, model)
                 self.report['protected_inputs_sha256'][str(path)] = registry.digest(path)
                 for score, seconds, gap in ((before, .01, '1/100'), (after, .008, '1/200')):
+                    value = {'qp': '-1', 'poly': '0', 'comb': str(2+offset)}[suffix]
                     score['cases'].append({'name': name, 'claim': claim, 'median_seconds': seconds,
+                                           'sense': 'max' if suffix == 'comb' else 'min',
+                                           'checked_objective': value, 'objective_samples': [value]*5,
                                            'samples_seconds': [seconds] * 5,
                                            'absolute_gap': gap if claim == registry.GAP else None})
                     score['proven'] += claim in registry.PROVEN
@@ -270,6 +353,23 @@ class RegistryTests(unittest.TestCase):
         self.sign_current()
         with self.assertRaisesRegex(ValueError, 'previous released candidate'):
             self.prepare(previous=previous)
+
+    def test_previous_incumbent_survives_a_weaker_remeasured_baseline(self):
+        for score in (self.report['baseline']['train'], self.report['rounds'][0]['train'],
+                      self.report['baseline_holdout'], self.report['finalist_holdout']):
+            self.feasible(score, '2')
+        self.sign_current()
+        previous = self.directory / 'previous-manifest.json'
+        claims = ['exact_optimal', 'exact_infeasible', 'exact_feasible']
+        self.write(previous, self.prepare(claims=claims))
+        self.report['baseline']['candidate'] = self.candidate_info
+        candidate = self.candidate('candidate-2', b'faster')
+        self.report['retained'] = self.report['rounds'][0]['candidate'] = candidate
+        self.feasible(self.report['baseline_holdout'], '1')
+        self.feasible(self.report['finalist_holdout'], '1')
+        self.sign_current()
+        with self.assertRaisesRegex(ValueError, 'removed or weakened'):
+            self.prepare(previous=previous, claims=claims)
 
     def test_previous_checker_and_case_guarantees_cannot_be_silently_replaced(self):
         previous = self.next_release()

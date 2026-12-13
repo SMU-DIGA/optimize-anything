@@ -34,7 +34,7 @@ def _complete_bounds(rows, matrix, rhs, lower, upper):
             raise ValueError(f'cannot derive finite upper bounds for {sorted(lower.keys() - upper.keys())}')
 
 
-def load_mps(data: bytes, name: str) -> dict:
+def load_mps(data: bytes, name: str, *, expanded_lp=False) -> dict:
     """Convert decompressed MPS bytes to an oa model, rejecting unsupported data."""
     transitions = {'': ('NAME',), 'NAME': ('ROWS',), 'ROWS': ('COLUMNS',),
                    'COLUMNS': ('RHS', 'BOUNDS', 'ENDATA'), 'RHS': ('BOUNDS', 'ENDATA'),
@@ -102,7 +102,10 @@ def load_mps(data: bytes, name: str) -> dict:
 
     if section != 'ENDATA' or objective is None or not columns:
         raise ValueError('incomplete MPS file')
-    if len(columns) > 64 or len(rows) > 128:
+    # Keep the historical public suite frozen. Only an explicitly requested
+    # continuous LP can use the expanded dimensions.
+    width, height = (1024, 2048) if expanded_lp and not any(columns.values()) else (64, 128)
+    if len(columns) > width or len(rows) > height:
         raise ValueError('MPS dimensions exceed oa limits')
     kinds = {}
     for x, is_integer in columns.items():

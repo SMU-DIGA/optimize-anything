@@ -161,6 +161,24 @@ fn forged_stationarity_complementarity_domain_or_psd_is_rejected() {
 }
 
 #[test]
+fn qp_row_budget_counts_bounds_and_both_sides_of_equalities() {
+    let mut problem = one("min", "2", "0", "0", "1");
+    let row = serde_json::from_value(json!({
+        "name":"fixed", "coefficients":["1"], "relation":"eq", "rhs":"0"
+    }))
+    .unwrap();
+    problem.linear.constraints = vec![row; 31];
+    let certificate = accepted(&problem, "0");
+    assert_eq!(certificate.dual.len(), 64);
+    problem
+        .linear
+        .constraints
+        .push(problem.linear.constraints[0].clone());
+    assert_eq!(solve(&problem).status, "unsupported");
+    assert!(!verify(&problem, &certificate).accepted);
+}
+
+#[test]
 fn nonconvex_unsupported_and_infeasible_inputs_never_get_fake_optimality() {
     for problem in [
         one("min", "-2", "6", "0", "10"),

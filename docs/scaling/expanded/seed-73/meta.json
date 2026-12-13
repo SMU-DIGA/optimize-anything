@@ -1,0 +1,21 @@
+{
+  "baseline_sha256": "e3fdb6e67d0ea09666a270bd18f6c9be81fa02c58d870a1cb777160aa4f2717a",
+  "candidate_sha256": "250653ebab93e690d864ad3ee867e13a6857b4d338da32e073f1790873ff82e5",
+  "checker_sha256": "093a08143cfb2be498401d8912b31560d110e0518d3e91268b2652d860a03fed",
+  "runner_sha256": "176f7c1d4a69d7628497b0794f93ac56f7370e1a2c07f026af3d151d496a515d",
+  "cases_sha256": "05ca69d3388d1490f6a6236f045ab3723658d76ad1766fbe803af0936b1e8065",
+  "packing_sha256": "4b951d4f4071778f09ce9f6c385694f93d4c2ea53555014e0b5223ce17d94f76",
+  "bench_sha256": "646d8965497e7db6ee86f1ea9ec20dde3d157f397bb5a66c499984ca45bfc019",
+  "platform": "macOS-15.7.9-arm64-arm-64bit",
+  "python": "3.10.10",
+  "cases": 39,
+  "repeats": 5,
+  "total": 390,
+  "shuffle_seed": 713,
+  "case_seed": 73,
+  "timeout_seconds": 2.0,
+  "replay_seconds": 10,
+  "command": "oa solve MODEL --json",
+  "replay": "oa-check-all BUNDLE",
+  "manifest_sha256": "85ed0717d86fd7fcb3cf56f0db4b5aeda6516f7ee8b3efe4f0de7c40774c9f81"
+}

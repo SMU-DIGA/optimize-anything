@@ -2,13 +2,14 @@
 
 This crate implements an exact two-phase primal simplex algorithm in Rust. It does
 not wrap another optimization solver. Phase I constructs feasibility using
-artificial variables; Phase II optimizes the original objective. Bland's entering
-and leaving rules handle degenerate bases without cycling. The algorithmic basis
-is standard linear programming; see [MIT linear programming lecture notes](https://math.mit.edu/~shor/18.310/lpnotes310.pdf).
+artificial variables. Phase II optimizes the original objective. See the
+[MIT linear programming lecture notes](https://math.mit.edu/~shor/18.310/lpnotes310.pdf).
 
-`solve_lp(&Model)` supports 1–64 variables, at most 128 explicit linear constraints,
-and finite lower/upper bounds for every variable. `MAX_VARIABLES` and
-`MAX_CONSTRAINTS` expose these limits. Equalities become two canonical inequalities.
+`solve_lp(&Model)` requires finite lower and upper bounds. Continuous LPs support
+1–1,024 variables and up to 2,048 explicit linear constraints (`MAX_LP_VARIABLES`,
+`MAX_LP_CONSTRAINTS`). Any integer or binary column keeps the 64 variable and
+128 constraint limits (`MAX_VARIABLES`, `MAX_CONSTRAINTS`). The CLI's 8 MiB file
+limit can bind first. Equalities become two canonical inequalities.
 A contradictory bound pair is retained and can produce a Farkas certificate rather
 than being silently repaired.
 
@@ -29,20 +30,34 @@ can exhaust the range even in a small model.
 is `DEFAULT_LP_ITERATIONS = 10_000`. Phase I, artificial-variable cleanup, and Phase
 II share that budget. A zero budget can still accept a model whose initial basis
 already proves optimality or infeasibility, but cannot perform a pivot. `iterations`
-reports completed pivots. `algorithm` is `exact_two_phase_simplex`; deprecated
-`vertices_checked` remains zero.
+reports completed pivots. Deprecated `vertices_checked` remains zero.
 
-The implementation uses a dense tableau. Supporting 64 variables does not imply
-every model of that size will finish within the pivot or arithmetic budget, or
-that this is competitive with mature sparse LP solvers.
+## Backend selection and exact witnesses
 
-The opt-in development entry point `solve_lp_with_rule(model, budget, PivotRule)`
-also supports `Dantzig`: the largest positive reduced cost enters, ties use the
-smallest index, and a repeated exact basis switches the current phase permanently
-to Bland. Leaving ties remain Bland. This policy is exposed by the development
-[`solver-lab`](../solver-lab/README.md) executable for independent RSI evaluation;
-the production default is unchanged. The alternative is a candidate, not a
-performance guarantee or a new correctness claim.
+Within 64 variables and 128 explicit rows the default stays Bland on a dense
+tableau (`exact_two_phase_simplex`). Beyond either threshold continuous LPs
+use [revised simplex](src/sparse.rs) with sparse columns and a product-form
+basis inverse. Shift `x = lower + z` so that `z ≥ 0`. Retain the upper bounds
+and every explicit row. Slacks are implicit unit columns. A negative shifted
+right-hand side starts with an artificial variable after row negation.
+
+For an entering column `a` and leaving row `r`, compute `d = B⁻¹a`. The new
+basis is `B` times the identity with column `r` replaced by `d`. Store the pivot
+and nonzero entries of `d`. Apply the inverse factors in pivot order to solve
+for directions, and their transposes in reverse order to compute dual prices.
+Undo row signs and restore each omitted lower-bound multiplier as the negated
+reduced cost. This recovers the original dual or Phase I Farkas witness in the
+canonical order below. The checker recomputes both sides against the full model.
+
+Large LPs default to `exact_sparse_revised_simplex_dantzig_bland_fallback`.
+Dantzig selects the largest positive reduced cost with lowest-index ties.
+An ordered basis repeat or exhaustion of the 1,000,000-index history budget
+switches the rest of that phase to Bland. Leaving ties always use Bland.
+`solve_lp_with_rule` and [solver-lab](../solver-lab/README.md) can explicitly
+select either rule, including `exact_sparse_revised_simplex` with Bland.
+The factor storage budget is 1,000,000 nonzero terms. Exhaustion returns
+`arithmetic_limit` with an explanatory message and no claim. Neither the
+dimension caps nor the pivot policy guarantee completion within a time budget.
 
 ## Certificate version 1
 
