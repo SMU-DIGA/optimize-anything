@@ -1,0 +1,1515 @@
+{
+  "cases": 211,
+  "comparisons": 263,
+  "control": {
+    "binaries": {
+      "oa-check-all": "9373e5092055d6541c803347b70a9643d3f586b4db519f577f9f2b87232b8f29",
+      "v4-oa-solver-lab": "0dfbf2a860b0f92d8457c691b32d1c2071f7801d41713c6d952d61f978f2089e"
+    },
+    "corpus_sha256": "c90f4518a352306a0044ad22663f0cc6d4a5f6f5a5c4a900f01e660d253d7f26",
+    "manifest_sha256": "bb59efcc630b4bedaa80c2f62892dbed8b0e1ceb9e643518ada06d0b890d8d40",
+    "report_sha256": "9e507f57c9de619c4dd07ec9d57b897a49247034608eb7791dbb49df4a4108b7",
+    "rows": [
+      {
+        "absolute_gap": null,
+        "checked_objective": "9",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "production",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "d69433a5c60226675c313a21ff8afd91231fc8d432ba952acaf65acfc6bc3c6d",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "70",
+        "claim": "exact_integer_optimal",
+        "family": "mixed_integer_linear",
+        "name": "projects",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete",
+        "semantic_sha256": "82a018ceee25252b9c3a2cd206a7185cc130e24bb89aa35dd1edd6b26cf90696",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-1",
+        "claim": "exact_convex_quadratic_optimal",
+        "family": "convex_quadratic",
+        "name": "train-quadratic",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete",
+        "semantic_sha256": "5313ee60a94c2b7c961560cf6a25985c5fd394428b21f7a405d1879ee3e07c4e",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-1",
+        "claim": "exact_optimal",
+        "family": "bounded_polynomial",
+        "name": "train-nonconvex",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete_certificate",
+        "semantic_sha256": "4035f4ff53b584cf3b45be62bd65fa39b32a3aba25a3bbd5e26b1c74a7b55ed8",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "4",
+        "claim": "exact_integer_optimal",
+        "family": "combinatorial",
+        "name": "train-knapsack",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete",
+        "semantic_sha256": "8a3adc816cf59142279a2cfa6f7f7dd36bfcc39b9f8933cf56ae2630745fb52c",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "4043/6",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-0",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "0f4ef88b00b48620803d949fba49328024a44a50b33a7bf1b3e7add1b072db02",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "8078/37",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-1",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "677fafba66ccb2780750ecf298db16aecd578a8261b070055c4389341aec96ae",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "1062/5",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-2",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "ed00a2e250cde143beaf21fae9deefd5ed94e6ed77a46dff82e2874b0d40c428",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "1213/3",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-3",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "4a406b1bc9104156568291f2c0dba1c0da3ca70fb370eb08e6d6414705e1f16e",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "640",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-4",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "719f227b518670832fb2ed25529ece8abd2c2eeeae7939527420291cbc9f9d5f",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "1623/4",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-5",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "4e2ab2369c89542628fe320d815157f62712a5cec2b118b73c6e911e95208bc5",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-2430/7",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-allocation-6",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "20c4a6deb39409bf614dec2c38975572abcd50458f678bfd1e5fd9e355f33937",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": null,
+        "claim": "exact_infeasible",
+        "family": "linear_program",
+        "name": "train-allocation-7",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "infeasible_candidate",
+        "semantic_sha256": "93cc4d39bfe301863c2b8c6707d3c1e07aa8ee2133a43cf4f9f0610b4b85724f",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "451/3",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-fractional",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "c3f42e0e7cd42dbde22131fffc86794807ca8d63dd1b9f24cd2fccb07d145f8a",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "24",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-ranked-0",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "aed1e47c127fc31c30cf035b500fad2b31cfbdba6f98fa9f0019591d0ab122c8",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "28",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "train-ranked-1",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "7eafbc47fc09c44fdb4e87a4e4b269d001637b2ae89f1dbc1d6fc0d88a829dcd",
+        "sense": "max",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-146650/2271",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "netlib-sc50a",
+        "reference_error": "0",
+        "reference_minimum": "-64.575077059",
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "a243218de862d43fceb6e637d8f0173025f58f40ada8af3817f83f7c3b90c06e",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-70",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "netlib-sc50b",
+        "reference_error": "0",
+        "reference_minimum": "-70",
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "8210e1884f64e4237f70ba55dc47f5b1243724d66a04752783cdfbd17cabcbac",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "3089",
+        "claim": "exact_feasible",
+        "family": "mixed_integer_linear",
+        "name": "miplib3-p0033",
+        "reference_error": "0",
+        "reference_minimum": "3089",
+        "reported_termination": "node_limit",
+        "semantic_sha256": "95a5882afb40bb445ae1ac1ae1e85f581b0d64e69313e5f1c68f3448a692a54e",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "18",
+        "claim": "exact_feasible",
+        "family": "mixed_integer_linear",
+        "name": "miplib3-stein27",
+        "reference_error": "0",
+        "reference_minimum": "18",
+        "reported_termination": "iteration_limit",
+        "semantic_sha256": "71e773c5956be8fcb3662e27d42e5b4de2fe9fbe979c1cdc14be5fe1a37a0904",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "0",
+        "claim": "exact_convex_quadratic_optimal",
+        "family": "convex_quadratic",
+        "name": "sfu-matyas",
+        "reference_error": "0",
+        "reference_minimum": "0",
+        "reported_termination": "complete",
+        "semantic_sha256": "c5d37968a1861e0bd84d3315c2a7527ef0db996b9bfbd014baba486ca4c37e37",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "0",
+        "claim": "exact_feasible",
+        "family": "bounded_polynomial",
+        "name": "sfu-rosenbrock-2d",
+        "reference_error": "0",
+        "reference_minimum": "0",
+        "reported_termination": "node_limit",
+        "semantic_sha256": "ee00bb33e8c9ea0508a3cae068b4ce7cbdccd0260c56752d9a963e24cd319142",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "0",
+        "claim": "exact_feasible",
+        "family": "bounded_polynomial",
+        "name": "sfu-beale",
+        "reference_error": "0",
+        "reference_minimum": "0",
+        "reported_termination": "arithmetic_limit",
+        "semantic_sha256": "9f52b204b0e848d7c3610f1f2bf15b513f5f396e45774b4ed777cb6e34c7b576",
+        "sense": "min",
+        "split": "train"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "140",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "transport",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "32b10e6763958b45205c91802fedfc039b3e48e4feb9d5052419e9532dd6a6a4",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "160",
+        "claim": "exact_integer_optimal",
+        "family": "mixed_integer_linear",
+        "name": "facility",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete",
+        "semantic_sha256": "75ab5bf74f50e35b9ccc9983a8fb7477a2e9ad6f51d00c20e04c49931bf06b86",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-4",
+        "claim": "exact_convex_quadratic_optimal",
+        "family": "convex_quadratic",
+        "name": "holdout-quadratic",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete",
+        "semantic_sha256": "9a3cee820a1463fe9a35bc4408af9161653f55cae41927baae29bc69a8795ee1",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-16",
+        "claim": "exact_optimal",
+        "family": "bounded_polynomial",
+        "name": "holdout-nonconvex",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete_certificate",
+        "semantic_sha256": "a0882517c2d1374ae20bea69e7df8e9ab63d768018e5a9b93ee7a2446d0cf4e1",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "8",
+        "claim": "exact_integer_optimal",
+        "family": "combinatorial",
+        "name": "holdout-knapsack",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "complete",
+        "semantic_sha256": "197b5124377422dc258f257ea69314827da099e2e2900552eae5cb5e47c17d1d",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "2270/7",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-0",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "6c63f9665b4241ab492e0074a0b2b25f2a58928db3631b7d1055dddf243ca71f",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "569",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-1",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "eeacc459641b997111a02ee6fa75fe6494026458b9d2299393d874a94096abe9",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "2386/5",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-2",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "6926d4ba36ec401e184f4400ccd8666de0097e5b4b8d80d2d1bf61efd59f5bec",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "7947/20",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-3",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "3a946d0599162ea75f780681a9edff071979d0de8729724e48b7c5b478ff2e4d",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "1144/3",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-4",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "03ebea9e9a8d7944adf78e0e76c864b9e709934203149234cb6e5ed7a5b54c19",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "2263/10",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-5",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "6f4348b5407341a7305fbc108fe976bc2153fe4cca348263c3e5b6ea9fac6c49",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-484",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-allocation-6",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "3ae665a4ff2ccae40358e40d6acc8c460a4b784411cb70d299f2445cf779b5c5",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": null,
+        "claim": "exact_infeasible",
+        "family": "linear_program",
+        "name": "holdout-allocation-7",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "infeasible_candidate",
+        "semantic_sha256": "c17b1fc8728b889f8902cc060fb9051ef64e3a8411eaa92b2f3aba6eecd323e5",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "425/6",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-fractional",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "a71211633a6f24e6f1298c9677cffb6606413372825f6e861a6b6168b4611739",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "40",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-ranked-0",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "d0ccb9831dddf22379f16bb25c7aa5c36022cf6b3b60d9f7e293821d9eb2a167",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "44",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "holdout-ranked-1",
+        "reference_error": null,
+        "reference_minimum": null,
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "65d18c46fb1206c25d50b1ea3fc480103feb592928166119c5801635f0cc67dc",
+        "sense": "max",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "-406659/875",
+        "claim": "exact_optimal",
+        "family": "linear_program",
+        "name": "netlib-afiro",
+        "reference_error": "0",
+        "reference_minimum": "-464.75314286",
+        "reported_termination": "optimal_candidate",
+        "semantic_sha256": "a26c8c5162beb05da4c11db522551d15a0b2a0dcdb6648c8e5229f3e7c4be1c8",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": null,
+        "claim": "no_claim",
+        "family": "mixed_integer_linear",
+        "name": "miplib3-flugpl",
+        "reference_error": null,
+        "reference_minimum": "1201500",
+        "reported_termination": "node_limit",
+        "semantic_sha256": "1987c2069aeeb31a99222d2d37d4ea68d96ad40973f85acb0b08b9ead29b4c5b",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "104",
+        "claim": "exact_feasible",
+        "family": "mixed_integer_linear",
+        "name": "miplib3-markshare1",
+        "reference_error": "103",
+        "reference_minimum": "1",
+        "reported_termination": "iteration_limit",
+        "semantic_sha256": "f7ae42f254cb73a67a5ed6c421404a9f8d8e036fd5d6a1f42122ed214cf4ad7c",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "0",
+        "claim": "exact_feasible",
+        "family": "bounded_polynomial",
+        "name": "sfu-booth",
+        "reference_error": "0",
+        "reference_minimum": "0",
+        "reported_termination": "node_limit",
+        "semantic_sha256": "e0ebbf05ee75f01048ee38da8e04fb688b3850e5294bfe1aa3222204e9bbf352",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "0",
+        "claim": "exact_feasible",
+        "family": "bounded_polynomial",
+        "name": "sfu-three-hump-camel",
+        "reference_error": "0",
+        "reference_minimum": "0",
+        "reported_termination": "node_limit",
+        "semantic_sha256": "96441a2eae2aa2219ebf0eab581c725fa1322b6466cedf56d3f4ee170a973aa4",
+        "sense": "min",
+        "split": "holdout"
+      },
+      {
+        "absolute_gap": null,
+        "checked_objective": "278",
+        "claim": "exact_feasible",
+        "family": "bounded_polynomial",
+        "name": "sfu-goldstein-price",
+        "reference_error": "275",
+        "reference_minimum": "3",
+        "reported_termination": "arithmetic_work_limit",
+        "semantic_sha256": "d022a86251be4a7fbee48149402ed1ef77bc17d5fe641e07a405c9ed88b1e5f5",
+        "sense": "min",
+        "split": "holdout"
+      }
+    ],
+    "rule": "dantzig",
+    "sources_sha256": "f5947b466847fc68e97e4b0ba8e8cb53ace315aa170737c8cfe5ecf3fd6e2c2b",
+    "version": "v4"
+  },
+  "decisions": {
+    "blackbox": {
+      "decision": "promote",
+      "methods": {
+        "cma": {
+          "all": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 52,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 52,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 4,
+            "miss": 0,
+            "n": 52,
+            "tie": 0,
+            "win": 48
+          },
+          "holdout": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "families": {
+              "bbob-f016": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 3
+              },
+              "bbob-f021": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 2,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 2
+              },
+              "griewank": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 9
+              },
+              "levy": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 9
+              }
+            },
+            "loss": 3,
+            "miss": 0,
+            "n": 26,
+            "tie": 0,
+            "win": 23
+          },
+          "train": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "families": {
+              "ackley": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 9
+              },
+              "bbob-f003": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 3
+              },
+              "bbob-f009": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 4
+              },
+              "rastrigin": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 9
+              }
+            },
+            "loss": 1,
+            "miss": 0,
+            "n": 26,
+            "tie": 0,
+            "win": 25
+          }
+        },
+        "de": {
+          "all": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 52,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 52,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 7,
+            "miss": 0,
+            "n": 52,
+            "tie": 0,
+            "win": 45
+          },
+          "holdout": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "families": {
+              "bbob-f016": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 2,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 2
+              },
+              "bbob-f021": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 4
+              },
+              "griewank": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 0,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 9
+              },
+              "levy": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 8
+              }
+            },
+            "loss": 3,
+            "miss": 0,
+            "n": 26,
+            "tie": 0,
+            "win": 23
+          },
+          "train": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 0,
+              "infeasible": 0,
+              "points": 26,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "families": {
+              "ackley": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 8
+              },
+              "bbob-f003": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 3
+              },
+              "bbob-f009": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 4,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 4,
+                "tie": 0,
+                "win": 3
+              },
+              "rastrigin": {
+                "baseline": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "candidate": {
+                  "bounded": 0,
+                  "exact": 0,
+                  "infeasible": 0,
+                  "points": 9,
+                  "size": 0,
+                  "timeout": 0
+                },
+                "extension": 0,
+                "loss": 1,
+                "miss": 0,
+                "n": 9,
+                "tie": 0,
+                "win": 8
+              }
+            },
+            "loss": 4,
+            "miss": 0,
+            "n": 26,
+            "tie": 0,
+            "win": 22
+          }
+        }
+      },
+      "retained": "cma",
+      "training_choice": "cma"
+    },
+    "combinatorial": {
+      "decision": "promote",
+      "methods": {
+        "specialist": {
+          "all": {
+            "baseline": {
+              "bounded": 36,
+              "exact": 26,
+              "infeasible": 0,
+              "points": 63,
+              "size": 14,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 35,
+              "exact": 42,
+              "infeasible": 0,
+              "points": 77,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 14,
+            "loss": 0,
+            "miss": 0,
+            "n": 77,
+            "tie": 28,
+            "win": 35
+          },
+          "holdout": {
+            "baseline": {
+              "bounded": 14,
+              "exact": 16,
+              "infeasible": 0,
+              "points": 31,
+              "size": 8,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 15,
+              "exact": 24,
+              "infeasible": 0,
+              "points": 39,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 8,
+            "loss": 0,
+            "miss": 0,
+            "n": 39,
+            "tie": 17,
+            "win": 14
+          },
+          "train": {
+            "baseline": {
+              "bounded": 22,
+              "exact": 10,
+              "infeasible": 0,
+              "points": 32,
+              "size": 6,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 20,
+              "exact": 18,
+              "infeasible": 0,
+              "points": 38,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 6,
+            "loss": 0,
+            "miss": 0,
+            "n": 38,
+            "tie": 11,
+            "win": 21
+          }
+        }
+      },
+      "retained": "specialist",
+      "training_choice": "specialist"
+    },
+    "convex": {
+      "decision": "keep",
+      "methods": {
+        "specialist": {
+          "all": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 17,
+              "infeasible": 0,
+              "points": 18,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 18,
+              "infeasible": 0,
+              "points": 18,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 18,
+            "tie": 17,
+            "win": 1
+          },
+          "holdout": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 8,
+              "infeasible": 0,
+              "points": 9,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 9,
+              "infeasible": 0,
+              "points": 9,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 9,
+            "tie": 8,
+            "win": 1
+          },
+          "train": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 9,
+              "infeasible": 0,
+              "points": 9,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 0,
+              "exact": 9,
+              "infeasible": 0,
+              "points": 9,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 9,
+            "tie": 9,
+            "win": 0
+          }
+        }
+      },
+      "retained": null,
+      "training_choice": null
+    },
+    "linear": {
+      "decision": "promote",
+      "methods": {
+        "specialist": {
+          "all": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 28,
+              "infeasible": 2,
+              "points": 32,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 3,
+              "exact": 29,
+              "infeasible": 2,
+              "points": 32,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 1,
+            "n": 35,
+            "tie": 30,
+            "win": 4
+          },
+          "holdout": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 13,
+              "infeasible": 1,
+              "points": 15,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 1,
+              "exact": 14,
+              "infeasible": 1,
+              "points": 15,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 1,
+            "n": 17,
+            "tie": 14,
+            "win": 2
+          },
+          "train": {
+            "baseline": {
+              "bounded": 0,
+              "exact": 15,
+              "infeasible": 1,
+              "points": 17,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 2,
+              "exact": 15,
+              "infeasible": 1,
+              "points": 17,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 18,
+            "tie": 16,
+            "win": 2
+          }
+        }
+      },
+      "retained": "specialist",
+      "training_choice": "specialist"
+    },
+    "nonconvex": {
+      "decision": "promote",
+      "methods": {
+        "specialist": {
+          "all": {
+            "baseline": {
+              "bounded": 6,
+              "exact": 3,
+              "infeasible": 0,
+              "points": 28,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 7,
+              "exact": 22,
+              "infeasible": 0,
+              "points": 29,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 29,
+            "tie": 3,
+            "win": 26
+          },
+          "holdout": {
+            "baseline": {
+              "bounded": 3,
+              "exact": 1,
+              "infeasible": 0,
+              "points": 15,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 6,
+              "exact": 10,
+              "infeasible": 0,
+              "points": 16,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 16,
+            "tie": 1,
+            "win": 15
+          },
+          "train": {
+            "baseline": {
+              "bounded": 3,
+              "exact": 2,
+              "infeasible": 0,
+              "points": 13,
+              "size": 0,
+              "timeout": 0
+            },
+            "candidate": {
+              "bounded": 1,
+              "exact": 12,
+              "infeasible": 0,
+              "points": 13,
+              "size": 0,
+              "timeout": 0
+            },
+            "extension": 0,
+            "loss": 0,
+            "miss": 0,
+            "n": 13,
+            "tie": 2,
+            "win": 11
+          }
+        }
+      },
+      "retained": "specialist",
+      "training_choice": "specialist"
+    }
+  },
+  "evidence_sha256": "3eb89e672c3cc9ac1b40120da26d7686cdf672c396c73cb17ae7f102ad40d2d2",
+  "files": {
+    "tools/rsi/benchmark_functions.py": "2434d0a9300f394832a3a2ef5047b641c354dd6317e1cb5c39b49d5c5f5d2f7d",
+    "tools/rsi/benchmark_mps.py": "d4517965d20587bfd84a98f12697fe86a33f43c1c416f392ab5aa3a18267c615",
+    "tools/rsi/corpus.py": "faa6066df5593a567f3d44d8fad055ef160fe371f5b96775b306347caeefac6e",
+    "tools/rsi/direct.py": "c4ec36ed52b68b08a5eb8ba46587372ba7df49e7f0c2fb73b69bcaf5664923d0",
+    "tools/rsi/process_control.py": "2ea7514d764d8facbf6c95e212e55e3175fac6bc2ce1ae4dd3adb6a6311bfe14",
+    "tools/rsi/protocol.py": "b301c383b27af5ba68bf4c701e7455c0e15370b5dd57c25829fb18d9aa46edfa",
+    "tools/rsi/public_benchmarks.py": "0a658ba62feb9ffd33b80c43ad7dfc4501e8b61d188cbfe4d833ee1db15e1cec",
+    "tools/rsi/registry.py": "556fa17dca13eb6f7c1341bdf1785090596a1e6bed52fefbbf519efd25e27314",
+    "tools/rsi/run.py": "a5a76909bd7c5803c8222a6346cc3d7c187819b6f89c4731b383f6883a78f205",
+    "tools/rsi/sos_propose.py": "cbf9459f5418ee1878300c5d04930c9df59e88bcb073b8da4d00120a8f2e8834",
+    "tools/rsi/track_blackbox.py": "c5c22f1397f19ff9dfa0591ecdee1c44cebcabcdf0ce054f2b8d520d6b722fe5",
+    "tools/rsi/track_combinatorial.py": "1e64f4c8bf026dbf9f0abf085fe136951b3566f4682cec9ca6efe917a6d12be7",
+    "tools/rsi/track_control.py": "9c6656d81f7d60e6055aa6d67d3d9a08d1ca32add22747be3ae0f1d49caffe33",
+    "tools/rsi/track_convex.py": "5bee2bfb3ac5262ca5c631c656e9455123cb35dadbc577c2b30776abaeea5f50",
+    "tools/rsi/track_linear.py": "77ea2f32825f5ccf9e76f343cd77ac62e61353388b77f3a3b696ef7e920cb028",
+    "tools/rsi/track_nonconvex.py": "5af25cc5bc379d88c3eaac40182264c6e318fcf484e21cdd237b01b32250f2ae",
+    "tools/rsi/track_policy.py": "04036ef47922099b207e4558ec85677c32e9a843391c5979719e5496fa938e03",
+    "tools/rsi/track_schedule.py": "bef3ef3c62fe5fd77611e24e547749c5e10e6a955da65d2cca30b03e7d4566b6",
+    "tools/rsi/track_sources.json": "db3cedcf128b7242fbe69dcf004315f0e9a1ea5991074e2faf1708122cda8e1b",
+    "tools/rsi/track_sources.py": "2cee5027e78bafe71649718d4ff8cfa2fce1764ffd6307a68a61c03d8a48b3a8",
+    "tools/rsi/tracks.py": "aa1c2239516f0d15e787bbca922b5e3faedf514f2334820e23ca9e7e51672b6f",
+    "tools/scaling/cases.py": "4b951d4f4071778f09ce9f6c385694f93d4c2ea53555014e0b5223ce17d94f76"
+  },
+  "machine": "arm64",
+  "packages": {
+    "coco-experiment": "2.8.2",
+    "numpy": "2.2.6",
+    "scipy": "1.15.3"
+  },
+  "python": "3.10.10",
+  "regression": {
+    "losses": [],
+    "total": 45
+  },
+  "repeats": 2,
+  "system": "Darwin",
+  "timeout": 10
+}

@@ -54,6 +54,7 @@ jobs:
           python3 tests/rsi_public_smoke.py
           python3 tests/rsi_protocol_smoke.py
           python3 tests/rsi_registry_smoke.py
+          python3 -m unittest discover -s tests -p 'rsi_track*.py'
       - name: Rebuild and verify the experimental search on generated models
         run: |
           python3 tools/rsi/build_search.py --output artifacts/rsi/ci-search

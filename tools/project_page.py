@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 
 from rsi.direct_summary import render as direct_render, v4_defaults
-from rsi import round_chart
+from rsi import domain_report, round_chart
 from scaling import round4
 from project_intro import introduction
 from project_impact import external_context, impact, published_results, reference_gains
@@ -226,6 +226,7 @@ def render(source, plan, lang):
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
     sections = {'introduction': introduction(lang, impact(ROOT / 'docs', board, lang)),
+                'domain-results': domain_report.render(ROOT / 'docs', lang, landing=True),
                 'round-chart': round_chart.chart(round_chart.changes(ROOT / 'docs'), lang),
                 'v4-defaults': v4_defaults(ROOT / 'docs', lang),
                 'round4-results': '<p>' + round_chart.recovery(lang) + '</p>\n'
@@ -275,7 +276,8 @@ def publish_tree(dest, pages):
                   'scaling/commercial/asu-milp.csv', 'scaling/commercial/matched.csv',
                   'scaling/commercial/matched.jsonl', 'rsi-search-v1.csv',
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
-                  'rsi-search-v4.csv', 'rsi-defaults-v4.csv',
+                  'rsi-search-v4.csv', 'rsi-defaults-v4.csv', 'project/tracks.css',
+                  'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv'):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)

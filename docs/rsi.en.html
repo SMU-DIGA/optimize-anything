@@ -319,6 +319,45 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
   #research { break-inside:auto }
   .latest .pair { gap:16px }
 }
+/* Used on the project landing page and in both self-contained reports. */
+#tracks {scroll-margin-top:6rem}
+#tracks .panel-title {font-size:clamp(25px,3.3vw,36px);letter-spacing:-.03em;line-height:1.25;margin:10px 0 12px}
+#tracks .track-lede {max-width:80ch;color:var(--muted);font-size:17px}
+#tracks .track-grid {display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin:24px 0 16px}
+#tracks .proof-panel,#tracks .reading {border:1px solid var(--line);background:white;margin:0;padding:clamp(16px,2.6vw,32px);border-radius:12px}
+#tracks .proof-panel h3,#tracks .reading h3 {font:inherit;font-weight:680;font-size:18px;margin:0 0 12px;letter-spacing:-.015em}
+#tracks .reading {background:#15323b;color:white;border-color:#15323b}
+#tracks .reading p {font-size:15px;line-height:1.6;color:#e2eff0;margin:0 0 15px}
+#tracks .reading p:last-child {margin:0}
+#tracks .reading b {color:#93e8c9}
+#tracks .proof-key {display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;color:var(--muted);font-size:13px}
+#tracks .proof-key span {display:inline-flex;align-items:center;gap:6px}
+#tracks .proof-key i {width:13px;height:7px;border-radius:2px;display:inline-block}
+#tracks .prior {background:#627e93}
+#tracks .extra {background:#0a8067}
+#tracks .proof-row {display:grid;grid-template-columns:minmax(105px,26%) minmax(60px,1fr) auto;align-items:center;gap:14px;margin:19px 0;font-size:14px}
+#tracks .proof-row strong {font:600 14px/1.5 var(--mono);text-align:right;min-width:14ch}
+#tracks .proof-rail {display:flex;height:12px;overflow:hidden;border-radius:3px;background:#eef2f4}
+#tracks figcaption,#tracks .track-limit {display:block;text-align:left;font-size:14px;line-height:1.65;color:var(--muted);margin:14px 0 0;padding:0}
+#tracks .track-links {display:flex;gap:20px;flex-wrap:wrap;font-size:14px;font-weight:600;margin:14px 0 0}
+#tracks .track-links a {color:#08695b;text-underline-offset:4px}
+#tracks .schedule-note {background:#edf6f3;border-left:3px solid #0a8067;padding:18px 22px}
+#tracks .schedule-note h3 {font-size:18px;margin:0 0 6px}
+#tracks .schedule-note p {font-size:15px;margin:0 0 8px}
+#tracks .schedule-note a {font-weight:600;color:#08695b;font-size:14px}
+@media(max-width:880px) {
+  #tracks .track-grid {grid-template-columns:1fr}
+}
+@media(max-width:560px) {
+  #tracks .proof-row {grid-template-columns:1fr auto;gap:6px;margin:14px 0}
+  #tracks .proof-rail {grid-column:1/-1;grid-row:2;height:9px}
+  #tracks .track-links {gap:6px 18px}
+}
+@media print {
+  #tracks .track-grid {break-inside:avoid;print-color-adjust:exact}
+  #tracks .reading,#tracks .reading p,#tracks .reading b {background:white;color:black}
+}
+
 </style>
 </head>
 <body id="top">
@@ -326,7 +365,7 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
   <div class="wrap">
     <a class="brand" href="#top"><span aria-hidden="true"><i></i><i></i><i></i></span>optimize-anything</a>
     <nav aria-label="Report sections">
-      <a href="#rounds">Results</a><a href="#research">Time savings</a><a href="#evidence">Proofs</a>
+      <a href="#tracks">Tracks</a><a href="#rounds">Rounds</a><a href="#research">Time savings</a><a href="#evidence">Proofs</a>
       <a href="#timings">Timings</a><a href="#method">Methods</a><a href="rsi.html" hreflang="zh-CN">Chinese</a>
       <button type="button" hidden id="print">Print report</button>
     </nav>
@@ -360,6 +399,42 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
       <span>45 cases · 32 built-in, 13 public</span><span>6,100 RSI runs</span><span>5,400 runs with defaults</span><span>Apple M2 Pro</span><span>Unreleased experimental builds</span>
     </div>
   </div>
+
+  <section class="section" id="tracks" aria-labelledby="tracks-title">
+<div class="eyebrow">Solver lab · Five research tracks</div>
+<h2 class="panel-title" id="tracks-title">Where can we now prove optimality?</h2>
+<p class="track-lede">The largest increase came from bounded polynomials. The candidate proved 22 of 29 optima, up from 3. On the nine new MINLPLib and CUTEst cases alone, proofs rose from 1 to 3.</p>
+<div class="track-grid">
+<figure class="proof-panel">
+<h3>Verified optima on comparable inputs</h3>
+<div class="proof-key"><span><i class="prior"></i>Baseline</span><span><i class="extra"></i>Additional proofs</span></div>
+<div class="proof-row"><span>LP / MILP</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:80.0000%"></i><i class="extra" style="width:2.8571%"></i></div>
+<strong>28 → 29 / 35</strong></div><div class="proof-row"><span>Convex QP</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:94.4444%"></i><i class="extra" style="width:5.5556%"></i></div>
+<strong>17 → 18 / 18</strong></div><div class="proof-row"><span>Polynomials</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:10.3448%"></i><i class="extra" style="width:65.5172%"></i></div>
+<strong>3 → 22 / 29</strong></div><div class="proof-row"><span>Discrete</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:90.9091%"></i><i class="extra" style="width:9.0909%"></i></div>
+<strong>10 → 11 / 11</strong></div><div class="proof-row"><span>PSPLIB J30</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:33.3333%"></i><i class="extra" style="width:14.5833%"></i></div>
+<strong>16 → 23 / 48</strong></div>
+<figcaption>Each bar spans one group. The first four compare against RSI v4. J30 compares one serial schedule with a search over 64 schedules. Counts include unsuccessful inputs in each denominator. The two LP infeasibility proofs are separate.</figcaption>
+</figure>
+<div class="reading">
+<h3>Beyond the proof count</h3>
+<p><b>14 larger inputs</b> exceeded v4 limits. All returned a checked solution. Across all 25 knapsack, assignment and TSP cases, 19 have a proof.</p>
+<p><b>30 of 48 schedules</b> matched the published optimum, up from 16. The initial bound proved 23. A separate constraint propagation check proved all 30.</p>
+<p><b>48 of 52 black-box trials</b> favored diagonal CMA-ES over uniform sampling at equal evaluation counts. It won 12 of 16 COCO/BBOB trials. These are numerical wins.</p>
+</div></div>
+<div class="schedule-note">
+<h3>What if both methods build 64 schedules?</h3>
+<p>On the same 48 J30 problems, large neighborhood search beat random restarts 18 times, tied 26 and lost 4. After constraint propagation the two methods proved 30 and 24 optima respectively. The four losses rule out replacing random restarts across the board.</p>
+<a href="rsi-tracks/schedule.csv" download>Compare schedules and bounds · CSV</a>
+</div>
+<p class="track-limit">Four tracks advanced in the lab. Convex QP stayed on v4 because its only gain came on holdout. All 45 legacy checks passed. The 211 entries include repeated seeds and development cases. The Rust CLI is unchanged. Commercial comparisons use a separate set of models.</p>
+<div class="track-links"><a href="rsi-tracks/results.csv" download>263 comparisons · CSV</a><a href="rsi-tracks/summary.json" download>Selection results · JSON</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-tracks/README.md">Methods and reproduction</a></div>
+</section>
 
   <section id="rounds" aria-labelledby="overview-title">
     <article class="latest round panel" id="round-4">

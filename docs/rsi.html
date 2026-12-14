@@ -313,6 +313,45 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
   #research { break-inside:auto }
   .latest .pair { gap:16px }
 }
+/* Used on the project landing page and in both self-contained reports. */
+#tracks {scroll-margin-top:6rem}
+#tracks .panel-title {font-size:clamp(25px,3.3vw,36px);letter-spacing:-.03em;line-height:1.25;margin:10px 0 12px}
+#tracks .track-lede {max-width:80ch;color:var(--muted);font-size:17px}
+#tracks .track-grid {display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin:24px 0 16px}
+#tracks .proof-panel,#tracks .reading {border:1px solid var(--line);background:white;margin:0;padding:clamp(16px,2.6vw,32px);border-radius:12px}
+#tracks .proof-panel h3,#tracks .reading h3 {font:inherit;font-weight:680;font-size:18px;margin:0 0 12px;letter-spacing:-.015em}
+#tracks .reading {background:#15323b;color:white;border-color:#15323b}
+#tracks .reading p {font-size:15px;line-height:1.6;color:#e2eff0;margin:0 0 15px}
+#tracks .reading p:last-child {margin:0}
+#tracks .reading b {color:#93e8c9}
+#tracks .proof-key {display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;color:var(--muted);font-size:13px}
+#tracks .proof-key span {display:inline-flex;align-items:center;gap:6px}
+#tracks .proof-key i {width:13px;height:7px;border-radius:2px;display:inline-block}
+#tracks .prior {background:#627e93}
+#tracks .extra {background:#0a8067}
+#tracks .proof-row {display:grid;grid-template-columns:minmax(105px,26%) minmax(60px,1fr) auto;align-items:center;gap:14px;margin:19px 0;font-size:14px}
+#tracks .proof-row strong {font:600 14px/1.5 var(--mono);text-align:right;min-width:14ch}
+#tracks .proof-rail {display:flex;height:12px;overflow:hidden;border-radius:3px;background:#eef2f4}
+#tracks figcaption,#tracks .track-limit {display:block;text-align:left;font-size:14px;line-height:1.65;color:var(--muted);margin:14px 0 0;padding:0}
+#tracks .track-links {display:flex;gap:20px;flex-wrap:wrap;font-size:14px;font-weight:600;margin:14px 0 0}
+#tracks .track-links a {color:#08695b;text-underline-offset:4px}
+#tracks .schedule-note {background:#edf6f3;border-left:3px solid #0a8067;padding:18px 22px}
+#tracks .schedule-note h3 {font-size:18px;margin:0 0 6px}
+#tracks .schedule-note p {font-size:15px;margin:0 0 8px}
+#tracks .schedule-note a {font-weight:600;color:#08695b;font-size:14px}
+@media(max-width:880px) {
+  #tracks .track-grid {grid-template-columns:1fr}
+}
+@media(max-width:560px) {
+  #tracks .proof-row {grid-template-columns:1fr auto;gap:6px;margin:14px 0}
+  #tracks .proof-rail {grid-column:1/-1;grid-row:2;height:9px}
+  #tracks .track-links {gap:6px 18px}
+}
+@media print {
+  #tracks .track-grid {break-inside:avoid;print-color-adjust:exact}
+  #tracks .reading,#tracks .reading p,#tracks .reading b {background:white;color:black}
+}
+
 </style>
 </head>
 <body id="top">
@@ -320,7 +359,7 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
   <div class="wrap">
     <a class="brand" href="#top"><span aria-hidden="true"><i></i><i></i><i></i></span>optimize-anything</a>
     <nav aria-label="报告目录">
-      <a href="#rounds">逐轮结果</a><a href="#research">收益来源</a><a href="#evidence">解与证明</a>
+      <a href="#tracks">分领域实验</a><a href="#rounds">逐轮结果</a><a href="#research">收益来源</a><a href="#evidence">解与证明</a>
       <a href="#timings">逐题计时</a><a href="#method">数据来源</a><a href="rsi.en.html" hreflang="en">English</a>
       <button type="button" hidden id="print">打印报告</button>
     </nav>
@@ -354,6 +393,42 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
       <span>45 道题 · 32 道内置，13 道公开</span><span>RSI 计时 6,100 次</span><span>默认参数计时 5,400 次</span><span>Apple M2 Pro</span><span>实验候选，尚未发布</span>
     </div>
   </div>
+
+  <section class="section" id="tracks" aria-labelledby="tracks-title">
+<div class="eyebrow">求解实验室 · 五条研究路线</div>
+<h2 class="panel-title" id="tracks-title">哪些题现在能证明最优？</h2>
+<p class="track-lede">提升最大的是有界多项式组。29 道题中，能证明全局最优的从 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，最优证明从 1 道增至 3 道。</p>
+<div class="track-grid">
+<figure class="proof-panel">
+<h3>相同输入上的最优证明数</h3>
+<div class="proof-key"><span><i class="prior"></i>基线</span><span><i class="extra"></i>新增证明</span></div>
+<div class="proof-row"><span>线性与混合整数</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:80.0000%"></i><i class="extra" style="width:2.8571%"></i></div>
+<strong>28 → 29 / 35</strong></div><div class="proof-row"><span>凸二次规划</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:94.4444%"></i><i class="extra" style="width:5.5556%"></i></div>
+<strong>17 → 18 / 18</strong></div><div class="proof-row"><span>有界多项式</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:10.3448%"></i><i class="extra" style="width:65.5172%"></i></div>
+<strong>3 → 22 / 29</strong></div><div class="proof-row"><span>离散组合</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:90.9091%"></i><i class="extra" style="width:9.0909%"></i></div>
+<strong>10 → 11 / 11</strong></div><div class="proof-row"><span>PSPLIB J30</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:33.3333%"></i><i class="extra" style="width:14.5833%"></i></div>
+<strong>16 → 23 / 48</strong></div>
+<figcaption>每条横轴代表该组全部题目，分母保留失败项。前四组对照 RSI v4。J30 对比一次串行调度和搜索 64 份日程的结果。两道 LP 的不可行证明另计。</figcaption>
+</figure>
+<div class="reading">
+<h3>证明数之外的变化</h3>
+<p><b>14 道更大规模的题</b>超出 v4 输入上限，新算法均给出了可核验解。全部 25 道背包、指派和旅行商题中，19 道有最优证明。</p>
+<p><b>48 道调度题中有 30 道</b>达到公开最优值，原来为 16 道。初始下界证明了 23 道，另做约束传播后，这 30 道全部证明最优。</p>
+<p><b>52 次黑盒试验中有 48 次</b>，对角 CMA-ES 在相同调用次数下优于均匀随机采样。COCO/BBOB 子集为 12/16。这些胜场只比较数值。</p>
+</div></div>
+<div class="schedule-note">
+<h3>如果两种方法都构造 64 份日程呢？</h3>
+<p>同一批 48 道 J30 题上，大邻域搜索对随机重启取得 18 胜、26 平、4 负。约束传播后，双方分别证明 30 道和 24 道最优。由于仍有 4 道回退，暂时不能全面替代随机重启。</p>
+<a href="rsi-tracks/schedule.csv" download>查看工期与下界对照 · CSV</a>
+</div>
+<p class="track-limit">实验室保留了四条路线的新候选。凸二次规划唯一的改进出现在留出集，训练集无提升，沿用 v4。原 45 道回归检查全通过。211 个条目包含重复随机种子和开发用题。Rust 命令行版本未变。商业求解器对照使用另一套题。</p>
+<div class="track-links"><a href="rsi-tracks/results.csv" download>263 条对照 · CSV</a><a href="rsi-tracks/summary.json" download>晋级明细 · JSON</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-tracks/README.zh-CN.md">方法与复现步骤</a></div>
+</section>
 
   <section id="rounds" aria-labelledby="overview-title">
     <article class="latest round panel" id="round-4">

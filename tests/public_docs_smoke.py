@@ -19,6 +19,8 @@ PAIRS = [
     ('PLAN.en.md', 'PLAN.md'),
     ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
     ('docs/scaling/commercial/README.md', 'docs/scaling/commercial/README.zh-CN.md'),
+    ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
+    ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     *((f'docs/{name}.en.md', f'docs/{name}.md') for name in (
         'optimization-guarantees', 'formal-verification', 'releasing', 'rsi',
         'scaling/README', 'scaling/expanded/README')),
@@ -131,6 +133,15 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue({'round-4', 'defaults-v4'} <= document(page).ids)
             self.assertIn('value="v4-1" selected', page.read_text())
             self.assertIn('value="v4-2"', page.read_text())
+        for filename in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
+            page = self.site / filename
+            self.assertIn('tracks', document(page).ids)
+            self.assertEqual(page.read_text().count('class="proof-row"'), 5)
+        for filename, count in [('results.csv', 263), ('schedule.csv', 48)]:
+            target = 'docs/rsi-tracks/' + filename
+            self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
+            with (self.site / target).open(newline='') as f:
+                self.assertEqual(len(list(csv.DictReader(f))), count)
         for name, unit in (('index.html', 's'), ('zh.html', '秒')):
             page = self.site / name
             self.assertTrue({'impact', 'cost-all', 'cost-miplib3', 'cost-other',

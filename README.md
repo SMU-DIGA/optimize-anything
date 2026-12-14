@@ -68,6 +68,7 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 - [Same-machine comparison](docs/scaling/commercial/README.md) on 11 original MPS files with one solver thread and a 10 s wall limit. On all four passes, the product and experimental v3 each returned checked points on 3 models. COPT 9.0.1 and HiGHS 1.10.0 each returned checked points on 11. Reference matches were 1, 2, 8 and 7 respectively.
 - **Round 4** used the same 11 MPS files in a separate v3/v4 comparison. [Verified feasible points](docs/scaling/commercial/round4.csv) increased from 3 to 5. Both new integer points missed the published minimum, by 3.93% and 7.68%. Reference matches stayed at 2/11 and exact optimality proofs at 1/11. The six remaining failures were all linear programs.
 - [Recursive self-improvement](docs/rsi.en.md) remains experimental. Against v3, v4 cut total time on the 45-case regression by 29.44% and 27.97%. With [default CLI settings](docs/rsi-defaults-v4.csv), v4 used 55.62% and 54.70% less time than the product. Four MIPLIB 3 cases accounted for about 96% of the net savings.
+- [Five experimental tracks](docs/rsi-tracks/README.md) now cover 211 evaluation entries. On 29 bounded polynomials the number of global optimality proofs rose from 3 to 22. Only 3 of the 9 added MINLPLib and CUTEst cases have such proofs. The lab also verified solutions on 14 discrete inputs larger than the CLI accepts.
 
 ## Documentation and development
 

@@ -1,0 +1,38 @@
+/* Used on the project landing page and in both self-contained reports. */
+#tracks {scroll-margin-top:6rem}
+#tracks .panel-title {font-size:clamp(25px,3.3vw,36px);letter-spacing:-.03em;line-height:1.25;margin:10px 0 12px}
+#tracks .track-lede {max-width:80ch;color:var(--muted);font-size:17px}
+#tracks .track-grid {display:grid;grid-template-columns:1.6fr 1fr;gap:18px;margin:24px 0 16px}
+#tracks .proof-panel,#tracks .reading {border:1px solid var(--line);background:white;margin:0;padding:clamp(16px,2.6vw,32px);border-radius:12px}
+#tracks .proof-panel h3,#tracks .reading h3 {font:inherit;font-weight:680;font-size:18px;margin:0 0 12px;letter-spacing:-.015em}
+#tracks .reading {background:#15323b;color:white;border-color:#15323b}
+#tracks .reading p {font-size:15px;line-height:1.6;color:#e2eff0;margin:0 0 15px}
+#tracks .reading p:last-child {margin:0}
+#tracks .reading b {color:#93e8c9}
+#tracks .proof-key {display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;color:var(--muted);font-size:13px}
+#tracks .proof-key span {display:inline-flex;align-items:center;gap:6px}
+#tracks .proof-key i {width:13px;height:7px;border-radius:2px;display:inline-block}
+#tracks .prior {background:#627e93}
+#tracks .extra {background:#0a8067}
+#tracks .proof-row {display:grid;grid-template-columns:minmax(105px,26%) minmax(60px,1fr) auto;align-items:center;gap:14px;margin:19px 0;font-size:14px}
+#tracks .proof-row strong {font:600 14px/1.5 var(--mono);text-align:right;min-width:14ch}
+#tracks .proof-rail {display:flex;height:12px;overflow:hidden;border-radius:3px;background:#eef2f4}
+#tracks figcaption,#tracks .track-limit {display:block;text-align:left;font-size:14px;line-height:1.65;color:var(--muted);margin:14px 0 0;padding:0}
+#tracks .track-links {display:flex;gap:20px;flex-wrap:wrap;font-size:14px;font-weight:600;margin:14px 0 0}
+#tracks .track-links a {color:#08695b;text-underline-offset:4px}
+#tracks .schedule-note {background:#edf6f3;border-left:3px solid #0a8067;padding:18px 22px}
+#tracks .schedule-note h3 {font-size:18px;margin:0 0 6px}
+#tracks .schedule-note p {font-size:15px;margin:0 0 8px}
+#tracks .schedule-note a {font-weight:600;color:#08695b;font-size:14px}
+@media(max-width:880px) {
+  #tracks .track-grid {grid-template-columns:1fr}
+}
+@media(max-width:560px) {
+  #tracks .proof-row {grid-template-columns:1fr auto;gap:6px;margin:14px 0}
+  #tracks .proof-rail {grid-column:1/-1;grid-row:2;height:9px}
+  #tracks .track-links {gap:6px 18px}
+}
+@media print {
+  #tracks .track-grid {break-inside:avoid;print-color-adjust:exact}
+  #tracks .reading,#tracks .reading p,#tracks .reading b {background:white;color:black}
+}

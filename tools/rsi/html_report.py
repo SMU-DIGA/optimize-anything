@@ -10,6 +10,7 @@ from statistics import median
 from string import Template
 
 import direct_summary
+import domain_report
 import round_chart
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
@@ -305,6 +306,8 @@ def render(template='report_template.html', tr=str):
                   trend_first=progress_lines(runs, '1', tr), trend_rebuild=progress_lines(runs, '2', tr),
                   direct_chart=direct_summary.chart(*direct, lang, DOCS), cases=detail_data(runs, tr))
     values.update(latest_summary(runs, tr))
+    values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
+    values['domain_results'] = domain_report.render(DOCS, lang)
     values['round_chart'] = round_chart.chart(round_chart.changes(DOCS), lang)
     values['v4_defaults'] = direct_summary.v4_defaults(DOCS, lang)
     values['recovery'] = round_chart.recovery(lang)

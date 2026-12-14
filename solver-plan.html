@@ -16,6 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="docs/project/mark.svg">
   <link rel="stylesheet" href="docs/project/plan.css">
   <link rel="stylesheet" href="docs/project/landing.css">
+  <link rel="stylesheet" href="docs/project/tracks.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
@@ -169,6 +170,44 @@ cargo build --locked -p optimize-cli --bin oa
         <li><strong>Distribution<span class="tag amber">Pending</span></strong><p>Build, packaging and installer scripts cover ARM64 and x86-64 on macOS and Linux. The first binary release still needs testing on real systems. Experimental candidates need independent regression tests, release checks and a rollback plan.</p></li>
       </ul>
     </section>
+
+<!-- domain-results -->
+<section class="section" id="tracks" aria-labelledby="tracks-title">
+<div class="eyebrow">Solver lab · Five research tracks</div>
+<h2 class="panel-title" id="tracks-title">Where can we now prove optimality?</h2>
+<p class="track-lede">The largest increase came from bounded polynomials. The candidate proved 22 of 29 optima, up from 3. On the nine new MINLPLib and CUTEst cases alone, proofs rose from 1 to 3.</p>
+<div class="track-grid">
+<figure class="proof-panel">
+<h3>Verified optima on comparable inputs</h3>
+<div class="proof-key"><span><i class="prior"></i>Baseline</span><span><i class="extra"></i>Additional proofs</span></div>
+<div class="proof-row"><span>LP / MILP</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:80.0000%"></i><i class="extra" style="width:2.8571%"></i></div>
+<strong>28 → 29 / 35</strong></div><div class="proof-row"><span>Convex QP</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:94.4444%"></i><i class="extra" style="width:5.5556%"></i></div>
+<strong>17 → 18 / 18</strong></div><div class="proof-row"><span>Polynomials</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:10.3448%"></i><i class="extra" style="width:65.5172%"></i></div>
+<strong>3 → 22 / 29</strong></div><div class="proof-row"><span>Discrete</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:90.9091%"></i><i class="extra" style="width:9.0909%"></i></div>
+<strong>10 → 11 / 11</strong></div><div class="proof-row"><span>PSPLIB J30</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:33.3333%"></i><i class="extra" style="width:14.5833%"></i></div>
+<strong>16 → 23 / 48</strong></div>
+<figcaption>Each bar spans one group. The first four compare against RSI v4. J30 compares one serial schedule with a search over 64 schedules. Counts include unsuccessful inputs in each denominator. The two LP infeasibility proofs are separate.</figcaption>
+</figure>
+<div class="reading">
+<h3>Beyond the proof count</h3>
+<p><b>14 larger inputs</b> exceeded v4 limits. All returned a checked solution. Across all 25 knapsack, assignment and TSP cases, 19 have a proof.</p>
+<p><b>30 of 48 schedules</b> matched the published optimum, up from 16. The initial bound proved 23. A separate constraint propagation check proved all 30.</p>
+<p><b>48 of 52 black-box trials</b> favored diagonal CMA-ES over uniform sampling at equal evaluation counts. It won 12 of 16 COCO/BBOB trials. These are numerical wins.</p>
+</div></div>
+<div class="schedule-note">
+<h3>What if both methods build 64 schedules?</h3>
+<p>On the same 48 J30 problems, large neighborhood search beat random restarts 18 times, tied 26 and lost 4. After constraint propagation the two methods proved 30 and 24 optima respectively. The four losses rule out replacing random restarts across the board.</p>
+<a href="docs/rsi-tracks/schedule.csv" download>Compare schedules and bounds · CSV</a>
+</div>
+<p class="track-limit">Four tracks advanced in the lab. Convex QP stayed on v4 because its only gain came on holdout. All 45 legacy checks passed. The 211 entries include repeated seeds and development cases. The Rust CLI is unchanged. Commercial comparisons use a separate set of models.</p>
+<div class="track-links"><a href="docs/rsi-tracks/results.csv" download>263 comparisons · CSV</a><a href="docs/rsi-tracks/summary.json" download>Selection results · JSON</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-tracks/README.md">Methods and reproduction</a></div>
+</section>
+<!-- /domain-results -->
 
     <section class="section" id="acceptance">
       <div class="section-heading">
@@ -630,12 +669,16 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
 </div>
 <div class="task-group">
   <h3>Phase 2 · Solve larger problems within the same budget</h3>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Evaluate five solver tracks independently</span></summary><p>The 211-entry experiment includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the proof counts.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Match scheduling budgets</span></summary><p>At 64 constructions each on 48 J30 instances, LNS won 18 and lost 4 against random restarts. Constraint propagation closed 7 more LNS bounds.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test harder nonconvex and discrete cases</span></summary><p>Narrow the HS71 bound and extend the search to mixed-integer polynomial models. Investigate the four losses to random restarts and test longer tours on fresh inputs. Keep exact proofs separate from reference matches.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Validate black-box generalization</span></summary><p>Use new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Expand continuous LP support</span></summary><p>The exact sparse revised simplex implementation reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Fix import and arithmetic limits on public models first</span></summary><p>The reader handles descriptive headers, unnamed right-hand sides and integer bounds. Support implicit infinite bounds next. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Expand the commercial comparison</span></summary><p>Extend the matched COPT and HiGHS run to fresh models and longer budgets. Add Gurobi and CPLEX on appropriately licensed machines. Compare each solver&#x27;s reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Set aside independent evaluation cases before tuning</span></summary><p>Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test solver changes one at a time</span></summary><p>Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Strengthen proofs for nonconvex problems</span></summary><p>Test tighter interval bounds on double-well problems in 2–8 dimensions. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Strengthen proofs for nonconvex problems</span></summary><p>Extend the successful 2–8 dimensional double-well trials to less structured problems. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Decide which candidates to keep after each round</span></summary><p>Document the mathematical reasoning, conditions of use, budgets, measured changes and regressions for each candidate. Prioritize justified equivalence transformations and pruning rules. Heuristics can suggest better feasible points. Excluding any region of the search space still requires verifiable evidence.</p></details>
 </div>
 <div class="task-group">

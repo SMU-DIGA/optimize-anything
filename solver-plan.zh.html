@@ -16,6 +16,7 @@
   <link rel="icon" type="image/svg+xml" href="docs/project/mark.svg">
   <link rel="stylesheet" href="docs/project/plan.css">
   <link rel="stylesheet" href="docs/project/landing.css">
+  <link rel="stylesheet" href="docs/project/tracks.css">
 </head>
 <body>
 <a class="skip" href="#main">跳转到正文</a>
@@ -169,6 +170,44 @@ cargo build --locked -p optimize-cli --bin oa
         <li><strong>发行与更新<span class="tag amber">待验收</span></strong><p>已有 macOS、Linux 的 ARM64 和 x86-64 构建、打包与安装脚本。首个二进制发行包仍待实机验证。实验候选需要独立回归、发布验收和回退方案。</p></li>
       </ul>
     </section>
+
+<!-- domain-results -->
+<section class="section" id="tracks" aria-labelledby="tracks-title">
+<div class="eyebrow">求解实验室 · 五条研究路线</div>
+<h2 class="panel-title" id="tracks-title">哪些题现在能证明最优？</h2>
+<p class="track-lede">提升最大的是有界多项式组。29 道题中，能证明全局最优的从 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，最优证明从 1 道增至 3 道。</p>
+<div class="track-grid">
+<figure class="proof-panel">
+<h3>相同输入上的最优证明数</h3>
+<div class="proof-key"><span><i class="prior"></i>基线</span><span><i class="extra"></i>新增证明</span></div>
+<div class="proof-row"><span>线性与混合整数</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:80.0000%"></i><i class="extra" style="width:2.8571%"></i></div>
+<strong>28 → 29 / 35</strong></div><div class="proof-row"><span>凸二次规划</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:94.4444%"></i><i class="extra" style="width:5.5556%"></i></div>
+<strong>17 → 18 / 18</strong></div><div class="proof-row"><span>有界多项式</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:10.3448%"></i><i class="extra" style="width:65.5172%"></i></div>
+<strong>3 → 22 / 29</strong></div><div class="proof-row"><span>离散组合</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:90.9091%"></i><i class="extra" style="width:9.0909%"></i></div>
+<strong>10 → 11 / 11</strong></div><div class="proof-row"><span>PSPLIB J30</span>
+<div class="proof-rail" aria-hidden="true"><i class="prior" style="width:33.3333%"></i><i class="extra" style="width:14.5833%"></i></div>
+<strong>16 → 23 / 48</strong></div>
+<figcaption>每条横轴代表该组全部题目，分母保留失败项。前四组对照 RSI v4。J30 对比一次串行调度和搜索 64 份日程的结果。两道 LP 的不可行证明另计。</figcaption>
+</figure>
+<div class="reading">
+<h3>证明数之外的变化</h3>
+<p><b>14 道更大规模的题</b>超出 v4 输入上限，新算法均给出了可核验解。全部 25 道背包、指派和旅行商题中，19 道有最优证明。</p>
+<p><b>48 道调度题中有 30 道</b>达到公开最优值，原来为 16 道。初始下界证明了 23 道，另做约束传播后，这 30 道全部证明最优。</p>
+<p><b>52 次黑盒试验中有 48 次</b>，对角 CMA-ES 在相同调用次数下优于均匀随机采样。COCO/BBOB 子集为 12/16。这些胜场只比较数值。</p>
+</div></div>
+<div class="schedule-note">
+<h3>如果两种方法都构造 64 份日程呢？</h3>
+<p>同一批 48 道 J30 题上，大邻域搜索对随机重启取得 18 胜、26 平、4 负。约束传播后，双方分别证明 30 道和 24 道最优。由于仍有 4 道回退，暂时不能全面替代随机重启。</p>
+<a href="docs/rsi-tracks/schedule.csv" download>查看工期与下界对照 · CSV</a>
+</div>
+<p class="track-limit">实验室保留了四条路线的新候选。凸二次规划唯一的改进出现在留出集，训练集无提升，沿用 v4。原 45 道回归检查全通过。211 个条目包含重复随机种子和开发用题。Rust 命令行版本未变。商业求解器对照使用另一套题。</p>
+<div class="track-links"><a href="docs/rsi-tracks/results.csv" download>263 条对照 · CSV</a><a href="docs/rsi-tracks/summary.json" download>晋级明细 · JSON</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-tracks/README.zh-CN.md">方法与复现步骤</a></div>
+</section>
+<!-- /domain-results -->
 
     <section class="section" id="acceptance">
       <div class="section-heading">
@@ -630,12 +669,16 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
 </div>
 <div class="task-group">
   <h3>第二阶段 · 在相同预算下扩大可解规模</h3>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>分五条路线独立验收</span></summary><p>211 条实验记录覆盖原 45 道回归题，每种方法运行两次并保留证据。实验室保留线性与混合整数、有界多项式、组合与黑盒候选。凸二次候选在训练集未取得提升。详见最优证明数。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>统一调度构造预算</span></summary><p>48 道 J30 双方各构造 64 份日程，LNS 对随机重启 18 胜、4 负。约束传播额外闭合 7 道 LNS 的界。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>扩大非凸与组合优化难度</span></summary><p>收紧 HS71 的界，扩展至带整数变量的多项式模型。定位调度对随机重启的 4 道回退，在新题上检验更大规模旅行商。分开记录最优证明和参考值命中。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>验证黑盒算法的泛化</span></summary><p>更换 COCO 实例和种子，提高维度，比较多个调用预算，报告目标达成率和不同种子下的离散程度。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>扩展连续 LP</span></summary><p>加入精确稀疏修正单纯形法，复用原始模型上的原始/对偶与 Farkas 证书。用不同实现的有理数复验和 HiGHS 数值参考交叉核对。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>优先修复公开模型的导入与数值限制</span></summary><p>已支持带说明的 MPS 标题、匿名 RHS 和整数界。下一步支持缺省无穷界，能证明等价时再做界收紧，禁止随意填大常数。先解决固定 Netlib 组的 5 次导入失败及 SC205 的算术上限，保留目前已通过的 SC105。另冻一组新题评价泛化能力。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>扩展商业对照</span></summary><p>在 COPT 和 HiGHS 同机测试基础上增加新模型和更长时限，在具备相应许可的机器上接入 Gurobi 和 CPLEX。先按各自声明的求解状态和独立核对后的可行性、目标差、最优界比较，再分列精确证书。固定产品版本、硬件、线程数、容差、种子与时限。分开记录模型读取、求解和证书复验时间。保留无法导入、超时、异常和未知状态，先列全量覆盖率，再列共同可解子集的速度分布。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>先补独立验收题</span></summary><p>保留现有 45 题作回归集。在下一轮调参前，另行固定未用于调参的实例、分组、来源、参考值、容差和内容摘要。按模型类型、规模与难度分别报告。超出建模范围的公开题列明原因，避免截断后沿用原题成绩。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐项试验求解改进</span></summary><p>先分别试验分数约简、精确基重分解和浮点候选基的有理数重建，减少中间分数膨胀，再比较整数分支顺序与界收紧。用相同实例、种子和 2 秒预算重画规模曲线。分别检查 32 变量稀疏 LP 的算术失败能否少于 9 次，48、64 变量全二元组能否分别超过现有 1/10、0/10 的最优证明率。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补强非凸问题的证据</span></summary><p>在 2–8 维双阱上试验更紧的区间界，记录新增多少可复验的全局界、误差和证书大小。若要将平方和证据纳入产品，另行评审核验协议、错误证书测试和兼容性，保持现有 RSI 检查器冻结。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>补强非凸问题的证据</span></summary><p>将 2–8 维双阱上通过的实验扩展到结构更弱的问题，记录新增多少可复验的全局界、误差和证书大小。若要将平方和证据纳入产品，另行评审核验协议、错误证书测试和兼容性，保持现有 RSI 检查器冻结。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>逐轮作出保留或放弃的决定</span></summary><p>每个候选单独列出数学依据、适用条件、预算、实测变化和退步案例。优先使用有依据的等价变换与剪枝。启发式可以提出更好的可行点，排除搜索区域仍需可核验证据。</p></details>
 </div>
 <div class="task-group">
