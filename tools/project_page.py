@@ -14,6 +14,7 @@ from project_intro import introduction
 from project_mission import research_plan
 from project_impact import external_context, impact, published_results, reference_gains
 import project_matched
+import project_validation
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
@@ -226,7 +227,8 @@ def render(source, plan, lang):
     matched = project_matched.results(JOURNAL)
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
-    sections = {'introduction': introduction(lang, impact(ROOT / 'docs', board, lang)),
+    sections = {'introduction': introduction(lang, impact(ROOT / 'docs', board, lang),
+                                              project_validation.render(lang)),
                 'research-plan': research_plan(lang),
                 'domain-results': domain_report.render(ROOT / 'docs', lang, landing=True),
                 'round-chart': round_chart.chart(round_chart.changes(ROOT / 'docs'), lang),
@@ -280,7 +282,8 @@ def publish_tree(dest, pages):
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
                   'rsi-search-v4.csv', 'rsi-defaults-v4.csv', 'project/tracks.css',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
-                  'project/StE01.lean',
+                  'project/StE01.lean', 'project/validation.css',
+                  *('rsi-validation/'+item for item in project_validation.ASSETS),
                   'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv', 'rsi-public-v1.csv'):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
@@ -297,6 +300,8 @@ def publish_tree(dest, pages):
         # with public navigation. Experiment patches and raw logs stay private.
         back = '../index.html' if english else '../zh.html'
         title = 'Optimize Anything · Project' if english else 'Optimize Anything · 项目主页'
+        report = report.replace('../solver-plan.html#validation', '../index.html#validation').replace(
+            '../solver-plan.zh.html#validation', '../zh.html#validation')
         switch = 'rsi.zh.html' if english else 'rsi.html'
         switch_label = '中文' if english else 'English'
         if english:
@@ -353,6 +358,12 @@ def main():
     pages = {}
     for lang, (filename, plan) in PAGES.items():
         old = (ROOT / filename).read_text()
+        sheet = project_validation.DATA / project_validation.SHEETS[lang]
+        chart = project_validation.render(lang, sheet=True)
+        if not sheet.exists() or sheet.read_text() != chart:
+            if args.check:
+                raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
+            sheet.write_text(chart)
         pages[lang] = render(old, (ROOT / plan).read_text(), lang)
         if args.check and old != pages[lang]:
             raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')

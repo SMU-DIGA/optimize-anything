@@ -1,6 +1,6 @@
 # Optimize Anything
 
-**English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [User guide](docs/guide.md) · [Evidence and limits](docs/optimization-guarantees.en.md) · [Roadmap](PLAN.en.md) · [Project site](https://smu-diga.github.io/optimize-anything/)
+**English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [User guide](docs/guide.md) · [Evidence and limits](docs/optimization-guarantees.en.md) · [Roadmap](PLAN.en.md) · [Project site](https://smu-diga.github.io/optimize-anything/) · [1,500-problem validation](docs/rsi-validation/README.md)
 
 **Can AI design a better solver?** We aim to discover optimization algorithms with AI that outperform leading open-source and commercial solvers, with mathematical guarantees anyone can verify. Explore our [research plan](https://smu-diga.github.io/optimize-anything/#research-plan) and [measured results](https://smu-diga.github.io/optimize-anything/#impact).
 

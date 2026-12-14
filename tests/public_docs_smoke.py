@@ -21,6 +21,7 @@ PAIRS = [
     ('docs/scaling/commercial/README.md', 'docs/scaling/commercial/README.zh-CN.md'),
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
+    ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
     *((f'docs/{name}.en.md', f'docs/{name}.md') for name in (
         'optimization-guarantees', 'formal-verification', 'releasing', 'rsi',
         'scaling/README', 'scaling/expanded/README')),
@@ -165,6 +166,17 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(str(proof), document(page).links)
             content = page.read_text()
             self.assertNotIn('RSH', content)
+            validation = content.split('id="validation"', 1)[1].split('</section>', 1)[0]
+            self.assertEqual(validation.count('data-group="validation"'), 7)
+            self.assertEqual(validation.count('<svg role="img"'), 14)
+            self.assertEqual(validation.count('<table>'), 7)
+            for key in ('capacity', 'ring', 'binary', 'qp', 'poly', 'schedule', 'bbob'):
+                self.assertIn('sweep-' + key, document(page).ids)
+            for asset in (ROOT / 'docs/rsi-validation').iterdir():
+                if asset.suffix not in ('.csv', '.json', '.gz', '.svg'):
+                    continue
+                dest = self.site / asset.relative_to(ROOT)
+                self.assertEqual(dest.read_bytes(), asset.read_bytes())
             self.assertTrue({'idea', 'idea-loop', 'idea-trial', 'example'} <= document(page).ids)
             self.assertIn(str(trial_data), document(page).links)
             opening = content.split('id="mission"', 1)[0]

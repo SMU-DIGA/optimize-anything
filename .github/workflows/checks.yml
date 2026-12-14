@@ -55,6 +55,10 @@ jobs:
           python3 tests/rsi_protocol_smoke.py
           python3 tests/rsi_registry_smoke.py
           python3 -m unittest discover -s tests -p 'rsi_track*.py'
+      - name: Audit validation panels and replay archived scaling certificates
+        run: |
+          python3 -m unittest discover -s tests -p 'rsi_validation_*.py'
+          python3 tools/rsi/validation_scale_audit.py --checker target/debug/oa-check-all
       - name: Rebuild and verify the experimental search on generated models
         run: |
           python3 tools/rsi/build_search.py --output artifacts/rsi/ci-search

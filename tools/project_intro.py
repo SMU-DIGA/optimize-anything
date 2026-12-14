@@ -14,7 +14,7 @@ cargo build --locked -p optimize-cli --bin oa
 ./target/debug/oa verify production-proof.json --json"""
 
 
-def introduction(lang, impact):
+def introduction(lang, impact, validation):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -69,7 +69,7 @@ def introduction(lang, impact):
         <p class="deck">{t('For decades, experts have designed optimization algorithms by hand. We’re using AI to discover new ones. We aim to beat leading open-source and commercial solvers and prove how close each answer is to optimal. Anyone should be able to check that proof.', '几十年来，优化算法主要靠专家手工设计。我们希望用 AI 发现新算法，超越顶尖的开源和商业求解器，并让任何人都能用数学证据验证一个解离最优还有多远。')}</p>
         <div class="actions">
           <a class="button primary" href="#research-plan">{t('Research plan', '研究计划')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#impact">{t('Results', '实测差距')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#validation">{t('Curves', '规模曲线')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#quickstart">{t('Try it', '试一试')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -103,6 +103,7 @@ def introduction(lang, impact):
   <div class="content">
     {mission(lang)}
     {impact}
+    {validation}
     <section class="section" id="quickstart">
       <div class="start-grid">
         <div>

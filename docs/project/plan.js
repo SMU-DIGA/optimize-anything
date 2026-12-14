@@ -164,7 +164,7 @@
     const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
-    const readingAnchors = ['idea', 'example', 'first-loop', 'research-plan', 'proof-example', 'proof-replay',
+    const readingAnchors = ['idea', 'validation', 'example', 'first-loop', 'research-plan', 'proof-example', 'proof-replay',
                             'guarantee-levels', 'candidate-review', 'tracks', 'defaults-v4',
                             'defaults', 'earlier', 'sources', 'decision', 'matched-netlib', 'matched-method'].map(byId);
     let readingPosition = '';
@@ -196,6 +196,8 @@
     // Preserve the current section, active results tab and task view across translations.
     const alternatives = document.querySelectorAll('.language a:not([aria-current])');
     const params = new URLSearchParams(location.search);
+    const validationTabs = [...document.querySelectorAll('[data-tab-group="validation"] [role="tab"]')];
+    validationTabs.find(tab => tab.dataset.panel === params.get('sweep'))?.click();
     const trial = byId('tab-idea-trial');
     if (params.get('idea') === 'trial') trial.click();
     const witnesses = [...document.querySelectorAll('input[name="witness"]')];
@@ -242,6 +244,8 @@
       const filter = filters.querySelector('[aria-pressed=true]').dataset.filter;
       if (filter !== 'all') url.searchParams.set('filter', filter);
       if (size.valueAsNumber) url.searchParams.set('size', size.value);
+      const sweep = validationTabs.find(tab => tab.getAttribute('aria-selected') === 'true').dataset.panel;
+      if (sweep !== validationTabs[0].dataset.panel) url.searchParams.set('sweep', sweep);
       const workload = costTabs.find(tab => tab.getAttribute('aria-selected') === 'true').dataset.panel;
       if (workload !== 'cost-all') url.searchParams.set('workload', workload);
       const opened = tasks.flatMap((task, i) => task.open ? [i] : []);

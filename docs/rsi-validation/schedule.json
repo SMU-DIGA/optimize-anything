@@ -1,0 +1,46 @@
+{
+  "algorithm_sha256": {
+    "schedule_audit.py": "e1d0eeda9c8efaa2b84410638a3c7293f68a677cfcc80b3299d69af4285dd687",
+    "schedule_propagation.py": "5397469e82c6a004106226a76007e3478cd4ab064761bf8851f941539b0b416b",
+    "track_schedule.py": "bef3ef3c62fe5fd77611e24e547749c5e10e6a955da65d2cca30b03e7d4566b6"
+  },
+  "benchmark": "PSPLIB J30 single-mode RCPSP",
+  "bootstrap_draws": 10000,
+  "bootstrap_seed": 20261214,
+  "constructions": [
+    1,
+    4,
+    16,
+    64
+  ],
+  "curve": "Matched search prefixes, no wall-clock matching. Both start with the serial schedule.",
+  "excluded": "Replicate 1 in each group used in development",
+  "gain_pp": "Paired restart gap minus LNS gap in percentage points. Positive favors LNS.",
+  "gap_pct": "100 * (makespan - published optimum) / published optimum, averaged over 432 cases",
+  "groups": [
+    1,
+    48
+  ],
+  "interval": "Pointwise 95% percentile bootstrap, 48 paired groups with replacement, 9 replicates per group, sorted draws at zero-based indices 250 and 9749",
+  "primary_endpoint": "Mean excess makespan over published optimum at 64 constructions",
+  "proved": "Checked feasible makespan equals the propagated lower bound from the common first schedule",
+  "replicates": [
+    2,
+    10
+  ],
+  "result_sha256": {
+    "schedule-summary.csv": "10b114769db8168443e5d62b215e572c7e3fc7e33e0a20386b5662c19c9b7141",
+    "schedule.csv": "e44f7eca25805225278dd2554a1e8739b3e66623f5a49cd548f2d23e9ccb0ba7"
+  },
+  "seed": "10000 + 100 * group + replicate, paired across methods",
+  "sources": [
+    {
+      "sha256": "acd65524b95108a7ba08c1e512ffc6d028e9ba86a2a898b4462f71953e0f8467",
+      "url": "https://www.om-db.wi.tum.de/psplib/download_dataset.php?format=zip&mode=sm&set=j30"
+    },
+    {
+      "sha256": "9036456d909d5d2102975c13dd6fe36fe503b3ed1df5b91fa652aa7dc9648ee3",
+      "url": "https://www.om-db.wi.tum.de/psplib/download_solution.php?mode=sm&set=j30&type=opt"
+    }
+  ]
+}

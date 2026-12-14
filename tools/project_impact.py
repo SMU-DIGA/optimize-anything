@@ -117,7 +117,7 @@ def impact(directory, scorecard, lang):
     </div>
     <p class="takeaway">{t(f'<strong>Four MIPLIB 3 cases account for about 96% of the time saved.</strong> The other 41 took {a.reduction:.2%} and {b.reduction:.2%} less time.', f'<strong>约 96% 的净节省来自 4 道 MIPLIB 3 题。</strong>其余 41 题的合计耗时仅下降 {a.reduction:.2%} 和 {b.reduction:.2%}。')}</p>
     <p class="note">{t('Default CLI with internal checks, built from <code>c791caf</code>. Each bar sums the selected cases’ five-run medians. Both builds use the same scale within each tab.', '基于 <code>c791caf</code> 构建，默认 CLI 含内部检查。每题运行 5 次取中位数，再对所选题目求和。每个选项内的两次构建共用同一刻度。')}</p>
-    <div class="impact-links"><a href="#evolution">{t('Which solutions improved?', '哪些题找到了更好的解？')} ↓</a><a href="#defaults-v4">{t('Timing details', '计时明细')} ↓</a></div>
+    <div class="impact-links"><a href="#validation">{t('1,500 new problems', '1,500 道新题')} ↓</a><a href="#evolution">{t('Which solutions improved?', '哪些题找到了更好的解？')} ↓</a><a href="#defaults-v4">{t('Timing details', '计时明细')} ↓</a></div>
   </article>
   {scorecard}
 </section>'''

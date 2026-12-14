@@ -2,7 +2,9 @@
 
 **English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](../PLAN.en.md)
 
-**New experiment.** [Five solver tracks](rsi-tracks/README.md) compare checked solutions, global bounds and optimality proofs separately. The 211 entries include the original 45 regression cases. Black-box methods use fixed evaluation budgets. See the [chart](rsi.en.html#tracks) and [per-case data](rsi-tracks/results.csv).
+**[Validation on 1,500 new problems](rsi-validation/README.md)** covers size sweeps, proof quality and losses on fresh instances. [Explore all 14 curves](../solver-plan.html#validation).
+
+**Earlier comparison.** [Five solver tracks](rsi-tracks/README.md) compare checked solutions, global bounds and optimality proofs separately. The 211 entries include the original 45 regression cases. Black-box methods use fixed evaluation budgets. See the [chart](rsi.en.html#tracks) and [per-case data](rsi-tracks/results.csv).
 
 Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
 

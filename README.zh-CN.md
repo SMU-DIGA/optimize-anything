@@ -1,6 +1,6 @@
 # Optimize Anything
 
-[English](README.md) · **简体中文** &nbsp; | &nbsp; [使用指南](docs/guide.zh-CN.md) · [求解范围与证据](docs/optimization-guarantees.md) · [开发计划](PLAN.md) · [项目主页](https://smu-diga.github.io/optimize-anything/zh.html)
+[English](README.md) · **简体中文** &nbsp; | &nbsp; [使用指南](docs/guide.zh-CN.md) · [求解范围与证据](docs/optimization-guarantees.md) · [开发计划](PLAN.md) · [项目主页](https://smu-diga.github.io/optimize-anything/zh.html) · [1,500 题扩展验证](docs/rsi-validation/README.zh-CN.md)
 
 **AI 能设计出更好的优化算法吗？** 我们希望借助 AI 发现新算法，超越专家开发的顶尖开源和商业求解器，并让任何人都能用数学证据验证答案离最优还有多远。[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)和[实测差距](https://smu-diga.github.io/optimize-anything/zh.html#impact)公开可查。
 

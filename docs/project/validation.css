@@ -1,0 +1,49 @@
+/* Matched scaling curves. Keep every series and table accessible without JS. */
+#validation .section-heading .lede {max-width:55em}
+.sweep-caps,.sweep-plots {display:grid;gap:16px}
+.sweep-caps {grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 14px}
+.sweep-caps a {text-decoration:none;display:block;padding:15px 18px;border-left:3px solid #3e907c;background:#eff7f3;color:var(--muted);line-height:1.45}
+.sweep-caps b {display:block;color:#105246;letter-spacing:-.03em;font-size:clamp(1.25rem,2.2vw,1.7rem);font-variant-numeric:tabular-nums}
+.sweep-caps a:hover {background:#dbefe6;text-decoration:underline}
+#validation .tabs {margin-top:23px}
+#validation .tabs button {white-space:nowrap}
+.sweep-plots {grid-template-columns:repeat(2,minmax(0,1fr));margin:15px 0}
+.sweep-plots figure {margin:0;padding:16px 18px;border:1px solid var(--line);border-radius:12px}
+.sweep-plots figcaption {font-weight:620;line-height:1.35}
+.sweep-key,.sweep-links {display:flex;gap:5px 16px;flex-wrap:wrap;align-items:baseline}
+.sweep-key {margin-top:5px;font-size:.89rem;font-weight:570}
+.sweep-key span {color:var(--series)}
+.sweep-plots svg {display:block;width:100%;height:auto;overflow:visible}
+.sweep-plots text {fill:#475e59;font-size:13px;font-variant-numeric:tabular-nums}
+.sweep-view {padding:4px 0;min-width:0}
+.sweep-view>p {max-width:64em}
+.sweep-view details {margin:12px 0;padding:8px 0;border-width:1px 0;border-radius:0}
+.sweep-view summary {font-weight:550;color:var(--green)}
+.sweep-view table {font-variant-numeric:tabular-nums}
+.sweep-view .table-wrap {max-height:23rem;overflow:auto;margin-inline:0}
+.sweep-view .table-wrap thead {position:sticky;top:0}
+.sweep-view .table-wrap :is(th,td) {padding:8px 12px;white-space:nowrap;text-align:right}
+.sweep-links {font-size:.92rem;margin-bottom:10px}
+.sweep-links a {text-decoration:none}
+.sweep-links a:hover {text-decoration:underline}
+@media(max-width:850px) {
+  .sweep-plots {grid-template-columns:minmax(0,1fr)}
+  .sweep-caps {gap:8px}
+  .sweep-caps a {padding:12px}
+}
+@media(max-width:620px) {
+  .sweep-caps {grid-template-columns:1fr}
+  .sweep-caps a {display:flex;gap:14px;font-size:.88rem;align-items:center}
+  .sweep-caps b {min-width:7em;font-size:1.01rem}
+  .sweep-plots figure {padding:13px 9px}
+  .sweep-key {font-size:.83rem;gap:4px 12px}
+  .sweep-plots text {font-size:16px}
+  .sweep-view .table-wrap :is(th,td) {font-size:.83rem;padding:6px 9px}
+  .sweep-view .table-wrap tbody th {position:sticky;left:0;background:white}
+}
+@media print {
+  .sweep-plots,.sweep-caps {break-inside:avoid}
+  .sweep-plots {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sweep-links,.sweep-view details {display:none}
+  .sweep-view[hidden] {display:block!important}
+}

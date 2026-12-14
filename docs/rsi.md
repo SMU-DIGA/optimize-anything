@@ -2,7 +2,9 @@
 
 [English](rsi.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [开发计划](../PLAN.md)
 
-**新增分领域实验。** [五条求解路线](rsi-tracks/README.zh-CN.md)分别比较可行解、全局界和最优证明。211 个条目包括原 45 道回归题。黑盒方法使用相同函数调用预算。查看[图表](rsi.html#tracks)与[逐题数据](rsi-tracks/results.csv)。
+**[1,500 个新问题的扩展验证](rsi-validation/README.zh-CN.md)** 区分规模、证明质量和退步案例。[查看全部 14 张规模与预算曲线图](../solver-plan.zh.html#validation)。
+
+**早期分领域实验。** [五条求解路线](rsi-tracks/README.zh-CN.md)分别比较可行解、全局界和最优证明。211 个条目包括原 45 道回归题。黑盒方法使用相同函数调用预算。查看[图表](rsi.html#tracks)与[逐题数据](rsi-tracks/results.csv)。
 
 递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1 至 v4 都是研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
 

@@ -1,0 +1,18 @@
+{
+  "platform": "macOS-15.7.9-arm64-arm-64bit",
+  "python": "3.10.10",
+  "binaries": {
+    "product-oa-solver-lab": "794968da66f489dc929b8e4396ac81784952a95d34031358d7b5a06231cefa4d",
+    "baseline": "6ebd2345bc9746fe197c601a5f5e0d54c7ac8309257a3146e70a6ec7b478caa6",
+    "candidate": "02289031bd5549332334fc6424764ef2d718c4888d737db5a67c496c135b88ed",
+    "oa-check-all": "20cc5fbcdbdba71c28094c5ab35f5437a0861fb1ce351225cd7a225d91b1f607"
+  },
+  "script": "d74ae4a1c7510720aff185ea38bacf63938a2265265d61282880e76afc88105c",
+  "solver_ms": 500,
+  "checker_ms": 1000,
+  "arguments": [
+    "--rule",
+    "dantzig"
+  ],
+  "checker": "oa-check-all"
+}
