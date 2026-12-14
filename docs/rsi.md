@@ -14,7 +14,7 @@
 
 [实验程序](../tools/rsi/run.py)支持手动指定候选、用 `--agent codex` 显式启用编码代理，或用 `--proposer` 接入自己的候选生成程序。普通用户无需选择算法、编译候选或管理验收密钥。[正式发布](releasing.md)仍需维护者审阅并集成代码。
 
-**形式化验证工作已暂停。** 默认 RSI 使用独立 Rust 检查器。`--require-lean` 保留给显式启用的历史实验。新增 JSON 解码、模型翻译和 Rust 算术证明仍需核验，既往实验没有覆盖这些后续改动。
+**重启形式化验证已列入[研究计划](../solver-plan.zh.html#mission)。** 常规 RSI 实验使用独立 Rust 检查器，默认关闭 `--require-lean`。JSON 解码、模型转换和 Rust 核验器仍缺少端到端证明，详见[形式化验证的范围](formal-verification.md)。
 
 早期实验中，agent 实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品在 64 变量、128 行以内默认用 Bland。更大的连续 LP 默认用稀疏修正单纯形法和 Dantzig，必要时退回 Bland。二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
 
@@ -362,9 +362,9 @@ runner 不相信候选输出的 `verification.accepted` 或自报的耗时。它
 
 默认模式的 Rust checker **尚未形式化证明**。重复测试与完整证书检查不能等同于所有输入上的程序正确性证明。证书可以保证哪些结论，取决于 checker 的可信边界；请阅读 [形式化证明说明](formal-verification.md)。
 
-### 可选 Lean 门禁（当前暂停）
+### 可选 Lean 检查（默认关闭）
 
-以下是恢复形式化证明任务后的显式实验用法，需要单独安装匹配的 Lean 工具链。当前新增证明草稿尚未验收，因此这不是本轮推荐运行的开发命令，也不应作为日常构建或测试的前置条件。
+以下命令仅用于显式启用历史 LP/MIP 证明实验，需要单独安装匹配的 Lean 工具链。当前新增证明草稿尚未验收，构建和核验可能失败。日常构建和测试无需运行此命令。
 
 ```sh
 python3 tools/rsi/run.py --require-lean \

@@ -2,13 +2,23 @@
 
 [English](formal-verification.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [求解保证](optimization-guarantees.md) · [RSI 实验](rsi.md)
 
-**形式化验证工作已暂停。** CLI 与常规测试使用独立 Rust 检查器，无需安装 Lean。JSON 原文解码与 Rust 实现的验证工作尚未完成。本文区分已通过历史检查的数学结果和仍需核验的实现。
+**[研究计划](../solver-plan.zh.html#mission)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
+
+## 复验一道题的全局最优性
+
+[网页示例](../solver-plan.zh.html#proof-example)选取了 MINLPLib 的 `st_e01`。[原始评测](rsi-tracks/results.csv)使用 Bernstein 界。另行编写的 [Lean 证明](project/StE01.lean)从人工转录的 [GAMS 模型](https://minlplib.org/gms/st_e01.gms)出发。安装 elan 后，在仓库根目录运行以下命令。
+
+```sh
+lean +leanprover/lean4:v4.34.1 docs/project/StE01.lean
+```
+
+Lean 会检查通用定理 `BilinearBox.cornerOptimal`、具体实例 `BilinearBox.stE01Optimal`，并列出各自依赖的公理。后一个定理证明了点 `(6, 2/3)` 可行，且所有可行点的目标值都不低于该点达到的 `−20/3`。证明适用于任意线性有序域上的这个数学模型。人工转录是否与原文一致仍需单独核对。复验过程无需运行求解器或证书导出程序。
+
+## 已证明的内容
 
 项目把搜索方案与检查证书分开。即使搜索策略发生变化，关于证书有效性的数学定理仍然适用。定理本身不保证搜索能在预算内找到证书。
 
 历史检查使用[固定工具链 Lean 4.34.1](../proofs/lean-toolchain)。LP 和 MIP 定理依赖 Lean 自带的 `Std` 和任意精度有理数 `Rat`。连续变量在这些 Lean 定理中取**有理数**。向实数域扩展仍待完成。
-
-## 已证明的内容
 
 `proofs/OptimizeProofs/Certificate.lean` 用有限求和定义有理数线性模型 `max cᵀx`、`Ax ≤ b`。连续坐标在此模型中可以取任意有理数；上下界表示为约束行。`Mip.lean` 在此基础上增加整数与二元坐标的域、完整证明树和归纳 soundness。
 
@@ -77,7 +87,7 @@ python3 tests/mip_lean_smoke.py
 
 LP 与完整 MIP 树的数学 soundness 已在 Lean 中证明。连续坐标目前形式化为任意有理数，尚未在 Lean 中扩展到实数域。输入 JSON 的解析、Python 规范化和从扁平节点数组到归纳树的翻译、Rust 的解析与 `i128` 算术实现、模型与自然语言需求之间的对应关系都尚未形式化证明。具体定理的保证范围取决于生成的声明。请逐项确认矩阵、上下界、目标、变量域及输入摘要与预期模型对应。摘要本身不能证明翻译正确。
 
-通用定理使用任意精度有理数，Rust 的中间算术仍可能达到资源上限。Lean 证明检查也有时间和内存成本，复杂树可能超过验证预算；超时表示尚未验证，不表示原问题不可行。完整理论证明不等于所有运行结果都自动经过 Lean，也不保证搜索总能及时产生完整证书。
+LP 和 MIP 定理使用任意精度有理数，Rust 的中间算术仍可能达到资源上限。Lean 证明检查也有时间和内存成本，复杂树可能超过验证预算。超时只能说明尚未完成核验。即使通用定理已获证明，也需要逐次检查实际结果，且搜索可能无法在预算内产生完整证书。
 
 ## RSI 的准入原则
 

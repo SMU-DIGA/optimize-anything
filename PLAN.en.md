@@ -1,12 +1,22 @@
 # Optimize Anything development plan
 
-[Project overview](solver-plan.html) · [中文计划](PLAN.md)
+[Project overview](solver-plan.html) · [Our mission](solver-plan.html#mission) · [中文计划](PLAN.md)
 
-Updated 2026-12-14. Commit `325ac2b` is the baseline from before the LP expansion. The phases below suggest an order of work. We track experimental results separately from features available in the product.
+> **Discover new algorithms. Prove their correctness. Let anyone verify the results. Make the product usable by everyone.**
 
-**Our goal** is to help people start with a rough idea, clarify the decision they need to make, review the model and get a plan they can put into action. They should know how far the plan is from optimal. When the solver cannot bound that gap, it should explain exactly what it can prove.
+We want anyone to be able to start with a rough idea, review a mathematical model and get a plan they can use. They should know how far the plan is from optimal. Other people should be able to check that conclusion on their own machines without repeating the search.
 
-Two priorities come next. For the solver, reduce failures in exact arithmetic on random linear programs (LPs) and benchmark several commercial solvers under the same conditions. For modeling, check that the model still reflects the user's intent after they add information or change their mind.
+| Component | What we want it to do |
+| --- | --- |
+| **Optimize Anything** | Help people clarify objectives, constraints and assumptions. Once they confirm the model, explain the plan, the remaining gap and the limits of the proof in plain language. |
+| **Solver Core** | Solve the confirmed model and return a solution, any proven bounds and an exportable certificate. When the evidence establishes feasibility alone, say that optimality remains unknown. |
+| **Recursive Self-Improvement (RSI)** | Discover algorithms for Solver Core together with their conditions of use, correctness theorems, proofs and methods for generating certificates. Test proposals against counterexamples and independent benchmarks. |
+
+**Who decides what passes?** An independent checker tests the claim against the original model and certificate. RSI can propose new verification rules for separate review and testing. A candidate cannot change the checker evaluating it or lower its own acceptance threshold.
+
+Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share the algorithms, proofs, verification tools and reproducible experiments publicly. A substantial [coverage gap](solver-plan.html#commercial) remains. We plan to resume formal verification alongside work on exact arithmetic, import failures and preserving user intent as requirements change.
+
+Updated 2026-12-14. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 
 ## 1. What works today
 
@@ -64,7 +74,14 @@ In [round four](docs/rsi.en.html#round-4) the total fell by 29.44% and 27.97%. E
 
 ## 3. Next steps
 
-### Phase 1 · Check modeling accuracy and measure product gains
+### Phase 1 · Have RSI develop algorithms and proofs together
+
+- [ ] **State a testable mathematical claim for each candidate.** Publish the input assumptions, algorithm, correctness theorem, proof or outstanding proof obligations, certificate generation method and known counterexamples. Heuristics can propose feasible points. Pruning decisions, bounds and optimality claims each need supporting evidence.
+- [ ] **Resume formal verification.** Recheck the linear programming and integer branching theorems with the pinned Lean version. Publish the axiom dependencies and audit logs. Then verify the translation from the original input to the normalized model and distinguish guarantees over the rationals from those over the reals.
+- [ ] **Start with a reusable theorem.** Use the bilinear model `st_e01` to test automatic recognition of the theorem's assumptions, certificate generation and proof replay. Attempts to reuse the proof after tampering with the point, variable bounds or objective direction must fail. Document which code still needs to be trusted at each step.
+- [ ] **Review algorithm changes and verification rules separately.** Freeze the checker version for each round. Require a mathematical proof, positive tests and tests with invalid certificates for each proposed verification rule. Review the rule independently before using it in subsequent experiments. Publish rejection reasons.
+
+### Phase 2 · Check modeling accuracy and measure product gains
 
 - [ ] **Build a test set for multi-turn modeling.** Start with shift scheduling, production planning and project selection. For each conversation, annotate confirmed requirements, open questions, acceptable models and counterexamples. Cover units, negation, integrality, hard and soft constraints, and changes of mind. Track missed questions, invented values, unintended changes to earlier requirements and the number of turns needed to complete the model.
 - [ ] **Show users what changed in the model.** Link conditions to the user's own words, show the before-and-after differences and flag unconfirmed assumptions. Check that unrelated constraints stay intact, undo restores the previous version and the assistant cannot answer from an old model while clarification is pending.
@@ -75,7 +92,7 @@ In [round four](docs/rsi.en.html#round-4) the total fell by 29.44% and 27.97%. E
 
 Consider a modeling test that starts with “Each shift needs two people.” The assistant should first ask whether a third person can work the same shift. If the user says “at least two,” a three-person shift should be feasible whenever the other conditions allow it. If the user changes that to “exactly two,” the same shift should become infeasible. Both models could yield the same minimum payroll, so checking the optimal value alone could miss this error.
 
-### Phase 2 · Solve larger problems within the same budget
+### Phase 3 · Solve larger problems within the same budget
 
 - [x] **Evaluate five solver tracks independently.** The [211-entry experiment](docs/rsi-tracks/README.md) includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the [proof counts](solver-plan.html#tracks).
 - [x] **Match scheduling budgets.** At 64 constructions each on [48 J30 instances](docs/rsi-tracks/schedule.csv), LNS won 18 and lost 4 against random restarts. Constraint propagation closed 7 more LNS bounds.
@@ -83,7 +100,8 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 - [ ] **Validate black-box generalization.** Use new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.
 - [x] **Expand continuous LP support.** The [exact sparse revised simplex implementation](crates/solver-core/src/sparse.rs) reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.
 - [ ] **Fix import and arithmetic limits on public models first.** The reader handles descriptive headers, unnamed right-hand sides and integer bounds. Support implicit infinite bounds next. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.
-- [ ] **Expand the commercial comparison.** Extend the matched COPT and HiGHS run to fresh models and longer budgets. Add Gurobi and CPLEX on appropriately licensed machines. Compare each solver's reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.
+- [ ] **Expand comparisons with open-source and commercial solvers.** Extend the matched COPT and HiGHS run to fresh models and longer budgets. Where licenses permit, add Gurobi and CPLEX for linear and integer models and BARON for nonconvex problems. Fix versions, hardware, threads, memory, tolerances, seeds, presolve rules and time limits. Retain import failures, timeouts, errors and unknown outcomes. Report full-set coverage first, then runtime distributions on problems all solvers can solve.
+- [ ] **Measure time to verified optimality.** Separate solver-reported status, independently checked feasibility and bounds, exact certificate coverage and formal proof coverage. Time model loading, search, certificate generation and replay separately. Publish total time, certificate size and the number of invalid certificates accepted. Flag results without supporting evidence.
 - [ ] **Set aside independent evaluation cases before tuning.** Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.
 - [ ] **Test solver changes one at a time.** Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.
 - [ ] **Strengthen proofs for nonconvex problems.** Extend the successful 2–8 dimensional double-well trials to less structured problems. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.
@@ -91,14 +109,19 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 
 For native Rust patches, continue using the [existing acceptance rules](docs/rsi.en.md#how-a-candidate-qualifies). Every case must retain at least its previous level of proof. Neither certified gaps nor deviations from public reference values may increase. When proof quality is unchanged, the sum of per-case median times on the training set must fall by at least 5%. Holdout coverage must hold steady or improve, and total holdout time may increase by at most 10%. State the limits of any gains confined to a few instances.
 
-### Phase 3 · Deliver verified improvements to users
+### Phase 4 · Deliver verified improvements to users
+
+- [ ] **Test the full workflow with first-time users.** Ask people without optimization training to describe a decision in English or Chinese, correct a constraint, review the solution and explain its guarantee. Record unassisted completion rates, the steps that needed help and how often participants mistook feasibility for optimality.
+- [ ] **Let third parties check published results.** Supply each public example with its original model, certificate, checker version and commands. Verify the claim on a second machine without running the search or using an AI service. Check that swapping in a different model invalidates the original certificate.
 
 - [ ] **Test voice input on real devices.** Use microphones on macOS and Linux to test denied permissions, cancellation, timeouts and draft editing. Check transcription of “at least,” “at most,” “cannot,” numbers and units. Confirm that users can correct the draft before submission and that temporary recordings are removed afterward.
 - [ ] **Complete the release checks for candidates.** Use independent CI to run tests for seven Rust packages and the protocol regression suite. Retain test provenance, logs and binary hashes. Generate attestations and a release manifest with [registry.py](tools/rsi/registry.py), verify the code and policies actually merged, and keep a baseline for rollback. Continue using the original solver if the candidate fails the checks.
 - [ ] **Validate the first binary release.** Manually trigger the [four-platform build](.github/workflows/release.yml). Install the actual archives in clean environments without Rust. Check command name conflicts, protection against failed upgrades, example solves and certificate replay. Follow the [release guide](docs/releasing.en.md) and verify download paths after publication. Preparation for the original solver's first release can proceed alongside the RSI experiments.
 
-## 4. Work on hold
+## 4. What the proof establishes
 
-[Formal verification in Lean and Rust](docs/formal-verification.en.md) remains paused. General theorems already cover LPs over the rationals and complete integer branching trees. An end-to-end formal proof covering JSON parsing, model translation, Rust arithmetic and the full verification implementation is still outstanding. Day-to-day development and RSI continue to use the independent Rust checker.
+Suppose a feasible plan costs `U` and we can prove that every feasible plan costs at least `L`. Then `L ≤ minimum cost ≤ U`. The greatest possible saving is at most `U − L`. Equal bounds prove global optimality. A feasible point alone leaves this gap unknown. Black-box trials without further structural assumptions can report only the sampled outcomes.
+
+The [bilinear example](solver-plan.html#proof-example) illustrates how a [Lean proof](docs/project/StE01.lean) can cover a family of problems. The example uses a manually transcribed model. [Earlier formal work](docs/formal-verification.en.md) also covers theorems for LPs over the rationals and complete integer branching trees. End-to-end proof of JSON parsing, model translation, Rust arithmetic and the full checker remains open. The product uses an independent Rust checker. The mathematical result applies to the model as written. Users still need to confirm that it captures their requirements.
 
 When updating this plan, link each completed task to reproducible tests, data or a release record. After changing tasks or benchmark data, run `python3 tools/project_page.py` to refresh the task list, pass rates by group and timing table on the [project page](solver-plan.html). Review the summary and date manually, then generate the GitHub Pages directory with `python3 tools/project_page.py --check --site <empty-directory>`. Count experimental candidates as user-facing capabilities only once the product code enables them.

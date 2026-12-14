@@ -2,7 +2,17 @@
 
 **English** · [简体中文](formal-verification.md) · [Overview](../README.md) · [Solver guarantees](optimization-guarantees.en.md) · [RSI experiments](rsi.en.md)
 
-**Formal verification work is paused.** The CLI and ordinary tests use the independent Rust checker. They require no Lean installation. The JSON decoding and Rust implementation work remains experimental. This page distinguishes the mathematical results previously checked with Lean from the work still needed to verify the complete implementation.
+**The [research plan](../solver-plan.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
+
+## Check one global optimum
+
+The [worked example](../solver-plan.html#proof-example) uses MINLPLib `st_e01`. The [benchmark run](rsi-tracks/results.csv) used a Bernstein bound. A separate [Lean proof](project/StE01.lean) starts from a manual transcription of the [GAMS model](https://minlplib.org/gms/st_e01.gms). With elan installed, run this command from the repository root.
+
+```sh
+lean +leanprover/lean4:v4.34.1 docs/project/StE01.lean
+```
+
+Lean checks the general rule `BilinearBox.cornerOptimal` and its application `BilinearBox.stE01Optimal`, then lists the axioms each uses. The second theorem proves that `(6, 2/3)` is feasible and that every feasible objective is at least `−20/3`, the value attained by this point. The proof covers the stated model over any linearly ordered field. Comparing the transcription with the source remains a separate step. This check runs independently of the solver and its certificate exporter.
 
 ## What has been proved
 
@@ -65,6 +75,6 @@ The regressions exercise feasible and infeasible models, negative and rational c
 
 - The checked statement refers to its mathematical model. Inspect the objective, domains, rows, bounds and input digest. A matching digest identifies bytes but cannot establish that model translation is correct.
 - The current [JSON parser](../proofs/OptimizeProofs/Json.lean), model bridge and implementation work need fresh validation. File handling, the exporter, translation from flat node arrays and the Rust parser and arithmetic remain relevant to the trust boundary.
-- Rust uses checked `i128` arithmetic. The Lean theorems use arbitrary-precision rationals. Resource exhaustion in either system can prevent a result.
+- Rust uses checked `i128` arithmetic. The LP and MIP theorems in Lean use arbitrary-precision rationals. Resource exhaustion in either system can prevent a result.
 - The Rust checker continues to report `kernel_formally_verified: false`. The experimental `--require-lean` option covers specific LP and MIP proofs. It does not certify feasibility-only, quadratic, polynomial or combinatorial evidence in the extended protocol.
 - Only a human review of the model can establish whether it captures the intended decision. See the [CLI guide](guide.md) and the [development plan](../PLAN.en.md).

@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Build a model, solve it locally in Rust and check its certificate. Try a production planning example and explore measured performance, limits and the roadmap.">
+  <meta name="description" content="We aim to discover optimization algorithms with AI, outperform leading human-built solvers and give anyone the evidence to check how close a solution is to optimal.">
   <meta name="color-scheme" content="light">
   <link rel="alternate" hreflang="en" href="solver-plan.html">
   <link rel="alternate" hreflang="zh-CN" href="solver-plan.zh.html">
   <link rel="alternate" hreflang="x-default" href="solver-plan.html">
-  <title>Optimize Anything · Verifiable optimization in your terminal</title>
-  <meta property="og:title" content="Optimize Anything · Verifiable optimization in your terminal">
-  <meta property="og:description" content="Build a model, solve it locally in Rust and check its certificate. Try a production planning example and explore measured performance, limits and the roadmap.">
+  <title>Optimize Anything · Can AI design a better solver?</title>
+  <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
+  <meta property="og:description" content="We aim to discover optimization algorithms with AI, outperform leading human-built solvers and give anyone the evidence to check how close a solution is to optimal.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#073e38">
   <link rel="icon" type="image/svg+xml" href="docs/project/mark.svg">
@@ -24,7 +24,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="docs/project/mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#impact">Results</a><a href="#quickstart">Quickstart</a><a href="#architecture">Capabilities</a><a href="#acceptance">Benchmarks</a><a href="#commercial">Comparison</a><a href="#evolution">RSI</a><a href="#roadmap">Roadmap</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#mission">Mission</a><a href="#impact">Results</a><a href="#quickstart">Quickstart</a><a href="#architecture">Product</a><a href="#acceptance">Benchmarks</a><a href="#commercial">Comparison</a><a href="#evolution">RSI</a><a href="#roadmap">Roadmap</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="solver-plan.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="Navigation" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -37,51 +37,51 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">Optimization in the terminal</p>
-        <h1>Solve locally.<br><em>Verify the result.</em></h1>
-        <p class="deck">Turn a decision into a model you can inspect. Solve it in Rust, export the evidence and check exactly what your solution proves.</p>
+        <p class="kicker">Open research in optimization</p>
+        <h1>Can AI design<br><em>a better solver?</em></h1>
+        <p class="stakes">If a routing algorithm saved each van just 1 km a day, a fleet of 1,000 vans would save <strong>365,000 km a year.</strong></p>
+        <p class="deck">For decades, experts have designed optimization algorithms by hand. We’re using AI to discover new ones. We aim to beat leading open-source and commercial solvers and prove how close each answer is to optimal. Anyone should be able to check that proof.</p>
         <div class="actions">
-          <a class="button primary" href="#quickstart">Run the example <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#impact">RSI &amp; solver gap <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md">User guide <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="#research-plan">Research plan <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#impact">Results <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#quickstart">Try it <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="platform">macOS and Linux · No AI account needed for local models</p>
       </div>
-      <figure class="planner" id="example" aria-labelledby="plan-title">
-        <figcaption>
-          <div><h2 id="plan-title">Production plan</h2><span id="mix">A 1 t · B 3 t</span></div>
-          <div class="payoff"><span>Profit per day</span><output id="daily" for="hours">¥9,000</output></div>
-        </figcaption>
-        <svg viewBox="0 0 460 246" role="img" aria-labelledby="plot-label">
-          <title id="plot-label">A and B output in tonnes. The maximum occurs at A = 1 and B = 3.</title>
-          <defs>
-            <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V7" stroke="#9de9cd" stroke-opacity=".38" stroke-width="2"/></pattern>
-          </defs>
-          <g stroke="#36605c" fill="none" stroke-width=".8"><path d="M40 22V214M40 214H424"/><path d="M132 22V214M40 166H424"/><path d="M224 22V214M40 118H424"/><path d="M316 22V214M40 70H424"/><path d="M408 22V214M40 22H424"/></g>
-          <path id="feasible" d="M40 214H270L132 70L40 22Z" fill="#207762"/>
-          <path id="stripes" d="M40 214H270L132 70L40 22Z" fill="url(#hatch)"/>
-          <path d="M40 22L408 214" stroke="#a4f0c9" stroke-width="2.5" fill="none"/>
-          <path id="machine" d="M86 22L270 214" stroke="#fff7dd" stroke-width="2.5" fill="none"/>
-          <path d="M40 10V214H428" fill="none" stroke="#83aba1"/>
-          <g fill="#b9d3ce" font-size="14" text-anchor="middle"><text x="132" y="235">1</text><text x="22" y="171">1</text><text x="224" y="235">2</text><text x="22" y="123">2</text><text x="316" y="235">3</text><text x="22" y="75">3</text><text x="408" y="235">4</text><text x="22" y="27">4</text><text x="25" y="235">0</text><text x="442" y="219">A</text><text x="40" y="14">B</text></g>
-          <path id="projection" d="M40 70H132V214" fill="none" stroke="#ffd198" stroke-dasharray="4 5"/>
-          <g id="best" transform="translate(132 70)">
-            <circle r="14" fill="#ffbb76" fill-opacity=".20"/><circle r="7" fill="#ffbb76" stroke="#153d36" stroke-width="2"/>
-            <text id="coords" x="18" y="-6" fill="#ffcf98" stroke="#103e39" stroke-width="5" paint-order="stroke" font-size="17" font-weight="600">(1, 3)</text>
-          </g>
-        </svg>
-        <div class="legend-lp"><span>x + y ≤ 4</span><span id="hours-constraint">2x + y ≤ 5</span></div>
-        <div class="hours-control" hidden>
-          <label for="hours">Machine hours</label>
-          <input type="range" id="hours" min="4" max="8" value="5" step=".5" aria-describedby="proof-equation">
-          <output for="hours" id="hour-value">5 h</output>
+      <div class="lab-story" id="idea">
+        <div class="idea-select" hidden role="tablist" data-tab-group="idea" aria-label="How we improve the solver">
+          <button type="button" role="tab" id="tab-idea-loop" aria-controls="idea-loop" data-panel="idea-loop" aria-selected="true">Our RSI approach</button>
+          <button type="button" role="tab" id="tab-idea-trial" aria-controls="idea-trial" data-panel="idea-trial" aria-selected="false">A Codex experiment</button>
         </div>
-        <div class="visual-note"><span id="proof-equation">3x + 2y ≤ 4 + 5 = 9</span><a href="#first-loop">Why this is optimal ↓</a></div>
-        <script id="example-model" type="application/json">{"name":"每日产量规划","sense":"max","variables":[{"name":"甲产量","lower":"0","upper":"4","unit":"吨/天","kind":"continuous"},{"name":"乙产量","lower":"0","upper":"4","unit":"吨/天","kind":"continuous"}],"objective":["3","2"],"constraints":[{"name":"每日处理量","coefficients":["1","1"],"relation":"le","rhs":"4"},{"name":"设备运行时间","coefficients":["2","1"],"relation":"le","rhs":"5"}],"objective_unit":"千元/天","assumptions":["产量允许小数；全部产品可以售出。","利润为恒定净利润；模型覆盖一天。","处理量与设备时间都是必须满足的硬限制。","所有输入数字按精确值理解。"]}</script>
-      </figure>
+        <div id="idea-loop" role="tabpanel" tabindex="0" data-group="idea" aria-labelledby="tab-idea-loop">
+          <h2>Recursive self-improvement</h2>
+          <ol>
+            <li><strong>Let AI propose a change</strong>AI finds a bottleneck, designs a new search strategy and writes the code to test it.</li>
+            <li><strong>Check the proof independently</strong>Can we prove the answer is optimal? If we stop early, can we prove a limit on further gains?</li>
+            <li><strong>Compete on equal terms</strong>Test against expert-built solvers on unseen problems with the same time and hardware limits.</li>
+          </ol>
+          <p class="lab-verdict"><span aria-hidden="true">↺</span> Failed cases guide the next round.</p>
+        </div>
+        <div id="idea-trial" role="tabpanel" tabindex="0" data-group="idea" aria-labelledby="tab-idea-trial">
+          <h2>Why we kept the original code</h2>
+          <p>Codex rewrote a step in the simplex algorithm to compute a reciprocal once and reuse it. Both versions proved optimality or infeasibility on 19 of 23 training problems.</p>
+          <dl class="trial-times">
+            <div><dt>Original</dt><dd>897.021 ms</dd></div>
+            <div><dt>Codex</dt><dd>865.046 ms</dd></div>
+          </dl>
+          <p class="trial-source">Sum of per-problem medians, five runs each. <a href="docs/rsi-public-v1.csv" download>Raw data ↓ CSV</a></p>
+          <p class="lab-verdict">Time fell 3.56%. We required 5% to advance to the held-out test.</p>
+        </div>
+      </div>
     </div>
   </div>
   <div class="content">
+    <section class="section" id="mission" aria-labelledby="mission-title">
+      <div class="mission-heading">
+        <h2 class="eyebrow" id="mission-title">Our mission</h2>
+        <a href="#research-plan">Our research plan <span aria-hidden="true">↓</span></a>
+      </div>
+      <ol><li><a href="#research-plan"><span aria-hidden="true">01</span>Discover new algorithms.</a></li><li><a href="#proof-example"><span aria-hidden="true">02</span>Prove their correctness.</a></li><li><a href="#first-loop"><span aria-hidden="true">03</span>Let anyone verify the results.</a></li><li><a href="#quickstart"><span aria-hidden="true">04</span>Make the product usable by everyone.</a></li></ol>
+    </section>
     <section class="section" id="impact" aria-label="RSI results and commercial gap">
   <article>
     <div class="eyebrow">RSI · Experimental v4</div>
@@ -126,21 +126,57 @@
 </section>
     <section class="section" id="quickstart">
       <div class="start-grid">
-        <div class="section-heading">
-          <div class="eyebrow">Quickstart</div>
-          <h2>From model to certificate</h2>
-          <p>Start with Git and stable Rust. These commands build the CLI, solve the five-hour production example and recheck its certificate. The first build downloads dependencies.</p>
-          <p class="note">The terminal uses Chinese prompts. Commands and JSON fields are in English.</p>
-        </div>
-        <div class="runbook">
-          <div class="shell-head"><span>Terminal</span><button type="button" id="copy-run" hidden>Copy commands</button></div>
-          <pre tabindex="0"><code id="run-commands">git clone https://github.com/SMU-DIGA/optimize-anything.git
+        <div>
+          <div class="section-heading">
+            <div class="eyebrow">Quickstart</div>
+            <h2>From model to certificate</h2>
+            <p>A factory has five machine hours. How much of each product should it make to maximize profit? Change the hours to see how the best plan changes.</p>
+            <p class="note">Start with Git and stable Rust. These commands build the CLI, solve the five-hour production example and recheck its certificate. The first build downloads dependencies.</p>
+            <p class="note">The terminal uses Chinese prompts. Commands and JSON fields are in English.</p>
+          </div>
+          <div class="runbook">
+            <div class="shell-head"><span>Terminal</span><button type="button" id="copy-run" hidden>Copy commands</button></div>
+            <pre tabindex="0"><code id="run-commands">git clone https://github.com/SMU-DIGA/optimize-anything.git
 cd optimize-anything
 cargo build --locked -p optimize-cli --bin oa
 ./target/debug/oa solve examples/production.json --output production-proof.json
 ./target/debug/oa verify production-proof.json --json</code></pre>
-          <div class="checked"><b>✓ exact_optimal</b><span>Objective 9 · Gap 0</span></div>
+            <div class="checked"><b>✓ exact_optimal</b><span>Objective 9 · Gap 0</span></div>
+          </div>
+          <p class="platform">macOS and Linux · No AI account needed for local models</p>
         </div>
+      <figure class="planner" id="example" aria-labelledby="plan-title">
+        <figcaption>
+          <div><h2 id="plan-title">Production plan</h2><span id="mix">A 1 t · B 3 t</span></div>
+          <div class="payoff"><span>Profit per day</span><output id="daily" for="hours">¥9,000</output></div>
+        </figcaption>
+        <svg viewBox="0 0 460 246" role="img" aria-labelledby="plot-label">
+          <title id="plot-label">A and B output in tonnes. The maximum occurs at A = 1 and B = 3.</title>
+          <defs>
+            <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M0 0V7" stroke="#9de9cd" stroke-opacity=".38" stroke-width="2"/></pattern>
+          </defs>
+          <g stroke="#36605c" fill="none" stroke-width=".8"><path d="M40 22V214M40 214H424"/><path d="M132 22V214M40 166H424"/><path d="M224 22V214M40 118H424"/><path d="M316 22V214M40 70H424"/><path d="M408 22V214M40 22H424"/></g>
+          <path id="feasible" d="M40 214H270L132 70L40 22Z" fill="#207762"/>
+          <path id="stripes" d="M40 214H270L132 70L40 22Z" fill="url(#hatch)"/>
+          <path d="M40 22L408 214" stroke="#a4f0c9" stroke-width="2.5" fill="none"/>
+          <path id="machine" d="M86 22L270 214" stroke="#fff7dd" stroke-width="2.5" fill="none"/>
+          <path d="M40 10V214H428" fill="none" stroke="#83aba1"/>
+          <g fill="#b9d3ce" font-size="14" text-anchor="middle"><text x="132" y="235">1</text><text x="22" y="171">1</text><text x="224" y="235">2</text><text x="22" y="123">2</text><text x="316" y="235">3</text><text x="22" y="75">3</text><text x="408" y="235">4</text><text x="22" y="27">4</text><text x="25" y="235">0</text><text x="442" y="219">A</text><text x="40" y="14">B</text></g>
+          <path id="projection" d="M40 70H132V214" fill="none" stroke="#ffd198" stroke-dasharray="4 5"/>
+          <g id="best" transform="translate(132 70)">
+            <circle r="14" fill="#ffbb76" fill-opacity=".20"/><circle r="7" fill="#ffbb76" stroke="#153d36" stroke-width="2"/>
+            <text id="coords" x="18" y="-6" fill="#ffcf98" stroke="#103e39" stroke-width="5" paint-order="stroke" font-size="17" font-weight="600">(1, 3)</text>
+          </g>
+        </svg>
+        <div class="legend-lp"><span>x + y ≤ 4</span><span id="hours-constraint">2x + y ≤ 5</span></div>
+        <div class="hours-control" hidden>
+          <label for="hours">Machine hours</label>
+          <input type="range" id="hours" min="4" max="8" value="5" step=".5" aria-describedby="proof-equation">
+          <output for="hours" id="hour-value">5 h</output>
+        </div>
+        <div class="visual-note"><span id="proof-equation">3x + 2y ≤ 4 + 5 = 9</span><a href="#first-loop">Why this is optimal ↓</a></div>
+        <script id="example-model" type="application/json">{"name":"每日产量规划","sense":"max","variables":[{"name":"甲产量","lower":"0","upper":"4","unit":"吨/天","kind":"continuous"},{"name":"乙产量","lower":"0","upper":"4","unit":"吨/天","kind":"continuous"}],"objective":["3","2"],"constraints":[{"name":"每日处理量","coefficients":["1","1"],"relation":"le","rhs":"4"},{"name":"设备运行时间","coefficients":["2","1"],"relation":"le","rhs":"5"}],"objective_unit":"千元/天","assumptions":["产量允许小数；全部产品可以售出。","利润为恒定净利润；模型覆盖一天。","处理量与设备时间都是必须满足的硬限制。","所有输入数字按精确值理解。"]}</script>
+      </figure>
       </div>
       <details id="first-loop">
         <summary>How the two constraints prove the upper bound</summary>
@@ -170,6 +206,76 @@ cargo build --locked -p optimize-cli --bin oa
         <li><strong>Distribution<span class="tag amber">Pending</span></strong><p>Build, packaging and installer scripts cover ARM64 and x86-64 on macOS and Linux. The first binary release still needs testing on real systems. Experimental candidates need independent regression tests, release checks and a rollback plan.</p></li>
       </ul>
     </section>
+
+<!-- research-plan -->
+<section class="section" id="research-plan" aria-labelledby="research-title">
+  <div class="section-heading">
+    <div class="eyebrow">Research plan</div>
+    <h2 id="research-title">How much better could a solution be?</h2>
+    <p class="lede">We want anyone facing a decision to get a usable plan, see how close it is to the best possible outcome and check the evidence independently.</p>
+  </div>
+  <div class="research-columns">
+    <div class="research-roles">
+      <h3>How the system fits together</h3>
+      <dl>
+        <dt>Optimize Anything</dt>
+        <dd>The product helps people describe a decision, clarify missing constraints and review the model. A proof applies to the model a person confirms. Only they can say whether it reflects their intent.</dd>
+        <dt>Solver Core</dt>
+        <dd>The solver searches for a feasible solution and bounds how much better any solution could be. When it cannot establish a bound, it should say what remains unknown.</dd>
+        <dt>Recursive Self-Improvement (RSI)</dt>
+        <dd>RSI tests changes to Solver Core. Our next goal is for it to discover new algorithms, state when they apply and produce both a correctness proof and a way to generate certificates for individual runs.</dd>
+      </dl>
+      <div class="research-trust">
+        <h3>Who checks the evidence?</h3>
+        <p>A separate checker evaluates the result against the original model. RSI can propose new verification rules. They need independent review before they can decide which candidates pass.</p>
+      </div>
+      <details id="guarantee-levels">
+        <summary>Five levels of evidence we plan to report</summary>
+        <ol start="0">
+          <li><b>L0</b> A measured value from a run.</li>
+          <li><b>L1</b> The solution satisfies the original constraints.</li>
+          <li><b>L2</b> A checked bound limits how much the solution could improve.</li>
+          <li><b>L3</b> An independent checker verifies a certificate of global optimality.</li>
+          <li><b>L4</b> A proof assistant checks the mathematical argument for the stated claim.</li>
+        </ol>
+        <p>The claim itself still matters. A formal proof of feasibility alone leaves optimality open.</p>
+      </details>
+      <details id="candidate-review">
+        <summary>What an RSI proposal should include</summary>
+        <p>Publish the algorithm, its assumptions, the correctness theorem and any proof steps still open. Include the certificate generator, instructions for independent checks, known counterexamples and a comparison on held-out problems.</p>
+        <p>A heuristic may suggest a point. Any claim that a better point cannot exist needs a proof.</p>
+      </details>
+    </div>
+    <article id="proof-example" aria-labelledby="proof-example-title">
+      <div class="eyebrow">Worked example · MINLPLib / st_e01</div>
+      <h3 id="proof-example-title">One bound, three candidate solutions</h3>
+      <p>Minimize <b>−(x + y)</b> with 0 ≤ x ≤ 6, 0 ≤ y ≤ 4 and xy ≤ 4.</p>
+      <fieldset class="witness">
+        <legend>Choose a point (x, y)</legend>
+        <input type="radio" name="witness" id="point-optimal" checked><label for="point-optimal">(6, 2/3)</label><input type="radio" name="witness" id="point-feasible"><label for="point-feasible">(4, 1)</label><input type="radio" name="witness" id="point-rejected"><label for="point-rejected">(6, 1)</label>
+        <div class="witness-results" aria-live="polite" aria-atomic="true"><div class="witness-outcome optimal"><dl><div><dt>Lower bound</dt><dd>−20/3</dd></div><div><dt>Feasible value</dt><dd>−20/3</dd></div><div><dt>Gap</dt><dd>0</dd></div></dl><p><strong>Proven optimal</strong> Here xy = 4. The objective reaches the proven lower bound.</p></div><div class="witness-outcome feasible"><dl><div><dt>Lower bound</dt><dd>−20/3</dd></div><div><dt>Feasible value</dt><dd>−5</dd></div><div><dt>Gap</dt><dd>5/3</dd></div></dl><p><strong>Feasible</strong> Here xy = 4. The point is feasible, but the objective can still improve.</p></div><div class="witness-outcome rejected"><dl><div><dt>Lower bound</dt><dd>−20/3</dd></div><div><dt>Feasible value</dt><dd>—</dd></div><div><dt>Gap</dt><dd>—</dd></div></dl><p><strong>Constraint violated</strong> Here xy = 6 exceeds 4. This point gives no valid upper bound.</p></div></div>
+      </fieldset>
+      <h4>Why no feasible point can beat −20/3</h4>
+      <div class="bound-identity"><span>(6 − x)(6 − y) + (4 − xy)</span> <span>= 40 − 6(x + y) ≥ 0</span></div>
+      <p>Both terms on the left are nonnegative for every feasible point. So x + y ≤ 20/3. The point (6, 2/3) attains that limit, proving global optimality.</p>
+      <details id="proof-replay">
+        <summary>Check the proof yourself with Lean</summary>
+        <p>Download the file and run the command below with Lean 4.34.1. Its standard library is sufficient. Lean checks the general rule and its application to this example.</p>
+        <pre><code>lean StE01.lean</code></pre>
+        <p>The rule applies to box limits a ≥ b ≥ 0 with a &gt; 0 and a product cap 0 ≤ c ≤ ab. It proves that (a, c/a) minimizes −(x + y).</p>
+      </details>
+      <div class="example-links"><a href="docs/project/StE01.lean" download="StE01.lean">Download Lean proof ↓</a><a href="https://minlplib.org/gms/st_e01.gms">Original model ↗</a></div>
+      <p class="note">We transcribed this model by hand. The proof covers the mathematics in the file. The CLI does not yet generate this Lean proof automatically.</p>
+    </article>
+  </div>
+  <div class="research-test">
+    <h3>How we will measure progress</h3>
+    <p>Our goal is to outperform leading open-source and commercial solvers on unseen problems with the same hardware, time limits and thread counts. We will report time to a solution and time to a verified result separately, along with proof coverage, remaining gaps, certificate size and failures.</p>
+    <p>Today the Rust checker remains trusted code. We plan to extend formal proofs to model translation and certificate checking, and publish the algorithms, proofs, tests and data needed to reproduce the results.</p>
+    <div class="guide-links"><a href="#roadmap">Acceptance criteria ↓</a><a href="#commercial">Current comparison ↓</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.en.md">Proof coverage ↗</a><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/PLAN.en.md">Full plan ↗</a></div>
+  </div>
+</section>
+<!-- /research-plan -->
 
 <!-- domain-results -->
 <section class="section" id="tracks" aria-labelledby="tracks-title">
@@ -631,10 +737,11 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
     <section class="section" id="decision">
       <div class="section-heading">
         <div class="eyebrow">Current focus</div>
-        <h2>Making public models solvable</h2>
-        <p class="lede">The new continuous LP backend handles larger structured problems. Public benchmarks reveal two obstacles. Some MPS files cannot yet be converted to equivalent bounded models, and exact arithmetic can overflow during a solve.</p>
+        <h2>What we need to solve next</h2>
+        <p class="lede">We are working toward the <a href="#mission">four project goals</a> by testing the quality of the model, the solution and the evidence behind it.</p>
       </div>
       <ul class="editorial-list">
+        <li><strong>Algorithms and proofs</strong><p>Extend the <a href="#proof-example">worked example</a> into a process that generates evidence from a confirmed model. Test whether independent checkers reject altered inputs and false claims.</p></li>
         <li><strong>Solver</strong><p>Fix the five import failures, investigate overflow on SC205 and preserve the verifiable optimum on SC105. Use fresh cases to check whether the fixes generalize.</p></li>
         <li><strong>Modeling</strong><p>Check how the assistant handles ambiguity in staffing, production and project selection. A correction to one requirement should preserve the other confirmed constraints.</p></li>
         <li><strong>Commercial comparisons</strong><p>On the <a href="#commercial">same 11 models</a>, the product consistently returned checked points on 3 and COPT on 11. The separate <a href="#external">ASU study</a> shows the remaining scale gap.</p></li>
@@ -659,7 +766,14 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
       <div id="tasks">
 <!-- tasks -->
 <div class="task-group">
-  <h3>Phase 1 · Check modeling accuracy and measure product gains</h3>
+  <h3>Phase 1 · Have RSI develop algorithms and proofs together</h3>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>State a testable mathematical claim for each candidate</span></summary><p>Publish the input assumptions, algorithm, correctness theorem, proof or outstanding proof obligations, certificate generation method and known counterexamples. Heuristics can propose feasible points. Pruning decisions, bounds and optimality claims each need supporting evidence.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Resume formal verification</span></summary><p>Recheck the linear programming and integer branching theorems with the pinned Lean version. Publish the axiom dependencies and audit logs. Then verify the translation from the original input to the normalized model and distinguish guarantees over the rationals from those over the reals.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Start with a reusable theorem</span></summary><p>Use the bilinear model <code>st_e01</code> to test automatic recognition of the theorem&#x27;s assumptions, certificate generation and proof replay. Attempts to reuse the proof after tampering with the point, variable bounds or objective direction must fail. Document which code still needs to be trusted at each step.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Review algorithm changes and verification rules separately</span></summary><p>Freeze the checker version for each round. Require a mathematical proof, positive tests and tests with invalid certificates for each proposed verification rule. Review the rule independently before using it in subsequent experiments. Publish rejection reasons.</p></details>
+</div>
+<div class="task-group">
+  <h3>Phase 2 · Check modeling accuracy and measure product gains</h3>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Build a test set for multi-turn modeling</span></summary><p>Start with shift scheduling, production planning and project selection. For each conversation, annotate confirmed requirements, open questions, acceptable models and counterexamples. Cover units, negation, integrality, hard and soft constraints, and changes of mind. Track missed questions, invented values, unintended changes to earlier requirements and the number of turns needed to complete the model.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Show users what changed in the model</span></summary><p>Link conditions to the user&#x27;s own words, show the before-and-after differences and flag unconfirmed assumptions. Check that unrelated constraints stay intact, undo restores the previous version and the assistant cannot answer from an old model while clarification is pending.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Check solution quality when no reference answer exists</span></summary><p>Both the protocol and release checks compare the optimization direction and verified objective values. The regression tests include counterexamples for maximization and minimization.</p></details>
@@ -668,28 +782,31 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Update the report</span></summary><p>The bilingual project page covers both builds, per-case times and proof levels, faster and slower cases and the effect of excluding two dominant cases. The RSI report retains the historical estimates.</p></details>
 </div>
 <div class="task-group">
-  <h3>Phase 2 · Solve larger problems within the same budget</h3>
+  <h3>Phase 3 · Solve larger problems within the same budget</h3>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Evaluate five solver tracks independently</span></summary><p>The 211-entry experiment includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the proof counts.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Match scheduling budgets</span></summary><p>At 64 constructions each on 48 J30 instances, LNS won 18 and lost 4 against random restarts. Constraint propagation closed 7 more LNS bounds.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test harder nonconvex and discrete cases</span></summary><p>Narrow the HS71 bound and extend the search to mixed-integer polynomial models. Investigate the four losses to random restarts and test longer tours on fresh inputs. Keep exact proofs separate from reference matches.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Validate black-box generalization</span></summary><p>Use new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Expand continuous LP support</span></summary><p>The exact sparse revised simplex implementation reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Fix import and arithmetic limits on public models first</span></summary><p>The reader handles descriptive headers, unnamed right-hand sides and integer bounds. Support implicit infinite bounds next. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Expand the commercial comparison</span></summary><p>Extend the matched COPT and HiGHS run to fresh models and longer budgets. Add Gurobi and CPLEX on appropriately licensed machines. Compare each solver&#x27;s reported status alongside independently checked feasibility, objective differences and bounds on the optimum. List exact certificates separately. Fix versions, hardware, thread counts, tolerances, seeds and time limits. Time model loading, solving and certificate replay separately. Keep import failures, timeouts, errors and unknown outcomes in the results. Report coverage across the full set first, then runtime distributions on problems all solvers can solve.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Expand comparisons with open-source and commercial solvers</span></summary><p>Extend the matched COPT and HiGHS run to fresh models and longer budgets. Where licenses permit, add Gurobi and CPLEX for linear and integer models and BARON for nonconvex problems. Fix versions, hardware, threads, memory, tolerances, seeds, presolve rules and time limits. Retain import failures, timeouts, errors and unknown outcomes. Report full-set coverage first, then runtime distributions on problems all solvers can solve.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Measure time to verified optimality</span></summary><p>Separate solver-reported status, independently checked feasibility and bounds, exact certificate coverage and formal proof coverage. Time model loading, search, certificate generation and replay separately. Publish total time, certificate size and the number of invalid certificates accepted. Flag results without supporting evidence.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Set aside independent evaluation cases before tuning</span></summary><p>Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test solver changes one at a time</span></summary><p>Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Strengthen proofs for nonconvex problems</span></summary><p>Extend the successful 2–8 dimensional double-well trials to less structured problems. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Decide which candidates to keep after each round</span></summary><p>Document the mathematical reasoning, conditions of use, budgets, measured changes and regressions for each candidate. Prioritize justified equivalence transformations and pruning rules. Heuristics can suggest better feasible points. Excluding any region of the search space still requires verifiable evidence.</p></details>
 </div>
 <div class="task-group">
-  <h3>Phase 3 · Deliver verified improvements to users</h3>
+  <h3>Phase 4 · Deliver verified improvements to users</h3>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test the full workflow with first-time users</span></summary><p>Ask people without optimization training to describe a decision in English or Chinese, correct a constraint, review the solution and explain its guarantee. Record unassisted completion rates, the steps that needed help and how often participants mistook feasibility for optimality.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Let third parties check published results</span></summary><p>Supply each public example with its original model, certificate, checker version and commands. Verify the claim on a second machine without running the search or using an AI service. Check that swapping in a different model invalidates the original certificate.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test voice input on real devices</span></summary><p>Use microphones on macOS and Linux to test denied permissions, cancellation, timeouts and draft editing. Check transcription of “at least,” “at most,” “cannot,” numbers and units. Confirm that users can correct the draft before submission and that temporary recordings are removed afterward.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Complete the release checks for candidates</span></summary><p>Use independent CI to run tests for seven Rust packages and the protocol regression suite. Retain test provenance, logs and binary hashes. Generate attestations and a release manifest with registry.py, verify the code and policies actually merged, and keep a baseline for rollback. Continue using the original solver if the candidate fails the checks.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Validate the first binary release</span></summary><p>Manually trigger the four-platform build. Install the actual archives in clean environments without Rust. Check command name conflicts, protection against failed upgrades, example solves and certificate replay. Follow the release guide and verify download paths after publication. Preparation for the original solver&#x27;s first release can proceed alongside the RSI experiments.</p></details>
 </div>
 <!-- /tasks -->
       </div>
-      <p class="note paper">End-to-end formal verification of the Rust checker is on hold. A certificate applies to the model the user confirmed. Its validity still depends on the parser, model translation and checker implementation.</p>
+      <p class="note paper">The <a href="#proof-example">Lean example</a> checks a mathematical theorem. End-to-end verification of parsing, model conversion and the Rust checker remains open.</p>
     </section>
 
     <section class="section" id="sources">

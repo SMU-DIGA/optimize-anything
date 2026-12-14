@@ -1,6 +1,6 @@
 name: Formal certificate proofs
 on:
-  # Formal work is paused. Running this experimental workflow is an explicit action.
+  # The experimental proof checks are opt-in while the end-to-end verification is incomplete.
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,9 @@ jobs:
           build: true
           leanchecker: true
           use-mathlib-cache: false
+      - name: Verify the public bilinear example
+        working-directory: proofs
+        run: lean ../docs/project/StE01.lean
       - name: Build solver for concrete certificate tests
         run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
       - name: Check general theorems, actual solver output and rejected mutations

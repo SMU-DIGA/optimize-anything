@@ -2,7 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [User guide](docs/guide.md) · [Evidence and limits](docs/optimization-guarantees.en.md) · [Roadmap](PLAN.en.md) · [Project site](https://smu-diga.github.io/optimize-anything/)
 
-Optimize Anything is a Rust command-line tool for turning a decision into a mathematical model, solving it locally and checking what the result proves. You can bring a JSON model or use a modeling assistant to clarify requirements. Review the variables, constraints, units and assumptions before you solve.
+**Can AI design a better solver?** We aim to discover optimization algorithms with AI that outperform leading open-source and commercial solvers, with mathematical guarantees anyone can verify. Explore our [research plan](https://smu-diga.github.io/optimize-anything/#research-plan) and [measured results](https://smu-diga.github.io/optimize-anything/#impact).
+
+Our current prototype is a Rust command-line tool for turning a decision into a mathematical model, solving it locally and checking what the result proves. You can bring a JSON model or use a modeling assistant to clarify requirements. Review the variables, constraints, units and assumptions before you solve.
 
 **Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
 

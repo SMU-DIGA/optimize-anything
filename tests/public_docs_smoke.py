@@ -142,8 +142,48 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
             with (self.site / target).open(newline='') as f:
                 self.assertEqual(len(list(csv.DictReader(f))), count)
+        trial_data = Path('docs/rsi-public-v1.csv')
+        self.assertEqual((self.site / trial_data).read_bytes(), (ROOT / trial_data).read_bytes())
+        with (self.site / trial_data).open(newline='') as f:
+            train = [row for row in csv.DictReader(f) if row['split'] == 'train']
+        totals = []
+        for run in ('baseline', 'candidate-1'):
+            rows = [row for row in train if row['run'] == run]
+            self.assertEqual(len(rows), 23)
+            self.assertEqual(sum(row['claim'] in {
+                'exact_optimal', 'exact_integer_optimal', 'exact_convex_quadratic_optimal',
+                'exact_infeasible'} for row in rows), 19)
+            totals.append(sum(float(row['median_ms']) for row in rows))
+        reduction = 1 - totals[1] / totals[0]
+        self.assertLess(reduction, 0.05)
+        proof = Path('docs/project/StE01.lean')
+        self.assertEqual((self.site / proof).read_bytes(), (ROOT / proof).read_bytes())
         for name, unit in (('index.html', 's'), ('zh.html', '秒')):
             page = self.site / name
+            self.assertTrue({'mission', 'research-plan', 'proof-example', 'proof-replay',
+                             'guarantee-levels', 'candidate-review'} <= document(page).ids)
+            self.assertIn(str(proof), document(page).links)
+            content = page.read_text()
+            self.assertNotIn('RSH', content)
+            self.assertTrue({'idea', 'idea-loop', 'idea-trial', 'example'} <= document(page).ids)
+            self.assertIn(str(trial_data), document(page).links)
+            opening = content.split('id="mission"', 1)[0]
+            self.assertIn('<h1>Can AI design' if name == 'index.html' else '<h1>AI 能设计出', opening)
+            for total in totals:
+                self.assertIn(f'{total:.3f} ms', opening)
+            self.assertIn(f'{reduction:.2%}', opening)
+            self.assertLess(content.index('id="quickstart"'), content.index('id="example"'))
+            mission = content.split('id="mission"', 1)[1].split('</section>', 1)[0]
+            goals = re.findall(r'</span>([^<>]+)</a></li>', mission)
+            self.assertEqual(len(goals), 4)
+            en = name == 'index.html'
+            plan = ROOT / ('PLAN.en.md' if en else 'PLAN.md')
+            statement = ' '.join(goals) if en else '，'.join(goals) + '。'
+            self.assertIn(statement, plan.read_text())
+            example = content.split('id="proof-example"', 1)[1].split('</article>', 1)[0]
+            self.assertEqual(re.findall(r'<dd>([^<]+)</dd>', example),
+                             ['−20/3', '−20/3', '0', '−20/3', '−5', '5/3', '−20/3', '—', '—'])
+            self.assertIn('lean StE01.lean', example)
             self.assertTrue({'impact', 'cost-all', 'cost-miplib3', 'cost-other',
                              'four-models', 'capacity', 'matched-netlib', 'matched-method',
                              'round-4', 'defaults-v4', 'earlier', 'external'} <= document(page).ids)

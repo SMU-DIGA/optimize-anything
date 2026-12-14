@@ -3,6 +3,8 @@ from html import escape
 import json
 from pathlib import Path
 
+from project_mission import mission
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
 COMMANDS = f"""git clone {REPO}.git
@@ -29,7 +31,8 @@ def introduction(lang, impact):
             != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
         raise ValueError('Update the interactive example to match production.json')
     template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
-    nav = [('impact', 'Results', '实测结论'), ('quickstart', 'Quickstart', '快速开始'), ('architecture', 'Capabilities', '功能'),
+    nav = [('mission', 'Mission', '愿景'), ('impact', 'Results', '实测结论'),
+           ('quickstart', 'Quickstart', '快速开始'), ('architecture', 'Product', '产品'),
            ('acceptance', 'Benchmarks', '评测'), ('commercial', 'Comparison', '商业对照'),
            ('evolution', 'RSI', 'RSI'), ('roadmap', 'Roadmap', '计划')]
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
@@ -60,16 +63,63 @@ def introduction(lang, impact):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Optimization in the terminal', '终端优化助手')}</p>
-        <h1>{t('Solve locally.', '本地求解，')}<br><em>{t('Verify the result.', '结果可复验。')}</em></h1>
-        <p class="deck">{t('Turn a decision into a model you can inspect. Solve it in Rust, export the evidence and check exactly what your solution proves.', '把生产安排、项目选择或配送需求写成可审阅的数学模型。用 Rust 在本地求解，导出证书，再独立核验结果。')}</p>
+        <p class="kicker">{t('Open research in optimization', '数学优化 · 开放研究计划')}</p>
+        <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
+        <p class="stakes">{t('If a routing algorithm saved each van just 1 km a day, a fleet of 1,000 vans would save <strong>365,000 km a year.</strong>', '假如新算法能让每辆车每天少绕 1 公里，1,000 辆车一年就能<strong>少跑 36.5 万公里。</strong>')}</p>
+        <p class="deck">{t('For decades, experts have designed optimization algorithms by hand. We’re using AI to discover new ones. We aim to beat leading open-source and commercial solvers and prove how close each answer is to optimal. Anyone should be able to check that proof.', '几十年来，优化算法主要靠专家手工设计。我们希望用 AI 发现新算法，超越顶尖的开源和商业求解器，并让任何人都能用数学证据验证一个解离最优还有多远。')}</p>
         <div class="actions">
-          <a class="button primary" href="#quickstart">{t('Run the example', '运行示例')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#impact">{t('RSI &amp; solver gap', 'RSI 收益与商业差距')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="{guide}">{t('User guide', '使用指南')} <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="#research-plan">{t('Research plan', '研究计划')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#impact">{t('Results', '实测差距')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#quickstart">{t('Try it', '试一试')} <span aria-hidden="true">↓</span></a>
         </div>
-        <p class="platform">{t('macOS and Linux · No AI account needed for local models', 'macOS 与 Linux · 本地模型无需 AI 账号')}</p>
       </div>
+      <div class="lab-story" id="idea">
+        <div class="idea-select" hidden role="tablist" data-tab-group="idea" aria-label="{t('How we improve the solver', '如何改进求解器')}">
+          <button type="button" role="tab" id="tab-idea-loop" aria-controls="idea-loop" data-panel="idea-loop" aria-selected="true">{t('Our RSI approach', 'RSI 研究思路')}</button>
+          <button type="button" role="tab" id="tab-idea-trial" aria-controls="idea-trial" data-panel="idea-trial" aria-selected="false">{t('A Codex experiment', '一次 Codex 实验')}</button>
+        </div>
+        <div id="idea-loop" role="tabpanel" tabindex="0" data-group="idea" aria-labelledby="tab-idea-loop">
+          <h2>{t('Recursive self-improvement', '递归自我改进（RSI）')}</h2>
+          <ol>
+            <li><strong>{t('Let AI propose a change', '让 AI 改进算法')}</strong>{t('AI finds a bottleneck, designs a new search strategy and writes the code to test it.', '让 AI 分析求解器在哪些问题上遇到瓶颈，设计新的搜索方法并写成代码。')}</li>
+            <li><strong>{t('Check the proof independently', '用独立程序核验证据')}</strong>{t('Can we prove the answer is optimal? If we stop early, can we prove a limit on further gains?', '能否证明这个解已经最优？如果提前停止，能否证明最多还有多少改进空间？')}</li>
+            <li><strong>{t('Compete on equal terms', '在同样的条件下比较')}</strong>{t('Test against expert-built solvers on unseen problems with the same time and hardware limits.', '用未参与调优的题目，给新算法和专家开发的求解器相同的时间和硬件资源。')}</li>
+          </ol>
+          <p class="lab-verdict"><span aria-hidden="true">↺</span> {t('Failed cases guide the next round.', '把失败的案例交给 AI，开始下一轮。')}</p>
+        </div>
+        <div id="idea-trial" role="tabpanel" tabindex="0" data-group="idea" aria-labelledby="tab-idea-trial">
+          <h2>{t('Why we kept the original code', '为什么这次提速没有被采纳')}</h2>
+          <p>{t('Codex rewrote a step in the simplex algorithm to compute a reciprocal once and reuse it. Both versions proved optimality or infeasibility on 19 of 23 training problems.', 'Codex 改写了单纯形法的代码，用一次倒数计算减少重复除法。在 23 道训练题中，新旧版本都能对其中 19 道证明最优或不可行。')}</p>
+          <dl class="trial-times">
+            <div><dt>{t('Original', '原版')}</dt><dd>897.021 ms</dd></div>
+            <div><dt>{t('Codex', 'Codex 改动后')}</dt><dd>865.046 ms</dd></div>
+          </dl>
+          <p class="trial-source">{t('Sum of per-problem medians, five runs each.', '每题运行 5 次，取耗时中位数后求和。')} <a href="docs/rsi-public-v1.csv" download>{t('Raw data', '原始数据')} ↓ CSV</a></p>
+          <p class="lab-verdict">{t('Time fell 3.56%. We required 5% to advance to the held-out test.', '耗时减少 3.56%，未达到进入留出集测试所需的 5% 门槛。')}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="content">
+    {mission(lang)}
+    {impact}
+    <section class="section" id="quickstart">
+      <div class="start-grid">
+        <div>
+          <div class="section-heading">
+            <div class="eyebrow">{t('Quickstart', '快速开始')}</div>
+            <h2>{t('From model to certificate', '从模型到证书')}</h2>
+            <p>{t('A factory has five machine hours. How much of each product should it make to maximize profit? Change the hours to see how the best plan changes.', '机器每天能用 5 小时，甲、乙两种产品各生产多少才能让利润最高？调整工时，看看最优方案如何变化。')}</p>
+            <p class="note">{t('Start with Git and stable Rust. These commands build the CLI, solve the five-hour production example and recheck its certificate. The first build downloads dependencies.', '准备好 Git 和稳定版 Rust。运行这组命令，构建终端程序，求解机器可用 5 小时的原始示例，再复验证书。首次构建需要下载依赖。')}</p>
+            <p class="note">{t('The terminal uses Chinese prompts. Commands and JSON fields are in English.', '终端使用中文提示，命令与 JSON 字段使用英文。')}</p>
+          </div>
+          <div class="runbook">
+            <div class="shell-head"><span>{t('Terminal', '终端')}</span><button type="button" id="copy-run" hidden>{t('Copy commands', '复制命令')}</button></div>
+            <pre tabindex="0"><code id="run-commands">{escape(COMMANDS)}</code></pre>
+            <div class="checked"><b>✓ exact_optimal</b><span>{t('Objective 9 · Gap 0', '目标值 9 · 差距 0')}</span></div>
+          </div>
+          <p class="platform">{t('macOS and Linux · No AI account needed for local models', 'macOS 与 Linux · 本地模型无需 AI 账号')}</p>
+        </div>
       <figure class="planner" id="example" aria-labelledby="plan-title">
         <figcaption>
           <div><h2 id="plan-title">{label}</h2><span id="mix">{t('A 1 t · B 3 t', '甲 1 吨 · 乙 3 吨')}</span></div>
@@ -102,23 +152,6 @@ def introduction(lang, impact):
         <div class="visual-note"><span id="proof-equation">3x + 2y ≤ 4 + 5 = 9</span><a href="#first-loop">{proof} ↓</a></div>
         <script id="example-model" type="application/json">{template}</script>
       </figure>
-    </div>
-  </div>
-  <div class="content">
-    {impact}
-    <section class="section" id="quickstart">
-      <div class="start-grid">
-        <div class="section-heading">
-          <div class="eyebrow">{t('Quickstart', '快速开始')}</div>
-          <h2>{t('From model to certificate', '从模型到证书')}</h2>
-          <p>{t('Start with Git and stable Rust. These commands build the CLI, solve the five-hour production example and recheck its certificate. The first build downloads dependencies.', '准备好 Git 和稳定版 Rust。运行这组命令，构建终端程序，求解机器可用 5 小时的原始示例，再复验证书。首次构建需要下载依赖。')}</p>
-          <p class="note">{t('The terminal uses Chinese prompts. Commands and JSON fields are in English.', '终端使用中文提示，命令与 JSON 字段使用英文。')}</p>
-        </div>
-        <div class="runbook">
-          <div class="shell-head"><span>{t('Terminal', '终端')}</span><button type="button" id="copy-run" hidden>{t('Copy commands', '复制命令')}</button></div>
-          <pre tabindex="0"><code id="run-commands">{escape(COMMANDS)}</code></pre>
-          <div class="checked"><b>✓ exact_optimal</b><span>{t('Objective 9 · Gap 0', '目标值 9 · 差距 0')}</span></div>
-        </div>
       </div>
       <details id="first-loop">
         <summary>{t('How the two constraints prove the upper bound', '两条约束如何证明利润上界')}</summary>

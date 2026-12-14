@@ -164,6 +164,10 @@
     const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
+    const readingAnchors = ['idea', 'example', 'first-loop', 'research-plan', 'proof-example', 'proof-replay',
+                            'guarantee-levels', 'candidate-review', 'tracks', 'defaults-v4',
+                            'defaults', 'earlier', 'sources', 'decision', 'matched-netlib', 'matched-method'].map(byId);
+    let readingPosition = '';
     let scheduled = false;
     const update = () => {
       const extent = document.documentElement.scrollHeight - window.innerHeight;
@@ -172,6 +176,15 @@
       // Keep a section active when the browser centers a shorter translated chart.
       const threshold = Math.max(150, Math.min(260, window.innerHeight / 4));
       sections.forEach(section => { if (section.getBoundingClientRect().top <= threshold) active = section; });
+      // Keep the reading position from the last frame. Focusing a sticky
+      // language link can scroll the document before its click handler runs.
+      readingPosition = active?.id || '';
+      for (const node of readingAnchors) {
+        if (node.matches('details:not([open])')) continue;
+        const rect = node.getBoundingClientRect();
+        if (rect.top <= 150 && rect.bottom > 80) readingPosition = node.id;
+      }
+      if (window.scrollY < 120) readingPosition = '';
       links.forEach(link => {
         const chosen = !!active && link.getAttribute('href') === '#' + active.id;
         link.classList.toggle('active', chosen);
@@ -183,6 +196,11 @@
     // Preserve the current section, active results tab and task view across translations.
     const alternatives = document.querySelectorAll('.language a:not([aria-current])');
     const params = new URLSearchParams(location.search);
+    const trial = byId('tab-idea-trial');
+    if (params.get('idea') === 'trial') trial.click();
+    const witnesses = [...document.querySelectorAll('input[name="witness"]')];
+    const restoredWitness = witnesses.find(input => input.id === params.get('point'));
+    if (restoredWitness) restoredWitness.checked = true;
     const costTabs = Array.from(document.querySelectorAll('[data-tab-group="cost"] [role="tab"]'));
     costTabs.find(tab => tab.dataset.panel === params.get('workload'))?.click();
     const size = document.querySelector('#size-limit');
@@ -229,13 +247,10 @@
       const opened = tasks.flatMap((task, i) => task.open ? [i] : []);
       if (opened.length) url.searchParams.set('open', opened.join(','));
       if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
-      let id = window.scrollY < 120 ? '' : (document.querySelector('.mast nav .active')?.hash.slice(1) || 'example');
-      for (const anchor of ['first-loop', 'defaults-v4', 'defaults', 'earlier', 'sources', 'decision', 'matched-netlib', 'matched-method']) {
-        const node = byId(anchor);
-        if (node.matches('details:not([open])')) continue;
-        const rect = node.getBoundingClientRect();
-        if (rect.top <= 150 && rect.bottom > 80) id = anchor;
-      }
+      if (trial.getAttribute('aria-selected') === 'true') url.searchParams.set('idea', 'trial');
+      const witness = witnesses.find(input => input.checked);
+      if (witness && !witness.defaultChecked) url.searchParams.set('point', witness.id);
+      let id = readingPosition;
       const view = document.querySelector('[data-tab-group="results"] [aria-selected="true"]').dataset.panel;
       if (view !== 'coverage') url.searchParams.set('view', view);
       if (id === 'acceptance') id = view;

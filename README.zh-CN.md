@@ -2,7 +2,9 @@
 
 [English](README.md) · **简体中文** &nbsp; | &nbsp; [使用指南](docs/guide.zh-CN.md) · [求解范围与证据](docs/optimization-guarantees.md) · [开发计划](PLAN.md) · [项目主页](https://smu-diga.github.io/optimize-anything/zh.html)
 
-Optimize Anything 是一个用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
+**AI 能设计出更好的优化算法吗？** 我们希望借助 AI 发现新算法，超越专家开发的顶尖开源和商业求解器，并让任何人都能用数学证据验证答案离最优还有多远。[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)和[实测差距](https://smu-diga.github.io/optimize-anything/zh.html#impact)公开可查。
+
+目前的原型是用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
 
 **项目仍处于研究阶段。** 终端目前使用中文提示，命令、JSON 字段和证书类型使用英文。本地求解、内置示例和证书复验都不需要 AI 账号。通用自然语言建模需要另行配置服务。
 
