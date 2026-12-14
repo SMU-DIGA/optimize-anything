@@ -14,7 +14,7 @@ def render(lang, *, homepage=False, svg=False):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    prefix = 'docs/' if homepage else ''
+    prefix = '../' if homepage else ''
     path = prefix+'rsi-v5/'
     data = json.loads((DATA/'summary.json').read_bytes())
     main = data['fresh']

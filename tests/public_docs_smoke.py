@@ -13,11 +13,12 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 OVERVIEWS = ('README.md', 'README.zh-CN.md')
+PLANS = ('docs/plan.md', 'docs/plan.zh-CN.md')
+HOMEPAGES = ('docs/project/index.html', 'docs/project/index.zh-CN.html')
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
-    OVERVIEWS, GUIDES,
+    OVERVIEWS, PLANS, GUIDES,
     ('docs/README.md', 'docs/README.zh-CN.md'),
-    ('PLAN.en.md', 'PLAN.md'),
     ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
     ('docs/scaling/commercial/README.md', 'docs/scaling/commercial/README.zh-CN.md'),
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
@@ -107,9 +108,15 @@ class PublicDocs(unittest.TestCase):
 
     def test_site(self):
         # Repository copies link to the archive. Pages keeps the original public CSV URLs.
-        for local in ('solver-plan.html', 'solver-plan.zh.html', 'docs/rsi.en.html', 'docs/rsi.html'):
+        for local in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             with self.subTest(local=local):
                 self.check_links(ROOT / local)
+        for i, lang in enumerate(('en', 'zh-CN')):
+            local = document(ROOT / HOMEPAGES[i])
+            self.assertEqual(local.lang, lang)
+            self.assertIn(Path(HOMEPAGES[1-i]).name, local.links)
+            self.assertIn('../' + Path(PLANS[i]).name, local.links)
+            self.assertIn(PLANS[i], document(ROOT / OVERVIEWS[i]).links)
         for en, zh in (('index.html', 'zh.html'), ('docs/rsi.html', 'docs/rsi.zh.html')):
             for name, other, lang in ((en, zh, 'en'), (zh, en, 'zh-CN')):
                 page = self.site / name
@@ -207,7 +214,8 @@ class PublicDocs(unittest.TestCase):
             goals = re.findall(r'</span>([^<>]+)</a></li>', mission)
             self.assertEqual(len(goals), 4)
             en = name == 'index.html'
-            plan = ROOT / ('PLAN.en.md' if en else 'PLAN.md')
+            plan = ROOT / PLANS[0 if en else 1]
+            self.assertIn(SOURCE + 'blob/main/' + plan.relative_to(ROOT).as_posix(), document(page).links)
             statement = ' '.join(goals) if en else '，'.join(goals) + '。'
             self.assertIn(statement, plan.read_text())
             example = content.split('id="proof-example"', 1)[1].split('</article>', 1)[0]

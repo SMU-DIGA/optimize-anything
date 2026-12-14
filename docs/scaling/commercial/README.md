@@ -1,6 +1,6 @@
 # Commercial solver comparison
 
-**English** · [简体中文](README.zh-CN.md) · [Project overview](../../../README.md) · [Project comparison charts](../../../solver-plan.html#commercial) · [Expanded LP evaluation](../expanded/README.en.md)
+**English** · [简体中文](README.zh-CN.md) · [Project overview](../../../README.md) · [Project comparison charts](../../project/index.html#commercial) · [Expanded LP evaluation](../expanded/README.en.md)
 
 **Latest experiment** · [v4 on the same 11 files](#round-4--paired-follow-up) returned checked points on 5 models. The earlier four-way comparison follows below.
 
@@ -21,7 +21,7 @@ Each model counts once per column, requiring success in **all four attempts**. T
 * **An optimum can disagree with a reference.** On SCAGR7 both numerical solvers reported about −2,331,389.82433. The [Netlib summary](https://netlib.org/lp/data/readme) lists −2,331,389.2548. We retained the discrepancy. Both points are feasible under the common checks and miss the summary value.
 * **Only SC105 met the reference across all four solvers.** Times include startup and each interface's own work. Early exits, feasible incumbents and certified optima answer different questions. A single common success cannot support a general speed ratio.
 
-[Per-attempt data](matched.csv) · [Full-precision points, hashes and settings](matched.jsonl) · [Comparison tables](../../../solver-plan.html#commercial)
+[Per-attempt data](matched.csv) · [Full-precision points, hashes and settings](matched.jsonl) · [Comparison tables](../../project/index.html#commercial)
 
 ### Protocol
 

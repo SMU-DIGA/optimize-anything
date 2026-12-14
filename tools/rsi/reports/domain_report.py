@@ -81,7 +81,7 @@ def render(docs, lang, *, landing=False):
         bars.append(f'''<div class="proof-row"><span>{label}</span>
 <div class="proof-rail" aria-hidden="true"><i class="prior" style="width:{100*before/n:.4f}%"></i><i class="extra" style="width:{100*(after-before)/n:.4f}%"></i></div>
 <strong>{before} → {after} / {n}</strong></div>''')
-    url = ('docs/' if landing else '') + 'rsi-tracks/'
+    url = ('../' if landing else '') + 'rsi-tracks/'
     guide = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-tracks/' + t('README.md', 'README.zh-CN.md')
     return f'''<section class="section" id="tracks" aria-labelledby="tracks-title">
 <div class="eyebrow">{t('Solver lab · Five research tracks', '求解实验室 · 五条研究路线')}</div>

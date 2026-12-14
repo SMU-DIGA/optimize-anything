@@ -1,6 +1,12 @@
 # Documentation and repository map
 
-**English** · [简体中文](README.zh-CN.md) · [Project overview](../README.md) · [Roadmap](../PLAN.en.md)
+**English** · [简体中文](README.zh-CN.md) · [Project overview](../README.md) · [Roadmap](plan.md)
+
+| File | Purpose |
+| --- | --- |
+| [Project overview](../README.md) | Try the solver and verify a first result |
+| [Development plan](plan.md) | Review progress and update tasks and acceptance criteria |
+| [Website source](project/index.html) | Edit the page and [regenerate the task list](deployment.md) from the plan |
 
 ## Use the solver
 

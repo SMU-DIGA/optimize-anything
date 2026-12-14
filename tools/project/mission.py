@@ -73,7 +73,7 @@ def research_plan(lang):
 
     repo = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/'
     verification = repo + t('docs/formal-verification.en.md', 'docs/formal-verification.md')
-    plan = repo + t('PLAN.en.md', 'PLAN.md')
+    plan = repo + t('docs/plan.md', 'docs/plan.zh-CN.md')
     return f'''<section class="section" id="research-plan" aria-labelledby="research-title">
   <div class="section-heading">
     <div class="eyebrow">{t('Research plan', '研究计划')}</div>
@@ -126,7 +126,7 @@ def research_plan(lang):
         <pre><code>lean StE01.lean</code></pre>
         <p>{t('The rule applies to box limits a ≥ b ≥ 0 with a &gt; 0 and a product cap 0 ≤ c ≤ ab. It proves that (a, c/a) minimizes −(x + y).', '将两个变量的上界换成 a ≥ b ≥ 0，且 a &gt; 0，乘积上限换成 0 ≤ c ≤ ab，定理就能证明 (a, c/a) 使 −(x + y) 最小。')}</p>
       </details>
-      <div class="example-links"><a href="docs/project/StE01.lean" download="StE01.lean">{t('Download Lean proof', '下载 Lean 证明')} ↓</a><a href="https://minlplib.org/gms/st_e01.gms">{t('Original model', '原始模型')} ↗</a></div>
+      <div class="example-links"><a href="StE01.lean" download="StE01.lean">{t('Download Lean proof', '下载 Lean 证明')} ↓</a><a href="https://minlplib.org/gms/st_e01.gms">{t('Original model', '原始模型')} ↗</a></div>
       <p class="note">{t('We transcribed this model by hand. The proof covers the mathematics in the file. The CLI does not yet generate this Lean proof automatically.', '本例由人工转录模型，证明覆盖文件中的数学命题。当前命令行产品尚不能自动生成这份 Lean 证明。')}</p>
     </article>
   </div>

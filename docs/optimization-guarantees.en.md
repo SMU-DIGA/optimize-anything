@@ -76,4 +76,4 @@ For knapsack, each bit selects one item with its original weight and value. Assi
 
 The Rust checker, JSON decoding, variable semantics, model reductions and shared rational and interval arithmetic remain trusted code. A bug in a shared dependency could affect both search and verification. `kernel_formally_verified` remains `false`. Read [what the Lean work establishes](formal-verification.en.md) before attributing a formal guarantee to a run.
 
-The [RSI experiments](rsi.en.md) use a separately frozen checker to compare candidate search implementations. Their timings, independent algebraic audits and CI records have different meanings. The [research plan](../solver-plan.html#mission) calls for resuming formal verification. Normal CLI use and routine RSI runs require no Lean installation.
+The [RSI experiments](rsi.en.md) use a separately frozen checker to compare candidate search implementations. Their timings, independent algebraic audits and CI records have different meanings. The [research plan](project/index.html#mission) calls for resuming formal verification. Normal CLI use and routine RSI runs require no Lean installation.

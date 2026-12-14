@@ -1,6 +1,6 @@
 # RSI 五条分领域实验路线
 
-[English](README.md) · **简体中文** · [项目图表](../../solver-plan.zh.html#tracks) · [算法和证明](methods.zh-CN.md) · [逐题 CSV](results.csv) · [晋级 JSON](summary.json) · [证据 JSONL](evidence.jsonl) · [1,500 题扩展验证](../rsi-validation/README.zh-CN.md)
+[English](README.md) · **简体中文** · [项目图表](../project/index.zh-CN.html#tracks) · [算法和证明](methods.zh-CN.md) · [逐题 CSV](results.csv) · [晋级 JSON](summary.json) · [证据 JSONL](evidence.jsonl) · [1,500 题扩展验证](../rsi-validation/README.zh-CN.md)
 
 本轮实验比较解的质量和证明强度。提升最大的是有界多项式组，包含凸函数对照在内，29 道题的全局最优证明从 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，全局最优证明从 1 道增至 **3 道**。这 9 道题现在均有可核验的可行解与全局界，部分界仍很松。
 

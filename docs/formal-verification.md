@@ -2,7 +2,7 @@
 
 [English](formal-verification.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [求解保证](optimization-guarantees.md) · [RSI 实验](rsi.md)
 
-**[研究计划](../solver-plan.zh.html#mission)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
+**[研究计划](project/index.zh-CN.html#mission)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
 
 ## 复验 RSI 生成的背包证明
 
@@ -16,7 +16,7 @@
 
 ## 复验一道题的全局最优性
 
-[网页示例](../solver-plan.zh.html#proof-example)选取了 MINLPLib 的 `st_e01`。[原始评测](rsi-tracks/results.csv)使用 Bernstein 界。另行编写的 [Lean 证明](project/StE01.lean)从人工转录的 [GAMS 模型](https://minlplib.org/gms/st_e01.gms)出发。安装 elan 后，在仓库根目录运行以下命令。
+[网页示例](project/index.zh-CN.html#proof-example)选取了 MINLPLib 的 `st_e01`。[原始评测](rsi-tracks/results.csv)使用 Bernstein 界。另行编写的 [Lean 证明](project/StE01.lean)从人工转录的 [GAMS 模型](https://minlplib.org/gms/st_e01.gms)出发。安装 elan 后，在仓库根目录运行以下命令。
 
 ```sh
 lean +leanprover/lean4:v4.34.1 docs/project/StE01.lean

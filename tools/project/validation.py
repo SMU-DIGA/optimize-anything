@@ -45,7 +45,7 @@ def render(lang, *, sheet=False):
         pairs.append((label, title, charts))
         tabs.append(f'<button type="button" role="tab" id="tab-{key}" data-panel="{key}" '
                     f'aria-controls="{key}" aria-selected="{str(not tabs).lower()}">{label}</button>')
-        links = ''.join(f'<a download href="docs/rsi-validation/{filename}">↓ {name}</a>'
+        links = ''.join(f'<a download href="../rsi-validation/{filename}">↓ {name}</a>'
                         for name, filename in downloads)
         panels.append(f'''<div class="tab-panel sweep-view" id="{key}" data-group="validation" role="tabpanel" tabindex="0" aria-labelledby="tab-{key}">
         <h3>{title}</h3>
@@ -201,5 +201,5 @@ def render(lang, *, sheet=False):
       <p class="note">{t("Four separate experiments. The three specialist comparisons use their own baselines. The count of 1,500 excludes repeated runs, search seeds and budget checkpoints. No overall win rate or new commercial comparison is implied.", "四项实验各自计分。三个专用算法实验各有自己的对照组。1,500 个问题不重复计入多次运行、搜索种子或不同预算检查点。本轮没有把它们合并成一个胜率，也没有新增商业求解器对照。")}</p>
       <div class="tabs" hidden data-tab-group="validation" role="tablist" aria-label="{t("Scaling experiments", "规模与预算实验")}">{"".join(tabs)}</div>
       {"".join(panels)}
-      <p class="note"><a href="docs/rsi-validation/{SHEETS[lang]}">{t("All 14 plots in one image", "14 张曲线总览图")} ↗</a> · <a href="{methods}">{t("Methods, losses and reproduction commands", "实验设计、退步案例与复现命令")} ↗</a> · <a download href="docs/rsi-validation/scale-intervals.json">{t("Paired intervals", "配对区间")}</a> · <a download href="docs/rsi-validation/scale.json">{t("Build fingerprints", "构建指纹")}</a></p>
+      <p class="note"><a href="../rsi-validation/{SHEETS[lang]}">{t("All 14 plots in one image", "14 张曲线总览图")} ↗</a> · <a href="{methods}">{t("Methods, losses and reproduction commands", "实验设计、退步案例与复现命令")} ↗</a> · <a download href="../rsi-validation/scale-intervals.json">{t("Paired intervals", "配对区间")}</a> · <a download href="../rsi-validation/scale.json">{t("Build fingerprints", "构建指纹")}</a></p>
     </section>'''

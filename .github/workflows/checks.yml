@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](formal-verification.md) · [Overview](../README.md) · [Solver guarantees](optimization-guarantees.en.md) · [RSI experiments](rsi.en.md)
 
-**The [research plan](../solver-plan.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
+**The [research plan](project/index.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
 
 ## Replay a knapsack proof from RSI
 
@@ -16,7 +16,7 @@ The file contains the [general theorem](project/KnapsackV5.lean), a 64-item mode
 
 ## Check one global optimum
 
-The [worked example](../solver-plan.html#proof-example) uses MINLPLib `st_e01`. The [benchmark run](rsi-tracks/results.csv) used a Bernstein bound. A separate [Lean proof](project/StE01.lean) starts from a manual transcription of the [GAMS model](https://minlplib.org/gms/st_e01.gms). With elan installed, run this command from the repository root.
+The [worked example](project/index.html#proof-example) uses MINLPLib `st_e01`. The [benchmark run](rsi-tracks/results.csv) used a Bernstein bound. A separate [Lean proof](project/StE01.lean) starts from a manual transcription of the [GAMS model](https://minlplib.org/gms/st_e01.gms). With elan installed, run this command from the repository root.
 
 ```sh
 lean +leanprover/lean4:v4.34.1 docs/project/StE01.lean
@@ -87,4 +87,4 @@ The regressions exercise feasible and infeasible models, negative and rational c
 - The current [JSON parser](../proofs/OptimizeProofs/Json.lean), model bridge and implementation work need fresh validation. File handling, the exporter, translation from flat node arrays and the Rust parser and arithmetic remain relevant to the trust boundary.
 - Rust uses checked `i128` arithmetic. The LP and MIP theorems in Lean use arbitrary-precision rationals. Resource exhaustion in either system can prevent a result.
 - The Rust checker continues to report `kernel_formally_verified: false`. The experimental `--require-lean` option covers specific LP and MIP proofs. It does not certify feasibility-only, quadratic, polynomial or combinatorial evidence in the extended protocol.
-- Only a human review of the model can establish whether it captures the intended decision. See the [CLI guide](guide.md) and the [development plan](../PLAN.en.md).
+- Only a human review of the model can establish whether it captures the intended decision. See the [CLI guide](guide.md) and the [development plan](plan.md).

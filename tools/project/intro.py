@@ -39,8 +39,8 @@ def introduction(lang, latest, impact, validation):
     languages = ''.join(
         f'<a lang="{locale}" hreflang="{locale}" href="{page}"'
         + (' aria-current="page"' if lang == key else '') + f'>{name}</a>'
-        for key, locale, page, name in [('en', 'en', 'solver-plan.html', 'English'),
-                                         ('zh', 'zh-CN', 'solver-plan.zh.html', '中文')])
+        for key, locale, page, name in [('en', 'en', 'index.html', 'English'),
+                                         ('zh', 'zh-CN', 'index.zh-CN.html', '中文')])
     grid = ''.join(f'<path d="M{40+92*i} 22V214M40 {214-48*i}H424"/>' for i in range(5))
     ticks = ''.join(f'<text x="{40+i*92}" y="235">{i}</text>'
                     f'<text x="22" y="{219-48*i}">{i}</text>' for i in range(1, 5))
@@ -49,7 +49,7 @@ def introduction(lang, latest, impact, validation):
     proof = t('Why this is optimal', '为什么这是最优解')
     return f'''<header class="mast">
   <div class="mast-inner">
-    <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="docs/project/mark.svg">Optimize Anything</a>
+    <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
     <nav id="sections" aria-label="{t('On this page', '章节导航')}">{links}</nav>
     <div class="language" role="group" aria-label="{t('Language', '语言')}">{languages}</div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="{t('Navigation', '导航菜单')}" hidden>
@@ -94,7 +94,7 @@ def introduction(lang, latest, impact, validation):
             <div><dt>{t('Original', '原版')}</dt><dd>897.021 ms</dd></div>
             <div><dt>{t('Codex', 'Codex 改动后')}</dt><dd>865.046 ms</dd></div>
           </dl>
-          <p class="trial-source">{t('Sum of per-problem medians, five runs each.', '每题运行 5 次，取耗时中位数后求和。')} <a href="docs/rsi-history/rsi-public-v1.csv" download>{t('Raw data', '原始数据')} ↓ CSV</a></p>
+          <p class="trial-source">{t('Sum of per-problem medians, five runs each.', '每题运行 5 次，取耗时中位数后求和。')} <a href="../rsi-history/rsi-public-v1.csv" download>{t('Raw data', '原始数据')} ↓ CSV</a></p>
           <p class="lab-verdict">{t('Time fell 3.56%. We required 5% to advance to the held-out test.', '耗时减少 3.56%，未达到进入留出集测试所需的 5% 门槛。')}</p>
         </div>
       </div>
@@ -161,7 +161,7 @@ def introduction(lang, latest, impact, validation):
         <div class="formula" id="proof-sum">3x + 2y = (x + y) + (2x + y) ≤ 4 + 5 = 9</div>
         <p id="proof-text">{t('At 5 hours, x = 1 and y = 3 use both resources fully. The profit reaches the upper bound of ¥9,000, so no feasible plan does better.', '机器可用 5 小时时，甲 1 吨、乙 3 吨正好用完两种资源，利润达到 9,000 元的上界，因此没有更好的可行方案。')}</p>
         <p class="note">{t('This illustration uses the exact formula for this model. Download your chosen hours and run the CLI to generate the corresponding certificate.', '图表用这个模型的精确公式计算。可以下载当前工时对应的模型，在终端生成证书。')}</p>
-        <a id="save-example" href="examples/production.json" download="production.json">{t('Download model', '下载模型')} · JSON</a>
+        <a id="save-example" href="../../examples/production.json" download="production.json">{t('Download model', '下载模型')} · JSON</a>
         <p class="note">{t('Save the file in the project root and run', '把文件保存在项目根目录，运行')} <code id="custom-command">./target/debug/oa solve production.json --output plan-proof.json</code></p>
       </details>
       <div class="guide-links"><a href="{guide}">{t('Install and configure', '安装与配置')} ↗</a><a href="{REPO}/tree/main/examples">{t('Explore 10 examples', '查看 10 个示例')} ↗</a><a href="{guarantees}">{t('Read the proof guarantees', '了解证书保证')} ↗</a></div>

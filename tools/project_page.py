@@ -5,7 +5,9 @@ import csv
 import html
 import json
 from pathlib import Path
+import posixpath
 import re
+from urllib.parse import urlsplit
 
 from rsi.reports.direct_summary import render as direct_render, v4_defaults
 from rsi.reports import domain_report, history_path, round_chart, v5_report
@@ -18,8 +20,15 @@ from project import validation as project_validation
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
-    'en': ('solver-plan.html', 'PLAN.en.md'),
-    'zh': ('solver-plan.zh.html', 'PLAN.md'),
+    'en': ('docs/project/index.html', 'docs/plan.md'),
+    'zh': ('docs/project/index.zh-CN.html', 'docs/plan.zh-CN.md'),
+}
+REPORTS = {'en': 'docs/rsi.en.html', 'zh': 'docs/rsi.html'}
+PUBLISHED = {
+    PAGES['en'][0]: 'index.html',
+    PAGES['zh'][0]: 'zh.html',
+    REPORTS['en']: 'docs/rsi.html',
+    REPORTS['zh']: 'docs/rsi.zh.html',
 }
 FAMILIES = {
     'path': ('Path', '路径'), 'blocks': ('Rational blocks', '有理数分块'),
@@ -263,6 +272,21 @@ def check_tasks(pages):
         raise ValueError('Plan translations have different task states or phase sizes')
 
 
+def published_links(markup, source):
+    """Resolve local links from the checked-in page to their public Pages URLs."""
+    def rewrite(match):
+        url = urlsplit(match[2])
+        if url.scheme or url.netloc or not url.path or url.path.startswith('/'):
+            return match[0]
+        target = posixpath.normpath(posixpath.join(posixpath.dirname(source), url.path))
+        target = PUBLISHED.get(target, target)
+        if target.startswith('docs/rsi-history/'):
+            target = 'docs/' + posixpath.basename(target)
+        path = posixpath.relpath(target, posixpath.dirname(PUBLISHED[source]) or '.')
+        return match[1] + url._replace(path=path).geturl() + '"'
+    return re.sub(r'(\b(?:href|src)=")([^"]+)"', rewrite, markup)
+
+
 def publish_tree(dest, pages):
     """Publish an explicit list of reader-facing files only. Never copy the checkout."""
     if dest.exists() and any(dest.iterdir()):
@@ -298,24 +322,16 @@ def publish_tree(dest, pages):
     for lang, page in pages.items():
         english = lang == 'en'
         # Keep source documents and full proof bundles out of the published tree.
-        page = re.sub(r'(?:\n[ \t]*)?<a href="(?:PLAN(?:\.en)?\.md|docs/scaling/expanded/sc105-candidate\.json)" download>[^<]+</a>', '', page)
-        page = page.replace('solver-plan.zh.html', 'zh.html').replace('solver-plan.html', 'index.html')
-        page = page.replace('href="docs/rsi-history/', 'href="docs/')
-        page = page.replace('docs/rsi.html', 'docs/rsi.zh.html').replace('docs/rsi.en.html', 'docs/rsi.html')
-        (dest / ('index.html' if english else 'zh.html')).write_text(page)
-        report = (ROOT / 'docs' / ('rsi.en.html' if english else 'rsi.html')).read_text()
+        page = re.sub(r'(?:\n[ \t]*)?<a href="\.\./(?:plan(?:\.zh-CN)?\.md|scaling/expanded/sc105-candidate\.json)" download>[^<]+</a>', '', page)
+        homepage = PAGES[lang][0]
+        (dest / PUBLISHED[homepage]).write_text(published_links(page, homepage))
+        report = published_links((ROOT / REPORTS[lang]).read_text(), REPORTS[lang])
         # Preserve the interactive report and replace its source download panel
         # with public navigation. Experiment patches and raw logs stay private.
-        back = '../index.html' if english else '../zh.html'
+        back = '../' + PUBLISHED[homepage]
         title = 'Optimize Anything · Project' if english else 'Optimize Anything · 项目主页'
-        report = report.replace('../solver-plan.html#validation', '../index.html#validation').replace(
-            '../solver-plan.zh.html#validation', '../zh.html#validation')
-        switch = 'rsi.zh.html' if english else 'rsi.html'
+        switch = posixpath.basename(PUBLISHED[REPORTS['zh' if english else 'en']])
         switch_label = '中文' if english else 'English'
-        if english:
-            report = report.replace('href="rsi.html"', 'href="rsi.zh.html"')
-        else:
-            report = report.replace('href="rsi.en.html"', 'href="rsi.html"')
         report = re.sub(r'<a [^>]*href="rsi(?:\.zh)?\.html"[^>]*>[^<]*</a>', '', report)
         links = (f'<a href="{back}#evolution">{title}</a>'
                  f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
@@ -337,7 +353,7 @@ header {position:relative}
 .page-links a:last-child {margin-left:auto}
 @media print {.page-links {display:none}}
 </style>''', 1)
-        (dest / 'docs' / ('rsi.html' if english else 'rsi.zh.html')).write_text(report)
+        (dest / PUBLISHED[REPORTS[lang]]).write_text(report)
     for page in dest.rglob('*.html'):
         data = page.read_text()
         if any(key in data for key in ('/Users/', 'chatgpt.site', 'file://', 'github_pat_')):

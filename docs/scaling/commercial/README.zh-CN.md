@@ -1,6 +1,6 @@
 # 与商业求解器的对照
 
-[English](README.md) · **简体中文** · [项目概览](../../../README.zh-CN.md) · [项目页对照表](../../../solver-plan.zh.html#commercial) · [连续 LP 扩展评测](../expanded/README.md)
+[English](README.md) · **简体中文** · [项目概览](../../../README.zh-CN.md) · [项目页对照表](../../project/index.zh-CN.html#commercial) · [连续 LP 扩展评测](../expanded/README.md)
 
 **最新实验** · [v4 在相同 11 题上的配对复测](#第-4-轮--同机配对复测)返回 5 题可行解。下文先保留上轮的四方对照。
 
@@ -21,7 +21,7 @@
 * **数值最优也可能与公告不一致。** SCAGR7 上两款数值求解器都返回约 −2,331,389.82433，[Netlib 公告](https://netlib.org/lp/data/readme)给出 −2,331,389.2548。这里保留差异。两个点均通过可行性检查，均未计入达到参考值的题数。
 * **只有 SC105 让四方都稳定达到参考值。** 计时含启动和各自入口内部的工作量。因错误提前停止、找到可行解和证明最优所需的时间含义不同。仅凭一道共同达标的题无法推断总体速度倍数。
 
-[逐次数据](matched.csv) · [完整解向量、散列和设置](matched.jsonl) · [中英文对照表](../../../solver-plan.zh.html#commercial)
+[逐次数据](matched.csv) · [完整解向量、散列和设置](matched.jsonl) · [中英文对照表](../../project/index.zh-CN.html#commercial)
 
 ### 实验设置
 

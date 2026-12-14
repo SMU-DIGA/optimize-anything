@@ -1,6 +1,12 @@
 # 文档与仓库导航
 
-[English](README.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [开发计划](../PLAN.md)
+[English](README.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [开发计划](plan.zh-CN.md)
+
+| 文件 | 用途 |
+| --- | --- |
+| [项目介绍](../README.zh-CN.md) | 了解产品，用示例完成一次求解与复验 |
+| [开发计划](plan.zh-CN.md) | 查看已完成和待办任务，更新阶段与验收条件 |
+| [项目网页源码](project/index.zh-CN.html) | 编辑网页正文，按[部署指南](deployment.zh-CN.md)从开发计划生成任务列表 |
 
 ## 使用求解器
 

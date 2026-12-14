@@ -1,6 +1,6 @@
 # Optimize Anything
 
-**English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [User guide](docs/guide.md) · [Evidence and limits](docs/optimization-guarantees.en.md) · [Roadmap](PLAN.en.md) · [Project site](https://smu-diga.github.io/optimize-anything/) · [1,500-problem validation](docs/rsi-validation/README.md)
+**English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [Project site](https://smu-diga.github.io/optimize-anything/) · [User guide](docs/guide.md) · [Roadmap](docs/plan.md) · [Documentation](docs/README.md)
 
 **Can AI design a better solver?** We aim to discover optimization algorithms with AI that outperform leading open-source and commercial solvers, with mathematical guarantees anyone can verify. Explore our [research plan](https://smu-diga.github.io/optimize-anything/#research-plan) and [measured results](https://smu-diga.github.io/optimize-anything/#impact).
 
@@ -65,24 +65,28 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 
 ## Evidence and current limits
 
+### Product results and commercial comparisons
+
 - In a [paired LP evaluation](docs/scaling/expanded/README.en.md), 56 of 78 held-out inputs passed five verified runs within two seconds each, up from 22. Among seven separate Netlib models, only SC105 received an optimality proof.
 - Of 240 original [MIPLIB 2017 benchmark cases](docs/scaling/commercial/README.md), four fit the input dimensions. The evaluation importer handled three. The product certified two feasible points and no optima.
 - [Same-machine comparison](docs/scaling/commercial/README.md) on 11 original MPS files with one solver thread and a 10 s wall limit. On all four passes, the product and experimental v3 each returned checked points on 3 models. COPT 9.0.1 and HiGHS 1.10.0 each returned checked points on 11. Reference matches were 1, 2, 8 and 7 respectively.
-- **[Round 5](docs/rsi-v5/README.md)** tested an experimental 0–1 knapsack search on 180 fresh synthetic problems. Verified optima rose from 133 to 145. All 180 solutions matched the reference value, leaving 35 without an optimality proof. See the [scaling curves](solver-plan.html#round-5) and [replay a proof in Lean](docs/rsi-v5/example.lean).
+
+### Experimental RSI results
+
+- **[Round 5](docs/rsi-v5/README.md)** tested an experimental 0–1 knapsack search on 180 fresh synthetic problems. Verified optima rose from 133 to 145. All 180 solutions matched the reference value, leaving 35 without an optimality proof. See the [scaling curves](https://smu-diga.github.io/optimize-anything/#round-5) and [replay a proof in Lean](docs/rsi-v5/example.lean).
+
+<details>
+<summary>Earlier timings, public models and solver tracks</summary>
+
 - **Round 4** used the same 11 MPS files in a separate v3/v4 comparison. [Verified feasible points](docs/scaling/commercial/round4.csv) increased from 3 to 5. Both new integer points missed the published minimum, by 3.93% and 7.68%. Reference matches stayed at 2/11 and exact optimality proofs at 1/11. The six remaining failures were all linear programs.
 - [Recursive self-improvement](docs/rsi.en.md) remains experimental. Against v3, v4 cut total time on the 45-case regression by 29.44% and 27.97%. With [default CLI settings](docs/rsi-defaults-v4.csv), v4 used 55.62% and 54.70% less time than the product. Four MIPLIB 3 cases accounted for about 96% of the net savings.
 - [Five experimental tracks](docs/rsi-tracks/README.md) now cover 211 evaluation entries. On 29 bounded polynomials the number of global optimality proofs rose from 3 to 22. Only 3 of the 9 added MINLPLib and CUTEst cases have such proofs. The lab also verified solutions on 14 discrete inputs larger than the CLI accepts.
 
+</details>
+
 ## Documentation and development
 
-Use the [repository map](docs/README.md) to find solver code, experiment data, tests and website sources.
-
-| Topic | English | 简体中文 |
-| --- | --- | --- |
-| Installation, sessions, JSON and privacy | [User guide](docs/guide.md) | [使用指南](docs/guide.zh-CN.md) |
-| Proofs, budgets and limitations | [Guarantees](docs/optimization-guarantees.en.md) · [Formal verification](docs/formal-verification.en.md) | [结果保证](docs/optimization-guarantees.md) · [形式化验证](docs/formal-verification.md) |
-| Experiments and measurements | [RSI](docs/rsi.en.md) · [Scaling](docs/scaling/README.en.md) · [Interactive results](https://smu-diga.github.io/optimize-anything/docs/rsi.html) | [RSI](docs/rsi.md) · [规模测试](docs/scaling/README.md) · [交互报告](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html) |
-| Development and publication | [Plan](PLAN.en.md) · [Releases](docs/releasing.en.md) · [GitHub Pages](docs/deployment.md) | [计划](PLAN.md) · [发布](docs/releasing.md) · [网页部署](docs/deployment.zh-CN.md) |
+[Repository map](docs/README.md) · [Guarantees](docs/optimization-guarantees.en.md) · [Formal verification](docs/formal-verification.en.md) · [1,500-problem validation](docs/rsi-validation/README.md) · [Interactive report](https://smu-diga.github.io/optimize-anything/docs/rsi.html)
 
 For development, run `cargo test --locked --workspace`. See the [CI checks](.github/workflows/checks.yml) for integration tests and the [solver crates](crates/) for implementation details. When reporting a problem, include a minimal sanitized model, command, build revision, expected result and actual claim. Omit credentials, private sessions and proprietary inputs.
 
