@@ -53,7 +53,7 @@ The offline audit uses only the Python standard library. It verifies the frozen 
 
 ```sh
 python3 tools/rsi/tracks.py audit
-python3 -m unittest discover -s tests -p 'rsi_track*.py'
+python3 -m unittest discover -s tests/rsi -p 'rsi_track*.py'
 ```
 
 The recorded machine used macOS ARM64, Python 3.10.10 and the package versions below. For a fresh reproduction use a stable Rust toolchain, Git and a compatible Python. The build and fetch commands need network access on a fresh checkout. Pick unused build and output directories.

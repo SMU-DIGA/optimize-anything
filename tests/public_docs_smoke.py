@@ -16,12 +16,14 @@ OVERVIEWS = ('README.md', 'README.zh-CN.md')
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, GUIDES,
+    ('docs/README.md', 'docs/README.zh-CN.md'),
     ('PLAN.en.md', 'PLAN.md'),
     ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
     ('docs/scaling/commercial/README.md', 'docs/scaling/commercial/README.zh-CN.md'),
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/rsi-v5/README.md', 'docs/rsi-v5/README.zh-CN.md'),
     *((f'docs/{name}.en.md', f'docs/{name}.md') for name in (
         'optimization-guarantees', 'formal-verification', 'releasing', 'rsi',
         'scaling/README', 'scaling/expanded/README')),
@@ -104,6 +106,10 @@ class PublicDocs(unittest.TestCase):
                     self.check_links(path)
 
     def test_site(self):
+        # Repository copies link to the archive. Pages keeps the original public CSV URLs.
+        for local in ('solver-plan.html', 'solver-plan.zh.html', 'docs/rsi.en.html', 'docs/rsi.html'):
+            with self.subTest(local=local):
+                self.check_links(ROOT / local)
         for en, zh in (('index.html', 'zh.html'), ('docs/rsi.html', 'docs/rsi.zh.html')):
             for name, other, lang in ((en, zh, 'en'), (zh, en, 'zh-CN')):
                 page = self.site / name
@@ -111,6 +117,15 @@ class PublicDocs(unittest.TestCase):
                     self.assertEqual(document(page).lang, lang)
                     self.assertIn(Path(other).name, document(page).links)
                     self.check_links(page)
+                    content = page.read_text()
+                    self.assertEqual(content.count('id="round-5"'), 1)
+                    latest = content.split('id="round-5"', 1)[1].split('</section>', 1)[0]
+                    self.assertEqual(latest.count('<svg role="img"'), 4)
+                    self.assertIn('download="example.lean"', latest)
+                    self.assertIn('curves.svg' if lang == 'en' else 'curves.zh-CN.svg', latest)
+        for asset in (ROOT / 'docs/rsi-v5').iterdir():
+            if asset.suffix in {'.svg', '.csv', '.json', '.lean', '.gz'}:
+                self.assertEqual((self.site / asset.relative_to(ROOT)).read_bytes(), asset.read_bytes())
         self.assertEqual((self.site / 'examples/production.json').read_bytes(),
                          (ROOT / 'examples/production.json').read_bytes())
         snapshot = 'docs/scaling/commercial/asu-milp.csv'
@@ -143,8 +158,11 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
             with (self.site / target).open(newline='') as f:
                 self.assertEqual(len(list(csv.DictReader(f))), count)
+        for name in ('rsi-search-v1.csv', 'rsi-search-v3.csv', 'rsi-public-v1.csv',
+                     'rsi-defaults.csv', 'rsi-paired.csv'):
+            self.assertEqual((self.site / 'docs' / name).read_bytes(),
+                             (ROOT / 'docs/rsi-history' / name).read_bytes())
         trial_data = Path('docs/rsi-public-v1.csv')
-        self.assertEqual((self.site / trial_data).read_bytes(), (ROOT / trial_data).read_bytes())
         with (self.site / trial_data).open(newline='') as f:
             train = [row for row in csv.DictReader(f) if row['split'] == 'train']
         totals = []

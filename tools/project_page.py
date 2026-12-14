@@ -7,14 +7,14 @@ import json
 from pathlib import Path
 import re
 
-from rsi.direct_summary import render as direct_render, v4_defaults
-from rsi import domain_report, round_chart
+from rsi.reports.direct_summary import render as direct_render, v4_defaults
+from rsi.reports import domain_report, history_path, round_chart, v5_report
 from scaling import round4
-from project_intro import introduction
-from project_mission import research_plan
-from project_impact import external_context, impact, published_results, reference_gains
-import project_matched
-import project_validation
+from project.intro import introduction
+from project.mission import research_plan
+from project.impact import external_context, impact, published_results, reference_gains
+from project import matched as project_matched
+from project import validation as project_validation
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = {
@@ -227,7 +227,8 @@ def render(source, plan, lang):
     matched = project_matched.results(JOURNAL)
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
-    sections = {'introduction': introduction(lang, impact(ROOT / 'docs', board, lang),
+    sections = {'introduction': introduction(lang, v5_report.render(lang, homepage=True),
+                                              impact(ROOT / 'docs', board, lang),
                                               project_validation.render(lang)),
                 'research-plan': research_plan(lang),
                 'domain-results': domain_report.render(ROOT / 'docs', lang, landing=True),
@@ -242,7 +243,7 @@ def render(source, plan, lang):
                 'tasks': tasks(plan, lang), 'coverage': metrics(lang), 'timing': timing(lang),
                 'size-curve': size_curve(lang, published), 'mip-screen': mip_screen(lang, published),
                 'reference-gains': reference_gains(ROOT / 'docs', lang),
-                'defaults': direct_render(ROOT / 'docs/rsi-defaults.csv', lang)}
+                'defaults': direct_render(history_path(ROOT / 'docs', 'rsi-defaults.csv'), lang)}
     for name, content in sections.items():
         start, end = f'<!-- {name} -->', f'<!-- /{name} -->'
         if source.count(start) != 1 or source.count(end) != 1:
@@ -271,6 +272,12 @@ def publish_tree(dest, pages):
     (dest / 'examples').mkdir()
     model = Path('examples/production.json')
     (dest / model).write_bytes((ROOT / model).read_bytes())
+    # Keep the original GitHub Pages download URLs independent of the archive layout.
+    (dest / 'docs').mkdir()
+    for filename in ('rsi-search-v1.csv', 'rsi-search-v3.csv', 'rsi-search-v4.csv',
+                     'rsi-defaults.csv', 'rsi-defaults-v4.csv', 'rsi-paired.csv', 'rsi-public-v1.csv'):
+        source = history_path(ROOT / 'docs', filename)
+        (dest / 'docs' / filename).write_bytes(source.read_bytes())
     for asset in ('project/mark.svg', 'project/landing.css', 'project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',
                   'scaling/expanded/summary.csv', 'scaling/expanded/netlib.csv',
                   'scaling/expanded/cross-family.csv', 'scaling/commercial/milp-limits.csv',
@@ -278,13 +285,13 @@ def publish_tree(dest, pages):
                   'scaling/commercial/miplib2017-v2.csv', 'scaling/commercial/miplib2017-v3.csv',
                   'scaling/commercial/netlib-current.csv', 'scaling/commercial/markshare-audit.json',
                   'scaling/commercial/asu-milp.csv', 'scaling/commercial/matched.csv',
-                  'scaling/commercial/matched.jsonl', 'rsi-search-v1.csv',
+                  'scaling/commercial/matched.jsonl',
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
-                  'rsi-search-v4.csv', 'rsi-defaults-v4.csv', 'project/tracks.css',
+                  'project/tracks.css',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
-                  'project/StE01.lean', 'project/validation.css',
-                  *('rsi-validation/'+item for item in project_validation.ASSETS),
-                  'rsi-defaults.csv', 'rsi-paired.csv', 'rsi-search-v3.csv', 'rsi-public-v1.csv'):
+                  'project/StE01.lean', 'project/KnapsackV5.lean', 'project/validation.css',
+                  *('rsi-v5/'+item for item in v5_report.ASSETS),
+                  *('rsi-validation/'+item for item in project_validation.ASSETS)):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         (dest / path).write_bytes((ROOT / path).read_bytes())
@@ -293,6 +300,7 @@ def publish_tree(dest, pages):
         # Keep source documents and full proof bundles out of the published tree.
         page = re.sub(r'(?:\n[ \t]*)?<a href="(?:PLAN(?:\.en)?\.md|docs/scaling/expanded/sc105-candidate\.json)" download>[^<]+</a>', '', page)
         page = page.replace('solver-plan.zh.html', 'zh.html').replace('solver-plan.html', 'index.html')
+        page = page.replace('href="docs/rsi-history/', 'href="docs/')
         page = page.replace('docs/rsi.html', 'docs/rsi.zh.html').replace('docs/rsi.en.html', 'docs/rsi.html')
         (dest / ('index.html' if english else 'zh.html')).write_text(page)
         report = (ROOT / 'docs' / ('rsi.en.html' if english else 'rsi.html')).read_text()
@@ -358,12 +366,13 @@ def main():
     pages = {}
     for lang, (filename, plan) in PAGES.items():
         old = (ROOT / filename).read_text()
-        sheet = project_validation.DATA / project_validation.SHEETS[lang]
-        chart = project_validation.render(lang, sheet=True)
-        if not sheet.exists() or sheet.read_text() != chart:
-            if args.check:
-                raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
-            sheet.write_text(chart)
+        for sheet, chart in (
+                (project_validation.DATA / project_validation.SHEETS[lang], project_validation.render(lang, sheet=True)),
+                (v5_report.DATA / v5_report.SHEETS[lang], v5_report.render(lang, svg=True))):
+            if not sheet.exists() or sheet.read_text() != chart:
+                if args.check:
+                    raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
+                sheet.write_text(chart)
         pages[lang] = render(old, (ROOT / plan).read_text(), lang)
         if args.check and old != pages[lang]:
             raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')

@@ -47,3 +47,29 @@
   .sweep-links,.sweep-view details {display:none}
   .sweep-view[hidden] {display:block!important}
 }
+
+/* RSI round 5 on the home page and in the standalone reports. */
+.v5-result {scroll-margin-top:28px}
+.v5-result .lede {max-width:55em}
+.v5-pair {display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin:22px 0 18px}
+.v5-pair h3 {font-size:1.16rem;line-height:1.37;margin:0 0 10px}
+.v5-pair ul {list-style:none;padding:0;margin:10px 0 15px}
+.v5-pair li {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;border-bottom:1px solid var(--line);padding:7px 0}
+.v5-pair li b {font-variant-numeric:tabular-nums;color:#006752}
+.v5-replay {background:#eff7f3;padding:20px;border-radius:12px}
+.v5-replay a,.v5-replay code {display:inline-block;margin:10px 10px 6px 0}
+.v5-replay code {font-size:.9rem;background:white;border-radius:5px;padding:3px 8px}
+.v5-result details {border-top:1px solid var(--line);padding:12px 0}
+.v5-result summary {color:#006752;font-weight:610;cursor:pointer}
+.v5-result details p {margin:10px 0}
+.v5-result .table-wrap {overflow-x:auto;margin-inline:0}
+.v5-result table {font-variant-numeric:tabular-nums;min-width:480px;width:100%}
+.v5-result tr :is(th,td) {padding:8px;text-align:right}
+.v5-result tr :first-child {text-align:left}
+@media(max-width:850px) {
+  .v5-pair {grid-template-columns:1fr;gap:16px}
+  .v5-replay {padding:15px}
+}
+@media print {
+  .v5-pair {break-inside:avoid}
+}

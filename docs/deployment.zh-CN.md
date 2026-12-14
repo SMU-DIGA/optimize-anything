@@ -42,7 +42,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 打开[本机预览](http://127.0.0.1:8000/optimize-anything/)，完成后按 Ctrl+C 停止。如需额外核对首次求解和证书复验，先按[项目说明](../README.zh-CN.md)构建 `oa`，再运行 `python3 tests/public_docs_smoke.py`。
 
 - 同步修改[英文计划](../PLAN.en.md)和[中文计划](../PLAN.md)，保持任务数和完成状态一致。
-- 首页导语和交互示例在[共用生成器](../tools/project_intro.py)中。其他正文可以直接编辑[英文页面](../solver-plan.html)和[中文页面](../solver-plan.zh.html)中生成标记以外的区域。样式和交互在 [project 目录](project/)。实验报告使用[英文模板](../tools/rsi/report_template.en.html)和[中文模板](../tools/rsi/report_template.html)。
+- 首页导语和交互示例在[共用生成器](../tools/project/intro.py)中。其他正文可以直接编辑[英文页面](../solver-plan.html)和[中文页面](../solver-plan.zh.html)中生成标记以外的区域。样式和交互在 [project 目录](project/)。实验报告使用[英文模板](../tools/rsi/reports/report_template.en.html)和[中文模板](../tools/rsi/reports/report_template.html)。
 - 编辑后用以下命令重新生成仓库中的 HTML。推送前检查差异和相关数据。工作流会校验生成结果，再按[站点生成器](../tools/project_page.py)的文件清单打包。发布时英文报告映射为 `docs/rsi.html`。
 
 ```sh

@@ -1,0 +1,49 @@
+{
+  "design": "v5-1",
+  "regression": 60,
+  "fresh": 180,
+  "families": [
+    "independent",
+    "correlated",
+    "subset"
+  ],
+  "sizes": [
+    8,
+    16,
+    32,
+    48,
+    64
+  ],
+  "fresh_seeds": [
+    1601,
+    1602,
+    1603,
+    1604,
+    1605,
+    1606,
+    1607,
+    1608,
+    1609,
+    1610,
+    1611,
+    1612
+  ],
+  "fresh_capacity_percent": [
+    30,
+    50,
+    70
+  ],
+  "solve_ms": 500,
+  "check_ms": 1000,
+  "nodes": 512,
+  "simplex_pivots": 20000,
+  "builds": 2,
+  "repetitions_per_build": 2,
+  "warmup": "One 8-variable regression per engine and build",
+  "primary": "Number of fresh 64-variable models with checker-accepted integer optima on all four runs",
+  "min_net_primary_gain": 6,
+  "safeguards": "No lost stable proofs or lower worst checked objective on either set. No invalid evidence. All 45 prior control outcomes must be preserved or improved.",
+  "timing": "Raw solve and external verification separately. Unproved solves cost twice the solve cap for PAR-2.",
+  "order_sha256": "b9fb76aa684ca7f662d425adf671790450ce06c4089d830ea4638ec5ab9068cb",
+  "inputs_sha256": "4011c60338c9427b7d24ce985e62a4baa2990bdab355ac2ae81db5856548edbe"
+}

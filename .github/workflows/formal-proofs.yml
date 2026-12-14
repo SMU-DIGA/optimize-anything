@@ -18,14 +18,17 @@ jobs:
           build: true
           leanchecker: true
           use-mathlib-cache: false
-      - name: Verify the public bilinear example
+      - name: Verify the bilinear example and the v5 knapsack proofs
         working-directory: proofs
-        run: lean ../docs/project/StE01.lean
+        run: |
+          lean ../docs/project/StE01.lean
+          lean ../docs/project/KnapsackV5.lean
+          lean ../docs/rsi-v5/example.lean
       - name: Build solver for concrete certificate tests
         run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
       - name: Check general theorems, actual solver output and rejected mutations
         run: |
-          python3 tests/lean_smoke.py
-          python3 tests/mip_lean_smoke.py
-          python3 tests/rsi_smoke.py
-          python3 tests/rsi_agent_smoke.py
+          python3 tests/proofs/lean_smoke.py
+          python3 tests/proofs/mip_lean_smoke.py
+          python3 tests/rsi/rsi_smoke.py
+          python3 tests/rsi/rsi_agent_smoke.py

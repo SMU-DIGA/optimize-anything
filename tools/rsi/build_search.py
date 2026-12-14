@@ -13,17 +13,28 @@ PATCH = Path(__file__).resolve().parent / 'candidates/search-v1.patch'
 V2 = PATCH.with_name('search-v2.patch')
 V3 = PATCH.with_name('search-v3.patch')
 V4 = PATCH.with_name('search-v4.patch')
+V5 = PATCH.with_name('search-v5.patch')
 SIMPLEX = 'crates/solver-core/src/simplex.rs'
 V3_FILES = {SIMPLEX, 'crates/solver-mip/src/lib.rs'}
 CHANGED = {'crates/solver-core/src/simplex.rs', 'crates/solver-global/src/search.rs',
            'crates/solver-mip/src/lib.rs'}
+STAGES = {
+    'v1': (PATCH, CHANGED),
+    'v2': (V2, {SIMPLEX}),
+    'v3': (V3, V3_FILES),
+    'v4': (V4, V3_FILES),
+    'v5': (V5, {'crates/solver-mip/src/lib.rs'}),
+}
 SUITES = ('solver-core', 'solver-mip', 'solver-global', 'solver-quadratic',
           'solver-checker', 'prototype-api', 'solver-lab')
 
 
 def build(directory, version='v1', with_defaults=False):
-    if with_defaults and version not in ('v3', 'v4'):
-        raise ValueError('The direct comparison requires the v3 or v4 build chain')
+    if version not in STAGES:
+        raise ValueError('Unknown candidate version')
+    earlier = list(STAGES)[:list(STAGES).index(version)]
+    if with_defaults and len(earlier) < 2:
+        raise ValueError('The direct comparison requires at least the v3 build chain')
     directory = directory.resolve()
     directory.mkdir(parents=True, exist_ok=False)
     work = directory / 'source'
@@ -67,22 +78,16 @@ def build(directory, version='v1', with_defaults=False):
             raise ValueError('unexpected changes in the experimental workspace')
         return after
 
-    patch = PATCH
     baseline = original
-    if version in ('v2', 'v3', 'v4'):
-        baseline = apply(PATCH, original, CHANGED)
-        patch = V2
-        if version in ('v3', 'v4'):
-            baseline = apply(V2, baseline, {SIMPLEX})
-            patch = V3
-        if version == 'v4':
-            baseline = apply(V3, baseline, V3_FILES)
-            patch = V4
+    for name in earlier:
+        path, allowed = STAGES[name]
+        baseline = apply(path, baseline, allowed)
+    if earlier:
         run(*command, '--bin', 'oa-solver-lab')
-        defaults('v3' if version == 'v4' else 'v2')
+        defaults(earlier[-1])
     shutil.copy2(release / 'oa-solver-lab', directory / 'baseline')
-    changed = apply(patch, baseline, {'v1': CHANGED, 'v2': {SIMPLEX}, 'v3': V3_FILES,
-                                      'v4': V3_FILES}[version])
+    patch, allowed = STAGES[version]
+    changed = apply(patch, baseline, allowed)
     run('cargo', 'test', '--offline', '--locked', *(arg for suite in SUITES for arg in ('-p', suite)))
     run(*command, '--bin', 'oa-solver-lab')
     defaults(version)
@@ -91,15 +96,12 @@ def build(directory, version='v1', with_defaults=False):
     shutil.copy2(release / 'oa-solver-lab', directory / 'candidate')
     manifest = {'version': version, 'patch_sha256': sha(patch), 'original': original, 'candidate': changed,
                 'binaries': {name: sha(directory / name) for name in ('baseline', 'candidate', 'oa-check-all')}}
-    if version == 'v2':
-        manifest.update(baseline=baseline, baseline_patch_sha256=sha(PATCH))
-    if version == 'v3':
-        manifest.update(baseline=baseline, baseline_patch_sha256=sha(V2), v1_patch_sha256=sha(PATCH))
-    if version == 'v4':
-        manifest.update(baseline=baseline, baseline_patch_sha256=sha(V3),
-                        v1_patch_sha256=sha(PATCH), v2_patch_sha256=sha(V2))
+    if earlier:
+        manifest.update(baseline=baseline, baseline_patch_sha256=sha(STAGES[earlier[-1]][0]))
+        for name in earlier[:-1]:
+            manifest[name + '_patch_sha256'] = sha(STAGES[name][0])
     if with_defaults:
-        stages = ('product', 'v3', 'v4') if version == 'v4' else ('product', 'v2', 'v3')
+        stages = ('product', earlier[-1], version)
         manifest['defaults'] = {f'{stage}-{name}': sha(directory / f'{stage}-{name}')
                                 for stage in stages for name in ('oa', 'oa-solver-lab')}
     (directory / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
@@ -108,7 +110,7 @@ def build(directory, version='v1', with_defaults=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--version', choices=['v1', 'v2', 'v3', 'v4'], default='v1')
+    parser.add_argument('--version', choices=list(STAGES), default='v1')
     parser.add_argument('--with-defaults', action='store_true',
                         help='also build product, predecessor and candidate CLI and lab executables')
     args = parser.parse_args()

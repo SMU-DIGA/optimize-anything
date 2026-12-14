@@ -254,10 +254,10 @@ optimize-anything verify nonlinear.cert.json --json
 cargo test --locked --workspace -j1 -- --test-threads=1
 cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
 ./target/debug/oa-check-all nonlinear.cert.json
-python3 tests/terminal_smoke.py
-python3 tests/dashboard_smoke.py
-python3 tests/voice_smoke.py
-python3 tests/optimization_smoke.py
+python3 tests/cli/terminal_smoke.py
+python3 tests/cli/dashboard_smoke.py
+python3 tests/cli/voice_smoke.py
+python3 tests/cli/optimization_smoke.py
 ```
 
 语音测试用合成音频和模拟的 Codex 进程。另见 [CI 检查](../.github/workflows/checks.yml)、[求解器实验](rsi.md)及[项目网页部署](deployment.zh-CN.md)。实验候选补丁与安装版求解器分开维护。

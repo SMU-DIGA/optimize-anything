@@ -87,7 +87,7 @@ Run the offline checks from the repository root with Python 3.10 or later. These
 
 ```sh
 python3 tools/scaling/expanded_report.py --check
-python3 tests/netlib_check_smoke.py
+python3 tests/scaling/netlib_check_smoke.py
 ```
 
 ### Run new measurements

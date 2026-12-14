@@ -78,17 +78,17 @@ jobs:
         run: cargo test --locked --workspace --target "$RELEASE_TARGET"
       - name: Test installers
         run: |
-          python3 tests/install_smoke.py
-          python3 tests/binary_install_smoke.py
+          python3 tests/cli/install_smoke.py
+          python3 tests/cli/binary_install_smoke.py
       - name: Build release binary
         run: cargo build --locked --release -p optimize-cli --bin optimize-anything --target "$RELEASE_TARGET"
       - name: Test actual terminal
         env:
           OA_BIN: target/${{ matrix.target }}/release/optimize-anything
         run: |
-          python3 tests/terminal_smoke.py
-          python3 tests/dashboard_smoke.py
-          python3 tests/voice_smoke.py
+          python3 tests/cli/terminal_smoke.py
+          python3 tests/cli/dashboard_smoke.py
+          python3 tests/cli/voice_smoke.py
       - name: Check Linux static linkage
         if: runner.os == 'Linux'
         run: |

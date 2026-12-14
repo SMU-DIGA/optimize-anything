@@ -2,13 +2,15 @@
 
 **English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](../PLAN.en.md)
 
+**[Round 5 · 0–1 knapsack](rsi-v5/README.md)** measures proof coverage on 180 new synthetic problems, separately from the 45 cases timed in rounds 1–4. On 36 new 64-item problems, v5 proved 23 optima against 17 for v4. [Compare scaling curves](rsi.en.html#round-5) or [replay a Lean proof](rsi-v5/example.lean).
+
 **[Validation on 1,500 new problems](rsi-validation/README.md)** covers size sweeps, proof quality and losses on fresh instances. [Explore all 14 curves](../solver-plan.html#validation).
 
 **Earlier comparison.** [Five solver tracks](rsi-tracks/README.md) compare checked solutions, global bounds and optimality proofs separately. The 211 entries include the original 45 regression cases. Black-box methods use fixed evaluation budgets. See the [chart](rsi.en.html#tracks) and [per-case data](rsi-tracks/results.csv).
 
 Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
 
-**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v4 patches described here are research results. Retaining a candidate for further study is separate from integrating it into a product release.
+**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v5 patches described here are research results. Retaining a candidate for further study is separate from integrating it into a product release.
 
 [Run a small experiment](#run-a-small-experiment) · [Benchmarks](#benchmark-design) · [Selection rules](#how-a-candidate-qualifies) · [Results](#results-by-round) · [Reproduce the builds](#reproduce-the-fixed-candidates) · [Coding agents](#propose-new-changes) · [Release checks](#independent-release-checks)
 
@@ -94,13 +96,13 @@ The archived comparisons ran on an Apple M2 Pro. Each reduction is relative to t
 
 | Change | Training time reduction | Holdout time reduction | Decision |
 | --- | ---: | ---: | --- |
-| [Pivot reciprocal pilot](rsi-public-v1.csv) | 3.56% | Candidate did not advance | Keep baseline |
-| [Original to v1](rsi-search-v1.csv) | 33.56% / 28.51% | 14.37% / 14.69% | Retain v1 |
-| [v1 to v2](rsi-search-v2.csv) | 21.97% / 20.35% | 14.80% / 13.86% | Retain v2 |
-| [v2 to v3](rsi-search-v3.csv) | 22.09% / 20.57% | 7.42% / 5.87% | Retain v3 |
+| [Pivot reciprocal pilot](rsi-history/rsi-public-v1.csv) | 3.56% | Candidate did not advance | Keep baseline |
+| [Original to v1](rsi-history/rsi-search-v1.csv) | 33.56% / 28.51% | 14.37% / 14.69% | Retain v1 |
+| [v1 to v2](rsi-history/rsi-search-v2.csv) | 21.97% / 20.35% | 14.80% / 13.86% | Retain v2 |
+| [v2 to v3](rsi-history/rsi-search-v3.csv) | 22.09% / 20.57% | 7.42% / 5.87% | Retain v3 |
 | [v3 to v4](rsi-search-v4.csv) | 20.77% / 22.44% | 31.96% / 29.71% | Retain v4 |
 
-The [interactive report](rsi.en.html) shows every public objective, timing contribution and proof status. Download it and open it locally for the interactive charts. The [earlier pilots](rsi-pilots.csv) used different problem sets and repeat counts.
+The [interactive report](rsi.en.html) shows every public objective, timing contribution and proof status. Download it and open it locally for the interactive charts. The [earlier pilots](rsi-history/rsi-pilots.csv) used different problem sets and repeat counts.
 
 ### Round 1 · Better starting solutions
 
@@ -114,7 +116,7 @@ STEIN27 improved from 19 to 18. Rosenbrock, Beale and Booth reached zero. Refere
 
 For `x = ℓ + z` with `z ≥ 0`, retained rows `Aᵣ` and dual multipliers `y`, the lower-bound multipliers are `Aᵣᵀy − c ≥ 0`. This restores the original dual equation. The frozen checker verifies the resulting certificate against all original rows.
 
-[A separate rational sum-of-squares audit](rsi-search-v2-sos.json) proved the minima of Rosenbrock, Beale, Booth and Three-Hump Camel for both v1 and v2. An identity `f(x) − f(x*) = Σ wᵢ qᵢ(x)²` with positive weights proves that no point has smaller value. The [auditor](../tools/rsi/sos_audit.py) independently reconstructs the value, feasibility and all polynomial coefficients. Its results remain outside the Rust proof count and release score.
+[A separate rational sum-of-squares audit](rsi-history/rsi-search-v2-sos.json) proved the minima of Rosenbrock, Beale, Booth and Three-Hump Camel for both v1 and v2. An identity `f(x) − f(x*) = Σ wᵢ qᵢ(x)²` with positive weights proves that no point has smaller value. The [auditor](../tools/rsi/sos_audit.py) independently reconstructs the value, feasibility and all polynomial coefficients. Its results remain outside the Rust proof count and release score.
 
 ### Round 3 · Reusing integer relaxations
 
@@ -128,7 +130,7 @@ A separate [MIPLIB 2017 check](scaling/commercial/README.md) improved `markshare
 
 ### Default settings and timing variance
 
-The v3 experiments rebuilt the implementations on `69fdb2b`. A [separate comparison](rsi-defaults.csv) uses the default policy of each entry point on all 45 cases, with five repetitions per version, two builds and two entry points. The 2,700 measured calls rotate version order by case and reverse it on rebuild.
+The v3 experiments rebuilt the implementations on `69fdb2b`. A [separate comparison](rsi-history/rsi-defaults.csv) uses the default policy of each entry point on all 45 cases, with five repetitions per version, two builds and two entry points. The 2,700 measured calls rotate version order by case and reverse it on rebuild.
 
 | Entry point and build | Product (ms) | v2 (ms) | v3 (ms) | Reduction from v2 to v3 |
 | --- | ---: | ---: | ---: | ---: |
@@ -137,7 +139,7 @@ The v3 experiments rebuilt the implementations on `69fdb2b`. A [separate compari
 | Lab, first | 2,683.68 | 1,712.45 | 1,554.45 | 9.23% |
 | Lab, rebuild | 2,521.60 | 1,641.86 | 1,448.66 | 11.77% |
 
-On the first CLI run, MARKSHARE1 went from 586 ms to 767 ms. After rebuilding it went from 579 ms to 555 ms. The [interleaved follow-up](rsi-paired.csv) used the same binaries and six pairs per case and build, alternating which version ran first. Summed median CLI time fell by 12.06% and 10.39%. These 1,080 extra calls were excluded from candidate selection. The paired and unpaired records are both available so readers can assess variability.
+On the first CLI run, MARKSHARE1 went from 586 ms to 767 ms. After rebuilding it went from 579 ms to 555 ms. The [interleaved follow-up](rsi-history/rsi-paired.csv) used the same binaries and six pairs per case and build, alternating which version ran first. Summed median CLI time fell by 12.06% and 10.39%. These 1,080 extra calls were excluded from candidate selection. The paired and unpaired records are both available so readers can assess variability.
 
 ### Round 4 · Exact pivot arithmetic and integer recovery
 
@@ -170,7 +172,7 @@ for run in 1 2; do
   build="$work/build-$run"
   python3 tools/rsi/build_search.py --version v4 --with-defaults --output "$build"
   for suite in rsi_search_candidate rsi_recovery_candidate; do
-    python3 "tests/$suite.py" --baseline "$build/baseline" \
+    python3 "tests/rsi/$suite.py" --baseline "$build/baseline" \
       --candidate "$build/candidate" --checker "$build/oa-check-all"
   done
   repeats=9
@@ -201,7 +203,7 @@ for run in 1 2; do
   build="$work/build-$run"
   python3 tools/rsi/build_search.py --version v3 --with-defaults --output "$build"
   for suite in rsi_search_candidate rsi_pruning_candidate rsi_residual_candidate; do
-    python3 "tests/$suite.py" --baseline "$build/baseline" \
+    python3 "tests/rsi/$suite.py" --baseline "$build/baseline" \
       --candidate "$build/candidate" --checker "$build/oa-check-all"
   done
   repeats=9
@@ -281,7 +283,7 @@ Returning `{"stop":true}` ends proposal generation. Feedback excludes holdout re
 
 [The registry](../tools/rsi/registry.py) rechecks frozen native artifacts and a completed report with a retained improvement. Its policy requires at least three distinct models per split and at least five repetitions per case. It independently recomputes medians and checked guarantees and reapplies the training and holdout thresholds. Requested families and claims need evidence in both splits. A later release must preserve the previous release's coverage, per-case guarantees and checker identity.
 
-A separate trusted job must run and record the required regression suites on the actual candidate. The required names are `solver-core`, `solver-mip`, `solver-quadratic`, `solver-global`, `solver-checker`, `solver-lab`, `prototype-api` and `protocol-regression`. The JSON record uses `schema_version: 1` and includes `report_sha256`, `candidate` with its `binary_sha256` and arguments, `checker_sha256`, and a `suites` array. Each suite supplies its name, status, exit code, test counts, command, hashed test source paths and hashed log. See the [registry tests](../tests/rsi_registry_smoke.py) for representative fixtures.
+A separate trusted job must run and record the required regression suites on the actual candidate. The required names are `solver-core`, `solver-mip`, `solver-quadratic`, `solver-global`, `solver-checker`, `solver-lab`, `prototype-api` and `protocol-regression`. The JSON record uses `schema_version: 1` and includes `report_sha256`, `candidate` with its `binary_sha256` and arguments, `checker_sha256`, and a `suites` array. Each suite supplies its name, status, exit code, test counts, command, hashed test source paths and hashed log. See the [registry tests](../tests/rsi/rsi_registry_smoke.py) for representative fixtures.
 
 `attest` authenticates those records using a separately controlled HMAC-SHA256 key of 32–4,096 bytes. Keep the key outside the proposing and candidate jobs. `prepare` checks the receipt and writes a new internal manifest. These commands consume existing reports. They run no solver, test suite or model service.
 
@@ -304,18 +306,18 @@ The following checks use local fixtures and checked-in data. The agent smoke tes
 
 ```sh
 cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
-python3 tests/rsi_process_smoke.py
-python3 tests/rsi_protocol_smoke.py
-python3 tests/rsi_registry_smoke.py
-python3 tests/rsi_smoke.py
-python3 tests/rsi_agent_smoke.py
-python3 tests/rsi_mps_smoke.py
-python3 tests/rsi_functions_smoke.py
-python3 tests/rsi_public_smoke.py
-python3 tests/rsi_direct_smoke.py
-python3 tests/rsi_sos_smoke.py
-python3 tests/miplib_residual_smoke.py
-python3 tools/rsi/sos_audit.py --verify docs/rsi-search-v2-sos.json
+python3 tests/rsi/rsi_process_smoke.py
+python3 tests/rsi/rsi_protocol_smoke.py
+python3 tests/rsi/rsi_registry_smoke.py
+python3 tests/rsi/rsi_smoke.py
+python3 tests/rsi/rsi_agent_smoke.py
+python3 tests/rsi/rsi_mps_smoke.py
+python3 tests/rsi/rsi_functions_smoke.py
+python3 tests/rsi/rsi_public_smoke.py
+python3 tests/rsi/rsi_direct_smoke.py
+python3 tests/rsi/rsi_sos_smoke.py
+python3 tests/scaling/miplib_residual_smoke.py
+python3 tools/rsi/sos_audit.py --verify docs/rsi-history/rsi-search-v2-sos.json
 python3 tools/rsi/html_report.py --check
 python3 tools/rsi/html_report_en.py --check
 python3 tools/project_page.py --check

@@ -68,11 +68,14 @@ cargo build --locked -p optimize-cli --bin oa
 - [连续 LP 配对评测](docs/scaling/expanded/README.md)覆盖 78 道留出题，每题各跑 5 次，每次限时 2 秒。全部 5 次都通过核验的题数从 22 增至 56。另测 7 道 Netlib 题，只有 SC105 获得最优证书。
 - [MIPLIB 2017 基准](docs/scaling/commercial/README.zh-CN.md)的 240 题中，4 题原始维度符合上限，评测导入器能读入 3 题。产品获得 2 份可行证书，未获得最优证书。
 - [同机对照](docs/scaling/commercial/README.zh-CN.md)采用 11 份原始 MPS，单求解线程，每次限时 10 秒。4 次均返回核验通过的可行解的题数，产品版与实验版 v3 各为 3 题，COPT 9.0.1 和 HiGHS 1.10.0 各为 11 题。四方稳定达到参考值的题数依次为 1、2、8、7。
+- **[第 5 轮](docs/rsi-v5/README.zh-CN.md)** 在 180 道新生成的 0–1 背包题上测试专用搜索，证明最优的题数从 133 增至 145。全部 180 题都达到了参考最优值，其中 35 题仍缺少最优性证明。可查看[规模曲线](solver-plan.zh.html#round-5)或用 Lean [复验一道题](docs/rsi-v5/example.lean)。
 - **第 4 轮**用同一批 11 份 MPS 单独对比 v3 与 v4。[返回核验可行解的题数](docs/scaling/commercial/round4.csv)从 3 增至 5。两个新增整数解比公开最小值分别高 3.93% 和 7.68%。达到参考值的仍为 2/11，精确最优证书仍为 1/11。余下 6 道失败题都是线性规划。
 - [递归自我改进（RSI）](docs/rsi.md)仍处于实验阶段。与 v3 相比，v4 在 45 道回归题上的总耗时下降 29.44% 和 27.97%。按[默认 CLI 参数](docs/rsi-defaults-v4.csv)直接与产品版比较，耗时下降 55.62% 和 54.70%，约 96% 的净节省来自 4 道 MIPLIB 3 题。
 - [五条分领域实验路线](docs/rsi-tracks/README.zh-CN.md)共评测 211 个条目。29 道有界多项式题中，全局最优证明由 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，只有 3 道有最优证明。实验版还在 14 道超过命令行版本输入上限的组合题上给出了可核验解。
 
 ## 文档与开发
+
+在[仓库导航](docs/README.zh-CN.md)中可以按用途查找求解器代码、实验数据、测试和网站源文件。
 
 | 主题 | 简体中文 | English |
 | --- | --- | --- |

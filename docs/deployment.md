@@ -42,7 +42,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 Open [the local preview](http://127.0.0.1:8000/optimize-anything/) and press Ctrl+C to stop. To run the additional quickstart replay, first build `oa` using the [README](../README.md) and then run `python3 tests/public_docs_smoke.py`.
 
 - Edit [the English plan](../PLAN.en.md) and [the Chinese plan](../PLAN.md) together. Keep task counts and statuses aligned.
-- Edit [the shared introduction](../tools/project_intro.py), the body outside generated markers in [English](../solver-plan.html) and [Chinese](../solver-plan.zh.html), or the [styles and behavior](project/). To change the reports, edit the [English](../tools/rsi/report_template.en.html) and [Chinese](../tools/rsi/report_template.html) templates.
+- Edit [the shared introduction](../tools/project/intro.py), the body outside generated markers in [English](../solver-plan.html) and [Chinese](../solver-plan.zh.html), or the [styles and behavior](project/). To change the reports, edit the [English](../tools/rsi/reports/report_template.en.html) and [Chinese](../tools/rsi/reports/report_template.html) templates.
 - Rebuild the checked-in HTML with the commands below. Review the diff, including changes to any data files, before pushing. The workflow verifies these outputs and assembles only the files listed in [the site builder](../tools/project_page.py). It maps the English report to `docs/rsi.html` in the published site.
 
 ```sh

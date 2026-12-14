@@ -164,7 +164,7 @@
     const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
-    const readingAnchors = ['idea', 'validation', 'example', 'first-loop', 'research-plan', 'proof-example', 'proof-replay',
+    const readingAnchors = ['idea', 'impact', 'validation', 'example', 'first-loop', 'research-plan', 'proof-example', 'proof-replay',
                             'guarantee-levels', 'candidate-review', 'tracks', 'defaults-v4',
                             'defaults', 'earlier', 'sources', 'decision', 'matched-netlib', 'matched-method'].map(byId);
     let readingPosition = '';

@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_*.py', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_*.py', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'PLAN*.md', 'solver-plan*.html', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,66 +26,76 @@ jobs:
         run: cargo test --locked --workspace
       - name: Test terminal and bounded RSI processes
         run: |
-          python3 tests/terminal_smoke.py
+          python3 tests/cli/terminal_smoke.py
           python3 tests/public_docs_smoke.py
-          python3 tests/dashboard_smoke.py
-          python3 tests/voice_smoke.py
-          python3 tests/optimization_smoke.py
-          python3 tests/scaling_smoke.py
-          python3 tests/expanded_cases_smoke.py
-          python3 tests/expanded_bench_smoke.py
-          python3 tests/expanded_audit_smoke.py
-          python3 tests/expanded_report_smoke.py
-          python3 tests/netlib_check_smoke.py
-          python3 tests/miplib_residual_smoke.py
-          python3 tests/matched_check_smoke.py
-          python3 tests/round4_smoke.py
+          python3 tests/cli/dashboard_smoke.py
+          python3 tests/cli/voice_smoke.py
+          python3 tests/cli/optimization_smoke.py
+          python3 tests/scaling/scaling_smoke.py
+          python3 tests/scaling/expanded_cases_smoke.py
+          python3 tests/scaling/expanded_bench_smoke.py
+          python3 tests/scaling/expanded_audit_smoke.py
+          python3 tests/scaling/expanded_report_smoke.py
+          python3 tests/scaling/netlib_check_smoke.py
+          python3 tests/scaling/miplib_residual_smoke.py
+          python3 tests/scaling/matched_check_smoke.py
+          python3 tests/scaling/round4_smoke.py
           python3 tools/scaling/expanded_report.py --check
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check
           python3 tools/project_page.py --check --site "$RUNNER_TEMP/project-pages"
-          python3 tests/rsi_process_smoke.py
-          python3 tests/rsi_agent_smoke.py
-          python3 tests/rsi_smoke.py
-          python3 tests/rsi_mps_smoke.py
-          python3 tests/rsi_direct_smoke.py
-          python3 tests/rsi_functions_smoke.py
-          python3 tests/rsi_sos_smoke.py
-          python3 tests/rsi_public_smoke.py
-          python3 tests/rsi_protocol_smoke.py
-          python3 tests/rsi_registry_smoke.py
-          python3 -m unittest discover -s tests -p 'rsi_track*.py'
+          python3 tests/rsi/rsi_process_smoke.py
+          python3 tests/rsi/rsi_agent_smoke.py
+          python3 tests/rsi/rsi_smoke.py
+          python3 tests/rsi/rsi_mps_smoke.py
+          python3 tests/rsi/rsi_direct_smoke.py
+          python3 tests/rsi/rsi_functions_smoke.py
+          python3 tests/rsi/rsi_sos_smoke.py
+          python3 tests/rsi/rsi_public_smoke.py
+          python3 tests/rsi/rsi_protocol_smoke.py
+          python3 tests/rsi/rsi_registry_smoke.py
+          python3 -m unittest discover -s tests/rsi -p 'rsi_track*.py'
       - name: Audit validation panels and replay archived scaling certificates
         run: |
-          python3 -m unittest discover -s tests -p 'rsi_validation_*.py'
+          python3 -m unittest discover -s tests/rsi -p 'rsi_validation_*.py'
           python3 tools/rsi/validation_scale_audit.py --checker target/debug/oa-check-all
       - name: Rebuild and verify the experimental search on generated models
         run: |
           python3 tools/rsi/build_search.py --output artifacts/rsi/ci-search
-          python3 tests/rsi_search_candidate.py --baseline artifacts/rsi/ci-search/baseline \
+          python3 tests/rsi/rsi_search_candidate.py --baseline artifacts/rsi/ci-search/baseline \
             --candidate artifacts/rsi/ci-search/candidate --checker artifacts/rsi/ci-search/oa-check-all
       - name: Compare v2 pruning with the retained v1 search and replay certificates
         run: |
           python3 tools/rsi/build_search.py --version v2 --output artifacts/rsi/ci-v2
-          for suite in tests/rsi_search_candidate.py tests/rsi_pruning_candidate.py; do
+          for suite in tests/rsi/rsi_search_candidate.py tests/rsi/rsi_pruning_candidate.py; do
             python3 "$suite" --baseline artifacts/rsi/ci-v2/baseline \
               --candidate artifacts/rsi/ci-v2/candidate --checker artifacts/rsi/ci-v2/oa-check-all
           done
       - name: Check v3 relaxation reuse and binary equality search against v2
         run: |
           python3 tools/rsi/build_search.py --version v3 --output artifacts/rsi/ci-v3
-          for suite in tests/rsi_search_candidate.py tests/rsi_pruning_candidate.py tests/rsi_residual_candidate.py; do
+          for suite in tests/rsi/rsi_search_candidate.py tests/rsi/rsi_pruning_candidate.py tests/rsi/rsi_residual_candidate.py; do
             python3 "$suite" --baseline artifacts/rsi/ci-v3/baseline \
               --candidate artifacts/rsi/ci-v3/candidate --checker artifacts/rsi/ci-v3/oa-check-all
           done
       - name: Check v4 exact pivots and feasible recovery against v3
         run: |
           python3 tools/rsi/build_search.py --version v4 --output artifacts/rsi/ci-v4
-          for suite in tests/rsi_search_candidate.py tests/rsi_recovery_candidate.py; do
+          for suite in tests/rsi/rsi_search_candidate.py tests/rsi/rsi_recovery_candidate.py; do
             python3 "$suite" --baseline artifacts/rsi/ci-v4/baseline \
               --candidate artifacts/rsi/ci-v4/candidate --checker artifacts/rsi/ci-v4/oa-check-all
           done
+      - name: Rebuild v5 and verify its knapsack proofs
+        run: |
+          python3 -m unittest discover -s tests/rsi -p 'rsi_v5_*.py'
+          python3 tools/rsi/build_search.py --version v5 --output artifacts/rsi/ci-v5
+          for suite in tests/rsi/rsi_search_candidate.py tests/rsi/rsi_knapsack_candidate.py; do
+            python3 "$suite" --baseline artifacts/rsi/ci-v5/baseline \
+              --candidate artifacts/rsi/ci-v5/candidate --checker artifacts/rsi/ci-v5/oa-check-all
+          done
+          python3 tools/rsi/v5_audit.py --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 tools/rsi/v5_lean.py --build artifacts/rsi/ci-v5 --check
       - name: Test installation without Rust
         run: |
-          python3 tests/binary_install_smoke.py
-          python3 tests/install_smoke.py
+          python3 tests/cli/binary_install_smoke.py
+          python3 tests/cli/install_smoke.py

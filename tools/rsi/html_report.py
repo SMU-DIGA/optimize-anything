@@ -9,9 +9,7 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
-import direct_summary
-import domain_report
-import round_chart
+from reports import direct_summary, domain_report, history_path, round_chart, v5_report
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
 from public_benchmarks import FUNCTIONS, MPS, reference_error
@@ -35,7 +33,7 @@ def label(name):
 
 
 def rows(file):
-    with (DOCS / file).open(encoding='utf-8', newline='') as stream:
+    with history_path(DOCS, file).open(encoding='utf-8', newline='') as stream:
         yield from csv.DictReader(stream)
 
 
@@ -236,7 +234,7 @@ def attribution(runs, version, tr=str):
 
 
 def public_table(runs, tr=str):
-    audit = json.loads((DOCS / 'rsi-search-v2-sos.json').read_text(encoding='utf-8'))
+    audit = json.loads(history_path(DOCS, 'rsi-search-v2-sos.json').read_text(encoding='utf-8'))
     replay(audit)
     proved = set()
     for entry in audit['checks']:
@@ -299,14 +297,17 @@ def detail_data(runs, tr=str):
 def render(template='report_template.html', tr=str):
     runs, count = read_runs()
     lang = 'en' if template == 'report_template.en.html' else 'zh'
-    direct = direct_summary.load(DOCS / 'rsi-defaults.csv')
+    defaults = history_path(DOCS, 'rsi-defaults.csv')
+    direct = direct_summary.load(defaults)
     trial_a, trial_b, trial_gain = totals(runs['trial'], TRAIN)
     values = dict(trial_a=f'{trial_a:.3f}', trial_b=f'{trial_b:.3f}', trial_gain=f'{trial_gain:.2f}%',
                   public_table=public_table(runs, tr), pilots=pilot_table(tr), samples=f'{count:,}',
                   trend_first=progress_lines(runs, '1', tr), trend_rebuild=progress_lines(runs, '2', tr),
-                  direct_chart=direct_summary.chart(*direct, lang, DOCS), cases=detail_data(runs, tr))
+                  direct_chart=direct_summary.chart(*direct, lang, defaults.parent), cases=detail_data(runs, tr))
     values.update(latest_summary(runs, tr))
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
+    values['v5_content'] = v5_report.render(lang)
+    values['v5_styles'] = (DOCS/'project/validation.css').read_text()
     values['domain_results'] = domain_report.render(DOCS, lang)
     values['round_chart'] = round_chart.chart(round_chart.changes(DOCS), lang)
     values['v4_defaults'] = direct_summary.v4_defaults(DOCS, lang)
@@ -327,7 +328,7 @@ def render(template='report_template.html', tr=str):
             if version == 'v2':
                 _, _, gain = totals(data, HOLDOUT, [MARK, FLUG])
                 values['rest' + run] = f'{-gain:.2f}%'
-    return Template(Path(__file__).with_name(template).read_text(encoding='utf-8')).substitute(values)
+    return Template((Path(__file__).with_name("reports") / template).read_text(encoding='utf-8')).substitute(values)
 
 
 if __name__ == '__main__':

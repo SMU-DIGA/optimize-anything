@@ -25,7 +25,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="docs/project/mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="章节导航"><a href="#mission">愿景</a><a href="#impact">实测结论</a><a href="#quickstart">快速开始</a><a href="#architecture">产品</a><a href="#acceptance">评测</a><a href="#commercial">商业对照</a><a href="#evolution">RSI</a><a href="#roadmap">计划</a></nav>
+    <nav id="sections" aria-label="章节导航"><a href="#mission">愿景</a><a href="#round-5">实测结论</a><a href="#quickstart">快速开始</a><a href="#architecture">产品</a><a href="#acceptance">评测</a><a href="#commercial">商业对照</a><a href="#evolution">RSI</a><a href="#roadmap">计划</a></nav>
     <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="solver-plan.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="solver-plan.zh.html" aria-current="page">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="导航菜单" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -44,7 +44,7 @@
         <p class="deck">几十年来，优化算法主要靠专家手工设计。我们希望用 AI 发现新算法，超越顶尖的开源和商业求解器，并让任何人都能用数学证据验证一个解离最优还有多远。</p>
         <div class="actions">
           <a class="button primary" href="#research-plan">研究计划 <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#validation">规模曲线 <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#round-5">第 5 轮 <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#quickstart">试一试 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -69,7 +69,7 @@
             <div><dt>原版</dt><dd>897.021 ms</dd></div>
             <div><dt>Codex 改动后</dt><dd>865.046 ms</dd></div>
           </dl>
-          <p class="trial-source">每题运行 5 次，取耗时中位数后求和。 <a href="docs/rsi-public-v1.csv" download>原始数据 ↓ CSV</a></p>
+          <p class="trial-source">每题运行 5 次，取耗时中位数后求和。 <a href="docs/rsi-history/rsi-public-v1.csv" download>原始数据 ↓ CSV</a></p>
           <p class="lab-verdict">耗时减少 3.56%，未达到进入留出集测试所需的 5% 门槛。</p>
         </div>
       </div>
@@ -83,6 +83,36 @@
       </div>
       <ol><li><a href="#research-plan"><span aria-hidden="true">01</span>让算法能够被发现</a></li><li><a href="#proof-example"><span aria-hidden="true">02</span>让正确性能够被证明</a></li><li><a href="#first-loop"><span aria-hidden="true">03</span>让结果能够被任何人验证</a></li><li><a href="#quickstart"><span aria-hidden="true">04</span>让产品能够被任何人使用</a></li></ol>
     </section>
+    <section class="section v5-result" id="round-5" aria-labelledby="v5-heading">
+  <div class="section-heading">
+    <div class="eyebrow">RSI · 第 5 轮 · 0–1 背包实验版</div>
+    <h2 id="v5-heading">180 道新题，多了 12 份最优性证明</h2>
+    <p class="lede">在相同的 512 个节点上限下，v5 的 180 个解都达到了参考最优值。独立核验通过的最优证明从 <strong>133 份增至 145 份</strong>。其余 35 题用完节点预算，只能确认解可行。</p>
+  </div>
+  <div class="sweep-plots"><figure><figcaption>达到参考最优值 · 每档 36 题</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v4</span><span style="--series:#006950">● v5</span></div><svg role="img" viewBox="0 0 446 232" aria-label="达到参考最优值 · 每档 36 题"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">9</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">18</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">27</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">36</text><text x="44.0" y="205" text-anchor="middle">8</text><text x="97.1" y="205" text-anchor="middle">16</text><text x="203.4" y="205" text-anchor="middle">32</text><text x="309.7" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">64</text><text x="230" y="229" text-anchor="middle">二元变量数</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 97.14,24.00 203.43,32.78 309.71,63.50 416.00,72.28" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v4 · 8 → 36</title><circle r="6" stroke-width="2"/></g><g transform="translate(97.14 24.00)" color="#ae5819"><title>v4 · 16 → 36</title><circle r="6" stroke-width="2"/></g><g transform="translate(203.43 32.78)" color="#ae5819"><title>v4 · 32 → 34</title><circle r="6" stroke-width="2"/></g><g transform="translate(309.71 63.50)" color="#ae5819"><title>v4 · 48 → 27</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 72.28)" color="#ae5819"><title>v4 · 64 → 25</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 97.14,24.00 203.43,24.00 309.71,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v5 · 8 → 36</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(97.14 24.00)" color="#006950"><title>v5 · 16 → 36</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(203.43 24.00)" color="#006950"><title>v5 · 32 → 36</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(309.71 24.00)" color="#006950"><title>v5 · 48 → 36</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v5 · 64 → 36</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>证明最优 · 每档 36 题</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v4</span><span style="--series:#006950">● v5</span></div><svg role="img" viewBox="0 0 446 232" aria-label="证明最优 · 每档 36 题"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">9</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">18</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">27</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">36</text><text x="44.0" y="205" text-anchor="middle">8</text><text x="97.1" y="205" text-anchor="middle">16</text><text x="203.4" y="205" text-anchor="middle">32</text><text x="309.7" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">64</text><text x="230" y="229" text-anchor="middle">二元变量数</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 97.14,50.33 203.43,63.50 309.71,81.06 416.00,107.39" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v4 · 8 → 36</title><circle r="6" stroke-width="2"/></g><g transform="translate(97.14 50.33)" color="#ae5819"><title>v4 · 16 → 30</title><circle r="6" stroke-width="2"/></g><g transform="translate(203.43 63.50)" color="#ae5819"><title>v4 · 32 → 27</title><circle r="6" stroke-width="2"/></g><g transform="translate(309.71 81.06)" color="#ae5819"><title>v4 · 48 → 23</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 107.39)" color="#ae5819"><title>v4 · 64 → 17</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 97.14,45.94 203.43,59.11 309.71,63.50 416.00,81.06" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v5 · 8 → 36</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(97.14 45.94)" color="#006950"><title>v5 · 16 → 31</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(203.43 59.11)" color="#006950"><title>v5 · 32 → 28</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(309.71 63.50)" color="#006950"><title>v5 · 48 → 27</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 81.06)" color="#006950"><title>v5 · 64 → 23</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+  <div class="v5-pair">
+    <div>
+      <h3>64 个变量 · 证明最优的题数从 17 增至 23</h3>
+      <ul><li>重量与收益独立 <b>5 → 11 / 12</b></li><li>收益等于重量加 10 <b>0 → 0 / 12</b></li><li>收益等于重量 <b>12 → 12 / 12</b></li></ul>
+      <p>新增 6 份证明，恰好达到预设门槛，全部来自第一类。之前研究过的 12 道 64 变量旧题从 2 道增至 12 道，单独计分。</p>
+    </div>
+    <div class="v5-replay">
+      <h3>用 Lean 核验一份最优性证明</h3>
+      <p>在回归题 702 上，v4 找到价值 3,934 的可行解。Lean 核验了价值 3,941 的方案可行，且任何可行方案都无法超过它。文件包含 64 件物品与 49 个证明节点。</p>
+      <a href="docs/rsi-v5/example.lean" download="example.lean">下载 example.lean ↓</a>
+      <code>lean example.lean</code>
+      <p class="note">Lean 4.34.1 核验文件中的模型和证明。Rust 实现及 JSON 转换不在该定理的覆盖范围内。</p>
+    </div>
+  </div>
+  <details>
+    <summary>搜索方法、计时口径与五档规模的结果</summary>
+    <p>对符合条件的单容量背包，动态规划先给出候选方案。分数背包松弛为原有证明树提供精确界。动态规划的额外工作计入求解时间。检查器与模型规模上限保持不变。</p>
+    <div class="sweep-plots"><figure><figcaption>计入失败惩罚的耗时 · 毫秒，对数轴</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v4</span><span style="--series:#006950">● v5</span></div><svg role="img" viewBox="0 0 446 232" aria-label="计入失败惩罚的耗时 · 毫秒，对数轴"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">1</text><path d="M44 129.3h372" stroke="#dae4e1"/><text x="33" y="134.3" text-anchor="end">10</text><path d="M44 76.7h372" stroke="#dae4e1"/><text x="33" y="81.7" text-anchor="end">100</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">1000</text><text x="44.0" y="205" text-anchor="middle">8</text><text x="97.1" y="205" text-anchor="middle">16</text><text x="203.4" y="205" text-anchor="middle">32</text><text x="309.7" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">64</text><text x="230" y="229" text-anchor="middle">二元变量数</text><g stroke="#ae5819" fill="none"><polyline points="44.00,149.37 97.14,63.97 203.43,54.05 309.71,45.73 416.00,37.92" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 149.37)" color="#ae5819"><title>v4 · 8 → 4.164</title><circle r="6" stroke-width="2"/></g><g transform="translate(97.14 63.97)" color="#ae5819"><title>v4 · 16 → 174.203</title><circle r="6" stroke-width="2"/></g><g transform="translate(203.43 54.05)" color="#ae5819"><title>v4 · 32 → 268.747</title><circle r="6" stroke-width="2"/></g><g transform="translate(309.71 45.73)" color="#ae5819"><title>v4 · 48 → 386.759</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 37.92)" color="#ae5819"><title>v4 · 64 → 544.031</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,152.19 97.14,68.40 203.43,57.77 309.71,54.77 416.00,46.52" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 152.19)" color="#006950"><title>v5 · 8 → 3.681</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(97.14 68.40)" color="#006950"><title>v5 · 16 → 143.517</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(203.43 57.77)" color="#006950"><title>v5 · 32 → 228.449</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(309.71 54.77)" color="#006950"><title>v5 · 48 → 260.465</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 46.52)" color="#006950"><title>v5 · 64 → 373.68</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>收益等于重量加 10 · 证明最优题数</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v4</span><span style="--series:#006950">● v5</span></div><svg role="img" viewBox="0 0 446 232" aria-label="收益等于重量加 10 · 证明最优题数"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">3</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">6</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">9</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">12</text><text x="44.0" y="205" text-anchor="middle">8</text><text x="97.1" y="205" text-anchor="middle">16</text><text x="203.4" y="205" text-anchor="middle">32</text><text x="309.7" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">64</text><text x="230" y="229" text-anchor="middle">二元变量数</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 97.14,103.00 203.43,129.33 309.71,142.50 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v4 · 8 → 12</title><circle r="6" stroke-width="2"/></g><g transform="translate(97.14 103.00)" color="#ae5819"><title>v4 · 16 → 6</title><circle r="6" stroke-width="2"/></g><g transform="translate(203.43 129.33)" color="#ae5819"><title>v4 · 32 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(309.71 142.50)" color="#ae5819"><title>v4 · 48 → 3</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v4 · 64 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 97.14,89.83 203.43,129.33 309.71,142.50 416.00,182.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v5 · 8 → 12</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(97.14 89.83)" color="#006950"><title>v5 · 16 → 7</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(203.43 129.33)" color="#006950"><title>v5 · 32 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(309.71 142.50)" color="#006950"><title>v5 · 48 → 3</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 182.00)" color="#006950"><title>v5 · 64 → 0</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+    <div class="table-wrap" tabindex="0"><table><thead><tr><th>变量数</th><th>达到参考值</th><th>证明最优</th><th>PAR-2 (ms)</th></tr></thead><tbody><tr><th scope="row">8</th><td>36 → 36</td><td>36 → 36</td><td>4.164 → 3.681</td></tr><tr><th scope="row">16</th><td>36 → 36</td><td>30 → 31</td><td>174.203 → 143.517</td></tr><tr><th scope="row">32</th><td>34 → 36</td><td>27 → 28</td><td>268.747 → 228.449</td></tr><tr><th scope="row">48</th><td>27 → 36</td><td>23 → 27</td><td>386.759 → 260.465</td></tr><tr><th scope="row">64</th><td>25 → 36</td><td>17 → 23</td><td>544.031 → 373.68</td></tr></tbody></table></div>
+    <p class="note">各列按 v4 → v5 排列。每题须在两次构建的 4 次运行中全部通过。求解限 500 毫秒，外部复验另限 1 秒。PAR-2 对未证明最优的每次运行计入 1,000 毫秒，再对全部运行取平均。原有 45 道对照题结果不变。本轮仅覆盖特定模型，尚未集成到正式 CLI。</p>
+  </details>
+  <div class="sweep-links"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v5/README.zh-CN.md">方法与局限 ↗</a><a href="docs/rsi-v5/curves.zh-CN.svg">四张曲线总览</a><a href="docs/rsi-v5/protocol.json">冻结规则</a><a href="docs/rsi-v5/paired.csv">1,920 次运行</a><a href="docs/rsi-v5/proofs.jsonl.gz">证据存档</a></div>
+</section>
     <section class="section" id="impact" aria-label="RSI 收益与商业差距">
   <article>
     <div class="eyebrow">RSI 递归自我改进 · 实验版 v4</div>
@@ -439,7 +469,7 @@ cargo build --locked -p optimize-cli --bin oa
         <div><p>117 个模型包含开发种子 0 的 39 题，另有种子 41、73 的 78 题用于留出评测。每个模型由两个版本各运行 5 次，轮换先后顺序。2 秒限时含进程启动、解析、求解、内部核验和输出。</p>
         <p>580 次返回了可核验的证明。独立 Rust 进程复验每次结果，再用 Python 有理数从原始模型重算 83 份去重后的证书。复验时间单独记录。另对原有 45 道跨类型题各做一次质量回归，证书等级、目标值和误差界均无退步。</p>
         <pre><code>python3 tools/scaling/expanded_report.py --check
-python3 tests/netlib_check_smoke.py</code></pre></div>
+python3 tests/scaling/netlib_check_smoke.py</code></pre></div>
       </details>
       <div class="evidence-links">
         <a href="docs/scaling/expanded/cross-family.csv" download>45 题回归 CSV</a>
@@ -643,7 +673,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
 <ul class="new-matches"><li><span>STEIN27</span><b>19 → 18</b><small>训练集</small></li><li><span>Rosenbrock</span><b>81/16 → 0</b><small>训练集</small></li><li><span>Beale</span><b>909/64 → 0</b><small>训练集</small></li><li><span>Booth</span><b>261/4 → 0</b><small>留出集</small></li></ul>
 <!-- /reference-gains -->
       <p><strong>在 STEIN27 上，改进后可以少选一项。</strong>从 27 个候选项中选出 18 项，就能满足同样的 118 条约束。从原版到 v4，默认 CLI 的用时中位数首测从 527 降到 91 毫秒，重建复测从 513 降到 92 毫秒。</p>
-      <p>在 MARKSHARE1 上，v3 耗时更短，目标值仍为 104，公开最小值为 1。FLUGPL 依然没有可验证的结果。<a href="docs/rsi-search-v1.csv" download>第一轮数据 · CSV</a></p>
+      <p>在 MARKSHARE1 上，v3 耗时更短，目标值仍为 104，公开最小值为 1。FLUGPL 依然没有可验证的结果。<a href="docs/rsi-history/rsi-search-v1.csv" download>第一轮数据 · CSV</a></p>
       <h3 class="compare-title">哪些改动通过了测试？</h3>
       <p class="note">每一轮的降幅都相对于当轮基线，依次列出首测和独立重建复测。<a href="#impact">累计收益</a>来自原版和 v4 的直接对照。</p>
 <!-- round-chart -->
@@ -791,7 +821,7 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
 <tr><th scope="row">sfu-goldstein-price</th><td>413.154 / 370.649</td><td>384.496 / 366.959</td><td>391.940 / 366.488</td><td>仅可行</td></tr>
 </tbody></table></div></details>
 <!-- /defaults -->
-      <div class="evidence-links"><a href="docs/rsi-defaults.csv" download>默认参数测试明细 · CSV</a><a href="docs/rsi-paired.csv" download>CLI 交替复测 · CSV</a><a href="docs/rsi-search-v3.csv" download>第 3 轮逐题数据 · CSV</a></div>
+      <div class="evidence-links"><a href="docs/rsi-history/rsi-defaults.csv" download>默认参数测试明细 · CSV</a><a href="docs/rsi-history/rsi-paired.csv" download>CLI 交替复测 · CSV</a><a href="docs/rsi-history/rsi-search-v3.csv" download>第 3 轮逐题数据 · CSV</a></div>
     </section>
 
     <section class="section" id="decision">
@@ -843,6 +873,8 @@ python3 tests/netlib_check_smoke.py</code></pre></div>
 </div>
 <div class="task-group">
   <h3>第三阶段 · 在相同预算下扩大可解规模</h3>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>证明更多 0–1 背包的最优性</span></summary><p>第 5 轮在 180 道合成新题上将证明最优的题数从 133 提高到 145。另有 60 道回归题，其中一题的 49 节点证明已通过 Lean 核验。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>收紧强相关背包的上界</span></summary><p>12 道收益等于重量加 10 的 64 变量新题，两版均未证明最优。下一步尝试整数舍入或覆盖不等式，提供可独立核验的证明，并在相同预算下用新题验收。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>分五条路线独立验收</span></summary><p>211 条实验记录覆盖原 45 道回归题，每种方法运行两次并保留证据。实验室保留线性与混合整数、有界多项式、组合与黑盒候选。凸二次候选在训练集未取得提升。详见最优证明数。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>统一调度构造预算</span></summary><p>48 道 J30 双方各构造 64 份日程，LNS 对随机重启 18 胜、4 负。约束传播额外闭合 7 道 LNS 的界。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>扩大非凸与组合优化难度</span></summary><p>收紧 HS71 的界，扩展至带整数变量的多项式模型。定位调度对随机重启的 4 道回退，在新题上检验更大规模旅行商。分开记录最优证明和参考值命中。</p></details>

@@ -4,6 +4,16 @@
 
 **The [research plan](../solver-plan.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
 
+## Replay a knapsack proof from RSI
+
+On [round 5](rsi-v5/README.md) regression case 702, v4 found a feasible profit of 3,934. The [v5 certificate](rsi-v5/example.lean) proves that 3,941 is attainable and no feasible selection earns more. With elan installed, run this command from the repository root.
+
+```sh
+(cd proofs && lean ../docs/rsi-v5/example.lean)
+```
+
+The file contains the [general theorem](project/KnapsackV5.lean), a 64-item model and a 49-node proof tree. Lean checks `V5Replay.confirmed` for the model in that file. The exporter, JSON translation, Rust implementation and other cases remain outside this proof.
+
 ## Check one global optimum
 
 The [worked example](../solver-plan.html#proof-example) uses MINLPLib `st_e01`. The [benchmark run](rsi-tracks/results.csv) used a Bernstein bound. A separate [Lean proof](project/StE01.lean) starts from a manual transcription of the [GAMS model](https://minlplib.org/gms/st_e01.gms). With elan installed, run this command from the repository root.
@@ -65,8 +75,8 @@ With `--check`, the exporter copies proof sources into a fresh temporary project
 The [manual workflow](../.github/workflows/formal-proofs.yml) includes a Lean build, `leanchecker` and regression suites. To run the certificate-specific tests after building the fixtures, use
 
 ```sh
-python3 tests/lean_smoke.py
-python3 tests/mip_lean_smoke.py
+python3 tests/proofs/lean_smoke.py
+python3 tests/proofs/mip_lean_smoke.py
 ```
 
 The regressions exercise feasible and infeasible models, negative and rational coefficients, nested branches, malformed trees, changed witnesses, forged multipliers and altered compiled caches. A previously successful run covers only its inputs and revision.

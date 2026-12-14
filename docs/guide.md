@@ -254,10 +254,10 @@ From the checkout, run the Rust tests and build all commands needed for the Pyth
 cargo test --locked --workspace -j1 -- --test-threads=1
 cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
 ./target/debug/oa-check-all nonlinear.cert.json
-python3 tests/terminal_smoke.py
-python3 tests/dashboard_smoke.py
-python3 tests/voice_smoke.py
-python3 tests/optimization_smoke.py
+python3 tests/cli/terminal_smoke.py
+python3 tests/cli/dashboard_smoke.py
+python3 tests/cli/voice_smoke.py
+python3 tests/cli/optimization_smoke.py
 ```
 
 The voice test uses generated audio and a simulated Codex process. See [CI checks](../.github/workflows/checks.yml), [solver experiments](rsi.en.md) and [website deployment](deployment.md). The experimental search patches are separate from the installed solver.

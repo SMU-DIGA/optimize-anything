@@ -2,17 +2,19 @@
 
 [English](rsi.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [开发计划](../PLAN.md)
 
+**[第 5 轮 · 0–1 背包](rsi-v5/README.zh-CN.md)** 单独统计 180 道合成新题上的证明覆盖率，与前四轮计时的 45 道题分开报告。36 道 64 变量新题中，证明最优的题数从 17 增至 23。可查看[规模曲线](rsi.html#round-5)或用 Lean [复验一道题](rsi-v5/example.lean)。
+
 **[1,500 个新问题的扩展验证](rsi-validation/README.zh-CN.md)** 区分规模、证明质量和退步案例。[查看全部 14 张规模与预算曲线图](../solver-plan.zh.html#validation)。
 
 **早期分领域实验。** [五条求解路线](rsi-tracks/README.zh-CN.md)分别比较可行解、全局界和最优证明。211 个条目包括原 45 道回归题。黑盒方法使用相同函数调用预算。查看[图表](rsi.html#tracks)与[逐题数据](rsi-tracks/results.csv)。
 
-递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1 至 v4 都是研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
+递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1 至 v5 都是研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
 
 [运行小型实验](#内部研发运行一次小规模实验) · [公开基准](#公开基准) · [第四轮实测](#第四轮精确乘加与整数可行解恢复) · [第三轮实测](#第三轮整数松弛复用与初解搜索) · [正确性门槛](#正确性门槛) · [发布验收](#内部发布清单与独立-ci-验收) · [离线回归](#回归验证)
 
-[RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、四轮候选的对照和重建结果，以及默认参数的三方实测和交替复测。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-pilots.csv)，其题集和重复次数不同。
+[RSI 逐轮实验报告（独立 HTML）](rsi.html) 汇总了混合集的前置尝试、前四轮候选的对照和重建结果、第五轮的最优性验证，以及默认参数的三方实测和交替复测。可在浏览器中离线打开，切换分组并检查单题对总耗时的影响。附录另列 [12 次早期试验的汇总](rsi-history/rsi-pilots.csv)，其题集和重复次数不同。
 
-在仓库根目录运行 `python3 tools/rsi/html_report.py` 和 `python3 tools/rsi/html_report_en.py`，可用已保存的 CSV、平方和证书和[报告模板](../tools/rsi/report_template.html)离线重建。加上 `--check` 可核对逐题中位数、公开参考误差、平方和证明和已生成的 HTML。该命令不会重跑求解器。
+在仓库根目录运行 `python3 tools/rsi/html_report.py` 和 `python3 tools/rsi/html_report_en.py`，可用已保存的 CSV、平方和证书和[报告模板](../tools/rsi/reports/report_template.html)离线重建。加上 `--check` 可核对逐题中位数、公开参考误差、平方和证明和已生成的 HTML。该命令不会重跑求解器。
 
 [实验程序](../tools/rsi/run.py)支持手动指定候选、用 `--agent codex` 显式启用编码代理，或用 `--proposer` 接入自己的候选生成程序。普通用户无需选择算法、编译候选或管理验收密钥。[正式发布](releasing.md)仍需维护者审阅并集成代码。
 
@@ -87,7 +89,7 @@ python3 tools/rsi/run.py --corpus combined --agent codex \
 
 与公开最小值矛盾的证书、重复运行目标值不一致、任一题的 `reference_error` 增大都会使候选失去晋级资格。`no_claim` 的目标和误差留空。零误差只表示数值吻合。证书等级相同时，单靠更接近参考值也不能绕过原有的速度门槛。
 
-2026-12-13，Apple M2 Pro 上运行发布构建，每题 5 次。下表取混合集的 Dantzig 基线。**公开题共 4 题证明最优、8 题仅证可行、1 题无结论。** [CSV](rsi-public-v1.csv) 包含 45 题基线和 23 题候选训练的全部 340 次耗时。停止原因由求解器报告，证书结论由独立 checker 给出。内置题没有公开参考值，CSV 中相关列留空。
+2026-12-13，Apple M2 Pro 上运行发布构建，每题 5 次。下表取混合集的 Dantzig 基线。**公开题共 4 题证明最优、8 题仅证可行、1 题无结论。** [CSV](rsi-history/rsi-public-v1.csv) 包含 45 题基线和 23 题候选训练的全部 340 次耗时。停止原因由求解器报告，证书结论由独立 checker 给出。内置题没有公开参考值，CSV 中相关列留空。
 
 | 公开实例 | 变量 × 约束 | 已核验目标 | 公开最小值 | 证书结论 |
 | --- | ---: | ---: | ---: | --- |
@@ -113,14 +115,14 @@ python3 tools/rsi/run.py --corpus combined --agent codex \
 
 2026-12-13 在同一台 Apple M2 Pro 上，用上述 45 题混合集比较原始代码和[固定候选补丁](../tools/rsi/candidates/search-v1.patch)。两次构建都通过了训练选择和留出验收。**暂时只保留实验候选，产品求解器未更换。** 这是开发者显式传入的 `--candidate`，没有扩大普通 Codex proposer 可修改的文件范围。
 
-![两轮训练和留出耗时，以及公开题的最优性证书与目标值吻合情况](rsi-search-v1.png)
+![两轮训练和留出耗时，以及公开题的最优性证书与目标值吻合情况](rsi-history/rsi-search-v1.png)
 
 | 运行 | 训练集 23 题，基线 → 候选 | 训练耗时降幅 | 留出集 22 题，基线 → 候选 | 留出耗时降幅 |
 | --- | ---: | ---: | ---: | ---: |
 | 首次构建，每题 9 次 | 889.38 → 590.92 ms | 33.56% | 1768.34 → 1514.25 ms | 14.37% |
 | 独立重建，每题 7 次 | 906.75 → 648.28 ms | 28.51% | 1894.64 → 1616.34 ms | 14.69% |
 
-[两轮原始数据](rsi-search-v1.csv)记录了 1,440 次求解。`samples_seconds` 是每次的墙钟秒数，`reported_termination` 按相同顺序记录自报的停止原因。每题先取中位数，再在组内相加。两轮共用同一批题目，重建用于检查复现性。公开留出题在前一次实验中已公开，不能视为全新盲测。速度改善主要来自整数搜索。第一轮的留出多项式组从 470.7 ms 增至 486.3 ms，第二轮从 546.4 ms 降至 491.8 ms，未见稳定加速。
+[两轮原始数据](rsi-history/rsi-search-v1.csv)记录了 1,440 次求解。`samples_seconds` 是每次的墙钟秒数，`reported_termination` 按相同顺序记录自报的停止原因。每题先取中位数，再在组内相加。两轮共用同一批题目，重建用于检查复现性。公开留出题在前一次实验中已公开，不能视为全新盲测。速度改善主要来自整数搜索。第一轮的留出多项式组从 470.7 ms 增至 486.3 ms，第二轮从 546.4 ms 降至 491.8 ms，未见稳定加速。
 
 | 新达到参考值的题 | 分组 | 基线 → 候选 | 候选停止原因 |
 | --- | --- | ---: | --- |
@@ -137,7 +139,7 @@ python3 tools/rsi/run.py --corpus combined --agent codex \
 - 整数搜索复用节点模型，只更新上下界。舍入点先按目标和原约束筛选，进入当前最佳解前仍须通过独立可行性检查。对于单位成本的二元集合覆盖或打包，轮换起始列做贪心初解。STEIN27 从 512 个节点、19,547 次枢轴变成 265 个节点、20,000 次枢轴，触及的预算从节点数变为迭代次数。
 - 多项式证明树因节点数、深度或精确算术范围受限时，在剩余的算术工作预算内最多检查 512 个有理网格点。完整证明树不受这一步影响。额外点只用于改进可行解，耗尽算术工作预算时不会再启动网格搜索。
 
-节点、迭代、算术工作和超时上限保持不变。每次构建都先冻结原始检查器。候选通过 98 项 Rust 测试。[独立生成的回归题](../tests/rsi_search_candidate.py)含 24 个二元问题、10 个 LP 和 5 个平移平方和模型，二元题用穷举核对，LP 分别跑两种枢轴规则。49 组比较中 3 组多项式可行值改善，46 组持平，没有证书或解质量下降。
+节点、迭代、算术工作和超时上限保持不变。每次构建都先冻结原始检查器。候选通过 98 项 Rust 测试。[独立生成的回归题](../tests/rsi/rsi_search_candidate.py)含 24 个二元问题、10 个 LP 和 5 个平移平方和模型，二元题用穷举核对，LP 分别跑两种枢轴规则。49 组比较中 3 组多项式可行值改善，46 组持平，没有证书或解质量下降。
 
 ### 重建和复测
 
@@ -146,7 +148,7 @@ python3 tools/rsi/run.py --corpus combined --agent codex \
 ```sh
 python3 tools/rsi/public_benchmarks.py --fetch
 python3 tools/rsi/build_search.py --output artifacts/rsi/search-build
-python3 tests/rsi_search_candidate.py \
+python3 tests/rsi/rsi_search_candidate.py \
   --baseline artifacts/rsi/search-build/baseline \
   --candidate artifacts/rsi/search-build/candidate \
   --checker artifacts/rsi/search-build/oa-check-all
@@ -168,14 +170,14 @@ python3 tools/rsi/search_report.py artifacts/rsi/search-run-01/report.json \
 
 2026-12-13 的第二轮 RSI 以上一轮保留的 v1 为基线。两次独立构建均保留了 [v2 补丁](../tools/rsi/candidates/search-v2.patch)，没有改动生产求解器、检查器、算术实现、预算或验收门槛。首测直接使用上一轮保留的 v1 二进制和冻结检查器。复测从原始源码依次应用 v1、v2，两份候选源码与首测逐文件一致。
 
-![v1 与 v2 的训练和留出耗时，以及原 Rust 检查器的证书类别](rsi-search-v2.png)
+![v1 与 v2 的训练和留出耗时，以及原 Rust 检查器的证书类别](rsi-history/rsi-search-v2.png)
 
 | 每个版本每题重复 | 训练集 23 题，v1 → v2 | 降幅 | 留出集 22 题，v1 → v2 | 降幅 |
 | --- | ---: | ---: | ---: | ---: |
 | 9 次 | 586.90 → 457.97 ms | 21.97% | 1490.35 → 1269.77 ms | 14.80% |
 | 重建后 7 次 | 589.67 → 469.66 ms | 20.35% | 1509.50 → 1300.31 ms | 13.86% |
 
-[1,440 次测量](rsi-search-v2.csv)使用同一台 Apple M2 Pro 和相同的 45 题。每组取逐题耗时中位数之和，不含独立复验及后续代数验算。两版逐题的 Rust 证书类别、已认证 gap 和公开题目标值保持一致。留出集曾在前轮使用，复测衡量同一批题上的可重复性。首测留出集净节省约 221 ms，其中约 205 ms 来自 MARKSHARE1，目标值仍为 104，公开最优值为 1。FLUGPL 仍无可核验解。结果不足以推出任意 MIP 的提速比例。
+[1,440 次测量](rsi-history/rsi-search-v2.csv)使用同一台 Apple M2 Pro 和相同的 45 题。每组取逐题耗时中位数之和，不含独立复验及后续代数验算。两版逐题的 Rust 证书类别、已认证 gap 和公开题目标值保持一致。留出集曾在前轮使用，复测衡量同一批题上的可重复性。首测留出集净节省约 221 ms，其中约 205 ms 来自 MARKSHARE1，目标值仍为 104，公开最优值为 1。FLUGPL 仍无可核验解。结果不足以推出任意 MIP 的提速比例。
 
 ### 如何权衡证明和实测
 
@@ -217,17 +219,17 @@ $$
 | Booth | (1, 3) | 0 | 2 |
 | Three-Hump Camel | (0, 0) | 0 | 3 |
 
-两次构建的 v1 和 v2 都可生成并通过同样的[平方和证明](rsi-search-v2-sos.json)。Goldstein–Price 的可行值 278 没有通过这一证明。原 Rust 检查器仍报告公开题 4 道最优、8 道可行、1 道无结论。另有上述 4 道具备独立代数证明。验算器没有经过形式化验证，结果不回写原报告，也不参与发布评分。
+两次构建的 v1 和 v2 都可生成并通过同样的[平方和证明](rsi-history/rsi-search-v2-sos.json)。Goldstein–Price 的可行值 278 没有通过这一证明。原 Rust 检查器仍报告公开题 4 道最优、8 道可行、1 道无结论。另有上述 4 道具备独立代数证明。验算器没有经过形式化验证，结果不回写原报告，也不参与发布评分。
 
 ### 复核 v2
 
-两次构建均通过 98 项 Rust 测试。原 39 个生成模型的 49 组比较无退步。另用 [48 个独立枚举的小模型](../tests/rsi_pruning_candidate.py)复核，两个版本均得到 21 个精确最优和 27 个精确不可行，节点总数同为 82，枢轴总数从 158 降到 120。每版 44 个 Farkas 叶节点分别做乘子清零和反号两种篡改，每版 88 份损坏证书均遭拒绝。
+两次构建均通过 98 项 Rust 测试。原 39 个生成模型的 49 组比较无退步。另用 [48 个独立枚举的小模型](../tests/rsi/rsi_pruning_candidate.py)复核，两个版本均得到 21 个精确最优和 27 个精确不可行，节点总数同为 82，枢轴总数从 158 降到 120。每版 44 个 Farkas 叶节点分别做乘子清零和反号两种篡改，每版 88 份损坏证书均遭拒绝。
 
-仅复验已保存的恒等式可离线运行 `python3 tools/rsi/sos_audit.py --verify docs/rsi-search-v2-sos.json`。完整重建需先按上文准备 Cargo 依赖和公开题缓存。v2 补丁摘要为 `c9940fc74ad66aa2011e57c3201f42798926add6788eddab988cd74da6773ea3`。
+仅复验已保存的恒等式可离线运行 `python3 tools/rsi/sos_audit.py --verify docs/rsi-history/rsi-search-v2-sos.json`。完整重建需先按上文准备 Cargo 依赖和公开题缓存。v2 补丁摘要为 `c9940fc74ad66aa2011e57c3201f42798926add6788eddab988cd74da6773ea3`。
 
 ```sh
 python3 tools/rsi/build_search.py --version v2 --output artifacts/rsi/v2-build
-python3 tests/rsi_pruning_candidate.py --baseline artifacts/rsi/v2-build/baseline \
+python3 tests/rsi/rsi_pruning_candidate.py --baseline artifacts/rsi/v2-build/baseline \
   --candidate artifacts/rsi/v2-build/candidate --checker artifacts/rsi/v2-build/oa-check-all
 python3 tools/rsi/run.py --corpus combined --rounds 1 --repeats 9 \
   --baseline '["artifacts/rsi/v2-build/baseline","--rule","dantzig"]' \
@@ -241,7 +243,7 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 
 ## 第三轮整数松弛复用与初解搜索
 
-[第三轮报告](rsi.html#round-3) · [逐题记录](rsi-search-v3.csv) · [补丁](../tools/rsi/candidates/search-v3.patch) · [产品默认参数实测](../solver-plan.zh.html#defaults)
+[第三轮报告](rsi.html#round-3) · [逐题记录](rsi-history/rsi-search-v3.csv) · [补丁](../tools/rsi/candidates/search-v3.patch) · [产品默认参数实测](../solver-plan.zh.html#defaults)
 
 在提交 `69fdb2b` 上依次应用 v1、v2，再单独比较 v2 与 v3。两次构建各使用一个在应用补丁前编译的检查器。连续 LP 沿用 Dantzig，整数松弛沿用 Bland，节点上限 512，LP 枢轴上限 20,000。下表为逐题耗时中位数之和，不含外部证书复验。
 
@@ -250,7 +252,7 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 | 9 次 | 423.43 → 329.88 | 1,244.41 → 1,152.12 | 1,667.84 → 1,481.99 | 11.14% | 18/45 |
 | 独立重建后 7 次 | 421.11 → 334.47 | 1,235.09 → 1,162.53 | 1,656.19 → 1,497.00 | 9.61% | 28/45 |
 
-![第三轮训练、留出与公开证书结果](rsi-search-v3.png)
+![第三轮训练、留出与公开证书结果](rsi-history/rsi-search-v3.png)
 
 两次均通过原门槛。训练集降幅为 22.09% 和 20.57%，留出集为 7.42% 和 5.87%。剔除 MARKSHARE1 和 FLUGPL 后，另外 20 道留出题只快了 0.08% 和 0.63%。45 题的证书类别和核验结果保持不变。13 道公开题仍有 10 个目标值吻合、4 份最优证书、8 份可行证书和 1 道无结论。该组题已多次用于回归，不能视为全新盲测。
 
@@ -265,7 +267,7 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 
 ### 默认参数与计时波动
 
-[三方对照](rsi-defaults.csv)共 2,700 次调用，原版为本次源码基线 `69fdb2b`。每题每个版本连续跑 5 次，按题轮换三个版本的先后，重建后反向。CLI 计时包含 `oa solve` 内部复验。两种入口均在计时结束后用冻结的外部检查器复核。历史曲线中的 v2 值来自两轮耗时比连乘，本次三方比较直接测量同一份源码上的不同补丁组合。
+[三方对照](rsi-history/rsi-defaults.csv)共 2,700 次调用，原版为本次源码基线 `69fdb2b`。每题每个版本连续跑 5 次，按题轮换三个版本的先后，重建后反向。CLI 计时包含 `oa solve` 内部复验。两种入口均在计时结束后用冻结的外部检查器复核。历史曲线中的 v2 值来自两轮耗时比连乘，本次三方比较直接测量同一份源码上的不同补丁组合。
 
 | 入口 | 构建 | 原版（ms） | v2（ms） | v3（ms） | 原版到 v3 降幅 | v2 到 v3 降幅 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -274,11 +276,11 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 | 实验入口 | 首次 | 2,683.68 | 1,712.45 | 1,554.45 | 42.08% | 9.23% |
 | 实验入口 | 重建 | 2,521.60 | 1,641.86 | 1,448.66 | 42.55% | 11.77% |
 
-首次 CLI 测试中，MARKSHARE1 从 v2 的 586 ms 增至 v3 的 767 ms，重建后从 579 ms 降至 555 ms。保留全部样本，追加[交替顺序的 CLI 对照](rsi-paired.csv)。同一批二进制程序对每题每次构建各跑 6 对，每个版本各先跑 3 次。对 45 题逐题取中位数再求和，v3 相比 v2 分别降低 12.06% 和 10.39%。这 1,080 次补测只用于检查计时波动，不参与选优。
+首次 CLI 测试中，MARKSHARE1 从 v2 的 586 ms 增至 v3 的 767 ms，重建后从 579 ms 降至 555 ms。保留全部样本，追加[交替顺序的 CLI 对照](rsi-history/rsi-paired.csv)。同一批二进制程序对每题每次构建各跑 6 对，每个版本各先跑 3 次。对 45 题逐题取中位数再求和，v3 相比 v2 分别降低 12.06% 和 10.39%。这 1,080 次补测只用于检查计时波动，不参与选优。
 
 ### 复核 v3
 
-每次构建通过 105 项 Rust 测试。三个独立脚本分别比较 49 组搜索、48 个剪枝模型和 [36 个带正负系数的等式模型](../tests/rsi_residual_candidate.py)。最后一组穷举得到 30 个最优值、6 个不可行。两版均与穷举一致，每版分别拒绝 88 份被篡改的不可行性证书。固定补丁的 SHA-256 为 `d0d50e80acfe7b0801ee76d3ecdb6cffbc3cc1416a4f898a39371c026dd45a39`。
+每次构建通过 105 项 Rust 测试。三个独立脚本分别比较 49 组搜索、48 个剪枝模型和 [36 个带正负系数的等式模型](../tests/rsi/rsi_residual_candidate.py)。最后一组穷举得到 30 个最优值、6 个不可行。两版均与穷举一致，每版分别拒绝 88 份被篡改的不可行性证书。固定补丁的 SHA-256 为 `d0d50e80acfe7b0801ee76d3ecdb6cffbc3cc1416a4f898a39371c026dd45a39`。
 
 先用 `cargo build --locked -p solver-lab -p optimize-cli --bins` 准备实验入口和 CLI 依赖，用 `python3 tools/rsi/public_benchmarks.py --fetch` 准备公开题缓存。绘图另需 Matplotlib 和中文字体。以下命令用两个全新目录构建，计时任务顺序执行。归档中正式实验和补充对照各自独立构建了两次。复现时可用 `--with-defaults` 一并生成全部程序。
 
@@ -288,7 +290,7 @@ for run in 1 2; do
   build="$work/build-$run"
   python3 tools/rsi/build_search.py --version v3 --with-defaults --output "$build"
   for suite in rsi_search_candidate rsi_pruning_candidate rsi_residual_candidate; do
-    python3 "tests/$suite.py" --baseline "$build/baseline" \
+    python3 "tests/rsi/$suite.py" --baseline "$build/baseline" \
       --candidate "$build/candidate" --checker "$build/oa-check-all"
   done
   repeats=9
@@ -319,7 +321,7 @@ python3 tools/rsi/direct.py "$work/build-1" "$work/build-2" --paired --output "$
 
 **合计用时下降 29.44% 和 27.97%。** 训练集下降 20.77% 和 22.44%，留出集下降 31.96% 和 29.71%。剔除两道主要耗时题后，剩余 20 道留出题首测快 3.01%，复测慢 1.16%。核验目标值与证据等级全部不变。另测默认参数共 2,700 次，每题每版 5 次，按题轮换顺序，重建时反向。CLI 相比 v3 节省 26.32% 和 24.42%，相比产品版节省 55.62% 和 54.70%。后者约 96% 的净节省来自 4 道 MIPLIB 3 题。
 
-![第四轮训练、留出与公开证书结果](rsi-search-v4.png)
+![第四轮训练、留出与公开证书结果](rsi-history/rsi-search-v4.png)
 
 单纯形更新 `x + y·z` 时先合并为一个精确分数，只约分一次。如果中间整数超出范围，回退到原有的交叉约分再相加。整数搜索的节点和 LP 预算不变。算术受限且没有可行点时，另尝试至多 128 次单位递增和不多于递增次数的回退。输出前必须独立检查。这种启发式可能停滞或再次溢出而无结果，不能提供目标界或剪枝依据。
 
@@ -337,7 +339,7 @@ for run in 1 2; do
   build="$work/build-$run"
   python3 tools/rsi/build_search.py --version v4 --with-defaults --output "$build"
   for suite in rsi_search_candidate rsi_recovery_candidate; do
-    python3 "tests/$suite.py" --baseline "$build/baseline" \
+    python3 "tests/rsi/$suite.py" --baseline "$build/baseline" \
       --candidate "$build/candidate" --checker "$build/oa-check-all"
   done
   repeats=9
@@ -507,18 +509,18 @@ proposer 从 stdin 读取 JSON：轮次、剩余轮数、当前 incumbent 的命
 
 ```sh
 cargo build --locked -j1 -p optimize-cli -p solver-checker -p solver-lab --bins
-python3 tests/rsi_process_smoke.py
-python3 tests/rsi_protocol_smoke.py
-python3 tests/rsi_registry_smoke.py
-python3 tests/rsi_smoke.py
-python3 tests/rsi_agent_smoke.py
-python3 tests/rsi_mps_smoke.py
-python3 tests/rsi_functions_smoke.py
-python3 tests/rsi_public_smoke.py
-python3 tests/rsi_direct_smoke.py
-python3 tests/rsi_sos_smoke.py
-python3 tests/miplib_residual_smoke.py
-python3 tools/rsi/sos_audit.py --verify docs/rsi-search-v2-sos.json
+python3 tests/rsi/rsi_process_smoke.py
+python3 tests/rsi/rsi_protocol_smoke.py
+python3 tests/rsi/rsi_registry_smoke.py
+python3 tests/rsi/rsi_smoke.py
+python3 tests/rsi/rsi_agent_smoke.py
+python3 tests/rsi/rsi_mps_smoke.py
+python3 tests/rsi/rsi_functions_smoke.py
+python3 tests/rsi/rsi_public_smoke.py
+python3 tests/rsi/rsi_direct_smoke.py
+python3 tests/rsi/rsi_sos_smoke.py
+python3 tests/scaling/miplib_residual_smoke.py
+python3 tools/rsi/sos_audit.py --verify docs/rsi-history/rsi-search-v2-sos.json
 python3 tools/rsi/html_report.py --check
 python3 tools/rsi/html_report_en.py --check
 python3 tools/project_page.py --check

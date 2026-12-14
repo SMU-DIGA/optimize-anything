@@ -1,0 +1,30 @@
+# 文档与仓库导航
+
+[English](README.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [开发计划](../PLAN.md)
+
+## 使用求解器
+
+从[使用指南](guide.zh-CN.md)和[示例模型](../examples/)开始。[结果保证](optimization-guarantees.md)介绍如何解读求解结论，[形式化验证](formal-verification.md)说明 Lean 证明覆盖哪些内容以及如何复验。
+
+## 查找实验
+
+| 想了解什么 | 报告与证据 |
+| --- | --- |
+| 每轮 RSI 改进了什么 | [实验记录](rsi.md) · [交互报告](rsi.html) · [前四轮数据与图表](rsi-history/) |
+| 哪些背包问题已经证明最优 | [第 5 轮](rsi-v5/README.zh-CN.md) · [逐次运行记录](rsi-v5/paired.csv) · [Lean 示例](rsi-v5/example.lean) |
+| 题型和规模如何影响结果 | [五条求解路线](rsi-tracks/README.zh-CN.md) · [1,500 题扩展验证](rsi-validation/README.zh-CN.md) · [规模曲线](rsi-validation/curves.zh-CN.svg) |
+| 与其他求解器在公开题上差距多大 | [规模测试](scaling/README.md) · [扩展评测](scaling/expanded/README.md) · [商业求解器对照](scaling/commercial/README.zh-CN.md) |
+
+[v4 搜索计时表](rsi-search-v4.csv)和 [v4 默认参数对照表](rsi-defaults-v4.csv)保留在本目录，供[已冻结的对照脚本](../tools/rsi/track_control.py)按原路径读取。
+
+## 参与开发
+
+| 要做的事 | 入口 |
+| --- | --- |
+| 修改求解器 | [Rust 模块](../crates/) · [命令行](../crates/optimize-cli/) · [证书检查器](../crates/solver-checker/) · [Lean 证明](../proofs/) |
+| 运行实验 | [RSI 工具](../tools/rsi/) · [候选补丁](../tools/rsi/candidates/) · [规模评测工具](../tools/scaling/) |
+| 运行测试 | [命令行与安装](../tests/cli/) · [证明](../tests/proofs/) · [RSI](../tests/rsi/) · [规模评测](../tests/scaling/) · [文档](../tests/public_docs_smoke.py) |
+| 更新网站 | [首页各板块](../tools/project/) · [RSI 报告模板与图表](../tools/rsi/reports/) · [站点资源](project/) · [部署指南](deployment.zh-CN.md) |
+| 发布版本 | [发布指南](releasing.md) · [脚本](../scripts/) · [GitHub Actions](../.github/workflows/) |
+
+请从仓库根目录执行命令。本地实验输出放在 `artifacts/`，Cargo 构建产物放在 `target/`。Git 会忽略这两个目录。

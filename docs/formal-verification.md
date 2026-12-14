@@ -4,6 +4,16 @@
 
 **[研究计划](../solver-plan.zh.html#mission)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
 
+## 复验 RSI 生成的背包证明
+
+[第 5 轮](rsi-v5/README.zh-CN.md)的回归题 702 上，v4 找到了收益为 3,934 的可行解。[v5 的证书](rsi-v5/example.lean)证明收益 3,941 可达，且不存在收益更高的可行方案。安装 elan 后，在仓库根目录运行以下命令。
+
+```sh
+(cd proofs && lean ../docs/rsi-v5/example.lean)
+```
+
+文件包含[通用定理](project/KnapsackV5.lean)、64 件物品的模型和 49 个节点的证明树。Lean 对文件中的模型核验 `V5Replay.confirmed`。证书导出、JSON 转换、Rust 实现和其他题目均在该证明的范围之外。
+
 ## 复验一道题的全局最优性
 
 [网页示例](../solver-plan.zh.html#proof-example)选取了 MINLPLib 的 `st_e01`。[原始评测](rsi-tracks/results.csv)使用 Bernstein 界。另行编写的 [Lean 证明](project/StE01.lean)从人工转录的 [GAMS 模型](https://minlplib.org/gms/st_e01.gms)出发。安装 elan 后，在仓库根目录运行以下命令。
@@ -55,10 +65,10 @@ python3 scripts/export-lean-certificate.py "$work/production.json" \
 
 生成的具体定理使用 `decide +kernel` 检查原始可行性、对偶条件和目标关系，并应用已证明的通用定理。LP 最优与不可行定理分别命名为 `checked_optimum` 和 `checked_infeasible`；有离散坐标的结论分别命名为 `checked_integer_optimum` 和 `checked_integer_infeasible`。它不会信任 Rust 返回的 `status`、`accepted` 或已有 checker 的结论。省略 `--check` 只会生成待检文件，不能视为证明成功。
 
-`tests/lean_smoke.py` 已检查生产示例的最优性、不可行模型的 Farkas 证书，以及包含有理数、负数、等式和最小化的模型；篡改原始解、对偶乘子或矛盾证书会被 Lean 拒绝。回归还构造了包含伪造公理和弱化定义的编译缓存：直接加载该缓存可以接受错误命题，但正式导出检查会忽略它并拒绝错误证书。运行：
+`tests/proofs/lean_smoke.py` 已检查生产示例的最优性、不可行模型的 Farkas 证书，以及包含有理数、负数、等式和最小化的模型；篡改原始解、对偶乘子或矛盾证书会被 Lean 拒绝。回归还构造了包含伪造公理和弱化定义的编译缓存：直接加载该缓存可以接受错误命题，但正式导出检查会忽略它并拒绝错误证书。运行：
 
 ```sh
-python3 tests/lean_smoke.py
+python3 tests/proofs/lean_smoke.py
 ```
 
 [形式化验证工作流](../.github/workflows/formal-proofs.yml)仅支持手动触发，包含 Lean 构建、`leanchecker` 与回归测试。早期成功记录只适用于当时的代码和输入。
@@ -76,7 +86,7 @@ incumbent 的可行性和变量域在原始根模型上由 Lean 检查。连续�
 运行完整 MIP 回归：
 
 ```sh
-python3 tests/mip_lean_smoke.py
+python3 tests/proofs/mip_lean_smoke.py
 ```
 
 回归包含非平凡整数最优、仅整数域不可行、含分数连续坐标的混合解、嵌套二元分支、负数切点与最小化；同时检查结构畸形以及伪造 incumbent、对偶/Farkas 叶、子节点域等错误证据。

@@ -53,7 +53,7 @@ LNS 对随机重启取得 **18 胜、26 平、4 负**。按胜、平、负排序
 
 ```sh
 python3 tools/rsi/tracks.py audit
-python3 -m unittest discover -s tests -p 'rsi_track*.py'
+python3 -m unittest discover -s tests/rsi -p 'rsi_track*.py'
 ```
 
 记录环境为 macOS ARM64、Python 3.10.10 和下列包版本。重新构建需要稳定版 Rust 工具链、Git 和兼容版本的 Python。全新仓库首次编译、下载数据需要联网。请选择尚未使用的构建与输出目录。

@@ -1,0 +1,304 @@
+--- a/crates/solver-mip/src/lib.rs
++++ b/crates/solver-mip/src/lib.rs
+@@ -58,6 +58,7 @@
+
+ type Bounds = Vec<(String, String)>;
+ struct Search {
++    algorithm: &'static str,
+     nodes: Vec<Option<MipNode>>,
+     pending: Vec<(usize, Bounds)>,
+     incumbent: Option<Vec<String>>,
+@@ -81,6 +82,7 @@
+     cancellation: Option<&AtomicBool>,
+ ) -> SolveResult {
+     let mut search = Search {
++        algorithm: "exact_branch_and_bound",
+         nodes: vec![None],
+         pending: vec![(
+             0,
+@@ -167,7 +169,7 @@
+         },
+         status,
+         message,
+-        algorithm: "exact_branch_and_bound".into(),
++        algorithm: search.algorithm.into(),
+         nodes_explored: search.nodes_explored,
+         lp_iterations: search.iterations,
+         iterations: search.iterations,
+@@ -251,6 +253,153 @@
+     )
+ }
+
++/// Single-row binary packing. The incumbent and the proof are independent:
++/// no DP table entry can close a node. The regular branch-and-bound loop
++/// verifies every LP / Farkas leaf and exports its original proof format.
++struct Knapsack {
++    capacity: usize,
++    weights: Vec<u32>,
++    profits: Vec<u32>,
++    order: Vec<usize>,
++}
++
++impl Knapsack {
++    fn recognize(model: &Model, lp: &CanonicalModel, options: &SolveOptions) -> Option<Self> {
++        let n = model.variables.len();
++        // Keep the simplex path for callers requesting tighter pivot budgets.
++        if options.iteration_limit < SolveOptions::default().iteration_limit
++            || model.sense != "max"
++            || !(1..=64).contains(&n)
++            || model.constraints.len() != 1
++            || model.constraints[0].relation != "le"
++            || !lp.b[0].is_integer()
++            || model.variables.iter().enumerate().any(|(i, v)| {
++                v.kind != "binary"
++                    || lp.b[1 + 2 * i] != Rational::ONE
++                    || lp.b[2 + 2 * i] != Rational::ZERO
++            })
++        {
++            return None;
++        }
++        let capacity = usize::from(u16::try_from(lp.b[0].numerator()).ok()?);
++        let positive = |v: &Rational| {
++            if v.is_integer() && v.numerator() > 0 {
++                u32::try_from(v.numerator()).ok()
++            } else {
++                None
++            }
++        };
++        let weights: Vec<_> = lp.a[0].iter().map(positive).collect::<Option<_>>()?;
++        let profits: Vec<_> = lp.objective.iter().map(positive).collect::<Option<_>>()?;
++        let mut order: Vec<_> = (0..n).collect();
++        // Exact descending density, retaining input order on ties.
++        order.sort_by(|&a, &b| {
++            (u64::from(profits[b]) * u64::from(weights[a]))
++                .cmp(&(u64::from(profits[a]) * u64::from(weights[b])))
++        });
++        Some(Self {
++            capacity,
++            weights,
++            profits,
++            order,
++        })
++    }
++
++    fn seed(&self, cancellation: Option<&AtomicBool>) -> Option<Vec<String>> {
++        // At most 65,536 (profit, mask) pairs and 64 passes. Descending
++        // capacity prevents reuse. Total profit is at most 64 * (2^32 - 1).
++        let mut best = vec![(0u64, 0u64); self.capacity + 1];
++        for (i, &weight) in self.weights.iter().enumerate() {
++            if cancellation_requested(cancellation) {
++                return None;
++            }
++            for cap in (weight as usize..=self.capacity).rev() {
++                if cap % 4096 == 0 && cancellation_requested(cancellation) {
++                    return None;
++                }
++                let (profit, mask) = best[cap - weight as usize];
++                let value = profit + u64::from(self.profits[i]);
++                if value > best[cap].0 {
++                    best[cap] = (value, mask | (1u64 << i));
++                }
++            }
++        }
++        let mask = best[self.capacity].1;
++        Some(
++            (0..self.weights.len())
++                .map(|i| ((mask >> i) & 1).to_string())
++                .collect(),
++        )
++    }
++
++    fn relaxation(&self, bounds: &Bounds) -> Result<solver_core::SolveResult, ModelError> {
++        // Only binary splits at zero can occur below the recognized root.
++        let mut remaining = self.capacity as i128;
++        let mut primal = vec![Rational::ZERO; bounds.len()];
++        for (i, (lower, _)) in bounds.iter().enumerate() {
++            if lower.parse::<Rational>()? == Rational::ONE {
++                primal[i] = Rational::ONE;
++                remaining -= i128::from(self.weights[i]);
++            }
++        }
++        let mut result = solver_core::SolveResult {
++            status: "optimal_candidate".into(),
++            message: String::new(),
++            solution: None,
++            objective: None,
++            certificate: None,
++            infeasibility_certificate: None,
++            algorithm: "fractional_knapsack".into(),
++            iterations: 0,
++            vertices_checked: 0,
++        };
++        let mut dual = vec!["0".to_string(); 1 + 2 * bounds.len()];
++        if remaining < 0 {
++            // Capacity row + sum w_i * (-x_i <= -lower_i) gives 0 <= remaining < 0.
++            dual[0] = "1".into();
++            for (i, w) in self.weights.iter().enumerate() {
++                dual[2 + 2 * i] = w.to_string();
++            }
++            result.status = "infeasible_candidate".into();
++            result.infeasibility_certificate =
++                Some(solver_core::InfeasibilityCertificate { version: 1, dual });
++            return Ok(result);
++        }
++
++        // Fill free items by density. The first item that does not fit sets
++        // the capacity price, including when the capacity is exactly exhausted.
++        let mut price = Rational::ZERO;
++        for &i in &self.order {
++            if primal[i] == Rational::ONE || bounds[i].1.parse::<Rational>()?.is_zero() {
++                continue;
++            }
++            let weight = i128::from(self.weights[i]);
++            if remaining < weight {
++                primal[i] = Rational::new(remaining, weight)?;
++                price = Rational::new(i128::from(self.profits[i]), weight)?;
++                break;
++            }
++            primal[i] = Rational::ONE;
++            remaining -= weight;
++        }
++        // Upper and lower rows get the positive and negative parts of p_i - price*w_i.
++        // A fixed bit has both bounds tight. The same formula works without modification.
++        dual[0] = price.to_string();
++        for (i, &w) in self.weights.iter().enumerate() {
++            let offset = i128::from(self.profits[i]) * price.denominator()
++                - price.numerator() * i128::from(w);
++            let row = 1 + 2 * i + usize::from(offset < 0);
++            dual[row] = Rational::new(offset.abs(), price.denominator())?.to_string();
++        }
++        result.certificate = Some(solver_core::Certificate {
++            version: 1,
++            primal: primal.iter().map(ToString::to_string).collect(),
++            dual,
++        });
++        Ok(result)
++    }
++}
++
+ fn run(
+     model: &Model,
+     options: &SolveOptions,
+@@ -275,10 +424,19 @@
+             "MIP 预算需为 1–{MAX_PROOF_NODES} 个节点，1–100000 次总 LP 枢轴。"
+         )));
+     }
+-    if let Some(candidate) = cardinality_seed(model, &canonical, cancellation) {
++    let packing = Knapsack::recognize(model, &canonical, options);
++    if let Some(problem) = &packing {
++        search.algorithm = "exact_knapsack_branch_and_bound";
++        let Some(candidate) = problem.seed(cancellation) else {
++            return Ok("cancelled");
++        };
+         update_incumbent(model, &canonical.objective, candidate, search)?;
+-    }
+-    seed_packing(model, &canonical, search, cancellation)?;
++    } else {
++        if let Some(candidate) = cardinality_seed(model, &canonical, cancellation) {
++            update_incumbent(model, &canonical.objective, candidate, search)?;
++        }
++        seed_packing(model, &canonical, search, cancellation)?;
++    }
+     // Node bounds are the only mutable part of the relaxation.
+     let mut node_model = model.clone();
+     let mut lp = model.prepare_relaxations()?;
+@@ -299,11 +457,14 @@
+             v.upper.clone_from(upper);
+         }
+         search.nodes_explored += 1;
+-        let relaxation = lp.solve_node(
+-            &bounds,
+-            (options.iteration_limit - search.iterations).min(10_000),
+-            cancellation,
+-        )?;
++        let relaxation = match packing.as_ref().map(|k| k.relaxation(&bounds)) {
++            Some(Ok(result)) => result,
++            _ => lp.solve_node(
++                &bounds,
++                (options.iteration_limit - search.iterations).min(10_000),
++                cancellation,
++            )?,
++        };
+         search.iterations = search
+             .iterations
+             .checked_add(relaxation.iterations)
+@@ -780,6 +941,55 @@
+ }
+
+ #[cfg(test)]
++mod knapsack_tests {
++    use super::*;
++    use serde_json::json;
++
++    pub(super) fn example() -> Model {
++        serde_json::from_value(json!({
++            "name": "fractional bound", "sense": "max",
++            "variables": [
++                {"name": "x", "kind": "binary", "lower": "0.0", "upper": "1"},
++                {"name": "y", "kind": "binary", "lower": "0", "upper": "2/2"}
++            ],
++            "objective": ["3", "2"],
++            "constraints": [{"name": "cap", "relation": "le", "coefficients": ["3", "7"], "rhs": "4"}]
++        }))
++        .unwrap()
++    }
++
++    #[test]
++    fn fractional_bound_requires_a_split_even_if_its_floor_matches_the_best() {
++        let model = example();
++        // LP optimum 23/7, integer optimum 3. DP alone gives no proof.
++        let short = solve_with_limit(&model, 1);
++        assert_eq!(short.algorithm, "exact_knapsack_branch_and_bound");
++        assert_eq!(short.status, "node_limit");
++        assert_eq!(short.objective.as_deref(), Some("3"));
++        assert!(short.mip_certificate.is_none());
++        let result = solve(&model);
++        assert_eq!(result.lp_iterations, 0);
++        let proof = result.mip_certificate.unwrap();
++        assert!(matches!(proof.nodes[0], MipNode::Split { variable: 1, .. }));
++        assert!(proof
++            .nodes
++            .iter()
++            .any(|n| matches!(n, MipNode::Infeasible { .. })));
++        assert!(solver_checker::verify_mip(&model, &proof).accepted);
++    }
++
++    #[test]
++    fn fractional_capacity_routes_back_to_the_general_solver() {
++        let mut model = example();
++        model.constraints[0].rhs = "7/2".into();
++        let result = solve(&model);
++        assert_eq!(result.algorithm, "exact_branch_and_bound");
++        assert_eq!(result.objective.as_deref(), Some("3"));
++        assert!(solver_checker::verify_mip(&model, &result.mip_certificate.unwrap()).accepted);
++    }
++}
++
++#[cfg(test)]
+ mod cancellation_tests {
+     use super::*;
+     use std::cell::RefCell;
+@@ -804,6 +1014,23 @@
+         fn drop(&mut self) {
+             CANCEL_AFTER.with(|hook| *hook.borrow_mut() = None);
+         }
++    }
++
++    #[test]
++    fn cancellation_after_analytic_split_drops_the_proof() {
++        let model = knapsack_tests::example();
++        let flag = Arc::new(AtomicBool::new(false));
++        CANCEL_AFTER.with(|hook| *hook.borrow_mut() = Some((1, flag.clone())));
++        let _guard = HookGuard;
++        let result = solve_with_options_and_cancellation(
++            &model,
++            &SolveOptions::default(),
++            Some(flag.as_ref()),
++        );
++        assert_eq!(result.status, "cancelled");
++        assert_eq!(result.nodes_explored, 1);
++        assert!(result.mip_certificate.is_none());
++        assert!(verify_feasible(&model, result.solution.as_ref().unwrap()).accepted);
+     }
+
+     #[test]

@@ -1,0 +1,30 @@
+# Documentation and repository map
+
+**English** · [简体中文](README.zh-CN.md) · [Project overview](../README.md) · [Roadmap](../PLAN.en.md)
+
+## Use the solver
+
+Start with the [user guide](guide.md) and [example models](../examples/). The [guarantees](optimization-guarantees.en.md) explain how to read a result. [Formal verification](formal-verification.en.md) describes the scope of the Lean proofs and how to replay them.
+
+## Find an experiment
+
+| Question | Report and evidence |
+| --- | --- |
+| What changed in each RSI round? | [Experiment log](rsi.en.md) · [Interactive report](rsi.en.html) · [Rounds 1–4 data and plots](rsi-history/) |
+| Which knapsack results have a proof? | [Round 5](rsi-v5/README.md) · [Individual runs](rsi-v5/paired.csv) · [Lean example](rsi-v5/example.lean) |
+| How do results vary by problem type and size? | [Five solver tracks](rsi-tracks/README.md) · [Validation on 1,500 problems](rsi-validation/README.md) · [Scaling curves](rsi-validation/curves.svg) |
+| How do the solvers compare on public problems? | [Scaling](scaling/README.en.md) · [Expanded tests](scaling/expanded/README.en.md) · [Commercial baselines](scaling/commercial/README.md) |
+
+The [v4 search measurements](rsi-search-v4.csv) and [v4 default settings comparison](rsi-defaults-v4.csv) stay here because the [frozen control](../tools/rsi/track_control.py) reads them by path.
+
+## Work on the project
+
+| Task | Where to start |
+| --- | --- |
+| Change the solver | [Rust crates](../crates/) · [CLI](../crates/optimize-cli/) · [Certificate checker](../crates/solver-checker/) · [Lean proofs](../proofs/) |
+| Run research experiments | [RSI tools](../tools/rsi/) · [Candidate patches](../tools/rsi/candidates/) · [Scaling tools](../tools/scaling/) |
+| Run tests | [CLI and installation](../tests/cli/) · [Proofs](../tests/proofs/) · [RSI](../tests/rsi/) · [Scaling](../tests/scaling/) · [Documentation](../tests/public_docs_smoke.py) |
+| Update the website | [Homepage sections](../tools/project/) · [RSI report templates and charts](../tools/rsi/reports/) · [Site assets](project/) · [Deployment guide](deployment.md) |
+| Publish a release | [Release guide](releasing.en.md) · [Scripts](../scripts/) · [GitHub Actions](../.github/workflows/) |
+
+Run commands from the repository root. Local experiment output belongs in `artifacts/`. Cargo writes builds to `target/`. Both directories are ignored by Git.

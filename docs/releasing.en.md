@@ -61,7 +61,7 @@ OA_RELEASE_BASE_URL="file://$work/releases" bash scripts/install.sh \
 "$work/install/bin/optimize-anything" verify "$work/certificate.json" --json
 ```
 
-The production example should yield objective `9` with the claim `exact_optimal`. The [installer tests](../tests/binary_install_smoke.py) cover checksum failures and existing command names.
+The production example should yield objective `9` with the claim `exact_optimal`. The [installer tests](../tests/cli/binary_install_smoke.py) cover checksum failures and existing command names.
 
 ## Rehearse and publish
 

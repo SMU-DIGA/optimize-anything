@@ -61,7 +61,7 @@ OA_RELEASE_BASE_URL="file://$work/releases" bash scripts/install.sh \
 "$work/install/bin/optimize-anything" verify "$work/certificate.json" --json
 ```
 
-生产示例应返回目标值 `9`，核验结论为 `exact_optimal`。[安装器测试](../tests/binary_install_smoke.py)另覆盖校验失败、已有命令冲突等情况。
+生产示例应返回目标值 `9`，核验结论为 `exact_optimal`。[安装器测试](../tests/cli/binary_install_smoke.py)另覆盖校验失败、已有命令冲突等情况。
 
 ## 验证与发布
 

@@ -87,7 +87,7 @@
 
 ```sh
 python3 tools/scaling/expanded_report.py --check
-python3 tests/netlib_check_smoke.py
+python3 tests/scaling/netlib_check_smoke.py
 ```
 
 ### 重新计时
