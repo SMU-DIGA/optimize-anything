@@ -29,6 +29,7 @@ PAIRS = [
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
     ('docs/peers/README.md', 'docs/peers/README.zh-CN.md'),
+    ('docs/rsi-v21/README.md', 'docs/rsi-v21/README.zh-CN.md'),
     ('docs/rsi-v19/README.md', 'docs/rsi-v19/README.zh-CN.md'),
     ('docs/rsi-v16/README.md', 'docs/rsi-v16/README.zh-CN.md'),
     ('docs/rsi-v14/README.md', 'docs/rsi-v14/README.zh-CN.md'),
@@ -142,15 +143,24 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 20):
+                    for version in range(11, 22):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
                                   'trials.jsonl.gz', 'proofs.jsonl.gz',
                                   'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
-                        for version in (12, 14, 16, 19):
+                        for version in (12, 14, 16, 19, 21):
                             self.assertIn(f'rsi-v{version}/{asset}', content)
-                    for version in (14, 16, 19):
+                    for version in (14, 16, 19, 21):
                         self.assertIn(f'rsi-v{version}/feedback.json', content)
+                    self.assertIn('rsi-v21/instances.csv', content)
+                    tsp = content.split('id="round-20"', 1)[1].split('</section>', 1)[0]
+                    self.assertIn('id="round-21"', tsp)
+                    with (ROOT / 'docs/rsi-v21/results.csv').open(newline='') as stream:
+                        seen = {(r['name'], r['engine']): r for r in csv.DictReader(stream)}
+                    for model in ('gr17', 'fri26'):
+                        self.assertIn(' → '.join(seen[model, v]['lower'] for v in ('base', 'v20', 'v21')), tsp)
+                    self.assertIn(' → '.join(seen['ch150', v]['cost'] for v in ('base', 'v20', 'v21')), tsp)
+                    self.assertIn('rsi-v21/tours' + ('.svg' if lang == 'en' else '.zh-CN.svg'), tsp)
                     for version, proof in [(8, 'project/PackingV8.lean'), (9, 'rsi-v9/example.lean'),
                                            (10, 'project/MixedV10.lean')]:
                         marker = f'id="round-{version}"'
@@ -198,6 +208,7 @@ class PublicDocs(unittest.TestCase):
                       *(ROOT / 'docs/rsi-v9').iterdir(), ROOT / 'docs/project/PackingV8.lean',
                       *(ROOT / 'docs/rsi-v12').iterdir(), *(ROOT / 'docs/rsi-v14').iterdir(),
                       *(ROOT / 'docs/rsi-v16').iterdir(), *(ROOT / 'docs/rsi-v19').iterdir(),
+                      *(ROOT / 'docs/rsi-v21').iterdir(),
                       *(ROOT / 'docs/rsi-v10').rglob('*'), ROOT / 'docs/project/MixedV10.lean',
                       ROOT / 'docs/project/IntegerV7.lean',
                       ROOT / 'docs/project/NetlibV6.lean']:
@@ -285,6 +296,24 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(states.count(state), card[key])
         self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
         self.assertIn('docs/scorecard/scorecard.json', Page(content).links)
+        tsp = card['families']['combinatorial']
+        self.assertIn('RSI v21', content)
+        self.assertEqual(tsp['version'], 'v21')
+        self.assertEqual(tsp['earlier'], {'library': 'PSPLIB J30', 'measured': 432})
+        self.assertEqual(tsp['cells']['peers']['state'], 'none')
+        self.assertNotIn('full', {c['state'] for c in tsp['cells'].values()})
+        with (ROOT / 'docs/rsi-v21/results.csv').open(newline='') as stream:
+            tours = [r for r in csv.DictReader(stream) if r['engine'] == 'v21']
+        self.assertEqual(len(tours), 40)
+        held = [r for r in tours if r['split'] == 'held_out']
+        self.assertEqual(len(held), 32)
+        self.assertEqual(tsp['cells']['unseen']['done'], sum(int(r['optimal']) for r in held))
+        self.assertEqual(tsp['cells']['proof']['done'], sum(int(r['optimal']) for r in tours))
+        self.assertEqual(tsp['cells']['quality']['done'],
+                         sum(r['cost'] != '' and int(r['cost'])*100 <= int(r['reference'])*101 for r in tours))
+        self.assertEqual(tsp['cells']['scale']['done'],
+                         sum(int(r['optimal']) for r in tours if int(r['cities']) > 100))
+        self.assertFalse({r['name'] for r in held if r['name'] in json.dumps(tsp)})
         lp = card['families']['lp']
         self.assertEqual(lp['version'], 'v16')
         with (ROOT / 'docs/rsi-v16/results.csv').open(newline='') as stream:
@@ -574,6 +603,18 @@ class PublicDocs(unittest.TestCase):
             decisions[i] = bool(held and not decision['failures'] and not decision['lost_endpoints'])
             self.assertEqual(decision['passed'], decisions[i])
             changes.append((f'{len(held)}/16', f'{mip_summary["total"][version]["median_ms"]:.0f}ms'))
+        tsp_summary = json.loads((ROOT / 'docs/rsi-v21/summary.json').read_text())
+        tsp = results(21)
+        for i, previous in ((20, 'base'), (21, 'v20')):
+            version = f'v{i}'
+            decision = tsp_summary[version]
+            old = sum(int(r['optimal']) for r in tsp if r['engine'] == previous)
+            new = [r for r in tsp if r['engine'] == version]
+            proofs = sum(int(r['optimal']) for r in new)
+            matches = sum(int(r['matched']) for r in new)
+            changes.append((f'{old}→{proofs}/40', f'{proofs-old:+}', str(matches),
+                            f'{tsp_summary["total"][version]["median_ms"]:.0f}ms'))
+            decisions[i] = decision['passed']
 
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
@@ -639,7 +680,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 20))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 22))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):

@@ -33,6 +33,7 @@
 | RSI 的评测覆盖了哪些维度 | [评测记分卡](plan.zh-CN.md#评测记分卡) · [记分卡数据](scorecard/scorecard.json) |
 | COPT、HiGHS 在同样的题上表现如何 | [对照实验](peers/README.zh-CN.md) · [逐题结果](peers/results.csv) · [实验协议](peers/protocol.json) |
 | RSI 在新增公开题上还有提升吗 | [四套题库与复现](benchmarks/README.zh-CN.md) · [逐题结果](benchmarks/results.csv) · [MIPLIB 读取诊断](benchmarks/mip-diagnostics.csv) |
+| 旅行商路线是否最短 | [第 20、21 轮](rsi-v21/README.zh-CN.md) · [路线对比](rsi-v21/tours.zh-CN.svg) · [证明与耗时](rsi-v21/curves.zh-CN.svg) · [逐题结果](rsi-v21/results.csv) |
 | 整数分支能否改善下界和可行解 | [第 17 至 19 轮](rsi-v19/README.zh-CN.md) · [解质量和耗时](rsi-v19/curves.zh-CN.svg) · [逐题结果](rsi-v19/results.csv) |
 | Netlib 能精确证明多少题最优 | [第 15、16 轮](rsi-v16/README.zh-CN.md) · [限时成绩](rsi-v16/curves.zh-CN.svg) · [逐题结果](rsi-v16/results.csv) |
 | 新的整数解离最优值有多远 | [第 13、14 轮](rsi-v14/README.zh-CN.md) · [解质量和耗时](rsi-v14/curves.zh-CN.svg) · [逐题结果](rsi-v14/results.csv) |

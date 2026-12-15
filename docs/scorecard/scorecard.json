@@ -1124,38 +1124,44 @@
       }
     },
     "combinatorial": {
-      "library": "PSPLIB J30",
-      "measured": 432,
+      "version": "v21",
+      "library": "TSPLIB symmetric",
+      "catalog": 111,
+      "measured": 40,
+      "earlier": {
+        "library": "PSPLIB J30",
+        "measured": 432
+      },
       "cells": {
         "panel": {
           "state": "part",
-          "done": null,
-          "total": null
+          "done": 40,
+          "total": 111
         },
         "quality": {
           "state": "part",
-          "done": null,
-          "total": null
+          "done": 40,
+          "total": 40
         },
         "proof": {
           "state": "part",
-          "done": null,
-          "total": null
+          "done": 36,
+          "total": 40
         },
         "time": {
           "state": "part",
-          "done": null,
-          "total": null
-        },
-        "unseen": {
-          "state": "part",
-          "done": null,
-          "total": null
+          "done": 40,
+          "total": 40
         },
         "peers": {
           "state": "none",
           "done": null,
           "total": null
+        },
+        "unseen": {
+          "state": "part",
+          "done": 28,
+          "total": 32
         },
         "diagnosis": {
           "state": "none",
@@ -1164,19 +1170,82 @@
         },
         "stability": {
           "state": "part",
-          "done": null,
-          "total": null
+          "done": 40,
+          "total": 40
         },
         "soundness": {
           "state": "part",
-          "done": null,
-          "total": null
+          "done": 40,
+          "total": 40
         },
         "scale": {
-          "state": "none",
-          "done": null,
-          "total": null
+          "state": "part",
+          "done": 10,
+          "total": 13
         }
+      },
+      "feedback": [
+        {
+          "key": "no_proof",
+          "models": 4
+        },
+        {
+          "key": "matched_without_proof",
+          "models": 3
+        },
+        {
+          "key": "far_from_reference",
+          "models": 0
+        }
+      ],
+      "by_size": [
+        {
+          "cities": "15–50",
+          "models": 13,
+          "matched": 13,
+          "optimal": 13
+        },
+        {
+          "cities": "51–100",
+          "models": 14,
+          "matched": 14,
+          "optimal": 13
+        },
+        {
+          "cities": "101–150",
+          "models": 13,
+          "matched": 12,
+          "optimal": 10
+        }
+      ],
+      "stages": [
+        {
+          "stage": "base",
+          "matched": 7,
+          "optimal": 0,
+          "median_ms": 134.3125
+        },
+        {
+          "stage": "v20",
+          "matched": 31,
+          "optimal": 7,
+          "median_ms": 681.8895
+        },
+        {
+          "stage": "v21",
+          "matched": 39,
+          "optimal": 36,
+          "median_ms": 825.2135
+        }
+      ],
+      "acceptance": {
+        "v20": true,
+        "v21": true
+      },
+      "held_out": {
+        "models": 32,
+        "matched": 31,
+        "optimal": 28
       }
     },
     "blackbox": {
@@ -1237,8 +1306,8 @@
     }
   },
   "full": 12,
-  "part": 29,
-  "none": 18,
+  "part": 30,
+  "none": 17,
   "applicable": 59,
   "target": 28
 }

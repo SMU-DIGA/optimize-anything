@@ -33,6 +33,7 @@ The research tools test additional algorithms and problem sizes. The [roadmap](p
 | How complete is the evaluation that steers RSI? | [Evaluation scorecard](plan.md#evaluation-scorecard) · [Scorecard data](scorecard/scorecard.json) |
 | How do COPT and HiGHS do on the same models? | [Peer run](peers/README.md) · [Per-model results](peers/results.csv) · [Protocol](peers/protocol.json) |
 | Do earlier gains hold on new public benchmarks? | [Four collections and replay](benchmarks/README.md) · [Full results](benchmarks/results.csv) · [MIPLIB reader diagnostics](benchmarks/mip-diagnostics.csv) |
+| Can we prove a tour is shortest? | [Rounds 20 and 21](rsi-v21/README.md) · [Tour comparison](rsi-v21/tours.svg) · [Proofs and time](rsi-v21/curves.svg) · [Results](rsi-v21/results.csv) |
 | Can integer branching improve bounds and costs? | [Rounds 17–19](rsi-v19/README.md) · [Quality and time](rsi-v19/curves.svg) · [Per-model results](rsi-v19/results.csv) |
 | How many Netlib optima have exact proofs? | [Rounds 15 and 16](rsi-v16/README.md) · [Deadlines](rsi-v16/curves.svg) · [Per-model results](rsi-v16/results.csv) |
 | How close are the new integer solutions to the optimum? | [Rounds 13 and 14](rsi-v14/README.md) · [Quality and time](rsi-v14/curves.svg) · [Per-model results](rsi-v14/results.csv) |

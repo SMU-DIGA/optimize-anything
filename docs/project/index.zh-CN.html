@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · AI 能设计出更好的优化算法吗？</title>
-  <meta name="description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、十九轮实验结果和研究计划。">
+  <meta name="description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、21 轮实验结果和研究计划。">
   <meta property="og:title" content="Optimize Anything · AI 能设计出更好的优化算法吗？">
-  <meta property="og:description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、十九轮实验结果和研究计划。">
+  <meta property="og:description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、21 轮实验结果和研究计划。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -32,11 +32,11 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">开源求解器研究 · RSI v19</p>
+        <p class="kicker">开源求解器研究 · RSI v21</p>
         <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
         <p class="deck">Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。</p>
         <div class="actions">
-          <a class="button primary" href="#progress">查看十九轮进展 <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">查看 21 轮进展 <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">评测记分卡 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -84,8 +84,8 @@
       <h2 id="vision-title">我们想做什么？</h2>
       <p>一个由 AI 不断改进的优化求解器。这个过程叫递归自我改进（RSI）：每一轮提出改动、接受评测，再把结果反馈给下一轮。我们为它定了三个目标。</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>由 AI 改进求解器</h3><p>算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。</p>
-          <p class="oa-now"><span>现状</span>已完成 19 轮，成果都还是实验代码。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
-          <p class="oa-now"><span>现状</span>6 类中只有 2 类做过系统的公开题评测。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
+          <p class="oa-now"><span>现状</span>已完成 21 轮，成果都还是实验代码。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
+          <p class="oa-now"><span>现状</span>6 类中有 2 类至少测全了一个维度。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
           <p class="oa-now"><span>现状</span>10 秒内，v16 证明了 98 道线性规划题中的 86 道最优，HiGHS 报告解出 96 道，但不带证明。64 道整数规划题中，有 45 道对照求解器的结果比 v19 好。</p></article></div>
       <div class="oa-loop-frame">
         <h3 id="loop-title">一轮 RSI 应该怎么走</h3>
@@ -96,23 +96,25 @@
     <section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">02 / 评测</span>
       <h2 id="scorecard-title">RSI 得到的反馈有多全面？</h2>
-      <p>RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。59 格中，最新版本有 <strong>12 格数据完整</strong>，29 格只有部分数据，18 格未测。</p>
+      <p>RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。59 格中，最新版本有 <strong>12 格数据完整</strong>，30 格只有部分数据，17 格未测。</p>
       <p>粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，64 题中只有 13 题距参考值 1% 以内。</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
           <caption>最新实验版本在公开题库上的评测覆盖与成绩</caption>
           <thead><tr><td></td><th scope="col">公开题库<small>已测 / 题库</small></th><th scope="col">解的质量<small>距已知最优 1% 以内</small></th><th scope="col">界与证明<small>证明最优</small></th><th scope="col">达标时间<small>在时限内达标</small></th><th scope="col">同场对照<small>不落后于 COPT、HiGHS</small></th><th scope="col">未见过的题<small>留出题中解出</small></th><th scope="col">失败原因<small>有记录原因的失败</small></th><th scope="col">稳定性<small>每次运行结果相同</small></th><th scope="col">可靠性<small>通过独立复验的声明</small></th><th scope="col">规模<small>最大一档题的成绩</small></th></tr></thead>
-          <tbody><tr><th scope="row">线性规划<small>v16 · 全部 98 道 Netlib 题</small></th><td class="oa-full" aria-label="线性规划 · 公开题库 · 完整 · 98 / 98"><i aria-hidden="true"></i><span>98 / 98</span></td><td class="oa-full" aria-label="线性规划 · 解的质量 · 完整 · 86 / 98"><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-full" aria-label="线性规划 · 界与证明 · 完整 · 86 / 98"><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-part" aria-label="线性规划 · 达标时间 · 部分 · 81 / 98 ≤ 1 s"><i aria-hidden="true"></i><span>81 / 98<small>≤ 1 s</small></span><u aria-hidden="true"><u style="width:82.7%"></u></u></td><td class="oa-full" aria-label="线性规划 · 同场对照 · 完整 · 87 / 98"><i aria-hidden="true"></i><span>87 / 98</span><u aria-hidden="true"><u style="width:88.8%"></u></u></td><td class="oa-part" aria-label="线性规划 · 未见过的题 · 部分 · 23 / 71 v9"><i aria-hidden="true"></i><span>23 / 71<small>v9</small></span><u aria-hidden="true"><u style="width:32.4%"></u></u></td><td class="oa-full" aria-label="线性规划 · 失败原因 · 完整 · 12 / 12"><i aria-hidden="true"></i><span>12 / 12</span></td><td class="oa-full" aria-label="线性规划 · 稳定性 · 完整 · 98 / 98"><i aria-hidden="true"></i><span>98 / 98</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-full" aria-label="线性规划 · 可靠性 · 完整 · 86 / 86"><i aria-hidden="true"></i><span>86 / 86</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="线性规划 · 规模 · 部分 · 21 / 30 2049+ 变量"><i aria-hidden="true"></i><span>21 / 30<small>2049+ 变量</small></span><u aria-hidden="true"><u style="width:70.0%"></u></u></td></tr><tr><th scope="row">混合整数规划<small>v19 · 240 道 MIPLIB 题中的 64 道</small></th><td class="oa-part" aria-label="混合整数规划 · 公开题库 · 部分 · 64 / 240"><i aria-hidden="true"></i><span>64 / 240</span></td><td class="oa-full" aria-label="混合整数规划 · 解的质量 · 完整 · 13 / 64"><i aria-hidden="true"></i><span>13 / 64</span><u aria-hidden="true"><u style="width:20.3%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 界与证明 · 部分 · 2 / 64"><i aria-hidden="true"></i><span>2 / 64</span><u aria-hidden="true"><u style="width:3.1%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 达标时间 · 部分 · 3 / 64 1% 差距"><i aria-hidden="true"></i><span>3 / 64<small>1% 差距</small></span><u aria-hidden="true"><u style="width:4.7%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 同场对照 · 完整 · 19 / 64"><i aria-hidden="true"></i><span>19 / 64</span><u aria-hidden="true"><u style="width:29.7%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 未见过的题 · 完整 · 13 / 16"><i aria-hidden="true"></i><span>13 / 16</span><u aria-hidden="true"><u style="width:81.2%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 失败原因 · 部分 · 17 / 17"><i aria-hidden="true"></i><span>17 / 17</span></td><td class="oa-full" aria-label="混合整数规划 · 稳定性 · 完整 · 63 / 64"><i aria-hidden="true"></i><span>63 / 64</span><u aria-hidden="true"><u style="width:98.4%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 可靠性 · 完整 · 110 / 110"><i aria-hidden="true"></i><span>110 / 110</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 规模 · 部分 · 3 / 17 2049–3072 变量"><i aria-hidden="true"></i><span>3 / 17<small>2049–3072 变量</small></span><u aria-hidden="true"><u style="width:17.6%"></u></u></td></tr><tr><th scope="row">凸优化<small>早期测过 138 道 Maros–Mészáros 题中的 11 道</small></th><td class="oa-part" aria-label="凸优化 · 公开题库 · 部分 · 11 / 138"><i aria-hidden="true"></i><span>11 / 138</span></td><td class="oa-part" aria-label="凸优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 未见过的题 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="凸优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">非凸优化<small>102 道 QPLIB 题全部超出规模上限，早期测过 9 道小型多项式题</small></th><td class="oa-none" aria-label="非凸优化 · 公开题库 · 未测 · 0 / 102"><i aria-hidden="true"></i><span>0 / 102</span></td><td class="oa-part" aria-label="非凸优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 未见过的题 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="非凸优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">组合优化<small>早期启发式实验，432 道 PSPLIB 调度题</small></th><td class="oa-part" aria-label="组合优化 · 公开题库 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 达标时间 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="组合优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="组合优化 · 未见过的题 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="组合优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="组合优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="组合优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">黑盒优化<small>早期对照实验，600 道 COCO BBOB 题</small></th><td class="oa-part" aria-label="黑盒优化 · 公开题库 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-na" aria-label="黑盒优化 · 界与证明 · 不适用"><i aria-hidden="true"></i><span>不适用</span></td><td class="oa-none" aria-label="黑盒优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="黑盒优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 未见过的题 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr></tbody>
+          <tbody><tr><th scope="row">线性规划<small>v16 · 全部 98 道 Netlib 题</small></th><td class="oa-full" aria-label="线性规划 · 公开题库 · 完整 · 98 / 98"><i aria-hidden="true"></i><span>98 / 98</span></td><td class="oa-full" aria-label="线性规划 · 解的质量 · 完整 · 86 / 98"><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-full" aria-label="线性规划 · 界与证明 · 完整 · 86 / 98"><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-part" aria-label="线性规划 · 达标时间 · 部分 · 81 / 98 ≤ 1 s"><i aria-hidden="true"></i><span>81 / 98<small>≤ 1 s</small></span><u aria-hidden="true"><u style="width:82.7%"></u></u></td><td class="oa-full" aria-label="线性规划 · 同场对照 · 完整 · 87 / 98"><i aria-hidden="true"></i><span>87 / 98</span><u aria-hidden="true"><u style="width:88.8%"></u></u></td><td class="oa-part" aria-label="线性规划 · 未见过的题 · 部分 · 23 / 71 v9"><i aria-hidden="true"></i><span>23 / 71<small>v9</small></span><u aria-hidden="true"><u style="width:32.4%"></u></u></td><td class="oa-full" aria-label="线性规划 · 失败原因 · 完整 · 12 / 12"><i aria-hidden="true"></i><span>12 / 12</span></td><td class="oa-full" aria-label="线性规划 · 稳定性 · 完整 · 98 / 98"><i aria-hidden="true"></i><span>98 / 98</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-full" aria-label="线性规划 · 可靠性 · 完整 · 86 / 86"><i aria-hidden="true"></i><span>86 / 86</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="线性规划 · 规模 · 部分 · 21 / 30 2049+ 变量"><i aria-hidden="true"></i><span>21 / 30<small>2049+ 变量</small></span><u aria-hidden="true"><u style="width:70.0%"></u></u></td></tr><tr><th scope="row">混合整数规划<small>v19 · 240 道 MIPLIB 题中的 64 道</small></th><td class="oa-part" aria-label="混合整数规划 · 公开题库 · 部分 · 64 / 240"><i aria-hidden="true"></i><span>64 / 240</span></td><td class="oa-full" aria-label="混合整数规划 · 解的质量 · 完整 · 13 / 64"><i aria-hidden="true"></i><span>13 / 64</span><u aria-hidden="true"><u style="width:20.3%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 界与证明 · 部分 · 2 / 64"><i aria-hidden="true"></i><span>2 / 64</span><u aria-hidden="true"><u style="width:3.1%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 达标时间 · 部分 · 3 / 64 1% 差距"><i aria-hidden="true"></i><span>3 / 64<small>1% 差距</small></span><u aria-hidden="true"><u style="width:4.7%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 同场对照 · 完整 · 19 / 64"><i aria-hidden="true"></i><span>19 / 64</span><u aria-hidden="true"><u style="width:29.7%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 未见过的题 · 完整 · 13 / 16"><i aria-hidden="true"></i><span>13 / 16</span><u aria-hidden="true"><u style="width:81.2%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 失败原因 · 部分 · 17 / 17"><i aria-hidden="true"></i><span>17 / 17</span></td><td class="oa-full" aria-label="混合整数规划 · 稳定性 · 完整 · 63 / 64"><i aria-hidden="true"></i><span>63 / 64</span><u aria-hidden="true"><u style="width:98.4%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 可靠性 · 完整 · 110 / 110"><i aria-hidden="true"></i><span>110 / 110</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 规模 · 部分 · 3 / 17 2049–3072 变量"><i aria-hidden="true"></i><span>3 / 17<small>2049–3072 变量</small></span><u aria-hidden="true"><u style="width:17.6%"></u></u></td></tr><tr><th scope="row">凸优化<small>早期测过 138 道 Maros–Mészáros 题中的 11 道</small></th><td class="oa-part" aria-label="凸优化 · 公开题库 · 部分 · 11 / 138"><i aria-hidden="true"></i><span>11 / 138</span></td><td class="oa-part" aria-label="凸优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 未见过的题 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="凸优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">非凸优化<small>102 道 QPLIB 题全部超出规模上限，早期测过 9 道小型多项式题</small></th><td class="oa-none" aria-label="非凸优化 · 公开题库 · 未测 · 0 / 102"><i aria-hidden="true"></i><span>0 / 102</span></td><td class="oa-part" aria-label="非凸优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 未见过的题 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="非凸优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">组合优化<small>v21 · 对称旅行商，15–150 个城市</small></th><td class="oa-part" aria-label="组合优化 · 公开题库 · 部分 · 40 / 111"><i aria-hidden="true"></i><span>40 / 111</span></td><td class="oa-part" aria-label="组合优化 · 解的质量 · 部分 · 40 / 40"><i aria-hidden="true"></i><span>40 / 40</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="组合优化 · 界与证明 · 部分 · 36 / 40"><i aria-hidden="true"></i><span>36 / 40</span><u aria-hidden="true"><u style="width:90.0%"></u></u></td><td class="oa-part" aria-label="组合优化 · 达标时间 · 部分 · 40 / 40 1% 差距"><i aria-hidden="true"></i><span>40 / 40<small>1% 差距</small></span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-none" aria-label="组合优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="组合优化 · 未见过的题 · 部分 · 28 / 32 证明最优"><i aria-hidden="true"></i><span>28 / 32<small>证明最优</small></span><u aria-hidden="true"><u style="width:87.5%"></u></u></td><td class="oa-none" aria-label="组合优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="组合优化 · 稳定性 · 部分 · 40 / 40"><i aria-hidden="true"></i><span>40 / 40</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="组合优化 · 可靠性 · 部分 · 40 / 40"><i aria-hidden="true"></i><span>40 / 40</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="组合优化 · 规模 · 部分 · 10 / 13 101–150 城市"><i aria-hidden="true"></i><span>10 / 13<small>101–150 城市</small></span><u aria-hidden="true"><u style="width:76.9%"></u></u></td></tr><tr><th scope="row">黑盒优化<small>早期对照实验，600 道 COCO BBOB 题</small></th><td class="oa-part" aria-label="黑盒优化 · 公开题库 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-na" aria-label="黑盒优化 · 界与证明 · 不适用"><i aria-hidden="true"></i><span>不适用</span></td><td class="oa-none" aria-label="黑盒优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="黑盒优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 未见过的题 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 稳定性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 可靠性 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 规模 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr></tbody>
         </table>
       </div>
       <p class="oa-key"><span class="oa-full"><i></i>完整：最新版本测了该类全部计时公开题</span>
         <span class="oa-part"><i></i>部分：只测了一部分，或用的是早期方法、替代指标</span>
         <span class="oa-none"><i></i>未测</span>
         <span class="oa-meter"><u><u style="width:60%"></u></u>细条：成绩，达标题数占比</span></p>
-      <p class="oa-foot">HiGHS 按 v16、v19 的限制跑完了全部 162 道计时题。COPT 未授权版有规模上限，跑了 131 道，拒绝了 31 道。对照求解器在另一个时段单独运行，只比较时限内的结果，耗时仅供参考。它们的结果是求解器自报的浮点值，没有经过精确复验。
+      <p class="oa-foot">HiGHS 按 v16、v19 的限制跑完了全部 162 道计时的线性规划和整数规划题。COPT 未授权版有规模上限，跑了 131 道，拒绝了 31 道。对照求解器在另一个时段单独运行，只比较时限内的结果，耗时仅供参考。它们的结果是求解器自报的浮点值，没有经过精确复验。
           <a href="../peers/results.csv">对照结果</a> · <a href="../peers/protocol.json">协议</a></p>
       <p class="oa-foot">Netlib 仅统计 v16 两次都证明最优的题，1 秒内证明也要求两次都达标。未见题成绩来自 v9，v16 只测了旧题。稳定性比较同一道题多次冷启动的结果。可靠性统计在原始模型上通过精确复验的已发布声明，核验器在发布前拒绝了 51 个整数规划候选解。</p>
       <p class="oa-foot">三个整数规划阶段都通过了留出题验收。 MIPLIB 有 47 个核验过的解和 63 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。</p>
+      <p class="oa-foot">组合优化一行只统计旅行商问题。40 道 TSPLIB 题中，39 道达到参考值，36 道独立证明最优。留出题和规模两列统计证明数。早期 432 道 PSPLIB 调度题另计。
+          <a href="../rsi.html#round-20">旅行商实验</a></p>
       <div class="oa-feedback">
         <div class="oa-feedback-intro">
           <h3>评测给下一轮的反馈</h3>
@@ -180,7 +182,7 @@
     <div class="progress-story">
     <section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">04 / RSI 进展</span>
-      <h2 id="progress-title">十九轮 RSI，分别改进了什么？</h2>
+      <h2 id="progress-title">21 轮 RSI，分别改进了什么？</h2>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。以下均为实验版本。</p>
       <div class="oa-row oa-time oa-labels">
         <h3>耗时变化 · 同一批 45 题</h3>
@@ -330,6 +332,24 @@
           <span aria-hidden="true">↗</span></a>
       <p class="oa-foot">分别列出 16 道留出题和全部 64 道题中连续三次都改善的题数。每轮须在留出题上有进展。耗时从进程启动累计。
         <a href="../rsi.html#round-17">查看验收结果、成本与差距 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>组合优化 · 旅行商<small class="oa-compact-note">证明最优 · 新增 · 耗时中位数</small></h3>
+        <span>证明最优</span><span>新增</span><span>耗时中位数</span>
+      </div><a class="oa-row oa-proof" data-round="20" href="../rsi.html#round-20">
+          <span class="oa-version">v20</span><span><b>路线搜索与 1-树下界</b><small>通过 · 31 题达到参考值</small></span>
+          <span class="oa-bar">0 → 7 / 40
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:17.500%"></i></span>
+          </span><strong>+7</strong>
+          <span class="oa-cost">682 ms<small>全部 40 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="21" href="../rsi.html#round-21">
+          <span class="oa-version">v21</span><span><b>分支切割</b><small>通过 · 39 题达到参考值</small></span>
+          <span class="oa-bar">7 → 36 / 40
+            <span aria-hidden="true"><i style="width:17.500%"></i><i style="width:72.500%"></i></span>
+          </span><strong>+29</strong>
+          <span class="oa-cost">825 ms<small>全部 40 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">路线达到公开最短距离时，可能仍缺少证明。只有三次运行中路线长度都等于独立核验的下界，才计作证明最优。耗时从启动累计。
+        <a href="../rsi.html#round-20">查看路线长度和最优证明 →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">05 / 商业求解器对照</span>
@@ -358,7 +378,7 @@
           <p>在 gen-ip054 上，v10 的成本比 COPT 高 48.05。求解耗时中位数从 v8 的 307.6 毫秒增至 v10 的 970.7 毫秒。各家停止条件不同，无法判断谁先达到同样的解质量。</p>
         </div>
       </div>
-      <p class="oa-foot">同机单线程，每题运行四次，每次限时 10 秒，均为已用题。其余 234 道 MIPLIB 题以及 Gurobi、CPLEX、BARON 尚无同场对照。另有一次对照实验按同样限制补测了全部 162 道计时题，结果见上方记分卡。
+      <p class="oa-foot">同机单线程，每题运行四次，每次限时 10 秒，均为已用题。其余 234 道 MIPLIB 题以及 Gurobi、CPLEX、BARON 尚无同场对照。另有一次对照实验按同样限制补测了全部 162 道计时的线性规划和整数规划题，结果见上方记分卡。
         <a href="../rsi.html#gap">完整对照与计时 →</a></p>
     </section>
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
@@ -366,7 +386,7 @@
       <h2 id="next-title">接下来做什么？</h2>
       <p>我们跟踪五项里程碑。箭头从实测值指向目标，打勾表示这项数字已达标。</p>
       <ol class="oa-plan" aria-label="五项里程碑"><li id="milestone-1">
-          <div><h3>把评测做全</h3><p>162 道计时公开题都有了 HiGHS 的同限制结果，COPT 未授权版受规模限制跑了 131 道。记分卡扩到十个维度，并已交给提议程序。还缺：求解过程内部的首个解和 1% 差距时刻、线性规划的未见题、更大的整数规划题、第二档时限，以及另外四类问题的冻结题库。</p></div>
+          <div><h3>把评测做全</h3><p>162 道计时的线性规划和整数规划题都有了 HiGHS 的同限制结果，COPT 未授权版受规模限制跑了 131 道。十个维度的记分卡已单列旅行商实验。还要扩大公开题库，补测未见的线性规划题、更大的整数规划题、第二档时限，以及求解器内部首次得到解和差距缩到 1% 的时刻。</p></div>
           <div class="oa-goal"><b>12 → 28 / 59</b><small>记分卡中数据完整的格数</small></div>
         </li><li id="milestone-2">
           <div><h3>改善整数规划解</h3><p>在原来 28 道 MIPLIB 题上，v19 得到 22 个核验过的解，证明了 2 题最优，目标是 5 题。还要给出首份不可行证明，并保住全部 28 个下界。</p></div>
@@ -375,10 +395,10 @@
           <div><h3>扩大线性规划证明覆盖 · 覆盖目标已达标</h3><p>借助 HiGHS 单纯形法与精确还原，v16 在 10 秒内证明了 86 道 Netlib 题最优，1 秒内证明了 81 题。原定目标分别是 80 和 60 题。每题须两次都达标。在 COPT 也解出的 83 题上，第 90 百分位耗时 v16 为 0.46 秒，COPT 为 0.15 秒，目标是不超过 COPT 的两倍。未见题仍未测试。</p></div>
           <div class="oa-goal"><b>86 / 98 ✓</b><small>Netlib 题 10 秒内证明最优</small></div>
         </li><li id="milestone-4">
-          <div><h3>把成果交付到产品</h3><p>十九轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把经核验的算法移植到 Rust，沿用同一个独立核验器，并发布首个二进制版本。</p></div>
+          <div><h3>把成果交付到产品</h3><p>21 轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把经核验的算法移植到 Rust，沿用同一个独立核验器，并发布首个二进制版本。</p></div>
           <div class="oa-goal"><b>64 → 1,024</b><small>产品可接受的整数规划变量数</small></div>
         </li><li id="milestone-5">
-          <div><h3>让 RSI 自动闭环</h3><p>第 15–19 轮用了两套专用评测，仍需人工衔接。统一候选算法的接口、题库和核验入口后，目标是用一条命令读取记分卡、提出改动、在冻结的题库上测试，再由固定的核验器决定去留。落选的方案同样公开。</p></div>
+          <div><h3>让 RSI 自动闭环</h3><p>第 15–21 轮用了三套专用评测，仍需人工衔接。统一候选算法的接口、题库和核验入口后，目标是用一条命令读取记分卡、提出改动、在冻结的题库上测试，再由固定的核验器决定去留。落选的方案同样公开。</p></div>
           <div class="oa-goal"><b>0 → 3</b><small>不改实验框架、自动连续完成的轮次</small></div>
         </li></ol>
       <p class="oa-foot">后续各轮须保住 Netlib 的 86 份最优证明和 MIPLIB 的 63 个下界。旧题达标之后，还要用新题验证泛化能力。</p>

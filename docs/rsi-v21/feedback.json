@@ -1,0 +1,89 @@
+{
+  "prior_scorecard": {
+    "library": "PSPLIB J30",
+    "measured": 432,
+    "cells": {
+      "panel": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "quality": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "proof": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "time": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "unseen": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "peers": {
+        "state": "none",
+        "done": null,
+        "total": null
+      },
+      "diagnosis": {
+        "state": "none",
+        "done": null,
+        "total": null
+      },
+      "stability": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "soundness": {
+        "state": "part",
+        "done": null,
+        "total": null
+      },
+      "scale": {
+        "state": "none",
+        "done": null,
+        "total": null
+      }
+    }
+  },
+  "prior_track_sha256": "450a0dbde2a8d4bb9e47741906f2b47ebe417b38ba9b309a970b3a0698792a88",
+  "regression": {
+    "gr17": {
+      "cost": 2085,
+      "lower": 1652
+    },
+    "fri26": {
+      "cost": 937,
+      "lower": 833
+    }
+  },
+  "v20": "Known tours on gr17 and fri26 lack matching lower bounds. Strengthen assignment duals and search beyond 2-opt.",
+  "v21": "The development pass of v20 closed gr17, fri26, gr21 and gr24. Gaps remain on larger related models. Add subtour and odd cut inequalities, then branch on individual edges.",
+  "v20_pilot_intervals": {
+    "gr48": {
+      "lower": 4959,
+      "cost": 5046
+    },
+    "gr96": {
+      "lower": 54570,
+      "cost": 55394
+    },
+    "gr120": {
+      "lower": 6912,
+      "cost": 6960
+    },
+    "gr137": {
+      "lower": 69105,
+      "cost": 69853
+    }
+  }
+}

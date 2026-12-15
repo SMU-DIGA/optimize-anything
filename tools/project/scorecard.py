@@ -289,17 +289,66 @@ def integer():
     }
 
 
+def combinatorial():
+    """Use TSPLIB as one application. Scheduling is a separate historical comparison."""
+    report = load('rsi-v21/summary.json')
+    population = table('rsi-v21/instances.csv')
+    rows = [r for r in table('rsi-v21/results.csv') if r['engine'] == 'v21']
+    stage = report['total']['v21']
+    n = stage['n']
+    require(n == len(rows) == len(population) == 40 and
+            len({r['name'] for r in population}) == n and
+            {(r['name'], r['cities'], r['split']) for r in population}
+            == {(r['name'], r['cities'], r['split']) for r in rows} and
+            report['attempts'] == 3 * n, 'Review the TSPLIB panel')
+    for metric in ('optimal', 'matched', 'feasible', 'within_1pct', 'certified_1pct', 'stable'):
+        require(stage[metric] == sum(int(r[metric]) for r in rows), 'TSPLIB totals disagree')
+    held = report['by_split']['held_out']['v21']
+    groups = []
+    for cities in ('15-50', '51-100', '101-150'):
+        size = report['by_size'][cities]['v21']
+        groups.append({'cities': cities.replace('-', '–'), 'models': size['n'],
+                       'matched': size['matched'], 'optimal': size['optimal']})
+    require(sum(g['models'] for g in groups) == n and sum(g['optimal'] for g in groups) == stage['optimal'],
+            'TSPLIB size groups disagree')
+    scheduling = {int(r['n']) for r in table('rsi-validation/schedule-summary.csv')}
+    require(len(scheduling) == 1, 'Scheduling panel changed')
+    # Report aggregates only. Held-out instances and references stay out of proposer feedback.
+    return {
+        'version': 'v21', 'library': 'TSPLIB symmetric', 'catalog': 111, 'measured': n,
+        'earlier': {'library': 'PSPLIB J30', 'measured': scheduling.pop()},
+        'cells': {
+            'panel': cell('part', n, 111),
+            'quality': cell('part', stage['within_1pct'], n),
+            'proof': cell('part', stage['optimal'], n),
+            'time': cell('part', stage['certified_1pct'], n),
+            'peers': cell('none'),
+            'unseen': cell('part', held['optimal'], held['n']),
+            'diagnosis': cell('none'),
+            'stability': cell('part', stage['stable'], n),
+            'soundness': cell('part', stage['feasible'], n),
+            'scale': cell('part', groups[-1]['optimal'], groups[-1]['models']),
+        },
+        'feedback': items([('no_proof', n-stage['optimal']),
+                           ('matched_without_proof', stage['matched']-stage['optimal']),
+                           ('far_from_reference', stage['feasible']-stage['within_1pct'])]),
+        'by_size': groups,
+        'stages': [{'stage': v, **{k: report['total'][v][k] for k in ('matched', 'optimal', 'median_ms')}}
+                   for v in ('base', 'v20', 'v21')],
+        'acceptance': {v: report[v]['passed'] for v in ('v20', 'v21')},
+        'held_out': {'models': held['n'], 'matched': held['matched'], 'optimal': held['optimal']},
+    }
+
+
 def exploratory():
-    """Earlier single experiments on the other four families. None follows the frozen public protocol."""
+    """Earlier experiments on convex, nonconvex and black-box problems."""
     tracks = table('rsi-tracks/results.csv')
     quadratic = [r for r in tracks if (r['track'], r['family']) == ('convex', 'Maros-Meszaros')]
     polynomial = [r for r in tracks if r['track'] == 'nonconvex' and r['family'] in ('MINLPLib', 'CUTEst')]
     screen = load('benchmarks/summary.json')['families']
     for key in ('convex', 'nonconvex'):
         require(not any(group['attempted'] for group in screen[key].values()), f'{key} models were timed')
-    scheduling = {int(r['n']) for r in table('rsi-validation/schedule-summary.csv')}
     blackbox = load('rsi-validation/bbob-summary.json')
-    require(len(scheduling) == 1, 'Scheduling panel changed')
     half, empty = cell('part'), cell('none')
     # Those experiments ran each method twice and replayed stored witnesses, on other problems.
     common = dict(peers=empty, diagnosis=empty, stability=half, soundness=half, scale=empty)
@@ -311,9 +360,6 @@ def exploratory():
         'nonconvex': {'library': 'QPLIB', 'catalog': count['nonconvex'], 'measured': len(polynomial),
                       'cells': dict(panel=cell('none', 0, count['nonconvex']), quality=half, proof=half,
                                     time=empty, unseen=empty, **common)},
-        # Heuristics were compared at equal construction counts on held-back PSPLIB instances.
-        'combinatorial': {'library': 'PSPLIB J30', 'measured': scheduling.pop(),
-                          'cells': dict(panel=half, quality=half, proof=half, time=half, unseen=half, **common)},
         # Black-box search carries no optimality proof, so that cell does not apply.
         'blackbox': {'library': 'COCO BBOB', 'measured': sum(row['problems'] for row in blackbox['dimensions']),
                      'cells': dict(panel=half, quality=half, proof=cell('n/a'), time=empty, unseen=half, **common)},
@@ -321,7 +367,8 @@ def exploratory():
 
 
 def measure():
-    families = {'lp': linear(), 'mip': integer(), **exploratory()}
+    families = {'lp': linear(), 'mip': integer(), **exploratory(), 'combinatorial': combinatorial()}
+    families = {key: families[key] for key in FAMILIES}
     states = [c['state'] for key in FAMILIES for c in (families[key]['cells'][d] for d in DIMENSIONS)]
     totals = {state: states.count(state) for state in ('full', 'part', 'none', 'n/a')}
     applicable = len(states) - totals['n/a']
@@ -349,7 +396,7 @@ def render(lang, plan):
 
     data = measure()
     families = data['families']
-    lp, mip = families['lp'], families['mip']
+    lp, mip, tsp = families['lp'], families['mip'], families['combinatorial']
     silent = mip['unsolved'][0]['models']
     names = {
         'lp': t('Linear programming', '线性规划'), 'mip': t('Mixed-integer programming', '混合整数规划'),
@@ -364,8 +411,7 @@ def render(lang, plan):
                     f'早期测过 {families["convex"]["catalog"]} 道 Maros–Mészáros 题中的 {families["convex"]["measured"]} 道'),
         'nonconvex': t(f'All {families["nonconvex"]["catalog"]} QPLIB models exceed the size limit. Early test on {families["nonconvex"]["measured"]} small polynomial models',
                        f'{families["nonconvex"]["catalog"]} 道 QPLIB 题全部超出规模上限，早期测过 {families["nonconvex"]["measured"]} 道小型多项式题'),
-        'combinatorial': t(f'Early heuristics on {families["combinatorial"]["measured"]} PSPLIB scheduling models',
-                           f'早期启发式实验，{families["combinatorial"]["measured"]} 道 PSPLIB 调度题'),
+        'combinatorial': t('v21 · symmetric TSPLIB, 15–150 cities', 'v21 · 对称旅行商，15–150 个城市'),
         'blackbox': t(f'Early comparison on {families["blackbox"]["measured"]} COCO BBOB problems',
                       f'早期对照实验，{families["blackbox"]["measured"]} 道 COCO BBOB 题'),
     }
@@ -385,6 +431,9 @@ def render(lang, plan):
     words = {'full': t('complete', '完整'), 'part': t('partial', '部分'), 'none': t('not measured', '未测'),
              'n/a': t('does not apply', '不适用')}
     notes = {('lp', 'time'): '≤ 1 s', ('mip', 'time'): t('1% gap', '1% 差距'),
+             ('combinatorial', 'time'): t('1% gap', '1% 差距'),
+             ('combinatorial', 'unseen'): t('proved', '证明最优'),
+             ('combinatorial', 'scale'): t('101–150 cities', '101–150 城市'),
              ('lp', 'unseen'): lp['unseen_version'],
              ('lp', 'scale'): t(f'{lp["by_size"][-1]["variables"]} vars', f'{lp["by_size"][-1]["variables"]} 变量'),
              ('mip', 'scale'): t(f'{mip["by_size"][-1]["variables"]} vars', f'{mip["by_size"][-1]["variables"]} 变量')}
@@ -492,9 +541,9 @@ def render(lang, plan):
         <span class="oa-part"><i></i>{t('Partial: a subset, an earlier method or a proxy', '部分：只测了一部分，或用的是早期方法、替代指标')}</span>
         <span class="oa-none"><i></i>{t('Not measured', '未测')}</span>
         <span class="oa-meter"><u><u style="width:60%"></u></u>{t('Thin bar: the result, as a share of models', '细条：成绩，达标题数占比')}</span></p>
-      <p class="oa-foot">{t(f'HiGHS ran all {timed} timed models under the limits of v16 and v19. COPT ran {ran["copt"]} in its size-limited mode and refused {refused["copt"]}. '
+      <p class="oa-foot">{t(f'HiGHS ran all {timed} timed LPs and MILPs under the limits of v16 and v19. COPT ran {ran["copt"]} in its size-limited mode and refused {refused["copt"]}. '
           'The peers ran in a later session, so compare outcomes within the limit and treat times as indicative. Their answers are reported floating-point values with no exact replay.',
-          f'HiGHS 按 v16、v19 的限制跑完了全部 {timed} 道计时题。COPT 未授权版有规模上限，跑了 {ran["copt"]} 道，拒绝了 {refused["copt"]} 道。'
+          f'HiGHS 按 v16、v19 的限制跑完了全部 {timed} 道计时的线性规划和整数规划题。COPT 未授权版有规模上限，跑了 {ran["copt"]} 道，拒绝了 {refused["copt"]} 道。'
           '对照求解器在另一个时段单独运行，只比较时限内的结果，耗时仅供参考。它们的结果是求解器自报的浮点值，没有经过精确复验。')}
           <a href="../peers/results.csv">{t('Peer results', '对照结果')}</a> · <a href="../peers/protocol.json">{t('protocol', '协议')}</a></p>
       <p class="oa-foot">{t(f'Netlib counts only proofs obtained in both v16 runs. The one-second count also requires both runs. Unseen results are from v9, because v16 ran only familiar models. '
@@ -503,6 +552,11 @@ def render(lang, plan):
           f'稳定性比较同一道题多次冷启动的结果。可靠性统计在原始模型上通过精确复验的已发布声明，核验器在发布前拒绝了 {mip["rejected_candidates"]} 个整数规划候选解。')}</p>
       <p class="oa-foot">{decision} {t(f'MIPLIB has {mip["solutions"]} verified solutions and {mip["finite_bounds"]} finite lower bounds. Timing starts at launch, with results first visible when v12 returns. Stage stops give a partial diagnosis.',
           f'MIPLIB 有 {mip["solutions"]} 个核验过的解和 {mip["finite_bounds"]} 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。')}</p>
+      <p class="oa-foot">{t(f'The combinatorial row covers only the traveling salesperson problem. Of {tsp["measured"]} TSPLIB tours, {tsp["stages"][-1]["matched"]} matched the reference and {tsp["cells"]["proof"]["done"]} have independent proofs. '
+          f'The held-out and size columns count proofs. We score the earlier {tsp["earlier"]["measured"]} PSPLIB schedules separately.',
+          f'组合优化一行只统计旅行商问题。{tsp["measured"]} 道 TSPLIB 题中，{tsp["stages"][-1]["matched"]} 道达到参考值，{tsp["cells"]["proof"]["done"]} 道独立证明最优。'
+          f'留出题和规模两列统计证明数。早期 {tsp["earlier"]["measured"]} 道 PSPLIB 调度题另计。')}
+          <a href="{t('../rsi.en.html', '../rsi.html')}#round-20">{t('Tour results', '旅行商实验')}</a></p>
       <div class="oa-feedback">
         <div class="oa-feedback-intro">
           <h3>{t('What the evaluation tells the next round', '评测给下一轮的反馈')}</h3>

@@ -77,6 +77,8 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 
 We measure **quality at a fixed deadline** and **time to reach the same quality**. We track feasible solutions, certified bounds and exact proofs separately. These experiments use research code outside the CLI.
 
+**[Rounds 20 and 21 · TSP tours and optimality proofs](docs/rsi-v21/README.md)** · On 40 symmetric TSPLIB instances, tours matching the published optimum rose from 7 to 31 to **39**. Independently proved optima rose from 0 to 7 to **36**, including 28 of 32 held-out instances. Cumulative medians were 134, 682 and 825 ms. [150-city tours](docs/rsi-v21/tours.svg) · [Proofs and time](docs/rsi-v21/curves.svg) · [Results](docs/rsi-v21/results.csv).
+
 **[Rounds 17–19 · Integer bounds and solutions](docs/rsi-v19/README.md)** · **13 of 16** held-out models improved on all three runs. On the same 64 MIPLIB models, v14 to v19 raised the number with solutions from 45 to 47, those within 1% of the reference from 10 to 13 and proved optima from one to two. Median cumulative time rose from 1.295 to 1.990 seconds. [Quality and time](docs/rsi-v19/curves.svg) · [Per-model results](docs/rsi-v19/results.csv).
 
 **[Rounds 15 and 16 · Sparse LPs](docs/rsi-v16/README.md)** · v15 added four Netlib proofs and relied on 38 archived proofs. v16 proved **86 of 98** optima from scratch, including all 50 from v9. It proved 81 within one second on both runs. The panel consists entirely of regressions. [Deadlines](docs/rsi-v16/curves.svg) · [Per-model results](docs/rsi-v16/results.csv).

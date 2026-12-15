@@ -81,6 +81,10 @@ jobs:
           python3 -S tools/rsi/lp16/audit_lp.py
           python3 -S tools/rsi/milp/replay19.py
           python3 -S tools/rsi/round_charts.py --check
+      - name: Check TSPLIB v20–v21 certificates, acceptance and archive
+        run: |
+          python3 -S -m unittest discover -s tests -p 'tsp_*_test.py'
+          python3 -S tools/rsi/tsp20/replay.py
       - name: Check the CVRPLIB X heuristic benchmark and route invariants
         run: |
           python3 -S -m tools.benchmarks.cvrp.experiment --check

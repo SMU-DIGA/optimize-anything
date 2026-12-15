@@ -1,0 +1,25 @@
+{
+  "baseline": "45fed0dde5e9d5c915b1f79fd6806bcdd9999825",
+  "baseline_source": "1e64f4c8bf026dbf9f0abf085fe136951b3566f4682cec9ca6efe917a6d12be7",
+  "feedback_sha256": "735948b4bbe94cd298e28c54b3eca7e7e218321417182fd998fb500d99a74c8f",
+  "instances_sha256": "f5dee797bfeb07adcbe509f58136cf71e81b252ded5f02ebccadcdd899393365",
+  "upstream": "https://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/tsp/",
+  "source_sha256": {
+    "ALL_tsp.tar.gz": "0b0b9a2958ea0ac7c854bf2589b37b76b38b27bca04815d86489e4d76fa3ac61",
+    "TSP-BEST.html": "024f3968adbbe0275e9ee7f7b86ad5b12e553052e7ec3c0d3d8ef762d1732e8e"
+  },
+  "population": "All symmetric problem files in TSPLIB95 ALL_tsp.tar.gz with 15 to 150 cities. 40 of 111. The earlier exact dynamic program covered 14 or fewer. No post-hoc removals.",
+  "split": "gr17 and fri26 are regressions. Other gr instances are related development cases. Remaining 32 are held out from search tuning. Group kro*, bay* and equal name prefixes. Input formats and reference table are public. Only the measurement harness reads reference values during scoring. No claim of blind evaluation or independence by application.",
+  "schedule": "Three serial cold runs per model. For repeat 0 to 2 sort by SHA256 of the compact JSON pair [repeat,name]. A worker receives only original TSP bytes. No cost target, cached tour or previous solution as input.",
+  "limits": {
+    "threads": 1,
+    "seconds": 10,
+    "repeats": 3
+  },
+  "timing": "One wall deadline per complete worker. Launch through each checked stage, including previous stages, reading the instance and internal verification. Shutdown counts toward the deadline. Preparation, external replay and comparison with published optima separate.",
+  "base": "Previous six nearest-neighbor starts with best-improvement directed 2-opt and Hungarian assignment dual. Apply these same kernels to the full panel, extending the old JSON size limit of 96.",
+  "v20": "Improve tours by local exchanges and perturbations. Verify a minimum 1-tree with scaled vertex penalties. Require gains on >=4 distinct held-out models, with at least one strictly shorter tour and one stronger lower bound among them.",
+  "v21": "Use HiGHS 1.10.0 continuous LP relaxations, SEC and odd cut inequalities, then edge branching. Require at least one additional held-out exact optimality proof against v20.",
+  "acceptance": "Compare to the immediate previous checkpoint on every run and to archived endpoints on the two regressions. Require gains on the same models in all three repeats. For each stage any loss, invalid evidence, nonreproducible endpoints or failed worker disqualifies it. Evaluate v21 on the entire v20 pipeline even if v20 misses.",
+  "metrics": "Use worst feasible tour U, weakest lower L, exact optimum iff L=U. Separately compare to TSPLIB optimum R. Error 100*(U-R)/R and certified gap 100*(U-L)/U. Median per problem then median over problems. First observed times at checked stage boundaries only."
+}

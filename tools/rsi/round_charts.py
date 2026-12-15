@@ -1,4 +1,4 @@
-"""Bilingual charts for the Netlib regression and the MIPLIB extension."""
+"""Bilingual charts for the Netlib, MIPLIB and TSPLIB rounds."""
 import argparse
 import csv
 import json
@@ -129,12 +129,48 @@ def mip(path, t):
     return chart.svg()
 
 
+def tsp(path, t):
+    summary = json.loads((path/'summary.json').read_bytes())
+    total = summary['total']
+    chart = Chart(t('Tour quality and proofs on 40 TSPLIB instances','40 道旅行商题的路线质量与最优证明'),
+                  t('RSI   /   ROUNDS 20 & 21', 'RSI   /   第 20、21 轮'),
+                  t('3 runs per instance', '每题 3 次'))
+    versions = [('base', t('Base','基线')), ('v20','v20'), ('v21','v21')]
+    for i, (key, label, color) in enumerate([
+            ('matched', t('Matched optimum', '达到公开最优值'), BLUE),
+            ('certified_1pct', t('Certified gap ≤ 1%', '可证明差距 ≤ 1%'), RUST),
+            ('optimal', t('Proved optimal', '独立证明最优'), GREEN)]):
+        x = i*300
+        chart.text(x+25,121,label,18,color,650)
+        for j, (v, name) in enumerate(versions):
+            y = 139+33*j
+            n, count = total[v]['n'], total[v][key]
+            chart.text(x+25,y+15,name,15)
+            chart.rect(x+73,y,165,18,PALE)
+            chart.rect(x+73,y,165*count/n,18,color)
+            chart.text(x+273,y+15,count,16,color,650,'end')
+            chart.desc.append(f'{name} {label} {count}/{n}')
+    chart.text(25,274,t('Proofs by size and cumulative median time', '按城市数统计的最优证明和累计耗时中位数'),18,DARK,650)
+    rows = []
+    for size, group in [*summary['by_size'].items(), (t('All','全部'),total)]:
+        n = group['base']['n']
+        rows.append([size.replace('-', '–'), *[f'{group[v]["optimal"]}/{n}' for v,_ in versions],
+                     f'{group["v21"]["median_ms"]:,.1f}'])
+    rows[:-1] = sorted(rows[:-1], key=lambda r:int(r[0].split('–')[0]))
+    chart.table([t('Cities','城市数'), t('Base','基线'), 'v20', 'v21', t('v21 time (ms)','v21 耗时（毫秒）')], rows)
+    chart.footer(t('All three runs must qualify. A proof requires equal verified lower and upper bounds.',
+                   '三次均达标才计数。核验下界和路线成本相等时，才算独立证明最优。'),
+                 t('All stages share ten seconds. Timing includes earlier stages and excludes independent replay.',
+                   '三个阶段共用 10 秒，从进程启动累计计时。独立复验另计。'))
+    return chart.svg()
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--round', choices=['16','19'])
+    parser.add_argument('--round', choices=['16','19','21'])
     args = parser.parse_args()
-    for version, draw in [('16',netlib),('19',mip)]:
+    for version, draw in [('16',netlib),('19',mip),('21',tsp)]:
         if args.round and args.round != version:
             continue
         folder = DOCS/('rsi-v'+version)

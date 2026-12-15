@@ -4,7 +4,7 @@
 
 Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
 
-The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v19 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v21 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
 
 ## Measuring quality and time together
 
@@ -19,6 +19,8 @@ The [round report](rsi.en.html#round-times) and [timing data](rsi-history/qualit
 - For new comparisons, fix time limits, tolerances, seeds and targets before selection. Record first feasibility, time to a specified gap, proof completion and independent acceptance. Keep missed targets in the denominator and report partial progress separately. For heuristics, distinguish distance to a reference from a certified gap.
 
 ## Evidence by round and problem family
+
+**[Rounds 20 and 21 · TSP tours and optimality proofs](rsi-v21/README.md)** · On 40 symmetric TSPLIB instances, tours matching the published optimum rose from 7 to 31 to **39**. Independently proved optima rose from 0 to 7 to **36**, including 28 of 32 held-out instances. Cumulative medians were 134, 682 and 825 ms. [150-city tours](rsi-v21/tours.svg) · [Proofs and time](rsi-v21/curves.svg) · [Results](rsi-v21/results.csv).
 
 **[Rounds 17–19 · Integer bounds and solutions](rsi-v19/README.md)** · **13 of 16** held-out models improved on all three runs. On the same 64 MIPLIB models, v14 to v19 raised the number with solutions from 45 to 47, those within 1% of the reference from 10 to 13 and proved optima from one to two. Median cumulative time rose from 1.295 to 1.990 seconds. [Quality and time](rsi-v19/curves.svg) · [Per-model results](rsi-v19/results.csv).
 

@@ -1,4 +1,4 @@
-"""Two separate experiments. Only the integer rounds have new held-out inputs."""
+"""Public Netlib, MIPLIB and TSPLIB experiments with separate evaluation rules."""
 from fractions import Fraction
 
 from .milp_rounds import downloads
@@ -10,7 +10,7 @@ def _decision(lang, result):
     return '通过' if result['passed'] else '未通过'
 
 
-def overview(lang, report, lp, mip):
+def overview(lang, report, lp, mip, tsp):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -51,6 +51,16 @@ def overview(lang, report, lp, mip):
         total = sum(map(len, decision['improved_by_split'].values()))
         detail = _decision(lang, decision) + ' · ' + t(f'vs {old}', f'对照 {old}')
         integer.append(row(i, label, detail, f'{gains} / {n}', 0, gains, n, total, mip['total'][new]))
+    tours = [heading(t('Traveling salesperson · TSPLIB', '组合优化 · 旅行商'),
+                     t('Proved optimal', '证明最优'), t('New', '新增'))]
+    for i, prev, label in [(20, 'base', t('Tour search and 1-tree bounds', '路线搜索与 1-树下界')),
+                           (21, 'v20', t('Branch and cut', '分支切割'))]:
+        stage = f'v{i}'
+        stats = tsp['total'][stage]
+        a, b, n = tsp['total'][prev]['optimal'], stats['optimal'], stats['n']
+        detail = _decision(lang, tsp[stage]) + ' · ' + t(
+            f'{stats["matched"]} matched the reference', f'{stats["matched"]} 题达到参考值')
+        tours.append(row(i, label, detail, f'{a} → {b} / {n}', min(a, b), abs(b-a), n, f'{b-a:+}', stats))
     carried = lp['total']['v15']['archived_only']
     return f'''{''.join(linear)}
       <p class="oa-foot">{t(f'We started with the v9 archive. On {carried} models v15 relied on an earlier proof. Only the new attempts have times here.',
@@ -59,7 +69,11 @@ def overview(lang, report, lp, mip):
       {''.join(integer)}
       <p class="oa-foot">{t('Counts show models that improved in all three runs, among the 16 held out and across all 64. Each round needs a held-out gain. Times accumulate from launch.',
           '分别列出 16 道留出题和全部 64 道题中连续三次都改善的题数。每轮须在留出题上有进展。耗时从进程启动累计。')}
-        <a href="{report}#round-17">{t('Decisions, costs and gaps', '查看验收结果、成本与差距')} →</a></p>'''
+        <a href="{report}#round-17">{t('Decisions, costs and gaps', '查看验收结果、成本与差距')} →</a></p>
+      {''.join(tours)}
+      <p class="oa-foot">{t('A tour can match the published distance while the proof is still open. We count a proof only when the tour length equals the verified lower bound in all three runs. Times accumulate from launch.',
+          '路线达到公开最短距离时，可能仍缺少证明。只有三次运行中路线长度都等于独立核验的下界，才计作证明最优。耗时从启动累计。')}
+        <a href="{report}#round-20">{t('Tour lengths and proofs', '查看路线长度和最优证明')} →</a></p>'''
 
 
 def _assets(lang, version, alt):
@@ -163,4 +177,89 @@ def cascade_evidence(lang, summary, results):
       <p class="note">{t(f'{summary["attempts"]} cold processes, one thread each. All stages share 10 seconds. Time runs from launch to each checked result. We take medians per model, then over models. Progress inside v12 is hidden. Offline replay is separate.',
           f'{summary["attempts"]} 次冷启动，单线程，各阶段合计限时 10 秒。从启动计时到各阶段交回核验结果。先逐题取中位数，再取全组中位数。v12 内部进展不可见，离线复验另计。')}</p>
       {_assets(lang, 19, t('MIPLIB quality and cumulative time', 'MIPLIB 解质量与累计耗时'))}
+    </section>'''
+
+
+def tsp_evidence(lang, summary, results):
+    """Score TSPLIB tours and lower bounds separately, including reference matches without proofs."""
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    groups = summary['by_split']
+    engines = ('base', 'v20', 'v21')
+    if (summary['attempts'] != 120 or any(summary['total'][v]['n'] != 40 for v in engines)
+            or any(groups[split][v]['n'] != n for v in engines
+                   for split, n in [('regression', 2), ('related', 6), ('held_out', 32)])):
+        raise ValueError('Review the TSPLIB panel and protocol')
+
+    def decision(v):
+        record = summary[v]
+        shorter, stronger, closed = (len(record[key]) for key in ('tour_gains', 'bound_gains', 'new_proofs'))
+        return f'''<p><strong>{v} · {_decision(lang, record)}</strong> · {t(
+            f'On 32 held-out problems, {shorter} tours became shorter and {stronger} lower bounds rose. The checker proved {closed} more optima. These counts overlap.',
+            f'32 道留出题中，{shorter} 道路线变短，{stronger} 道下界提高，新增 {closed} 份最优证明。同一道题可以计入多项。')}</p>'''
+
+    rows = []
+    for v in engines:
+        r = summary['total'][v]
+        label = t('Baseline', '基线') if v == 'base' else v
+        gap = '—' if r['median_gap_pct'] is None else f'{r["median_gap_pct"]:.2f}%'
+        rows.append(f'''<tr><th scope="row">{label}</th>
+          <td>{r["feasible"]}</td><td>{r["matched"]}</td><td>{r["optimal"]}</td>
+          <td>{groups["held_out"][v]["optimal"]} / 32</td><td>{gap}</td>
+          <td>{r["median_ms"]:.1f}</td></tr>''')
+
+    # The two earlier tours had matching references but their lower bounds did not close.
+    examples = {(r['name'], r['engine']): r for r in results if r['name'] in ('gr17', 'fri26')}
+    latest = summary['total']['v21']
+    open_count = latest['n'] - latest['optimal']
+    unproved_matches = latest['matched'] - latest['optimal']
+    unfinished = [r for r in results if r['engine'] == 'v21' and r['matched'] == '0']
+    if len(unfinished) != 1 or unfinished[0]['name'] != 'kroB150' or unfinished[0]['feasible'] != '1':
+        raise ValueError('Review the remaining TSPLIB tour gap')
+    lower, ref, cost = (int(unfinished[0][k]) for k in ('lower', 'reference', 'cost'))
+    diagram = 'rsi-v21/tours' + t('.svg', '.zh-CN.svg')
+    tours = {r['engine']: r for r in results if r['name'] == 'ch150'}
+    lengths = ' → '.join(tours[v]['cost'] for v in engines)
+    if tours['v21']['optimal'] != '1':
+        raise ValueError('Review the ch150 diagram and caption')
+    pairs = []
+    for name in ('gr17', 'fri26'):
+        old = examples[name, 'base']
+        if old['matched'] != '1' or old['optimal'] != '0':
+            raise ValueError('Review the historical TSPLIB comparison')
+        bounds = ' → '.join(examples[name, v]['lower'] or '—' for v in engines)
+        pairs.append(f'<code>{name}</code> ({old["cost"]}) · {bounds}')
+    return f'''<section class="v5-result" id="round-20">
+      <h3>{t('Round 20 · Shorter tours and stronger lower bounds', '第 20 轮 · 缩短旅行商路线，收紧下界')}</h3>
+      <p class="lede">{t('How do you know a round trip through every city is as short as possible? The previous search matched the published distance on two problems. It still left room for improvement under our own bounds. Compare the verified lower bounds from the baseline, v20 and v21. The tour length is in parentheses.',
+          '一条路线经过每座城市恰好一次，再回到起点。怎样证明它已经最短？此前两道题的路线都达到了公开最优值，但当时的下界还不足以证明最优。括号里是路线长度，右侧依次是基线、v20 和 v21 的核验下界。')}</p>
+      <p>{"<br>".join(pairs)}</p>
+      <p>{t('The baseline runs the earlier six-start 2-opt search and assignment bound on up to 150 cities, up from 96. v20 reconnects three edges at a time and computes a minimum 1-tree. Set aside one city, span the others with a minimum tree, then add the two cheapest edges back to that city. Every tour is a 1-tree. Adjusting vertex penalties can raise the bound while keeping every tour’s cost unchanged after correction.',
+          '基线沿用六个起点的 2-opt 搜索和指派下界，把输入上限从 96 个城市扩大到 150 个。v20 尝试断开三条边再重新连接，并计算最小 1-树。先移出一座城市，在其余城市上求最小生成树，再接回连接该城市的两条最便宜的边。每条完整路线都是一棵 1-树。调整顶点权重可以收紧下界，扣回权重后，完整路线的成本保持不变。')}</p>
+      {decision('v20')}
+      <h3 id="round-21">{t('Round 21 · Rule out disconnected cycles', '第 21 轮 · 通过分支切割排除孤立子回路')}</h3>
+      <p>{t('A tour has two edges at each city. It crosses the boundary of any nonempty proper subset of cities an even number of times, at least twice. v21 adds cuts based on these rules and can branch on whether a tour uses a given edge. HiGHS solves continuous relaxations. The checker uses integer arithmetic to verify the lower bounds and covers both branches at every split.',
+          '每座城市都接两条边。任取非空且不含全部城市的集合，完整路线穿过其边界的次数必为偶数，至少两次。v21 据此加入割平面，还可以按是否经过某条边分支。HiGHS 求解连续松弛。核验器用整数算术复验下界，每次分支都检查两侧。')}</p>
+      {decision('v21')}
+      <p><code>ch150</code> · {t('Tour length', '路线长度')} <strong>{lengths}</strong>{t('.', '。')}
+        {t('The v21 lower bound reaches the length of the new tour, proving optimality. Open the diagram to compare the edges that changed.',
+           'v21 的下界提高到新路线的长度，证明了最优。打开大图查看替换了哪些边。')}</p>
+      <a href="{diagram}"><img style="width:100%;max-width:1080px" loading="lazy" src="{diagram}"
+        alt="{t('Tours of the same 150 cities at the baseline, v20 and v21', '同一组 150 个城市在基线、v20 和 v21 中的路线')}"></a>
+      <div class="table-scroll"><table><thead><tr><th>TSPLIB · 40</th>
+        <th>{t('Valid tours','可行路线')}</th><th>{t('Reference matches','达到参考值')}</th>
+        <th>{t('Proved optimal','证明最优')}</th><th>{t('Held-out proofs','留出题证明')}</th>
+        <th>{t('Median certified gap','可证明差距中位数')}</th><th>{t('Median time (ms)','耗时中位数（毫秒）')}</th>
+      </tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+      <p>{t(f'v21 certified a gap of at most 1% on {latest["certified_1pct"]} problems. Of the {open_count} still missing proofs, {unproved_matches} already have a tour that matches the published optimum. '
+          f'On <code>kroB150</code> the tour length of {cost:,} exceeds the reference of {ref:,} by {cost-ref}. Our lower bound of {lower:,} leaves room for a saving of up to {cost-lower}.',
+          f'v21 能证明 {latest["certified_1pct"]} 道题的差距不超过 1%。仍缺最优证明的 {open_count} 道题中，{unproved_matches} 道的路线已经达到公开最优值。'
+          f'另一道 <code>kroB150</code> 的路线长度为 {cost:,}，比参考值 {ref:,} 多 {cost-ref}。按我们自己的下界 {lower:,}，最多还可能缩短 {cost-lower}。')}</p>
+      <p class="note">{t('The panel covers all 40 symmetric TSPLIB problems with 15–150 cities. We kept the two earlier problems and six other gr instances separate from the 32 held out. Grouping by name cannot guarantee independence. v20 needed gains on at least four held-out problems, with at least one shorter tour and one stronger bound. v21 needed a new proof on a held-out problem. Gains must hold in all three runs. A failed run, a weaker result or a change in cost or bound between repeats blocks acceptance.',
+          'TSPLIB 中有 40 道 15 至 150 个城市的对称旅行商题，全部计时。除两道旧题和另外六道 gr 系列题，余下 32 道用于留出验收。按题名分组无法保证来源独立。v20 须改善至少四道留出题，其中至少一道路线变短、一道下界提高。v21 须在留出题中新增至少一份证明。三次运行都要改善才计数。只要有一次失败、已有解或下界变差，或重复运行时成本或下界不一致，该轮就不能通过。')}</p>
+      <p class="note">{t('Each of 120 cold starts gives the three stages a shared 10 seconds. The table reports cumulative time, taking a median per problem and then across problems. The certified gap is the tour length minus the verified lower bound, divided by the tour length. Only equality proves optimality. There was no peer run.',
+          '120 次冷启动，单次三个阶段共用 10 秒。累计耗时先按题取中位数，再跨题取中位数。可证明差距等于路线长度减去下界，再除以路线长度。只有两者相等才算证明最优。本次没有同场求解器对照。')}
+        <a href="rsi-v21/instances.csv" download>{t('Instance list','题目清单')}</a></p>
+      {_assets(lang, 21, t('TSPLIB tour quality, proofs and time', 'TSPLIB 路线质量、证明和耗时'))}
     </section>'''

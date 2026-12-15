@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 532" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Tour quality and proofs on 40 TSPLIB instances</title><desc id="desc">Base Matched optimum 7/40. v20 Matched optimum 31/40. v21 Matched optimum 39/40. Base Certified gap ≤ 1% 0/40. v20 Certified gap ≤ 1% 25/40. v21 Certified gap ≤ 1% 40/40. Base Proved optimal 0/40. v20 Proved optimal 7/40. v21 Proved optimal 36/40. Cities / Base / v20 / v21 / v21 time (ms). 15–50 / 0/13 / 6/13 / 13/13 / 148.1. 51–100 / 0/14 / 1/14 / 13/14 / 868.4. 101–150 / 0/13 / 0/13 / 10/13 / 1,770.2. All / 0/40 / 7/40 / 36/40 / 825.2. All three runs must qualify. A proof requires equal verified lower and upper bounds.. All stages share ten seconds. Timing includes earlier stages and excludes independent replay.</desc>
+<rect x="0.00" y="0" width="900.00" height="532" fill="white"/>
+<rect x="0.00" y="0" width="900.00" height="86" fill="#113a34"/>
+<text x="26" y="30" font-size="14" fill="#b2e9d8" font-weight="600" text-anchor="start">RSI   /   ROUNDS 20 &amp; 21</text>
+<text x="26" y="64" font-size="26" fill="white" font-weight="650" text-anchor="start">Tour quality and proofs on 40 TSPLIB instances</text>
+<text x="874" y="60" font-size="16" fill="#c5e9db" font-weight="500" text-anchor="end">3 runs per instance</text>
+<text x="25" y="121" font-size="18" fill="#2962a7" font-weight="650" text-anchor="start">Matched optimum</text>
+<text x="25" y="154" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Base</text>
+<rect x="73.00" y="139" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="73.00" y="139" width="28.88" height="18" fill="#2962a7"/>
+<text x="273" y="154" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">7</text>
+<text x="25" y="187" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v20</text>
+<rect x="73.00" y="172" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="73.00" y="172" width="127.88" height="18" fill="#2962a7"/>
+<text x="273" y="187" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">31</text>
+<text x="25" y="220" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v21</text>
+<rect x="73.00" y="205" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="73.00" y="205" width="160.88" height="18" fill="#2962a7"/>
+<text x="273" y="220" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">39</text>
+<text x="325" y="121" font-size="18" fill="#a84f20" font-weight="650" text-anchor="start">Certified gap ≤ 1%</text>
+<text x="325" y="154" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Base</text>
+<rect x="373.00" y="139" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="373.00" y="139" width="0.00" height="18" fill="#a84f20"/>
+<text x="573" y="154" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">0</text>
+<text x="325" y="187" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v20</text>
+<rect x="373.00" y="172" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="373.00" y="172" width="103.12" height="18" fill="#a84f20"/>
+<text x="573" y="187" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">25</text>
+<text x="325" y="220" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v21</text>
+<rect x="373.00" y="205" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="373.00" y="205" width="165.00" height="18" fill="#a84f20"/>
+<text x="573" y="220" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">40</text>
+<text x="625" y="121" font-size="18" fill="#08725d" font-weight="650" text-anchor="start">Proved optimal</text>
+<text x="625" y="154" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Base</text>
+<rect x="673.00" y="139" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="673.00" y="139" width="0.00" height="18" fill="#08725d"/>
+<text x="873" y="154" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">0</text>
+<text x="625" y="187" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v20</text>
+<rect x="673.00" y="172" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="673.00" y="172" width="28.88" height="18" fill="#08725d"/>
+<text x="873" y="187" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">7</text>
+<text x="625" y="220" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v21</text>
+<rect x="673.00" y="205" width="165.00" height="18" fill="#e6efeb"/>
+<rect x="673.00" y="205" width="148.50" height="18" fill="#08725d"/>
+<text x="873" y="220" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">36</text>
+<text x="25" y="274" font-size="18" fill="#113a34" font-weight="650" text-anchor="start">Proofs by size and cumulative median time</text>
+<rect x="0.00" y="286" width="900.00" height="34" fill="#e6efeb"/>
+<text x="25" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="start">Cities</text>
+<text x="346" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">Base</text>
+<text x="519" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v20</text>
+<text x="692" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v21</text>
+<text x="869" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v21 time (ms)</text>
+<text x="25" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">15–50</text>
+<text x="346" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">0/13</text>
+<text x="519" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">6/13</text>
+<text x="692" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">13/13</text>
+<text x="869" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">148.1</text>
+<rect x="24.00" y="354" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">51–100</text>
+<text x="346" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">0/14</text>
+<text x="519" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1/14</text>
+<text x="692" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">13/14</text>
+<text x="869" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">868.4</text>
+<rect x="24.00" y="389" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">101–150</text>
+<text x="346" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">0/13</text>
+<text x="519" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">0/13</text>
+<text x="692" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">10/13</text>
+<text x="869" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,770.2</text>
+<rect x="24.00" y="424" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">All</text>
+<text x="346" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">0/40</text>
+<text x="519" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">7/40</text>
+<text x="692" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">36/40</text>
+<text x="869" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">825.2</text>
+<rect x="24.00" y="459" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="492" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">All three runs must qualify. A proof requires equal verified lower and upper bounds.</text>
+<text x="25" y="517" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">All stages share ten seconds. Timing includes earlier stages and excludes independent replay.</text>
+</svg>
