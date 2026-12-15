@@ -30,6 +30,7 @@
 | --- | --- |
 | 每轮 RSI 改进了什么 | [实验记录](rsi.md) · [交互报告](rsi.html) · [前四轮数据与图表](rsi-history/) |
 | 多久能拿到可核验的答案 | [限时证明曲线](benchmarks/deadlines.zh-CN.svg) · [求解与核验计时](rsi-history/quality-time.csv) · [同场求解器对照](rsi.html#peer-times) |
+| RSI 的评测覆盖了哪些维度 | [评测记分卡](plan.zh-CN.md#评测记分卡) · [记分卡数据](scorecard/scorecard.json) |
 | RSI 在新增公开题上还有提升吗 | [四套题库与复现](benchmarks/README.zh-CN.md) · [逐题结果](benchmarks/results.csv) · [MIPLIB 读取诊断](benchmarks/mip-diagnostics.csv) |
 | 更大规模的 MIPLIB 题能否给出可核验的解 | [第 11、12 轮](rsi-v12/README.zh-CN.md) · [进展与耗时](rsi-v12/curves.zh-CN.svg) · [参考值差距](rsi-v12/reference.csv) |
 | 混合整数解改善后还差多少 | [第 10 轮](rsi-v10/README.zh-CN.md) · [MIPLIB 对照](rsi-v10/results.csv) · [规模曲线](rsi-v10/curves.zh-CN.svg) · [分支定理](project/MixedV10.lean) |

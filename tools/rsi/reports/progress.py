@@ -279,7 +279,7 @@ def rounds(lang, homepage, panels, generated, measurements):
                        '每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。')
         detail = time_details(lang, homepage, measurements, peers=False)
     return f'''<section id="progress" aria-labelledby="progress-title">
-      <span class="oa-index">{t('01 / RSI progress', '01 / RSI 进展')}</span>
+      <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '十二轮 RSI，分别改进了什么？')}</h2>
       <p>{intro}</p>
       <div class="oa-row oa-time oa-labels">
@@ -365,7 +365,7 @@ def comparison(lang, homepage, panels, measurements):
               <span aria-hidden="true"><i style="width:{100*ms/max(ours,copt,highs):.3f}%"></i></span>
               <b>{ms:.1f} ms</b></div>''')
         return f'''<section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">{t('02 / Commercial comparison', '02 / 商业求解器对照')}</span>
+      <span class="oa-index">{t('05 / Commercial comparison', '05 / 商业求解器对照')}</span>
       <h2 id="gap-title">{t('How far are we from COPT?', '我们离 COPT 还有多远？')}</h2>
       <div class="oa-pair">
         <div>
@@ -495,7 +495,8 @@ def comparison(lang, homepage, panels, measurements):
     </section>'''
 
 
-def render(lang, homepage=False):
+def render(lang, homepage=False, roadmap=None):
+    """`roadmap` renders the homepage milestones from the plan URL. The report keeps its list by family."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -506,10 +507,16 @@ def render(lang, homepage=False):
     latest = milp_rounds.read()['total']['v12']
     open_mips = latest['interval'] - latest['optimal']
     measurements = {(row['panel'], row['engine']): row for row in timing.rows()}
+    more = f"""
+      <a href="{plan}">{t('Full research plan on GitHub', '在 GitHub 查看完整计划')} ↗</a>"""
+    index = t('03 / Next experiments', '03 / 下一轮实验')
+    question = t('What would count as progress?', '接下来，怎样才算有进展？')
     if homepage:
-        next_steps = t(f'Retain the {retained} proofs from the full Netlib study and narrow the {open_mips} open MIPLIB gaps. On new public problems, compare solution quality at fixed deadlines and time to the same verified target.',
-                       f'保留 Netlib 全集复测中的 {retained} 份最优证明，缩小 {open_mips} 道 MIPLIB 题的上下界差距。在新的公开题上，同一时限比解质量，同一质量目标比通过核验所需的时间。')
-        steps = f'<p>{next_steps}</p>'
+        if roadmap is None:
+            raise ValueError('The homepage needs its milestones')
+        steps, more = roadmap(lang, plan), ''
+        index = t('06 / Plan', '06 / 计划')
+        question = t('What comes next?', '接下来做什么？')
     else:
         steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
@@ -531,9 +538,8 @@ def render(lang, homepage=False):
     {rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'], measurements)}
     {comparison(lang, homepage, panels, measurements)}
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
-      <span class="oa-index">{t('03 / Next experiments', '03 / 下一轮实验')}</span>
-      <h2 id="next-title">{t('What would count as progress?', '接下来，怎样才算有进展？')}</h2>
-      {steps}
-      <a href="{plan}">{t('Full research plan on GitHub', '在 GitHub 查看完整计划')} ↗</a>
+      <span class="oa-index">{index}</span>
+      <h2 id="next-title">{question}</h2>
+      {steps}{more}
     </section>
   </div>'''

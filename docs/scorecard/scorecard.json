@@ -1,0 +1,314 @@
+{
+  "purpose": "Feedback for the next RSI round, rebuilt from archived public results by tools/project_page.py.",
+  "states": {
+    "full": "latest research version, every timed public model of the family",
+    "part": "a subset, an earlier method or a proxy",
+    "none": "not measured",
+    "n/a": "does not apply"
+  },
+  "dimensions": [
+    "panel",
+    "quality",
+    "proof",
+    "time",
+    "peers",
+    "unseen",
+    "diagnosis"
+  ],
+  "families": {
+    "lp": {
+      "version": "v9",
+      "library": "Netlib",
+      "catalog": 98,
+      "cells": {
+        "panel": {
+          "state": "full",
+          "done": 98,
+          "total": 98
+        },
+        "quality": {
+          "state": "full",
+          "done": 50,
+          "total": 98
+        },
+        "proof": {
+          "state": "full",
+          "done": 50,
+          "total": 98
+        },
+        "time": {
+          "state": "part",
+          "done": 42,
+          "total": 98
+        },
+        "peers": {
+          "state": "part",
+          "done": 27,
+          "total": 98
+        },
+        "unseen": {
+          "state": "full",
+          "done": 23,
+          "total": 71
+        },
+        "diagnosis": {
+          "state": "full",
+          "done": 48,
+          "total": 48
+        }
+      },
+      "feedback": [
+        {
+          "key": "size_limit",
+          "models": 32
+        },
+        {
+          "key": "reader",
+          "models": 11
+        },
+        {
+          "key": "time_limit",
+          "models": 5
+        }
+      ],
+      "peer_median_ms": {
+        "v9": 98.233,
+        "copt": 77.031,
+        "highs": 66.438
+      }
+    },
+    "mip": {
+      "version": "v12",
+      "library": "MIPLIB 2017",
+      "catalog": 240,
+      "cells": {
+        "panel": {
+          "state": "part",
+          "done": 28,
+          "total": 240
+        },
+        "quality": {
+          "state": "full",
+          "done": 6,
+          "total": 28
+        },
+        "proof": {
+          "state": "full",
+          "done": 1,
+          "total": 28
+        },
+        "time": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "peers": {
+          "state": "part",
+          "done": 6,
+          "total": 28
+        },
+        "unseen": {
+          "state": "full",
+          "done": 6,
+          "total": 11
+        },
+        "diagnosis": {
+          "state": "none",
+          "done": 0,
+          "total": 7
+        }
+      },
+      "feedback": [
+        {
+          "key": "no_proof",
+          "models": 27
+        },
+        {
+          "key": "far_from_reference",
+          "models": 15
+        },
+        {
+          "key": "no_solution",
+          "models": 7
+        },
+        {
+          "key": "box_bound_only",
+          "models": 5
+        }
+      ],
+      "solutions": 21,
+      "reference_infeasible": 2
+    },
+    "convex": {
+      "library": "Maros–Mészáros",
+      "catalog": 138,
+      "measured": 11,
+      "cells": {
+        "panel": {
+          "state": "part",
+          "done": 11,
+          "total": 138
+        },
+        "quality": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "proof": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "time": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "unseen": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        }
+      }
+    },
+    "nonconvex": {
+      "library": "QPLIB",
+      "catalog": 102,
+      "measured": 9,
+      "cells": {
+        "panel": {
+          "state": "none",
+          "done": 0,
+          "total": 102
+        },
+        "quality": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "proof": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "time": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "unseen": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        }
+      }
+    },
+    "combinatorial": {
+      "library": "PSPLIB J30",
+      "measured": 432,
+      "cells": {
+        "panel": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "quality": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "proof": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "time": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "unseen": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        }
+      }
+    },
+    "blackbox": {
+      "library": "COCO BBOB",
+      "measured": 600,
+      "cells": {
+        "panel": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "quality": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "proof": {
+          "state": "n/a",
+          "done": null,
+          "total": null
+        },
+        "time": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "unseen": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        }
+      }
+    }
+  },
+  "full": 8,
+  "part": 18,
+  "none": 15,
+  "applicable": 41,
+  "target": 22
+}

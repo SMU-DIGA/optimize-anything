@@ -103,8 +103,9 @@ def render(lang, guide):
     scope = t(f'Of {mip["total"]} additional MIPLIB models, {mip["attempted"]} fit the earlier size limits. v10 found no verified solution on those seven. v12 found six. Convex and nonconvex models were screened for size only.',
               f'MIPLIB 的 {mip["total"]} 道新增题中，{mip["attempted"]} 道符合旧规模限制。这 7 题中，v10 没有可核验的解，v12 找到了 6 个。凸二次与连续非凸题只做了规模筛查。')
     return f'''<div class="progress-story oa-benchmarks">
-    <section id="benchmarks" aria-label="{title}">
-      <h2>{title}</h2>
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
+      <h2 id="benchmarks-title">{title}</h2>
       {proof_deadlines(lang, families['lp'])}
       <p class="oa-foot">{scope} <a href="{guide}">{t('Benchmarks, results and reproduction', '查看题库、结果与复现步骤')} ↗</a></p>
     </section>

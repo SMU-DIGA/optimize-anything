@@ -11,6 +11,8 @@ from scaling import round4
 from project import intro, impact
 from project import benchmarks as project_benchmarks
 from project import matched as project_matched
+from project import roadmap as project_roadmap
+from project import scorecard as project_scorecard
 from project import validation as project_validation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,7 +92,7 @@ def publish_tree(dest, pages):
                   'scaling/commercial/asu-milp.csv', 'scaling/commercial/matched.csv',
                   'scaling/commercial/matched.jsonl',
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
-                  'project/tracks.css', 'project/progress.css',
+                  'project/tracks.css', 'project/progress.css', 'scorecard/scorecard.json',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',
@@ -166,6 +168,12 @@ def main():
                 raise SystemExit(f'Stale {path.name}. Run python3 tools/project_page.py')
         else:
             path.write_text(summary)
+    feedback = project_scorecard.document()
+    if not project_scorecard.OUTPUT.exists() or project_scorecard.OUTPUT.read_text() != feedback:
+        if args.check:
+            raise SystemExit('Stale scorecard.json. Run python3 tools/project_page.py')
+        project_scorecard.OUTPUT.parent.mkdir(exist_ok=True)
+        project_scorecard.OUTPUT.write_text(feedback)
     pages = {}
     for lang, (filename, _) in PAGES.items():
         old = (ROOT / filename).read_text()
@@ -180,7 +188,7 @@ def main():
                 if args.check:
                     raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
                 sheet.write_text(chart)
-        pages[lang] = intro.render(lang, progress.render(lang, homepage=True))
+        pages[lang] = intro.render(lang, progress.render(lang, homepage=True, roadmap=project_roadmap.render))
         if args.check and old != pages[lang]:
             raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')
     if not args.check:

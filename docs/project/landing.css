@@ -198,3 +198,82 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .opening,.start-grid {display:block}
   .problem-list,.planner {margin-top:15px}
 }
+/* Milestones: what we will do, then the measured baseline and proposed target. */
+.progress-story .oa-plan {margin:26px 0 0; border-bottom:1px solid var(--rule)}
+.progress-story .oa-plan li {grid-template-columns:36px minmax(0,1fr) minmax(210px,24%); gap:12px 28px; align-items:start; padding:22px 0}
+.progress-story .oa-plan h3 {font-size:19px}
+.progress-story .oa-plan p {font-size:15.5px; margin-top:6px; max-width:68ch}
+.progress-story .oa-plan code {font:600 .92em var(--mono); color:var(--dark)}
+.progress-story .oa-goal b {display:block; font-size:clamp(22px,2.2vw,28px); line-height:1.25; letter-spacing:-.02em; color:var(--accent); white-space:nowrap}
+.progress-story .oa-goal small {display:block; margin-top:4px; font-size:14px; line-height:1.45; color:var(--soft)}
+@media (max-width:760px) {
+  .progress-story .oa-plan li {grid-template-columns:26px minmax(0,1fr); row-gap:12px}
+  .progress-story .oa-plan .oa-goal {grid-column:2}
+}
+/* Goals, the improvement loop and the evaluation scorecard. */
+.progress-story .oa-goals {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin-top:30px}
+.progress-story .oa-goals article {display:flex; flex-direction:column; border-top:2px solid var(--accent); padding-top:14px}
+.progress-story .oa-goals b {font:600 15px/1.6 var(--mono); color:var(--accent)}
+.progress-story .oa-goals h3 {font-size:20px; margin:2px 0 8px}
+.progress-story .oa-goals p {font-size:15.5px}
+.progress-story .oa-goals .oa-now {margin-top:auto; padding-top:14px; font-size:14.5px; color:var(--dark)}
+.progress-story .oa-now span {display:inline-block; margin-right:8px; padding:0 7px; border-radius:4px; background:#fbe9d2; color:#7a4a12; font-size:12.5px; font-weight:650}
+.progress-story .oa-loop-frame {margin-top:38px; padding:clamp(18px,2.2vw,30px); background:var(--light); border-radius:14px}
+.progress-story .oa-loop {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px; margin-top:16px}
+.progress-story .oa-step {position:relative; background:#fff; border:1px solid var(--rule); border-radius:10px; padding:15px 18px 17px}
+.progress-story .oa-step:not(:last-child)::after {content:"→"; position:absolute; right:-24px; top:50%; transform:translateY(-50%); color:var(--accent); font-size:18px; font-weight:700}
+.progress-story .oa-step small {font:600 13px/1.5 var(--mono); color:var(--accent)}
+.progress-story .oa-step h3 {margin:2px 0 6px}
+.progress-story .oa-step p {font-size:14.5px}
+.progress-story .oa-evaluate {background:#103d36; border-color:#103d36; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+.progress-story .oa-evaluate h3 {color:#fff}
+.progress-story .oa-evaluate p {color:#c9e2da}
+.progress-story .oa-evaluate small {color:#94e8c3}
+.progress-story .oa-return {margin-top:16px; max-width:none; font-size:15px; color:var(--dark)}
+.progress-story .oa-return span {margin-right:8px; color:var(--accent); font-size:19px; font-weight:700; line-height:1}
+.progress-story .oa-grid-scroll {overflow-x:auto; margin-top:26px}
+.progress-story .oa-scorecard {width:100%; min-width:900px; border-collapse:collapse; table-layout:fixed; font-size:14.5px}
+.progress-story .oa-scorecard caption {text-align:left; padding-bottom:14px; font-size:14px; color:var(--soft)}
+.progress-story .oa-scorecard thead td {width:27%; border-bottom:1px solid #93ada7}
+.progress-story .oa-scorecard thead th {padding:0 8px 10px; text-align:left; vertical-align:top; font-weight:650; border-bottom:1px solid #93ada7}
+.progress-story .oa-scorecard small {display:block; margin-top:2px; font-size:12.5px; font-weight:400; line-height:1.4; color:var(--soft)}
+.progress-story .oa-scorecard tbody th {padding:13px 14px 13px 0; text-align:left; font-size:16px; border-bottom:1px solid var(--rule)}
+.progress-story .oa-scorecard tbody td {padding:12px 8px; vertical-align:top; border-bottom:1px solid var(--rule)}
+.progress-story .oa-scorecard td i, .progress-story .oa-key i {display:block; height:10px; border-radius:3px; background:#e4ece9}
+.progress-story .oa-scorecard td span {display:block; margin-top:6px; font-size:14px; font-weight:600; white-space:nowrap}
+.progress-story :is(.oa-scorecard,.oa-key) .oa-full i {background:var(--accent)}
+.progress-story :is(.oa-scorecard,.oa-key) .oa-part i {background:linear-gradient(90deg,#7fa89e 50%,#e4ece9 50%)}
+.progress-story :is(.oa-scorecard,.oa-key) .oa-none i {background:none; border:1px dashed #a3b8b2}
+.progress-story .oa-scorecard td.oa-na i {background:none}
+.progress-story .oa-scorecard :is(.oa-none,.oa-na,.oa-part) span {font-weight:400; color:var(--soft)}
+.progress-story .oa-key {display:flex; flex-wrap:wrap; gap:6px 26px; margin-top:14px; max-width:none; font-size:14px}
+.progress-story .oa-key span {display:flex; align-items:center; gap:8px}
+.progress-story .oa-key i {flex:none; width:26px}
+.progress-story .oa-feedback {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr); gap:36px; margin-top:38px}
+.progress-story .oa-feedback-intro p {margin:8px 0 12px; font-size:15px}
+.progress-story .oa-feedback-intro a {display:block; margin-top:6px; font-size:15px}
+.progress-story .oa-feedback h3 {padding-bottom:10px}
+.progress-story .oa-feedback>div+div h3 {font-size:15px; color:var(--soft); border-bottom:1px solid #93ada7}
+.progress-story .oa-finding {display:grid; grid-template-columns:38px minmax(0,1fr); gap:5px 12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--rule)}
+.progress-story .oa-finding b {grid-row:1/3; text-align:right; font-size:21px; color:#994521}
+.progress-story .oa-finding em {grid-area:1/2; font-style:normal; font-size:14.5px; line-height:1.45}
+.progress-story .oa-finding span {grid-area:2/2; display:block; height:6px; border-radius:2px; background:#e4ece9; overflow:hidden}
+.progress-story .oa-finding span i {display:block; height:100%; background:#994521}
+@media (max-width:920px) {
+  .progress-story .oa-goals {grid-template-columns:1fr; gap:22px}
+  .progress-story .oa-goals .oa-now {padding-top:10px}
+  .progress-story .oa-loop {grid-template-columns:1fr 1fr}
+  .progress-story .oa-step:nth-child(2)::after {display:none}
+  .progress-story .oa-feedback {grid-template-columns:1fr; gap:26px}
+}
+@media (max-width:520px) {
+  .progress-story .oa-loop {grid-template-columns:1fr; gap:26px}
+  .progress-story .oa-step:not(:last-child)::after {content:"↓"; display:block; right:auto; left:50%; top:auto; bottom:-25px; transform:translateX(-50%)}
+}
+@media (max-width:760px) {
+  .progress-story .oa-scorecard {min-width:700px; font-size:13.5px}
+  .progress-story .oa-scorecard thead td {width:128px}
+  .progress-story .oa-scorecard :is(thead td,tbody th) {position:sticky; left:0; background:#fff}
+  .progress-story .oa-scorecard tbody th {font-size:14.5px; padding-right:8px}
+  .progress-story .oa-scorecard tbody th small {display:none}
+}

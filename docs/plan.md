@@ -143,6 +143,55 @@ The lab tests larger discrete models and specialized heuristics separately from 
 
 ## 3. Next steps
 
+### Five milestones for the next rounds
+
+Each round so far improved one kind of problem. The five milestones below address what limits the project as a whole. Each lists today's measured baseline and a proposed target. Freeze a target before the round that tests it. The [homepage](project/index.html#next) reads the same baselines from the archived results.
+
+| Milestone | What the evidence shows | Baseline | Proposed target |
+| --- | --- | --- | --- |
+| 1 · A complete evaluation as RSI feedback | RSI improves only what its evaluation measures. In rounds 1–4 the proposer saw claims and times on 23 training models. Rounds 5–12 used seven test sets with one acceptance criterion each, and only v6, v11 and v12 took their headline results from public problems. COPT and HiGHS ran on 27 LPs and six MIPs, all used in development. Runs record completion times, which cannot show who reached the same quality first. | 8 of 41 [scorecard](#evaluation-scorecard) cells are complete. 33 of 126 timed public models have matched peer runs. | 22 complete cells. Finish all seven dimensions of the LP and MILP rows, including matched runs on all 126 models and the three target times. Freeze a public test set and measure solution quality for each of the other four families. Hand the scorecard to the next round automatically. |
+| 2 · Better MILP solutions, then proofs | v12 has 21 verified points on 28 models. Six are within 1% of the [v38 reference](rsi-v12/reference.csv), and the median distance across the 21 is 21.8%. Seven models have no point, including two the reference lists as infeasible. v11 and v12 take their LP relaxations from HiGHS. | 6/28 within 1% of the reference. 1/28 proved optimal. | 14/28 within 1%, five proved optima and a first infeasibility certificate. Keep all 28 bounds. |
+| 3 · Wider LP coverage | v9 proved 50 of 98 Netlib optima, with 43 import errors and five timeouts. It proved 42 within one second. On the 27 matched LPs its 90th-percentile solve time was 300.0 ms against 79.9 ms for COPT. A [dense floating-point tableau](../tools/rsi/v6/basis.py) chooses the basis. | 50/98 proved in 10 s. 42/98 in one second. | 80/98 in 10 s and 60/98 in one second with a sparse exact method. Bring the 90th percentile within twice COPT's. |
+| 4 · Ship the gains in the product | None of the twelve rounds changed `oa`. The CLI accepts MILPs with 64 variables and the research workers read 1,024. v11 and v12 need a native relaxation before they can ship. The [first binary release](releasing.en.md) is pending and the terminal prompts are in Chinese only. | 0 of 12 rounds in the product. 64 MILP variables. | Port the v9 LP certificates and the v11–v12 integer methods to Rust under the unchanged checker. Accept 1,024 MILP variables. Publish the four-platform release with English prompts, then rerun milestone 1 with the released binary. |
+| 5 · Make RSI a closed loop | Rounds 6–12 each brought their own panel, worker, experiment script and checker, about 6,600 lines across [six directories](../tools/rsi/). Only the latest round reuses parts of the [public benchmark harness](../tools/benchmarks/run.py). | 0 rounds run without harness changes. | Share one candidate interface, one benchmark registry and one checker entry point. Run three consecutive rounds with one command each. Publish rejected proposals with the reasons. |
+
+**Order.** Milestone 1 comes first because milestones 2 and 3 are scored on it. Milestones 4 and 5 proceed in parallel. All 50 Netlib proofs and all 28 MIPLIB bounds must hold throughout. Convex QP, nonconvex optimization and formal proofs follow. All 126 additional Maros–Mészáros QPs and all 102 QPLIB models exceed the eight-variable limit, and the v11–v12 bound rule has no Lean theorem yet.
+
+### Evaluation scorecard
+
+RSI improves only what its evaluation measures, so the evaluation is its feedback. Today that feedback is narrow.
+
+- **Rounds 1–4.** The [proposer](../tools/rsi/agent_propose.py) saw the certificate claim, checked objective, time and stop reason for 23 training models. [Acceptance](../tools/rsi/run.py) asked two things. No model may get a weaker guarantee. Some model must get a stronger one, or total time must fall below the threshold.
+- **Rounds 5–12.** Each round chose its own test set and fixed one acceptance criterion in advance. Round 12, for example, needed [one more feasible point](rsi-v12/protocol.json) on a held-out model. No round passed its results to the next in a common format.
+
+The scorecard widens the evaluation to six problem families and seven dimensions. Each cell has one of three states. **Complete** means the latest research version was measured on every timed public model of the family. **Partial** means a subset, an earlier method or a proxy. The rest is **not measured**. `python3 tools/project_page.py` rebuilds the [homepage](project/index.html#scorecard) and the [scorecard data](scorecard/scorecard.json) from the archived results.
+
+| Dimension | Question it answers | Complete when | Linear programs · v9 | Mixed-integer programs · v12 |
+| --- | --- | --- | --- | --- |
+| Public test set | Which models were tested? | Every model in the family's public library is timed or logged as beyond the limits. | Complete · 98/98 Netlib models | Partial · 28 of 240 MIPLIB models. The rest exceed 1,024 variables or 2,048 constraints |
+| Solution quality | How far is the solution from the best known value? | Every model has a verified solution compared with a public reference. | Complete · 50 solutions, all proved optimal | Complete · 21 solutions, six within 1% of the reference |
+| Bounds and proofs | How much improvement could remain? | Every model has a verified bound, gap or proof. | Complete · 50 optimality proofs | Complete · 28 bounds, five no better than the variable ranges, and one optimality proof |
+| Time to target | When do a first solution, a 1% gap and a proof arrive? | All three times are recorded. | Partial · end of run only. 42 proofs within one second | Partial · end of run only |
+| Peer solvers | How far are established solvers ahead? | COPT and HiGHS ran every timed model on the same machine and limits. | Partial · 27/98 | Partial · 6/28, against v10 |
+| Unseen models | Does the result hold on other models? | Held-out models are hidden from the proposer and scored separately. | Complete · 23 of 71 new models proved | Complete · 6 of 11 held-out models solved |
+| Failure reasons | Where does each failure occur? | Every failed model has a recorded reason. | Complete · 48/48 | Not measured · none of the seven unsolved models has a recorded reason |
+
+The other four families have only earlier single experiments with different methods and test sets, so no cell is better than partial. Convex optimization was tested on [11 of 138](rsi-tracks/README.md) Maros–Mészáros models. All 102 nonconvex QPLIB models exceed the size limit, and nine small polynomial models were tested instead. Combinatorial optimization has a heuristic comparison on [432 PSPLIB scheduling models](rsi-validation/README.md), and black-box optimization has one on 600 COCO BBOB problems. Black-box search gives no optimality proof, so that cell does not apply. **Of 41 cells, 8 are complete, 18 partial and 15 not measured.**
+
+**How the feedback is used.** The scorecard counts failures by cause, which tells the next round where a change would help most. A model can appear under more than one cause.
+
+| Version and test set | Cause | Models |
+| --- | --- | ---: |
+| v9 · 98 Netlib models | Beyond the reader's size limit | 32 |
+| | MPS records the reader rejects | 11 |
+| | Not finished within 10 s | 5 |
+| v12 · 28 MIPLIB models | No optimality proof | 27 |
+| | Solution more than 1% from the reference | 15 |
+| | No verified solution. MIPLIB lists two as infeasible | 7 |
+| | Bound no better than the variable ranges | 5 |
+
+**Proposed rules.** Show the proposer totals for held-out models, never per-model results. Compare candidates cell by cell and accept one only if no cell gets worse and at least one improves. After each round, move the used held-out models into the regression group and add fresh public models. Candidates can never read reference answers or change the checker.
+
 ### How will we judge a faster method?
 
 For each problem family, fix the public test set, hardware, threads, seeds, deadlines, quality targets and acceptable performance variation before selection. Compare **quality at equal time** and **time to equal quality**. Retain a speed improvement only if it preserves the required evidence and coverage. If stronger guarantees cost more time, publish both results and judge the trade-off against the agreed budget. Keep timeouts and failures in the totals.
@@ -165,6 +214,8 @@ For each problem family, fix the public test set, hardware, threads, seeds, dead
 - [ ] **State a testable mathematical claim for each candidate.** Publish the input assumptions, algorithm, correctness theorem, proof or outstanding proof obligations, certificate generation method and known counterexamples. Heuristics can propose feasible points. Pruning decisions, bounds and optimality claims each need supporting evidence.
 - [ ] **Resume formal verification.** Recheck the linear programming and integer branching theorems with the pinned Lean version. Publish the axiom dependencies and audit logs. Then verify the translation from the original input to the normalized model and distinguish guarantees over the rationals from those over the reals.
 - [ ] **Start with a reusable theorem.** Use the bilinear model `st_e01` to test automatic recognition of the theorem's assumptions, certificate generation and proof replay. Attempts to reuse the proof after tampering with the point, variable bounds or objective direction must fail. Document which code still needs to be trusted at each step.
+- [ ] **Run every round through one harness.** Give candidates one interface that takes a model and returns a witness. Share one benchmark registry and one checker entry point across rounds. A round then needs a candidate and a frozen configuration. Run three consecutive rounds with one command each and publish rejected proposals with the reasons.
+- [ ] **Hand the scorecard to the proposer.** The proposer receives only per-model claims and times on training models today. Have it read the [scorecard](#evaluation-scorecard) each round, with totals by family and dimension, failures counted by cause and the gap to COPT and HiGHS. Show held-out models as totals only.
 - [ ] **Review algorithm changes and verification rules separately.** Freeze the checker version for each round. Require a mathematical proof, positive tests and tests with invalid certificates for each proposed verification rule. Review the rule independently before using it in subsequent experiments. Publish rejection reasons.
 
 ### Phase 2 · Check modeling accuracy and measure product gains
@@ -181,6 +232,8 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 ### Phase 3 · Solve larger problems within the same budget
 
 - [x] **Establish public benchmarks.** [Four public catalogs](benchmarks/README.md) include prior use, input hashes, all exclusions and 444 archived trials. Generated benchmarks serve as separate diagnostics and scaling tests.
+- [ ] **Fill one scorecard every round.** Rerun all 98 Netlib LPs and 28 MIPLIB models for each new version, COPT and HiGHS under one protocol. Today 33 of these 126 models have matched peer runs. Record the time to a first feasible point, a 1% gap, a proof and independent acceptance, and a reason for every failure. Complete all seven dimensions of the LP and MILP rows first.
+- [ ] **Freeze a public test set for the other four families.** Use Maros–Mészáros for convex, QPLIB for nonconvex, application libraries such as PSPLIB for combinatorial and COCO BBOB for black-box optimization. Record sources, hashes and reference values, split development from held-out models and measure solution quality with the latest version. Log models beyond the size limits and never truncate one.
 - [ ] **Use application families for the next holdout.** [Rounds 11 and 12](rsi-v12/protocol.json) used name prefixes as a proxy. Group models by application and provenance before development. Retain the 98 timed LPs and all 28 timed MIPLIB models as separate regressions.
 
 - [x] **Certify integer solution quality.** [Round 7](rsi-v7/README.md) checks LP prices and integrality-based rounding. On 60 generated models it added 28 certified intervals, including 14 new optima.
@@ -210,6 +263,7 @@ For native Rust patches, continue using the [existing acceptance rules](rsi.en.m
 
 ### Phase 4 · Deliver verified improvements to users
 
+- [ ] **Move accepted methods into the CLI.** Port the v9 LP certificates and the v11–v12 integer methods to Rust with a native LP relaxation. Keep the checker unchanged and raise the MILP input limit from 64 to 1,024 variables. Rerun the public panel with the released binary and compare it with the research results.
 - [ ] **Test the full workflow with first-time users.** Ask people without optimization training to describe a decision in English or Chinese, correct a constraint, review the solution and explain its guarantee. Record unassisted completion rates, the steps that needed help and how often participants mistook feasibility for optimality.
 - [ ] **Let third parties check published results.** Supply each public example with its original model, certificate, checker version and commands. Verify the claim on a second machine without running the search or using an AI service. Check that swapping in a different model invalidates the original certificate.
 

@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · AI 能设计出更好的优化算法吗？</title>
-  <meta name="description" content="我们用 AI 为经典优化问题发现更快的算法。查看十二轮实验的解质量、耗时和独立核验结果。">
+  <meta name="description" content="一个由 AI 通过递归自我改进不断改进的优化求解器。查看目标、评测覆盖、十二轮实验结果和计划。">
   <meta property="og:title" content="Optimize Anything · AI 能设计出更好的优化算法吗？">
-  <meta property="og:description" content="我们用 AI 为经典优化问题发现更快的算法。查看十二轮实验的解质量、耗时和独立核验结果。">
+  <meta property="og:description" content="一个由 AI 通过递归自我改进不断改进的优化求解器。查看目标、评测覆盖、十二轮实验结果和计划。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -22,7 +22,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="章节导航"><a href="#benchmarks">基准</a><a href="#progress">逐轮进展</a><a href="#gap">商业对照</a><a href="#next">计划</a><a href="#quickstart">试用</a></nav>
+    <nav id="sections" aria-label="章节导航"><a href="#vision">目标</a><a href="#scorecard">评测</a><a href="#progress">逐轮进展</a><a href="#gap">商业对照</a><a href="#next">计划</a><a href="#quickstart">试用</a></nav>
     <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="index.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html" aria-current="page">中文</a></div>
     <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
@@ -34,10 +34,10 @@
       <div class="pitch">
         <p class="kicker">开源求解器研究 · RSI v12</p>
         <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
-        <p class="deck">我们用 AI 探索经典优化问题的新算法。目标是在速度和解质量上超越专家手工开发的求解器，开放代码，让任何人都能验证结果。</p>
+        <p class="deck">Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。</p>
         <div class="actions">
           <a class="button primary" href="#progress">查看十二轮进展 <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#gap">对比求解器 <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#scorecard">评测记分卡 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <section class="problem-list" id="problems" aria-labelledby="problems-title">
@@ -78,9 +78,57 @@
     </div>
   </div>
   <div class="content">
+    <div class="progress-story oa-lead">
+    <section id="vision" aria-labelledby="vision-title">
+      <span class="oa-index">01 / 目标</span>
+      <h2 id="vision-title">我们想做什么？</h2>
+      <p>一个由 AI 不断改进的优化求解器。这个过程叫递归自我改进（RSI）：每一轮提出改动、接受评测，再把结果反馈给下一轮。我们为它定了三个目标。</p>
+      <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>由 AI 改进求解器</h3><p>算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。</p>
+          <p class="oa-now"><span>现状</span>已完成 12 轮，成果都还是实验代码。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
+          <p class="oa-now"><span>现状</span>6 类中只有 2 类做过系统的公开题评测。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
+          <p class="oa-now"><span>现状</span>27 道线性规划题的耗时中位数比 COPT 多 27.5%。28 道整数规划题只证明了 1 题最优。</p></article></div>
+      <div class="oa-loop-frame">
+        <h3 id="loop-title">一轮 RSI 应该怎么走</h3>
+        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-propose" role="listitem"><small>1</small><h3>提出改动</h3><p>AI 读取上一轮的反馈，提出一项算法改动。</p></div><div class="oa-step oa-evaluate" role="listitem"><small>2</small><h3>全面评测</h3><p>候选算法在各类公开题上运行，COPT 和 HiGHS 同场。</p></div><div class="oa-step oa-verify" role="listitem"><small>3</small><h3>独立核验</h3><p>固定的检查器复验每个解和证明，候选算法无权修改它。</p></div><div class="oa-step oa-decide" role="listitem"><small>4</small><h3>保留或淘汰</h3><p>任何一项都不退步才保留。落选的改动同样公开。</p></div></div>
+        <p class="oa-return"><span aria-hidden="true">↺</span>评测结果作为反馈回到第 1 步，决定下一轮改什么，所以评测必须全面。下一节是它目前的覆盖情况。</p>
+      </div>
+    </section>
+    <section id="scorecard" aria-labelledby="scorecard-title">
+      <span class="oa-index">02 / 评测</span>
+      <h2 id="scorecard-title">RSI 得到的反馈有多全面？</h2>
+      <p>RSI 只会朝评测量得出来的方向改进。此前每一轮只测一类题，只看一两个指标。我们要把评测扩展到六类问题、七个维度。41 格中，最新版本只有 <strong>8 格数据完整</strong>，18 格只有部分数据。</p>
+      <div class="oa-grid-scroll">
+        <table class="oa-scorecard">
+          <caption>最新实验版本在公开题库上的评测覆盖</caption>
+          <thead><tr><td></td><th scope="col">公开题库<small>已测 / 题库</small></th><th scope="col">解的质量<small>距已知最优 1% 以内</small></th><th scope="col">界与证明<small>证明最优</small></th><th scope="col">达标时间<small>首个解、1% 差距、证明</small></th><th scope="col">同场对照<small>COPT、HiGHS 同场</small></th><th scope="col">未见过的题<small>留出题中解出</small></th><th scope="col">失败原因<small>有记录原因的失败</small></th></tr></thead>
+          <tbody><tr><th scope="row">线性规划<small>v9 · 全部 98 道 Netlib 题</small></th><td class="oa-full" aria-label="线性规划 · 公开题库 · 完整"><i aria-hidden="true"></i><span>98 / 98</span></td><td class="oa-full" aria-label="线性规划 · 解的质量 · 完整"><i aria-hidden="true"></i><span>50 / 98</span></td><td class="oa-full" aria-label="线性规划 · 界与证明 · 完整"><i aria-hidden="true"></i><span>50 / 98</span></td><td class="oa-part" aria-label="线性规划 · 达标时间 · 部分"><i aria-hidden="true"></i><span>仅结束时间</span></td><td class="oa-part" aria-label="线性规划 · 同场对照 · 部分"><i aria-hidden="true"></i><span>27 / 98</span></td><td class="oa-full" aria-label="线性规划 · 未见过的题 · 完整"><i aria-hidden="true"></i><span>23 / 71</span></td><td class="oa-full" aria-label="线性规划 · 失败原因 · 完整"><i aria-hidden="true"></i><span>48 / 48</span></td></tr><tr><th scope="row">混合整数规划<small>v12 · 240 道 MIPLIB 题中的 28 道</small></th><td class="oa-part" aria-label="混合整数规划 · 公开题库 · 部分"><i aria-hidden="true"></i><span>28 / 240</span></td><td class="oa-full" aria-label="混合整数规划 · 解的质量 · 完整"><i aria-hidden="true"></i><span>6 / 28</span></td><td class="oa-full" aria-label="混合整数规划 · 界与证明 · 完整"><i aria-hidden="true"></i><span>1 / 28</span></td><td class="oa-part" aria-label="混合整数规划 · 达标时间 · 部分"><i aria-hidden="true"></i><span>仅结束时间</span></td><td class="oa-part" aria-label="混合整数规划 · 同场对照 · 部分"><i aria-hidden="true"></i><span>6 / 28</span></td><td class="oa-full" aria-label="混合整数规划 · 未见过的题 · 完整"><i aria-hidden="true"></i><span>6 / 11</span></td><td class="oa-none" aria-label="混合整数规划 · 失败原因 · 未测"><i aria-hidden="true"></i><span>0 / 7</span></td></tr><tr><th scope="row">凸优化<small>早期测过 138 道 Maros–Mészáros 题中的 11 道</small></th><td class="oa-part" aria-label="凸优化 · 公开题库 · 部分"><i aria-hidden="true"></i><span>11 / 138</span></td><td class="oa-part" aria-label="凸优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 未见过的题 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">非凸优化<small>102 道 QPLIB 题全部超出规模上限，早期测过 9 道小型多项式题</small></th><td class="oa-none" aria-label="非凸优化 · 公开题库 · 未测"><i aria-hidden="true"></i><span>0 / 102</span></td><td class="oa-part" aria-label="非凸优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 未见过的题 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">组合优化<small>早期启发式实验，432 道 PSPLIB 调度题</small></th><td class="oa-part" aria-label="组合优化 · 公开题库 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 界与证明 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="组合优化 · 达标时间 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="组合优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="组合优化 · 未见过的题 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="组合优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">黑盒优化<small>早期对照实验，600 道 COCO BBOB 题</small></th><td class="oa-part" aria-label="黑盒优化 · 公开题库 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 解的质量 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-na" aria-label="黑盒优化 · 界与证明 · 不适用"><i aria-hidden="true"></i><span>不适用</span></td><td class="oa-none" aria-label="黑盒优化 · 达标时间 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="黑盒优化 · 同场对照 · 未测"><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 未见过的题 · 部分"><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 失败原因 · 未测"><i aria-hidden="true"></i><span>未测</span></td></tr></tbody>
+        </table>
+      </div>
+      <p class="oa-key"><span class="oa-full"><i></i>完整：最新版本测了该类全部计时公开题</span>
+        <span class="oa-part"><i></i>部分：只测了一部分，或用的是早期方法、替代指标</span>
+        <span class="oa-none"><i></i>未测</span></p>
+      <div class="oa-feedback">
+        <div class="oa-feedback-intro">
+          <h3>评测给下一轮的反馈</h3>
+          <p>按原因统计失败题数，就能看出改哪里收益最大。同一道题可能计入多个原因。</p>
+          <a href="../scorecard/scorecard.json">记分卡数据 ↓</a>
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#评测记分卡">每一格的定义 ↗</a>
+        </div>
+        <div><h3>线性规划 · v9，98 道题</h3><div class="oa-finding"><b>32</b><span><i style="width:32.7%"></i></span>
+            <em>超出读入规模上限</em></div><div class="oa-finding"><b>11</b><span><i style="width:11.2%"></i></span>
+            <em>含读取器不支持的 MPS 记录</em></div><div class="oa-finding"><b>5</b><span><i style="width:5.1%"></i></span>
+            <em>10 秒内没有算完</em></div></div><div><h3>混合整数规划 · v12，28 道题</h3><div class="oa-finding"><b>27</b><span><i style="width:96.4%"></i></span>
+            <em>没有最优性证明</em></div><div class="oa-finding"><b>15</b><span><i style="width:53.6%"></i></span>
+            <em>解距参考值超过 1%</em></div><div class="oa-finding"><b>7</b><span><i style="width:25.0%"></i></span>
+            <em>没有可核验的解，其中 2 题官方标为不可行</em></div><div class="oa-finding"><b>5</b><span><i style="width:17.9%"></i></span>
+            <em>下界不比变量取值范围更强</em></div></div>
+      </div>
+    </section>
+  </div>
     <div class="progress-story oa-benchmarks">
-    <section id="benchmarks" aria-label="限时内能证明多少题最优？">
-      <h2>限时内能证明多少题最优？</h2>
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">03 / 时间</span>
+      <h2 id="benchmarks-title">限时内能证明多少题最优？</h2>
       <div id="deadlines" class="oa-deadlines">
         <div>
           <p>复测 Netlib 线性规划时，v6 和 v9 在 100 毫秒内打平。到 1 秒时，v9 <strong>多证明了 17 题最优</strong>。</p>
@@ -109,7 +157,7 @@
   </div>
     <div class="progress-story">
     <section id="progress" aria-labelledby="progress-title">
-      <span class="oa-index">01 / RSI 进展</span>
+      <span class="oa-index">04 / RSI 进展</span>
       <h2 id="progress-title">十二轮 RSI，分别改进了什么？</h2>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。以下均为实验版本。</p>
       <div class="oa-row oa-time oa-labels">
@@ -199,7 +247,7 @@
         <a href="../rsi.html#round-12">查看全部 28 题和分规模耗时 →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">02 / 商业求解器对照</span>
+      <span class="oa-index">05 / 商业求解器对照</span>
       <h2 id="gap-title">我们离 COPT 还有多远？</h2>
       <div class="oa-pair">
         <div>
@@ -229,10 +277,27 @@
         <a href="../rsi.html#gap">完整对照与计时 →</a></p>
     </section>
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
-      <span class="oa-index">03 / 下一轮实验</span>
-      <h2 id="next-title">接下来，怎样才算有进展？</h2>
-      <p>保留 Netlib 全集复测中的 50 份最优证明，缩小 20 道 MIPLIB 题的上下界差距。在新的公开题上，同一时限比解质量，同一质量目标比通过核验所需的时间。</p>
-      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看完整计划 ↗</a>
+      <span class="oa-index">06 / 计划</span>
+      <h2 id="next-title">接下来做什么？</h2>
+      <p>此前每一轮只改进一类题目。下面五件事针对的是整个项目的短板，第一件就是评测本身。右侧数字是当前实测基线和拟定目标。</p>
+      <ol class="oa-plan" aria-label="五项里程碑"><li id="milestone-1">
+          <div><h3>把评测做全，作为 RSI 的反馈</h3><p>第 5–12 轮先后用了 7 套题组，每轮只看一两个指标。今后每个新版本都填同一张记分卡：六类问题的公开题库，七个维度，COPT 和 HiGHS 同场，并记录得到首个解、差距缩到 1% 和给出证明的时间。第一步补齐线性规划和整数规划两行，同场对照从 33 道扩到全部 126 道计时题，并为其余四类冻结公开题库。</p></div>
+          <div class="oa-goal"><b>8 → 22 / 41</b><small>记分卡中数据完整的格数</small></div>
+        </li><li id="milestone-2">
+          <div><h3>整数规划：先把解做好</h3><p>v12 在 28 道 MIPLIB 题上交出 21 个可行解，只有 1 题证明最优，7 题没有解。目标是证明最优增至 5 题，给出首份不可行证明，28 个下界一个都不退步。</p></div>
+          <div class="oa-goal"><b>6 → 14 / 28</b><small>MIPLIB 解距参考最优值 1% 以内</small></div>
+        </li><li id="milestone-3">
+          <div><h3>线性规划：扩大覆盖</h3><p>98 道 Netlib 题中，v9 有 43 题读入失败、5 题超时，慢题耗时（第 90 百分位）是 COPT 的 3.8 倍。用稀疏精确算法替换稠密单纯形表，把 1 秒内证明最优的题数从 42 提到 60。</p></div>
+          <div class="oa-goal"><b>50 → 80 / 98</b><small>Netlib 题 10 秒内证明最优</small></div>
+        </li><li id="milestone-4">
+          <div><h3>把成果交付到产品</h3><p>十二轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把 v9 的线性规划证书和 v11、v12 的整数规划方法移植到 Rust，沿用同一个独立核验器，并发布首个二进制版本。</p></div>
+          <div class="oa-goal"><b>64 → 1,024</b><small>产品可接受的整数规划变量数</small></div>
+        </li><li id="milestone-5">
+          <div><h3>让 RSI 自动闭环</h3><p>第 6–12 轮各写了一套专用实验代码。统一候选算法的接口、题库和核验入口后，一条命令就能跑完一轮：读取记分卡，提出改动，在冻结的题库上测试，由固定的核验器决定去留。落选的方案同样公开。</p></div>
+          <div class="oa-goal"><b>0 → 3</b><small>不改实验框架、连续完成的轮次</small></div>
+        </li></ol>
+      <p class="oa-foot">先做第 1 项，第 2、3 项用它来计分，第 4、5 项并行推进。目标在相应轮次开始前冻结。全程保住 Netlib 的 50 份最优证明和 MIPLIB 的 28 个下界。凸优化、非凸优化和形式化证明排在其后。</p>
+      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看里程碑、依据和全部任务 ↗</a>
     </section>
   </div>
     <section class="section" id="quickstart">

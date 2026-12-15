@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · Can AI design a better solver?</title>
-  <meta name="description" content="We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over twelve rounds.">
+  <meta name="description" content="A solver that AI keeps improving through recursive self-improvement. See the goals, how complete the evaluation is, twelve rounds of results and the plan.">
   <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
-  <meta property="og:description" content="We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over twelve rounds.">
+  <meta property="og:description" content="A solver that AI keeps improving through recursive self-improvement. See the goals, how complete the evaluation is, twelve rounds of results and the plan.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -22,7 +22,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#benchmarks">Benchmarks</a><a href="#progress">RSI</a><a href="#gap">Solver gap</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#vision">Goal</a><a href="#scorecard">Evaluation</a><a href="#progress">Rounds</a><a href="#gap">Solver gap</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="index.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html">中文</a></div>
     <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
@@ -34,10 +34,10 @@
       <div class="pitch">
         <p class="kicker">Open solver research · RSI v12</p>
         <h1>Can AI design<br><em>a better solver?</em></h1>
-        <p class="deck">We use AI to discover algorithms for classic optimization problems. Our goal is to outperform expert-built solvers on speed and solution quality, with open code and proofs anyone can check.</p>
+        <p class="deck">Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.</p>
         <div class="actions">
           <a class="button primary" href="#progress">All 12 rounds <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#gap">Compare solvers <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#scorecard">Evaluation scorecard <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <section class="problem-list" id="problems" aria-labelledby="problems-title">
@@ -78,9 +78,57 @@
     </div>
   </div>
   <div class="content">
+    <div class="progress-story oa-lead">
+    <section id="vision" aria-labelledby="vision-title">
+      <span class="oa-index">01 / Goal</span>
+      <h2 id="vision-title">What are we building?</h2>
+      <p>A solver that AI keeps improving. This is recursive self-improvement (RSI): each round proposes a change, measures it and feeds the result into the next round. We hold it to three goals.</p>
+      <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>AI improves the solver</h3><p>AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.</p>
+          <p class="oa-now"><span>Today</span>Twelve rounds so far, all still research code.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
+          <p class="oa-now"><span>Today</span>Only 2 of the 6 families have a systematic public evaluation.</p></article><article><b aria-hidden="true">3</b><h3>Better than expert-built solvers, and checkable</h3><p>We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.</p>
+          <p class="oa-now"><span>Today</span>Median time is 27.5% above COPT on 27 LPs. One of 28 integer programs is proved optimal.</p></article></div>
+      <div class="oa-loop-frame">
+        <h3 id="loop-title">How one round of RSI should run</h3>
+        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-propose" role="listitem"><small>1</small><h3>Propose</h3><p>AI reads the last round’s feedback and proposes one change to an algorithm.</p></div><div class="oa-step oa-evaluate" role="listitem"><small>2</small><h3>Evaluate</h3><p>The candidate runs on public problems from every family, beside COPT and HiGHS.</p></div><div class="oa-step oa-verify" role="listitem"><small>3</small><h3>Verify</h3><p>A fixed checker replays every solution and proof. A candidate cannot change it.</p></div><div class="oa-step oa-decide" role="listitem"><small>4</small><h3>Keep or reject</h3><p>A change stays only if nothing gets weaker. Rejected changes are published too.</p></div></div>
+        <p class="oa-return"><span aria-hidden="true">↺</span>The evaluation goes back to step 1 as feedback. It decides what the next round works on, so it has to be complete. The next section shows how much it covers today.</p>
+      </div>
+    </section>
+    <section id="scorecard" aria-labelledby="scorecard-title">
+      <span class="oa-index">02 / Evaluation</span>
+      <h2 id="scorecard-title">How complete is the feedback RSI gets?</h2>
+      <p>RSI improves only what its evaluation measures. Each round so far scored one kind of problem on one or two numbers. We are widening the evaluation to six problem families and seven dimensions. Of 41 cells, <strong>8 are complete</strong> for the latest version and 18 are partial.</p>
+      <div class="oa-grid-scroll">
+        <table class="oa-scorecard">
+          <caption>Latest research version on public test sets, by feedback dimension</caption>
+          <thead><tr><td></td><th scope="col">Public test set<small>timed / in library</small></th><th scope="col">Solution quality<small>within 1% of best known</small></th><th scope="col">Bounds and proofs<small>proved optimal</small></th><th scope="col">Time to target<small>first solution, 1% gap, proof</small></th><th scope="col">Peer solvers<small>also run by COPT and HiGHS</small></th><th scope="col">Unseen models<small>solved among held-out models</small></th><th scope="col">Failure reasons<small>failures with a recorded reason</small></th></tr></thead>
+          <tbody><tr><th scope="row">Linear programming<small>v9 · all 98 Netlib models</small></th><td class="oa-full" aria-label="Linear programming · Public test set · complete"><i aria-hidden="true"></i><span>98 / 98</span></td><td class="oa-full" aria-label="Linear programming · Solution quality · complete"><i aria-hidden="true"></i><span>50 / 98</span></td><td class="oa-full" aria-label="Linear programming · Bounds and proofs · complete"><i aria-hidden="true"></i><span>50 / 98</span></td><td class="oa-part" aria-label="Linear programming · Time to target · partial"><i aria-hidden="true"></i><span>end of run only</span></td><td class="oa-part" aria-label="Linear programming · Peer solvers · partial"><i aria-hidden="true"></i><span>27 / 98</span></td><td class="oa-full" aria-label="Linear programming · Unseen models · complete"><i aria-hidden="true"></i><span>23 / 71</span></td><td class="oa-full" aria-label="Linear programming · Failure reasons · complete"><i aria-hidden="true"></i><span>48 / 48</span></td></tr><tr><th scope="row">Mixed-integer programming<small>v12 · 28 of 240 MIPLIB models</small></th><td class="oa-part" aria-label="Mixed-integer programming · Public test set · partial"><i aria-hidden="true"></i><span>28 / 240</span></td><td class="oa-full" aria-label="Mixed-integer programming · Solution quality · complete"><i aria-hidden="true"></i><span>6 / 28</span></td><td class="oa-full" aria-label="Mixed-integer programming · Bounds and proofs · complete"><i aria-hidden="true"></i><span>1 / 28</span></td><td class="oa-part" aria-label="Mixed-integer programming · Time to target · partial"><i aria-hidden="true"></i><span>end of run only</span></td><td class="oa-part" aria-label="Mixed-integer programming · Peer solvers · partial"><i aria-hidden="true"></i><span>6 / 28</span></td><td class="oa-full" aria-label="Mixed-integer programming · Unseen models · complete"><i aria-hidden="true"></i><span>6 / 11</span></td><td class="oa-none" aria-label="Mixed-integer programming · Failure reasons · not measured"><i aria-hidden="true"></i><span>0 / 7</span></td></tr><tr><th scope="row">Convex optimization<small>Early test on 11 of 138 Maros–Mészáros models</small></th><td class="oa-part" aria-label="Convex optimization · Public test set · partial"><i aria-hidden="true"></i><span>11 / 138</span></td><td class="oa-part" aria-label="Convex optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Convex optimization · Bounds and proofs · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Convex optimization · Time to target · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Convex optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Convex optimization · Unseen models · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Convex optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr><tr><th scope="row">Nonconvex optimization<small>All 102 QPLIB models exceed the size limit. Early test on 9 small polynomial models</small></th><td class="oa-none" aria-label="Nonconvex optimization · Public test set · not measured"><i aria-hidden="true"></i><span>0 / 102</span></td><td class="oa-part" aria-label="Nonconvex optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Nonconvex optimization · Bounds and proofs · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Nonconvex optimization · Time to target · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Nonconvex optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Nonconvex optimization · Unseen models · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Nonconvex optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr><tr><th scope="row">Combinatorial optimization<small>Early heuristics on 432 PSPLIB scheduling models</small></th><td class="oa-part" aria-label="Combinatorial optimization · Public test set · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Combinatorial optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Combinatorial optimization · Bounds and proofs · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Combinatorial optimization · Time to target · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Combinatorial optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Combinatorial optimization · Unseen models · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Combinatorial optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr><tr><th scope="row">Black-box optimization<small>Early comparison on 600 COCO BBOB problems</small></th><td class="oa-part" aria-label="Black-box optimization · Public test set · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Black-box optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-na" aria-label="Black-box optimization · Bounds and proofs · does not apply"><i aria-hidden="true"></i><span>does not apply</span></td><td class="oa-none" aria-label="Black-box optimization · Time to target · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Black-box optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Black-box optimization · Unseen models · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Black-box optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr></tbody>
+        </table>
+      </div>
+      <p class="oa-key"><span class="oa-full"><i></i>Complete: every timed public model, latest version</span>
+        <span class="oa-part"><i></i>Partial: a subset, an earlier method or a proxy</span>
+        <span class="oa-none"><i></i>Not measured</span></p>
+      <div class="oa-feedback">
+        <div class="oa-feedback-intro">
+          <h3>What the evaluation tells the next round</h3>
+          <p>Counting failures by cause shows where a change would help most. A model can appear under more than one cause.</p>
+          <a href="../scorecard/scorecard.json">Scorecard data ↓</a>
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#evaluation-scorecard">How each cell is defined ↗</a>
+        </div>
+        <div><h3>Linear programs · v9 on 98 models</h3><div class="oa-finding"><b>32</b><span><i style="width:32.7%"></i></span>
+            <em>exceed the reader’s size limit</em></div><div class="oa-finding"><b>11</b><span><i style="width:11.2%"></i></span>
+            <em>use MPS records the reader rejects</em></div><div class="oa-finding"><b>5</b><span><i style="width:5.1%"></i></span>
+            <em>run out of the 10 s limit</em></div></div><div><h3>Mixed-integer programs · v12 on 28 models</h3><div class="oa-finding"><b>27</b><span><i style="width:96.4%"></i></span>
+            <em>have no optimality proof</em></div><div class="oa-finding"><b>15</b><span><i style="width:53.6%"></i></span>
+            <em>have a solution more than 1% from the reference</em></div><div class="oa-finding"><b>7</b><span><i style="width:25.0%"></i></span>
+            <em>have no verified solution. MIPLIB lists 2 of them as infeasible</em></div><div class="oa-finding"><b>5</b><span><i style="width:17.9%"></i></span>
+            <em>have a bound no better than the variable ranges</em></div></div>
+      </div>
+    </section>
+  </div>
     <div class="progress-story oa-benchmarks">
-    <section id="benchmarks" aria-label="How many LPs can we prove optimal?">
-      <h2>How many LPs can we prove optimal?</h2>
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">03 / Time</span>
+      <h2 id="benchmarks-title">How many LPs can we prove optimal?</h2>
       <div id="deadlines" class="oa-deadlines">
         <div>
           <p>In the Netlib retest, v6 and v9 tied at 100 ms. By one second, v9 proved <strong>17 more LPs</strong> optimal.</p>
@@ -109,7 +157,7 @@
   </div>
     <div class="progress-story">
     <section id="progress" aria-labelledby="progress-title">
-      <span class="oa-index">01 / RSI progress</span>
+      <span class="oa-index">04 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. These versions are experimental.</p>
       <div class="oa-row oa-time oa-labels">
@@ -199,7 +247,7 @@
         <a href="../rsi.en.html#round-12">All 28 models and timing by size →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">02 / Commercial comparison</span>
+      <span class="oa-index">05 / Commercial comparison</span>
       <h2 id="gap-title">How far are we from COPT?</h2>
       <div class="oa-pair">
         <div>
@@ -229,10 +277,27 @@
         <a href="../rsi.en.html#gap">Full comparison and timings →</a></p>
     </section>
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
-      <span class="oa-index">03 / Next experiments</span>
-      <h2 id="next-title">What would count as progress?</h2>
-      <p>Retain the 50 proofs from the full Netlib study and narrow the 20 open MIPLIB gaps. On new public problems, compare solution quality at fixed deadlines and time to the same verified target.</p>
-      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md">Full research plan on GitHub ↗</a>
+      <span class="oa-index">06 / Plan</span>
+      <h2 id="next-title">What comes next?</h2>
+      <p>Each round so far improved one kind of problem. These five milestones address what limits the project as a whole, starting with the evaluation itself. The figures show today’s measured baseline and a proposed target.</p>
+      <ol class="oa-plan" aria-label="Five milestones"><li id="milestone-1">
+          <div><h3>A complete evaluation as RSI feedback</h3><p>Rounds 5–12 used seven different test sets and scored one or two numbers each. Every new version will fill the same scorecard: public problems from six families, seven dimensions, COPT and HiGHS on the same machine, and the time to a first solution, to a 1% gap and to a proof. First we complete the linear and mixed-integer rows, which takes matched runs from 33 to all 126 timed models, and freeze a public test set for the other four families.</p></div>
+          <div class="oa-goal"><b>8 → 22 / 41</b><small>scorecard cells with complete data</small></div>
+        </li><li id="milestone-2">
+          <div><h3>Mixed-integer programs: better solutions first</h3><p>On 28 MIPLIB models, v12 found 21 verified solutions, proved 1 optimum and returned no solution on 7. The target is 5 proved optima, a first infeasibility certificate and no weaker bound on any of the 28.</p></div>
+          <div class="oa-goal"><b>6 → 14 / 28</b><small>MIPLIB solutions within 1% of the reference optimum</small></div>
+        </li><li id="milestone-3">
+          <div><h3>Linear programs: wider coverage</h3><p>Of 98 Netlib LPs, v9 failed to read 43 and timed out on 5. Its 90th-percentile solve time was 3.8 times COPT’s. A sparse exact method will replace the dense tableau and raise proofs within one second from 42 to 60.</p></div>
+          <div class="oa-goal"><b>50 → 80 / 98</b><small>Netlib optima proved within 10 seconds</small></div>
+        </li><li id="milestone-4">
+          <div><h3>Ship the gains in the product</h3><p>Twelve rounds of improvements remain research code. The <code>oa</code> command line has not changed. We will port the v9 LP certificates and the v11 and v12 integer methods to Rust under the same independent checker, then publish a first binary release.</p></div>
+          <div class="oa-goal"><b>64 → 1,024</b><small>integer-program variables the product accepts</small></div>
+        </li><li id="milestone-5">
+          <div><h3>Make RSI a closed loop</h3><p>Rounds 6–12 each needed a purpose-built harness. A shared candidate interface, benchmark registry and checker entry point will let one command run a round. It reads the scorecard, proposes a change, tests it on frozen problems and lets a fixed checker decide. Rejected proposals are published too.</p></div>
+          <div class="oa-goal"><b>0 → 3</b><small>consecutive rounds run with no harness changes</small></div>
+        </li></ol>
+      <p class="oa-foot">Milestone 1 comes first because milestones 2 and 3 are scored on it. Milestones 4 and 5 proceed in parallel. Targets are frozen before the round that tests them. All 50 Netlib proofs and all 28 MIPLIB bounds must hold throughout. Convex and nonconvex optimization and formal proofs follow.</p>
+      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md">Milestones, evidence and all tasks on GitHub ↗</a>
     </section>
   </div>
     <section class="section" id="quickstart">

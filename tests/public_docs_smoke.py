@@ -257,7 +257,18 @@ class PublicDocs(unittest.TestCase):
         self.assertNotIn('cvrp', content.lower())
         self.assertEqual(content.count('<h1>'), 1)
         self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', content),
-                         ['problems', 'benchmarks', 'progress', 'gap', 'next', 'quickstart'])
+                         ['problems', 'vision', 'scorecard', 'benchmarks', 'progress', 'gap', 'next', 'quickstart'])
+        # The scorecard on the page and its published data come from the same archived results.
+        card = json.loads((ROOT / 'docs/scorecard/scorecard.json').read_text())
+        self.assertEqual((self.site / 'docs/scorecard/scorecard.json').read_bytes(),
+                         (ROOT / 'docs/scorecard/scorecard.json').read_bytes())
+        grid = content.split('id="scorecard"', 1)[1].split('</table>', 1)[0]
+        states = re.findall(r'<td class="oa-(full|part|none|na)"', grid)
+        self.assertEqual(len(states), 6 * 7)
+        for state, key in (('full', 'full'), ('part', 'part'), ('none', 'none')):
+            self.assertEqual(states.count(state), card[key])
+        self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
+        self.assertIn('docs/scorecard/scorecard.json', Page(content).links)
         overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
         groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
         self.assertEqual([key for key, _ in groups],

@@ -102,7 +102,7 @@ The rounds below include generated tests, scored separately from public benchmar
 
 </details>
 
-The [roadmap](docs/plan.md) prioritizes stronger MILP proofs and wider LP coverage. Larger convex and nonconvex models and comparisons on previously unused public problems remain open work.
+The [roadmap](docs/plan.md#five-milestones-for-the-next-rounds) sets five milestones: a complete evaluation that feeds back into RSI, better MILP solutions, wider LP coverage, the research methods shipped in the CLI and a closed RSI loop. Larger convex and nonconvex models remain open work.
 
 ## Documentation and development
 

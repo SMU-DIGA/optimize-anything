@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from . import benchmarks, problems
+from . import benchmarks, problems, scorecard, vision
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
@@ -26,7 +26,13 @@ def render(lang, progress):
             != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
         raise ValueError('Update the interactive example to match production.json')
     template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
-    nav = [('benchmarks', 'Benchmarks', '基准'), ('progress', 'RSI', '逐轮进展'),
+    plan = resource(t('plan.md', 'plan.zh-CN.md'))
+    card = scorecard.measure()
+    lead = f'''<div class="progress-story oa-lead">
+    {vision.render(lang, card)}
+    {scorecard.render(lang, plan)}
+  </div>'''
+    nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('progress', 'Rounds', '逐轮进展'),
            ('gap', 'Solver gap', '商业对照'), ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
@@ -41,8 +47,8 @@ def render(lang, progress):
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
     title = t('Can AI design a better solver?', 'AI 能设计出更好的优化算法吗？')
-    description = t('We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over twelve rounds.',
-                    '我们用 AI 为经典优化问题发现更快的算法。查看十二轮实验的解质量、耗时和独立核验结果。')
+    description = t('A solver that AI keeps improving through recursive self-improvement. See the goals, how complete the evaluation is, twelve rounds of results and the plan.',
+                    '一个由 AI 通过递归自我改进不断改进的优化求解器。查看目标、评测覆盖、十二轮实验结果和计划。')
     locale = t('en', 'zh-CN')
     return f'''<!doctype html>
 <html lang="{locale}">
@@ -80,17 +86,18 @@ def render(lang, progress):
       <div class="pitch">
         <p class="kicker">{t('Open solver research · RSI v12', '开源求解器研究 · RSI v12')}</p>
         <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
-        <p class="deck">{t('We use AI to discover algorithms for classic optimization problems. Our goal is to outperform expert-built solvers on speed and solution quality, with open code and proofs anyone can check.',
-          '我们用 AI 探索经典优化问题的新算法。目标是在速度和解质量上超越专家手工开发的求解器，开放代码，让任何人都能验证结果。')}</p>
+        <p class="deck">{t('Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.',
+          'Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。')}</p>
         <div class="actions">
           <a class="button primary" href="#progress">{t('All 12 rounds', '查看十二轮进展')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#gap">{t('Compare solvers', '对比求解器')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#scorecard">{t('Evaluation scorecard', '评测记分卡')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       {problems.families(lang)}
     </div>
   </div>
   <div class="content">
+    {lead}
     {public}
     {progress}
     <section class="section" id="quickstart">
