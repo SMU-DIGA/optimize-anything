@@ -9,7 +9,8 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
-from reports import direct_summary, domain_report, history_path, round_chart, v5_report, v6_report, v7_report
+from reports import (direct_summary, domain_report, history_path, progress, round_chart,
+                     v5_report, v6_report, v7_report)
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
 from public_benchmarks import FUNCTIONS, MPS, reference_error
@@ -305,6 +306,8 @@ def render(template='report_template.html', tr=str):
                   trend_first=progress_lines(runs, '1', tr), trend_rebuild=progress_lines(runs, '2', tr),
                   direct_chart=direct_summary.chart(*direct, lang, defaults.parent), cases=detail_data(runs, tr))
     values.update(latest_summary(runs, tr))
+    values['progress_content'] = progress.render(lang, homepage=False)
+    values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
     values['v7_content'] = v7_report.render(lang)
     values['v6_content'] = v6_report.render(lang)

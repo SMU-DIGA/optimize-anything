@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [Project site](https://smu-diga.github.io/optimize-anything/) · [User guide](docs/guide.md) · [Roadmap](docs/plan.md) · [Documentation](docs/README.md)
 
-**Can AI design a better solver?** We aim to discover optimization algorithms with AI that outperform leading open-source and commercial solvers, with mathematical guarantees anyone can verify. Explore our [research plan](https://smu-diga.github.io/optimize-anything/#research-plan) and [measured results](https://smu-diga.github.io/optimize-anything/#impact).
+**Can AI design a better solver?** We aim to discover optimization algorithms with AI that outperform leading open-source and commercial solvers, with mathematical guarantees anyone can verify. Explore the [research plan](https://smu-diga.github.io/optimize-anything/#research-plan), [progress by round](https://smu-diga.github.io/optimize-anything/#progress) and [comparison with COPT](https://smu-diga.github.io/optimize-anything/#gap).
 
 Our current prototype is a Rust command-line tool for turning a decision into a mathematical model, solving it locally and checking what the result proves. You can bring a JSON model or use a modeling assistant to clarify requirements. Review the variables, constraints, units and assumptions before you solve.
 

@@ -154,19 +154,25 @@
     filterTasks('all');
     function followDeepLink() {
       const target = document.getElementById(location.hash.slice(1));
-      if (target && target.matches('details')) target.open = true;
-      if (target && target.matches('[role="tabpanel"]')) {
-        document.getElementById(target.getAttribute('aria-labelledby')).click();
-        target.scrollIntoView();
+      if (!target) return;
+      // A result may live inside both a chapter and a tab panel.
+      const panel = target.closest('[role="tabpanel"]');
+      if (panel) byId(panel.getAttribute('aria-labelledby')).click();
+      for (let parent = target.closest('details'); parent; parent = parent.parentElement.closest('details')) {
+        parent.open = true;
       }
+      if (panel || target.closest('details')) target.scrollIntoView({behavior: 'instant'});
     }
     window.addEventListener('hashchange', followDeepLink);
+    // A second visit to an unchanged fragment fires no hashchange event.
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (link && link.hash === location.hash) followDeepLink();
+    });
     const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
-    const readingAnchors = ['idea', 'impact', 'validation', 'example', 'first-loop', 'research-plan', 'proof-example', 'proof-replay',
-                            'guarantee-levels', 'candidate-review', 'tracks', 'defaults-v4',
-                            'defaults', 'earlier', 'sources', 'decision', 'matched-netlib', 'matched-method'].map(byId);
+    const readingAnchors = [...document.querySelectorAll('.oa-chapter > .section[id], .oa-chapter > #idea, #objectives, #example, #first-loop, #proof-example, #proof-replay, #guarantee-levels, #candidate-review, #defaults-v4, #defaults, #earlier, #matched-netlib, #matched-method')];
     let readingPosition = '';
     let scheduled = false;
     const update = () => {
@@ -198,6 +204,8 @@
     const params = new URLSearchParams(location.search);
     const validationTabs = [...document.querySelectorAll('[data-tab-group="validation"] [role="tab"]')];
     validationTabs.find(tab => tab.dataset.panel === params.get('sweep'))?.click();
+    const referenceView = byId('oa-hits');
+    if (params.get('metric') === 'matches') referenceView.checked = true;
     const trial = byId('tab-idea-trial');
     if (params.get('idea') === 'trial') trial.click();
     const witnesses = [...document.querySelectorAll('input[name="witness"]')];
@@ -242,6 +250,7 @@
       const url = new URL(alt.getAttribute('href'), location.href);
       url.search = '';
       const filter = filters.querySelector('[aria-pressed=true]').dataset.filter;
+      if (referenceView.checked) url.searchParams.set('metric', 'matches');
       if (filter !== 'all') url.searchParams.set('filter', filter);
       if (size.valueAsNumber) url.searchParams.set('size', size.value);
       const sweep = validationTabs.find(tab => tab.getAttribute('aria-selected') === 'true').dataset.panel;

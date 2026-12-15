@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** &nbsp; | &nbsp; [项目主页](https://smu-diga.github.io/optimize-anything/zh.html) · [使用指南](docs/guide.zh-CN.md) · [开发计划](docs/plan.zh-CN.md) · [文档导航](docs/README.zh-CN.md)
 
-**AI 能设计出更好的优化算法吗？** 我们希望借助 AI 发现新算法，超越专家开发的顶尖开源和商业求解器，并让任何人都能用数学证据验证答案离最优还有多远。[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)和[实测差距](https://smu-diga.github.io/optimize-anything/zh.html#impact)公开可查。
+**AI 能设计出更好的优化算法吗？** 我们希望借助 AI 发现新算法，超越专家开发的顶尖开源和商业求解器，并让任何人都能用数学证据验证答案离最优还有多远。查看[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
 
 目前的原型是用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
 

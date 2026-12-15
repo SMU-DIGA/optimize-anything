@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlsplit
 
 from rsi.reports.direct_summary import render as direct_render, v4_defaults
-from rsi.reports import domain_report, history_path, round_chart, v5_report, v6_report, v7_report
+from rsi.reports import domain_report, history_path, progress, round_chart, v5_report, v6_report, v7_report
 from scaling import round4
 from project.intro import introduction
 from project.mission import research_plan
@@ -236,11 +236,11 @@ def render(source, plan, lang):
     matched = project_matched.results(JOURNAL)
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
-    sections = {'introduction': introduction(lang, v7_report.render(lang, homepage=True) +
-                                              v6_report.render(lang, homepage=True) +
-                                              v5_report.render(lang, homepage=True),
-                                              impact(ROOT / 'docs', board, lang),
-                                              project_validation.render(lang)),
+    opening, project = introduction(
+        lang, progress.trajectory(lang), progress.render(lang, homepage=True),
+        [report.render(lang, homepage=True) for report in (v7_report, v6_report, v5_report)],
+        impact(ROOT / 'docs', board, lang), project_validation.render(lang))
+    sections = {'introduction': opening, 'project': project,
                 'research-plan': research_plan(lang),
                 'domain-results': domain_report.render(ROOT / 'docs', lang, landing=True),
                 'round-chart': round_chart.chart(round_chart.changes(ROOT / 'docs'), lang),
@@ -300,7 +300,7 @@ def publish_tree(dest, pages):
     (dest / model).write_bytes((ROOT / model).read_bytes())
     # Keep the original GitHub Pages download URLs independent of the archive layout.
     (dest / 'docs').mkdir()
-    for filename in ('rsi-search-v1.csv', 'rsi-search-v3.csv', 'rsi-search-v4.csv',
+    for filename in ('rsi-search-v1.csv', 'rsi-search-v2.csv', 'rsi-search-v3.csv', 'rsi-search-v4.csv',
                      'rsi-defaults.csv', 'rsi-defaults-v4.csv', 'rsi-paired.csv', 'rsi-public-v1.csv'):
         source = history_path(ROOT / 'docs', filename)
         (dest / 'docs' / filename).write_bytes(source.read_bytes())
@@ -313,7 +313,7 @@ def publish_tree(dest, pages):
                   'scaling/commercial/asu-milp.csv', 'scaling/commercial/matched.csv',
                   'scaling/commercial/matched.jsonl',
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
-                  'project/tracks.css',
+                  'project/tracks.css', 'project/progress.css',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/validation.css',
@@ -338,13 +338,13 @@ def publish_tree(dest, pages):
         switch = posixpath.basename(PUBLISHED[REPORTS['zh' if english else 'en']])
         switch_label = '中文' if english else 'English'
         report = re.sub(r'<a [^>]*href="rsi(?:\.zh)?\.html"[^>]*>[^<]*</a>', '', report)
-        links = (f'<a href="{back}#evolution">{title}</a>'
+        links = (f'<a href="{back}#progress">{title}</a>'
                  f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
         report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}'
                                 + ('<a href="rsi-search-v4.csv">Round 4 data</a><a href="rsi-defaults-v4.csv">v4 defaults</a>'
-                                   '<a href="rsi-search-v3.csv">Round 3 data</a><a href="rsi-defaults.csv">v3 defaults</a><a href="rsi-paired.csv">CLI pairs</a>' if english else
+                                   '<a href="rsi-search-v3.csv">Round 3 data</a><a href="rsi-search-v2.csv">Round 2 data</a><a href="rsi-search-v1.csv">Round 1 data</a><a href="rsi-defaults.csv">v3 defaults</a><a href="rsi-paired.csv">CLI pairs</a>' if english else
                                    '<a href="rsi-search-v4.csv">第 4 轮数据</a><a href="rsi-defaults-v4.csv">v4 默认参数</a>'
-                                   '<a href="rsi-search-v3.csv">第 3 轮数据</a><a href="rsi-defaults.csv">v3 默认参数</a><a href="rsi-paired.csv">CLI 交替测试</a>')
+                                   '<a href="rsi-search-v3.csv">第 3 轮数据</a><a href="rsi-search-v2.csv">第 2 轮数据</a><a href="rsi-search-v1.csv">第 1 轮数据</a><a href="rsi-defaults.csv">v3 默认参数</a><a href="rsi-paired.csv">CLI 交替测试</a>')
                                 + '</div>', report, flags=re.S)
         if count != 1:
             raise ValueError('The RSI report download panel changed')

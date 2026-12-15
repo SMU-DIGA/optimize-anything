@@ -1,6 +1,7 @@
 """Offline checks for the bilingual documentation, static site and CLI quickstart."""
 import csv
 from functools import cache
+from html import unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -171,6 +172,8 @@ class PublicDocs(unittest.TestCase):
         for filename in ('docs/rsi.html', 'docs/rsi.zh.html'):
             page = self.site / filename
             self.assertTrue({'round-4', 'defaults-v4'} <= document(page).ids)
+            for i in range(1, 5):
+                self.assertIn(f'rsi-search-v{i}.csv', document(page).links)
             self.assertIn('value="v4-1" selected', page.read_text())
             self.assertIn('value="v4-2"', page.read_text())
         for filename in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
@@ -182,7 +185,7 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
             with (self.site / target).open(newline='') as f:
                 self.assertEqual(len(list(csv.DictReader(f))), count)
-        for name in ('rsi-search-v1.csv', 'rsi-search-v3.csv', 'rsi-public-v1.csv',
+        for name in ('rsi-search-v1.csv', 'rsi-search-v2.csv', 'rsi-search-v3.csv', 'rsi-public-v1.csv',
                      'rsi-defaults.csv', 'rsi-paired.csv'):
             self.assertEqual((self.site / 'docs' / name).read_bytes(),
                              (ROOT / 'docs/rsi-history' / name).read_bytes())
@@ -221,13 +224,12 @@ class PublicDocs(unittest.TestCase):
                 self.assertEqual(dest.read_bytes(), asset.read_bytes())
             self.assertTrue({'idea', 'idea-loop', 'idea-trial', 'example'} <= document(page).ids)
             self.assertIn(str(trial_data), document(page).links)
-            opening = content.split('id="mission"', 1)[0]
-            self.assertIn('class="lab-verdict" href="#round-7"', opening)
-            self.assertIn('32 to 46' if name == 'index.html' else '32 增至 46', opening)
-            self.assertIn('<h1>Can AI design' if name == 'index.html' else '<h1>AI 能设计出', opening)
+            self.assertIn('class="lab-verdict" href="#round-7"', content)
+            self.assertIn('32 to 46' if name == 'index.html' else '32 增至 46', content)
+            self.assertIn('<h1>Can AI design' if name == 'index.html' else '<h1>AI 能设计出', content)
             for total in totals:
-                self.assertIn(f'{total:.3f} ms', opening)
-            self.assertIn(f'{reduction:.2%}', opening)
+                self.assertIn(f'{total:.3f} ms', content)
+            self.assertIn(f'{reduction:.2%}', content)
             self.assertLess(content.index('id="quickstart"'), content.index('id="example"'))
             mission = content.split('id="mission"', 1)[1].split('</section>', 1)[0]
             goals = re.findall(r'</span>([^<>]+)</a></li>', mission)
@@ -262,6 +264,67 @@ class PublicDocs(unittest.TestCase):
                 self.assertIn(f'{row["solved"]} / 240', text)
                 values = re.findall(rf'data-label="{row["solver"]} · ASU">(\d+) {unit}</td>', screen)
                 self.assertEqual(values, [row[model] for model in models])
+
+    def test_progress_story(self):
+        # Each timing is relative to the previous version. The proof sets differ by round.
+        changes = [('−20.79%', '−19.16%'), ('−16.83%', '−15.68%'),
+                   ('−11.14%', '−9.61%'), ('−29.44%', '−27.97%'),
+                   ('133→145/180', '+12'), ('4→18/27', '+14'), ('32→46/60', '+14')]
+
+        # Recompute wins, ties and losses from the worst checked objectives (minimization).
+        with (ROOT / 'docs/rsi-v7/results.csv').open(newline='') as stream:
+            objectives = {(r['name'], r['engine']): float(r['worst_objective'])
+                          for r in csv.DictReader(stream) if r['family'] == 'public' and r['checked'] == '1'}
+        models = {name for name, engine in objectives if engine == 'v7'}
+        self.assertEqual(len(models), 6)
+        records = []
+        for peer in ('copt', 'highs'):
+            gaps = [objectives[name, 'v7'] - objectives[name, peer] for name in models]
+            wins = sum(gap < -1e-6 for gap in gaps)
+            ties = sum(abs(gap) <= 1e-6 for gap in gaps)
+            losses = sum(gap > 1e-6 for gap in gaps)
+            records.append((peer, f'{wins}/{ties}/{losses}'))
+        self.assertEqual(records, [('copt', '2/2/2'), ('highs', '1/1/4')])
+
+        def visible_numbers(markup):
+            return ''.join(unescape(re.sub(r'<[^>]*>', '', markup)).split())
+
+        for name in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
+            with self.subTest(page=name):
+                content = (self.site / name).read_text()
+                self.assertEqual(content.count('<div class="progress-story">'), 1)
+                self.assertEqual(content.count('id="trajectory"'), 1)
+                plots = re.findall(r'<div class="oa-plot [^"]+">\s*<svg[^>]+aria-label="([^"]+)"', content)
+                self.assertEqual(len(plots), 2)
+                self.assertEqual([re.findall(r'(\d+)/11', plot) for plot in plots],
+                                 [list(map(str, values)) for values in ((3, 3, 5, 5, 11, 11),
+                                                                        (1, 2, 2, 2, 7, 8))])
+                story = content.split('<div class="progress-story">', 1)[1]
+                sections = re.findall(r'<section\b[^>]*\bid="(progress|gap|next)"[^>]*>(.*?)</section>',
+                                      story, re.S)
+                self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
+                progress, gap, upcoming = [body for _, body in sections]
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list('1234567'))
+                rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
+                self.assertEqual(len(rows), len(changes))
+                for i, (row, values) in enumerate(zip(rows, changes), 1):
+                    self.assertRegex(row, rf'href="[^"]*#round-{i}"')
+                    for value in values:
+                        self.assertIn(value, visible_numbers(row), f'Round {i}')
+                self.assertIn('18/27', visible_numbers(gap))
+                self.assertIn('27/27', visible_numbers(gap))
+                self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
+                table = re.findall(r'<tr data-model="([^"]+)">(.*?)</tr>', gap)
+                self.assertCountEqual([model for model, _ in table], models)
+                for model, row in table:
+                    cells = re.findall(r'<td>(.*?)</td>', row)
+                    for engine, value in zip(('v6', 'v7', 'copt', 'highs'), cells):
+                        if (model, engine) in objectives:
+                            self.assertAlmostEqual(float(value.replace('−', '-')), objectives[model, engine], places=3)
+                        else:
+                            self.assertEqual(value, '—')
+                plan = PLANS[0 if document(self.site / name).lang == 'en' else 1]
+                self.assertIn(SOURCE + 'blob/main/' + plan, Page(upcoming).links)
 
     def test_quickstart(self):
         # Only execute these fixed commands. Code snippets from docs are data.

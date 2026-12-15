@@ -134,6 +134,6 @@ def research_plan(lang):
     <h3>{t('How we will measure progress', '如何判断研究取得了进展')}</h3>
     <p>{t('Our goal is to outperform leading open-source and commercial solvers on unseen problems with the same hardware, time limits and thread counts. We will report time to a solution and time to a verified result separately, along with proof coverage, remaining gaps, certificate size and failures.', '我们的目标是在相同硬件、时限和线程数下，在未参与开发的题目上超越领先的开源与商业求解器。我们会分别报告找到解和完成独立核验所需的时间，并公开证明覆盖率、剩余间隙、证书大小和失败案例。')}</p>
     <p>{t('Today the Rust checker remains trusted code. We plan to extend formal proofs to model translation and certificate checking, and publish the algorithms, proofs, tests and data needed to reproduce the results.', '目前仍需信任 Rust 检查器的实现。计划将形式化证明扩展到模型转换和证书核验，并开放算法、证明、测试与复现实验所需的数据。')}</p>
-    <div class="guide-links"><a href="#roadmap">{t('Acceptance criteria', '验收条件')} ↓</a><a href="#commercial">{t('Current comparison', '当前对照结果')} ↓</a><a href="{verification}">{t('Proof coverage', '形式化证明范围')} ↗</a><a href="{plan}">{t('Full plan', '完整计划')} ↗</a></div>
+    <div class="guide-links"><a href="#roadmap">{t('Acceptance criteria', '验收条件')} ↓</a><a href="#gap">{t('Current comparison', '当前对照结果')} ↑</a><a href="{verification}">{t('Proof coverage', '形式化证明范围')} ↗</a><a href="{plan}">{t('Full plan', '完整计划')} ↗</a></div>
   </div>
 </section>'''

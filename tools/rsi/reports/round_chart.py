@@ -76,7 +76,7 @@ def chart(series, lang):
             plots.append(f'<circle cx="{x}" cy="{y:.2f}" r="4"/>'
                          f'<text x="{x}" y="{y+offset:.2f}" text-anchor="middle" font-weight="600">{pct:.2f}%</text>')
         plots.append('</g>')
-    return f'''<figure style="max-width:570px;margin:0 auto;width:100%;break-inside:avoid">
+    return f'''<figure id="timing-chart" style="max-width:570px;margin:0 auto;width:100%;break-inside:avoid">
   <figcaption style="font-size:.94rem;font-weight:600">{t("Time saved on 45 cases against each round’s baseline", "45 题合计耗时相对各轮基线的降幅")}</figcaption>
   <svg style="width:100%;display:block" viewBox="0 0 500 236" font-size="16" fill="#526765" role="img" aria-label="{description}">
     {''.join(grid)}{''.join(plots)}

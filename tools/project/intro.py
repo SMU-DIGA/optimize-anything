@@ -14,7 +14,7 @@ cargo build --locked -p optimize-cli --bin oa
 ./target/debug/oa verify production-proof.json --json"""
 
 
-def introduction(lang, latest, impact, validation):
+def introduction(lang, chart, progress, latest, impact, validation):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -31,10 +31,10 @@ def introduction(lang, latest, impact, validation):
             != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
         raise ValueError('Update the interactive example to match production.json')
     template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
-    nav = [('mission', 'Mission', '愿景'), ('round-7', 'Results', '实测结论'),
-           ('quickstart', 'Quickstart', '快速开始'), ('architecture', 'Product', '产品'),
-           ('acceptance', 'Benchmarks', '评测'), ('commercial', 'Comparison', '商业对照'),
-           ('evolution', 'RSI', 'RSI'), ('roadmap', 'Roadmap', '计划')]
+    nav = [('progress', 'RSI progress', '逐轮进展'), ('gap', 'Solver gap', '商业对照'),
+           ('next', 'Next steps', '下一步'), ('evidence', 'Evidence', '实验证据'),
+           ('project', 'Try it', '试用')]
+    report = t('../rsi.en.html', '../rsi.html')
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
     languages = ''.join(
         f'<a lang="{locale}" hreflang="{locale}" href="{page}"'
@@ -47,33 +47,16 @@ def introduction(lang, latest, impact, validation):
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
     proof = t('Why this is optimal', '为什么这是最优解')
-    return f'''<header class="mast">
-  <div class="mast-inner">
-    <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="{t('On this page', '章节导航')}">{links}</nav>
-    <div class="language" role="group" aria-label="{t('Language', '语言')}">{languages}</div>
-    <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="{t('Navigation', '导航菜单')}" hidden>
-      <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
-    </button>
-    <a class="repo" href="{REPO}" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
-  </div>
-  <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
-</header>
-<main id="main">
-  <div class="cover">
-    <div class="opening">
-      <div class="pitch">
-        <p class="kicker">{t('Open research in optimization', '数学优化 · 开放研究计划')}</p>
-        <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
-        <p class="stakes">{t('If a routing algorithm saved each van just 1 km a day, a fleet of 1,000 vans would save <strong>365,000 km a year.</strong>', '假如新算法能让每辆车每天少绕 1 公里，1,000 辆车一年就能<strong>少跑 36.5 万公里。</strong>')}</p>
-        <p class="deck">{t('For decades, experts have designed optimization algorithms by hand. We’re using AI to discover new ones. We aim to beat leading open-source and commercial solvers and prove how close each answer is to optimal. Anyone should be able to check that proof.', '几十年来，优化算法主要靠专家手工设计。我们希望用 AI 发现新算法，超越顶尖的开源和商业求解器，并让任何人都能用数学证据验证一个解离最优还有多远。')}</p>
-        <div class="actions">
-          <a class="button primary" href="#research-plan">{t('Research plan', '研究计划')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#round-7">{t('RSI v7', '第 7 轮')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#quickstart">{t('Try it', '试一试')} <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-      <div class="lab-story" id="idea">
+
+    def chapter(label, content):
+        return f'<details class="oa-chapter"><summary>{label}</summary>\n{content}\n</details>'
+
+    experiments = ''.join(chapter(label, body) for label, body in zip([
+        t('v7 · Integer programs and certified bounds', 'v7 · 整数规划与可验证下界'),
+        t('v6 · Exact proofs on Netlib linear programs', 'v6 · Netlib 线性规划与精确证明'),
+        t('v5 · Binary knapsack and proof coverage', 'v5 · 0–1 背包与证明覆盖率'),
+    ], latest))
+    story = f'''<div class="lab-story" id="idea">
         <div class="idea-select" hidden role="tablist" data-tab-group="idea" aria-label="{t('How we improve the solver', '如何改进求解器')}">
           <button type="button" role="tab" id="tab-idea-loop" aria-controls="idea-loop" data-panel="idea-loop" aria-selected="true">{t('Our RSI approach', 'RSI 研究思路')}</button>
           <button type="button" role="tab" id="tab-idea-trial" aria-controls="idea-trial" data-panel="idea-trial" aria-selected="false">{t('A Codex experiment', '一次 Codex 实验')}</button>
@@ -97,14 +80,51 @@ def introduction(lang, latest, impact, validation):
           <p class="trial-source">{t('Sum of per-problem medians, five runs each.', '每题运行 5 次，取耗时中位数后求和。')} <a href="../rsi-history/rsi-public-v1.csv" download>{t('Raw data', '原始数据')} ↓ CSV</a></p>
           <p class="lab-verdict">{t('Time fell 3.56%. We required 5% to advance to the held-out test.', '耗时减少 3.56%，未达到进入留出集测试所需的 5% 门槛。')}</p>
         </div>
+      </div>'''
+    opening = f'''<header class="mast">
+  <div class="mast-inner">
+    <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
+    <nav id="sections" aria-label="{t('On this page', '章节导航')}">{links}</nav>
+    <div class="language" role="group" aria-label="{t('Language', '语言')}">{languages}</div>
+    <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="{t('Navigation', '导航菜单')}" hidden>
+      <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
+    </button>
+    <a class="repo" href="{REPO}" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
+</header>
+<main id="main">
+  <div class="cover">
+    <div class="opening">
+      <div class="pitch">
+        <p class="kicker">{t('Open solver research · RSI v7', '开源求解器研究 · RSI v7')}</p>
+        <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
+        <p class="deck">{t('We use AI to discover new optimization algorithms. Our goal is to beat expert-built solvers and give anyone a way to verify how close a solution is to optimal.', '我们用 AI 探索新的优化算法，目标是超越专家手工设计的求解器，让任何人都能验证一个解离最优还有多远。')}</p>
+        <p class="stakes">{t('<strong>Round 7</strong> proved 14 more optima on 60 generated integer programs. On six public problems, we proved just one.', '<strong>第 7 轮</strong>在 60 道合成整数规划题上多证明了 14 个最优解。6 道公开题中，我们只证明了 1 题最优。')}</p>
+        <div class="actions">
+          <a class="button primary" href="#progress">{t('All seven rounds', '查看七轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#gap">{t('Compare with COPT', '与 COPT 比较')} <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
+      {chart}
     </div>
   </div>
   <div class="content">
-    {mission(lang)}
-    {latest}
-    {impact}
-    {validation}
+    {progress}
+    <div id="evidence" class="oa-library">
+      <h2>{t('Explore the evidence', '实验证据')}</h2>
+      <a href="{report}#rounds">{t('Full RSI report and data', '完整 RSI 报告与数据')} ↗</a>
+    </div>
+    {experiments}
+    <details class="oa-chapter">
+      <summary>{t('v1–v4 · Where the time savings came from', 'v1–v4 · 哪些题带来了提速')}</summary>
+    {impact}'''
+    project = f'''{chapter(t('Scaling curves across seven problem families', '七类问题的规模曲线'), validation)}
+    <div id="project" class="oa-library"><h2>{t('Try the solver and follow the project', '试用求解器与了解项目')}</h2>
+      <a href="{guide}">{t('Installation guide', '安装指南')} ↗</a>
+    </div>
+    <details class="oa-chapter">
+    <summary>{t('Run the CLI and verify a production plan', '运行命令行工具，验证生产计划')}</summary>
     <section class="section" id="quickstart">
       <div class="start-grid">
         <div>
@@ -165,4 +185,8 @@ def introduction(lang, latest, impact, validation):
         <p class="note">{t('Save the file in the project root and run', '把文件保存在项目根目录，运行')} <code id="custom-command">./target/debug/oa solve production.json --output plan-proof.json</code></p>
       </details>
       <div class="guide-links"><a href="{guide}">{t('Install and configure', '安装与配置')} ↗</a><a href="{REPO}/tree/main/examples">{t('Explore 10 examples', '查看 10 个示例')} ↗</a><a href="{guarantees}">{t('Read the proof guarantees', '了解证书保证')} ↗</a></div>
-    </section>'''
+    </section>
+    </details>
+    {chapter(t('The RSI process and a rejected experiment', 'RSI 如何运作，为什么有些改动会被淘汰'), story)}
+    {chapter(t('The four project goals', '项目的四个目标'), mission(lang))}'''
+    return opening, project

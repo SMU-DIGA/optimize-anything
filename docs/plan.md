@@ -14,7 +14,7 @@ We want anyone to be able to start with a rough idea, review a mathematical mode
 
 **Who decides what passes?** An independent checker tests the claim against the original model and certificate. RSI can propose new verification rules for separate review and testing. A candidate cannot change the checker evaluating it or lower its own acceptance threshold.
 
-Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share the algorithms, proofs, verification tools and reproducible experiments publicly. A substantial [coverage gap](project/index.html#commercial) remains. We plan to resume formal verification alongside work on exact arithmetic, import failures and preserving user intent as requirements change.
+Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share the algorithms, proofs, verification tools and reproducible experiments publicly. A substantial [coverage gap](project/index.html#gap) remains. We plan to resume formal verification alongside work on exact arithmetic, import failures and preserving user intent as requirements change.
 
 Updated 2026-12-15. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 

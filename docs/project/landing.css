@@ -468,8 +468,8 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .witness strong {color:#a6f2cc;margin-right:.25rem}
 .witness .rejected strong {color:#ffd49b}
 @media(min-width:981px) and (max-width:1280px) {
-  .mast nav {gap:10px}
-  .mast nav a {font-size:.81rem}
+  .mast nav {gap:clamp(14px,1.8vw,23px)}
+  .mast nav a {font-size:.9rem}
   .mast .mast-inner {gap:10px}
 }
 @media(min-width:981px) and (max-width:1050px) {
@@ -498,4 +498,26 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .research-columns {display:block}
   #proof-example {margin-top:18px}
   .witness {print-color-adjust:exact}
+}
+
+/* Evidence and product guides stay addressable without a long front page. */
+.pitch .stakes {margin-top:16px}
+.oa-library {display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:10px; margin:44px 0 18px}
+.oa-library h2 {font-size:clamp(1.5rem,2.25vw,2rem); letter-spacing:-.03em; margin:0}
+.oa-library a {font-size:.95rem; font-weight:600}
+.oa-chapter {padding:0; border-top:1px solid var(--line)}
+.oa-chapter:last-of-type {border-bottom:1px solid var(--line); margin-bottom:28px}
+.oa-chapter>summary {display:flex; align-items:center; justify-content:space-between; gap:14px; list-style:none; padding:15px 0; color:var(--ink)}
+.oa-chapter>summary::-webkit-details-marker {display:none}
+.oa-chapter>summary::after {content:"+"; color:var(--green); font-size:1.36rem; line-height:1}
+.oa-chapter[open]>summary::after {content:"−"}
+.oa-chapter[open]>summary,.oa-chapter>summary:hover {color:var(--green)}
+.oa-chapter>.section {border-bottom:none; padding:20px 0; margin:0}
+.oa-chapter>.lab-story {max-width:680px; margin:15px auto 36px}
+@media(max-width:760px) {
+  .opening>.oa-history {margin-top:30px}
+  .oa-chapter>summary {font-size:15px}
+}
+@media print {
+  .oa-chapter {break-inside:auto}
 }
