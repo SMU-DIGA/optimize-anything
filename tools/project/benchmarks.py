@@ -100,8 +100,8 @@ def render(lang, guide):
            for s in mip['engines'].values()):
         raise ValueError('Revisit the reported MIPLIB statuses')
     title = t('How many LPs can we prove optimal?', '限时内能证明多少题最优？')
-    scope = t(f'On MIPLIB, v8 and v10 attempted {mip["attempted"]} of {mip["total"]} new cases and returned no verified feasible solutions. We screened convex and nonconvex models for size only.',
-              f'MIPLIB 的 {mip["total"]} 道新题中，v8 和 v10 仅尝试了 {mip["attempted"]} 道，均未给出通过核验的可行解。凸二次与连续非凸题只做了规模筛查。')
+    scope = t(f'Of {mip["total"]} additional MIPLIB models, {mip["attempted"]} fit the earlier size limits. v10 found no verified solution on those seven. v12 found six. Convex and nonconvex models were screened for size only.',
+              f'MIPLIB 的 {mip["total"]} 道新增题中，{mip["attempted"]} 道符合旧规模限制。这 7 题中，v10 没有可核验的解，v12 找到了 6 个。凸二次与连续非凸题只做了规模筛查。')
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-label="{title}">
       <h2>{title}</h2>

@@ -8,6 +8,8 @@ We use public benchmarks to test whether an improvement transfers to unfamiliar 
 
 This experiment measures the research code. The released CLI has different limits. We did not run other solvers here. The earlier [COPT and HiGHS comparison](../rsi-v10/bounds.csv) covers six previously used integer models. These results establish neither a leaderboard position nor commercial parity.
 
+**Follow-up.** [Rounds 11 and 12](../rsi-v12/README.md) evaluated 28 MIPLIB models under a separate protocol. v12 returned verified solutions on six of the seven additional models discussed here, and on six of 11 held-out models. The counts below describe the earlier experiment.
+
 ## What was tested?
 
 The four catalogs contain 578 entries. We had used 45 before, including a duplicate under a different name. Of 533 additional entries, 78 were timed and 455 exceeded the size screens. The full experiment timed 111 models, including 33 regressions. We keep a separate denominator for each family.

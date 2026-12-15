@@ -14,7 +14,7 @@
       const fragment = location.hash.slice(1);
       if (moved.has(fragment)) {
         location.replace('#' + moved.get(fragment));
-      } else if (/^(round-([1-9]|10)|round-times|stress-10|timing-chart|tracks|defaults(-v4)?|peer-times|objectives|prior-comparison|trajectory)$/.test(fragment)) {
+      } else if (/^(round-([1-9]|1[0-2])|round-times|stress-10|timing-chart|tracks|defaults(-v4)?|peer-times|objectives|prior-comparison|trajectory)$/.test(fragment)) {
         const report = new URL(document.querySelector('[data-round]').href);
         report.hash = fragment;
         location.replace(report.href);

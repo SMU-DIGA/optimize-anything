@@ -31,6 +31,7 @@ The research tools test additional algorithms and problem sizes. The [roadmap](p
 | What changed in each RSI round? | [Experiment log](rsi.en.md) · [Interactive report](rsi.en.html) · [Rounds 1–4 data and plots](rsi-history/) |
 | How fast do we get a verified answer? | [Proofs by deadline](benchmarks/deadlines.svg) · [Solve and check times](rsi-history/quality-time.csv) · [Peer comparisons](rsi.en.html#peer-times) |
 | Do earlier gains hold on new public benchmarks? | [Four collections and replay](benchmarks/README.md) · [Full results](benchmarks/results.csv) · [MIPLIB reader diagnostics](benchmarks/mip-diagnostics.csv) |
+| Can we verify solutions on larger MIPLIB models? | [Rounds 11 and 12](rsi-v12/README.md) · [Progress and time](rsi-v12/curves.svg) · [Reference gaps](rsi-v12/reference.csv) |
 | Can a better MILP solution still have a large gap? | [Round 10](rsi-v10/README.md) · [MIPLIB comparisons](rsi-v10/results.csv) · [Scaling](rsi-v10/curves.svg) · [Split theorem](project/MixedV10.lean) |
 | Which LP bounds can we verify? | [Round 9](rsi-v9/README.md) · [Netlib and new bounded LPs](rsi-v9/results.csv) · [Scaling](rsi-v9/curves.svg) · [Lean example](rsi-v9/example.lean) |
 | Did stronger integer proofs improve the actual solutions? | [Round 8](rsi-v8/README.md) · [Packing results](rsi-v8/results.csv) · [Scaling](rsi-v8/curves.svg) · [Pruning theorem](project/PackingV8.lean) |

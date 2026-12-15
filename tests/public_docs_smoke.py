@@ -27,6 +27,7 @@ PAIRS = [
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/rsi-v12/README.md', 'docs/rsi-v12/README.zh-CN.md'),
     ('docs/rsi-v10/README.md', 'docs/rsi-v10/README.zh-CN.md'),
     ('docs/rsi-v9/README.md', 'docs/rsi-v9/README.zh-CN.md'),
     ('docs/rsi-v8/README.md', 'docs/rsi-v8/README.zh-CN.md'),
@@ -136,6 +137,12 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
+                    for version in (11, 12):
+                        self.assertEqual(content.count(f'id="round-{version}"'), 1)
+                    for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
+                                  'trials.jsonl.gz', 'proofs.jsonl.gz',
+                                  'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
+                        self.assertIn(f'rsi-v12/{asset}', content)
                     for version, proof in [(8, 'project/PackingV8.lean'), (9, 'rsi-v9/example.lean'),
                                            (10, 'project/MixedV10.lean')]:
                         marker = f'id="round-{version}"'
@@ -181,6 +188,7 @@ class PublicDocs(unittest.TestCase):
         for asset in [*(ROOT / 'docs/rsi-v5').iterdir(), *(ROOT / 'docs/rsi-v6').iterdir(),
                       *(ROOT / 'docs/rsi-v7').iterdir(), *(ROOT / 'docs/rsi-v8').iterdir(),
                       *(ROOT / 'docs/rsi-v9').iterdir(), ROOT / 'docs/project/PackingV8.lean',
+                      *(ROOT / 'docs/rsi-v12').iterdir(),
                       *(ROOT / 'docs/rsi-v10').rglob('*'), ROOT / 'docs/project/MixedV10.lean',
                       ROOT / 'docs/project/IntegerV7.lean',
                       ROOT / 'docs/project/NetlibV6.lean']:
@@ -405,6 +413,15 @@ class PublicDocs(unittest.TestCase):
             delta = counts[1] - counts[0]
             changes.append((f'{counts[0]}→{counts[1]}/{n}', f'{delta:+d}'.replace('-', '−') if delta else '0'))
 
+        with (ROOT / 'docs/rsi-v12/results.csv').open(newline='') as f:
+            wider = [r for r in csv.DictReader(f) if r['split']=='held_out']
+        for a, b, key in [('v10','v11','bounded'), ('v11','v12','feasible')]:
+            def held_out(e):
+                sample = [r for r in wider if r['engine']==e]
+                self.assertEqual(len(sample), 11)
+                return sum(int(r[key]) for r in sample)
+            changes.append((f'{held_out(a)}→{held_out(b)}/11',))
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -469,7 +486,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 11))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 13))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):

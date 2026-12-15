@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="548" viewBox="0 0 900 548" lang="zh-CN" font-family="system-ui, sans-serif" role="img" aria-labelledby="title desc">
+<title id="title">同一批 28 道 MIPLIB 题的核验结果</title>
+<desc id="desc">MILP    ·    13 道回归题，4 道同系列题，11 道留出题 · 每题每版各 3 次 · 每次限时 10 秒 · 有限下界 v10 6, v11 28, v12 28 · 可行解 v10 6, v11 6, v12 21 · 精确证明最优 v10 1, v11 1, v12 1 · v12 按变量数分组 · 可行解通过核验的题数 · 进程耗时中位数 · 1–256 12/14 596.4 ms · 257–512 4/6 406.6 ms · 513–1024 5/8 470.4 ms · 每项指标须在 3 次运行中均通过核验才计入。精确最优要求上下界相等。 · 耗时仅统计 v12 三次均给出可行解并通过核验的题。先取每题中位数，再取组内中位数。 · 独立复核耗时另计。此表无法用于比较版本间的速度。</desc>
+<rect width="900" height="548" fill="#fff"/>
+<rect width="900" height="84" fill="#0d3934"/>
+<path d="M688 19V65" stroke="#54847a"/>
+<text x="25" y="29" text-anchor="start" font-size="16" font-weight="500" fill="#a8eaca">MILP    ·    13 道回归题，4 道同系列题，11 道留出题</text>
+<text x="25" y="64" text-anchor="start" font-size="27" font-weight="700" fill="#fff">同一批 28 道 MIPLIB 题的核验结果</text>
+<text x="874" y="36" text-anchor="end" font-size="17" font-weight="600" fill="#fff">每题每版各 3 次</text>
+<text x="874" y="61" text-anchor="end" font-size="16" font-weight="400" fill="#cef0df">每次限时 10 秒</text>
+<g transform="translate(0 0)">
+<text x="150" y="121" text-anchor="middle" font-size="20" font-weight="700" fill="#006950">有限下界</text>
+<text x="40" y="285.0" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">0</text>
+<path d="M50 280.0H276" stroke="#ceddd7"/>
+<text x="40" y="225.5" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">14</text>
+<path d="M50 220.5H276" stroke="#ceddd7"/>
+<text x="40" y="166.0" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">28</text>
+<path d="M50 161.0H276" stroke="#ceddd7"/>
+<polyline points="68,254.5 163,161.0 258,161.0" fill="none" stroke="#006950" stroke-width="3.5"/>
+<circle cx="68" cy="254.5" r="6" fill="#006950" stroke="#fff" stroke-width="2"/>
+<text x="68" y="243.5" text-anchor="middle" font-size="19" font-weight="700" fill="#006950" stroke="#fff" stroke-width="4" paint-order="stroke">6</text>
+<text x="68" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v10</text>
+<circle cx="163" cy="161.0" r="6" fill="#006950" stroke="#fff" stroke-width="2"/>
+<text x="163" y="150.0" text-anchor="middle" font-size="19" font-weight="700" fill="#006950" stroke="#fff" stroke-width="4" paint-order="stroke">28</text>
+<text x="163" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v11</text>
+<circle cx="258" cy="161.0" r="6" fill="#006950" stroke="#fff" stroke-width="2"/>
+<text x="258" y="150.0" text-anchor="middle" font-size="19" font-weight="700" fill="#006950" stroke="#fff" stroke-width="4" paint-order="stroke">28</text>
+<text x="258" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v12</text>
+</g>
+<g transform="translate(300 0)">
+<path d="M0 105V308" stroke="#d8e3df"/>
+<text x="150" y="121" text-anchor="middle" font-size="20" font-weight="700" fill="#225c9d">可行解</text>
+<text x="40" y="285.0" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">0</text>
+<path d="M50 280.0H276" stroke="#ceddd7"/>
+<text x="40" y="225.5" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">14</text>
+<path d="M50 220.5H276" stroke="#ceddd7"/>
+<text x="40" y="166.0" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">28</text>
+<path d="M50 161.0H276" stroke="#ceddd7"/>
+<polyline points="68,254.5 163,254.5 258,190.75" fill="none" stroke="#225c9d" stroke-width="3.5"/>
+<circle cx="68" cy="254.5" r="6" fill="#225c9d" stroke="#fff" stroke-width="2"/>
+<text x="68" y="243.5" text-anchor="middle" font-size="19" font-weight="700" fill="#225c9d" stroke="#fff" stroke-width="4" paint-order="stroke">6</text>
+<text x="68" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v10</text>
+<circle cx="163" cy="254.5" r="6" fill="#225c9d" stroke="#fff" stroke-width="2"/>
+<text x="163" y="243.5" text-anchor="middle" font-size="19" font-weight="700" fill="#225c9d" stroke="#fff" stroke-width="4" paint-order="stroke">6</text>
+<text x="163" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v11</text>
+<circle cx="258" cy="190.75" r="6" fill="#225c9d" stroke="#fff" stroke-width="2"/>
+<text x="258" y="179.75" text-anchor="middle" font-size="19" font-weight="700" fill="#225c9d" stroke="#fff" stroke-width="4" paint-order="stroke">21</text>
+<text x="258" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v12</text>
+</g>
+<g transform="translate(600 0)">
+<path d="M0 105V308" stroke="#d8e3df"/>
+<text x="150" y="121" text-anchor="middle" font-size="20" font-weight="700" fill="#a04a11">精确证明最优</text>
+<text x="40" y="285.0" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">0</text>
+<path d="M50 280.0H276" stroke="#ceddd7"/>
+<text x="40" y="225.5" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">14</text>
+<path d="M50 220.5H276" stroke="#ceddd7"/>
+<text x="40" y="166.0" text-anchor="end" font-size="14" font-weight="400" fill="#526d64">28</text>
+<path d="M50 161.0H276" stroke="#ceddd7"/>
+<polyline points="68,275.75 163,275.75 258,275.75" fill="none" stroke="#a04a11" stroke-width="3.5"/>
+<circle cx="68" cy="275.75" r="6" fill="#a04a11" stroke="#fff" stroke-width="2"/>
+<text x="68" y="264.75" text-anchor="middle" font-size="19" font-weight="700" fill="#a04a11" stroke="#fff" stroke-width="4" paint-order="stroke">1</text>
+<text x="68" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v10</text>
+<circle cx="163" cy="275.75" r="6" fill="#a04a11" stroke="#fff" stroke-width="2"/>
+<text x="163" y="264.75" text-anchor="middle" font-size="19" font-weight="700" fill="#a04a11" stroke="#fff" stroke-width="4" paint-order="stroke">1</text>
+<text x="163" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v11</text>
+<circle cx="258" cy="275.75" r="6" fill="#a04a11" stroke="#fff" stroke-width="2"/>
+<text x="258" y="264.75" text-anchor="middle" font-size="19" font-weight="700" fill="#a04a11" stroke="#fff" stroke-width="4" paint-order="stroke">1</text>
+<text x="258" y="306" text-anchor="middle" font-size="17" font-weight="600" fill="#123832">v12</text>
+</g>
+<rect y="326" width="900" height="36" fill="#e8f2ef"/>
+<text x="25" y="350" text-anchor="start" font-size="16" font-weight="650" fill="#123832">v12 按变量数分组</text>
+<text x="450" y="350" text-anchor="middle" font-size="16" font-weight="650" fill="#123832">可行解通过核验的题数</text>
+<text x="875" y="350" text-anchor="end" font-size="16" font-weight="650" fill="#123832">进程耗时中位数</text>
+<text x="25" y="388" text-anchor="start" font-size="17" font-weight="500" fill="#123832">1–256</text>
+<text x="361" y="388" text-anchor="end" font-size="17" font-weight="700" fill="#225c9d">12/14</text>
+<rect x="382" y="377" width="193" height="10" rx="5" fill="#e2ecf6"/>
+<rect x="382" y="377" width="165.43" height="10" rx="5" fill="#225c9d"/>
+<text x="875" y="388" text-anchor="end" font-size="17" font-weight="600" fill="#123832">596.4 ms</text>
+<path d="M25 398H875" stroke="#d8e3df"/>
+<text x="25" y="424" text-anchor="start" font-size="17" font-weight="500" fill="#123832">257–512</text>
+<text x="361" y="424" text-anchor="end" font-size="17" font-weight="700" fill="#225c9d">4/6</text>
+<rect x="382" y="413" width="193" height="10" rx="5" fill="#e2ecf6"/>
+<rect x="382" y="413" width="128.67" height="10" rx="5" fill="#225c9d"/>
+<text x="875" y="424" text-anchor="end" font-size="17" font-weight="600" fill="#123832">406.6 ms</text>
+<path d="M25 434H875" stroke="#d8e3df"/>
+<text x="25" y="460" text-anchor="start" font-size="17" font-weight="500" fill="#123832">513–1024</text>
+<text x="361" y="460" text-anchor="end" font-size="17" font-weight="700" fill="#225c9d">5/8</text>
+<rect x="382" y="449" width="193" height="10" rx="5" fill="#e2ecf6"/>
+<rect x="382" y="449" width="120.62" height="10" rx="5" fill="#225c9d"/>
+<text x="875" y="460" text-anchor="end" font-size="17" font-weight="600" fill="#123832">470.4 ms</text>
+<path d="M25 470H875" stroke="#d8e3df"/>
+<rect y="470" width="900" height="78" fill="#eff6f3"/>
+<text x="25" y="494" text-anchor="start" font-size="15" font-weight="400" fill="#34564f">每项指标须在 3 次运行中均通过核验才计入。精确最优要求上下界相等。</text>
+<text x="25" y="515" text-anchor="start" font-size="15" font-weight="400" fill="#34564f">耗时仅统计 v12 三次均给出可行解并通过核验的题。先取每题中位数，再取组内中位数。</text>
+<text x="25" y="536" text-anchor="start" font-size="15" font-weight="400" fill="#34564f">独立复核耗时另计。此表无法用于比较版本间的速度。</text>
+</svg>

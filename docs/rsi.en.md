@@ -4,7 +4,7 @@
 
 Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
 
-The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v10 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v12 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
 
 ## Measuring quality and time together
 
@@ -19,6 +19,8 @@ The [round report](rsi.en.html#round-times) and [timing data](rsi-history/qualit
 - For new comparisons, fix time limits, tolerances, seeds and targets before selection. Record first feasibility, time to a specified gap, proof completion and independent acceptance. Keep missed targets in the denominator and report partial progress separately. For heuristics, distinguish distance to a reference from a certified gap.
 
 ## Evidence by round and problem family
+
+**[Rounds 11 and 12 · MIPLIB](rsi-v12/README.md)** · On 28 public models, v11 increased verified lower bounds from 6 to 28 and v12 increased feasible solutions from 6 to 21. Only one optimum is proved. On 11 held-out models, none of the six solutions reached the reference optimum. Median time including failures rose from 96 to 408 ms. [Results by size](rsi-v12/curves.svg) · [Costs and references](rsi-v12/reference.csv).
 
 **[Public benchmark retrospective](benchmarks/README.md)** · We froze the populations before rerunning the archived methods. On previously unused models, v6 → v9 increased exact Netlib proofs from 9/71 to 23/71. Neither v8 nor v10 returned a checked point on the seven additional MIPLIB models attempted. [All 578 entries](benchmarks/results.csv) include size exclusions. Future comparisons use public benchmarks as primary evidence and keep generated tests separate.
 

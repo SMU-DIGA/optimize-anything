@@ -41,8 +41,8 @@ def render(lang, progress):
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
     title = t('Can AI design a better solver?', 'AI 能设计出更好的优化算法吗？')
-    description = t('We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over ten rounds.',
-                    '我们用 AI 为经典优化问题发现更快的算法。查看十轮实验的解质量、耗时和独立核验结果。')
+    description = t('We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over twelve rounds.',
+                    '我们用 AI 为经典优化问题发现更快的算法。查看十二轮实验的解质量、耗时和独立核验结果。')
     locale = t('en', 'zh-CN')
     return f'''<!doctype html>
 <html lang="{locale}">
@@ -78,12 +78,12 @@ def render(lang, progress):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Open solver research · RSI v10', '开源求解器研究 · RSI v10')}</p>
+        <p class="kicker">{t('Open solver research · RSI v12', '开源求解器研究 · RSI v12')}</p>
         <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
         <p class="deck">{t('We use AI to discover algorithms for classic optimization problems. Our goal is to outperform expert-built solvers on speed and solution quality, with open code and proofs anyone can check.',
           '我们用 AI 探索经典优化问题的新算法。目标是在速度和解质量上超越专家手工开发的求解器，开放代码，让任何人都能验证结果。')}</p>
         <div class="actions">
-          <a class="button primary" href="#progress">{t('All ten rounds', '查看十轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">{t('All 12 rounds', '查看十二轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#gap">{t('Compare solvers', '对比求解器')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>

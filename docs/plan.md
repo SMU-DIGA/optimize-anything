@@ -128,6 +128,8 @@ The [public benchmark retrospective](benchmarks/README.md) fixed 578 entries bef
 
 The six prior MIPLIB models still have six certified intervals and one optimum. Of 234 additional models, only seven met the reader size limits. Neither version produced a verified point on them. The [input diagnostic](benchmarks/mip-diagnostics.csv) found that the newer reader accepts six of the seven. In a separate [root LP check](benchmarks/mip-relaxations.csv), five had exact relaxation bounds but all five solutions were fractional. All new convex and nonconvex quadratic entries exceeded current limits. We measured dimensions only.
 
+[Rounds 11 and 12](rsi-v12/README.md) expanded the MIPLIB panel to 28. On 11 held-out models, v11 produced nine bounds stronger than variable limits alone. v12 added six verified solutions. All six missed the reference optimum. The median worker time across those 11 rose from 96 ms for v10, which rejected every input, to 408 ms for v12. [Costs and reference values](rsi-v12/reference.csv) show where the next search needs to improve.
+
 ### What do the combinatorial experiments establish?
 
 The lab tests larger discrete models and specialized heuristics separately from the CLI. Each application has its own benchmark and budget.
@@ -151,7 +153,7 @@ For each problem family, fix the public test set, hardware, threads, seeds, dead
 
 | Priority | Evidence behind the decision | Next test |
 | --- | --- | --- |
-| 1 · General MILP | Both versions returned no verified solution on seven additional MIPLIB models. Only 13/240 fit the reader limits. All seven new attempts exceed the v10 tree limit. | Record reader, relaxation, incumbent and tree outcomes separately. Expand sparse input support, certify infeasibility where applicable and improve bounds without losing any prior interval. |
+| 1 · General MILP | v12 produced 21 verified intervals on 28 MIPLIB models. Only one closed. Seven lack a point, including two listed as infeasible. | Improve incumbents and bounds together. Keep all 21 intervals, certify infeasibility and measure time to the same quality on fresh models. |
 | 2 · Continuous LP | v9 proved 50/98 Netlib optima. It had 43 import errors and five timeouts. | Retain the 50 proofs, diagnose the 48 failures and time search and replay separately. Use a fresh public collection to test generalization. |
 | 3 · Nonconvex optimization | The smallest of [102 continuous nonconvex QPLIB models](benchmarks/nonconvex.csv) has 17 variables. Our current limit is eight. | Read quadratic constraints and certify global bounds at larger sizes. Retain the four known regressions from the [polynomial study](rsi-validation/README.md). |
 | 4 · Combinatorial optimization | The larger TSP cases show that matching a reference can leave a proof gap. Scheduling still has [29 losses in 432 trials](rsi-validation/schedule-summary.csv). | Test larger assignments, knapsacks and tours. Compare scheduling and routing heuristics at equal budgets and tighten independent bounds. |
@@ -179,13 +181,14 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 ### Phase 3 · Solve larger problems within the same budget
 
 - [x] **Establish public benchmarks.** [Four public catalogs](benchmarks/README.md) include prior use, input hashes, all exclusions and 444 archived trials. Generated benchmarks serve as separate diagnostics and scaling tests.
-- [ ] **Freeze the next public comparison before development.** Group related models by application, reserve unseen families and publish the resource and proof criteria. Keep the 111 timed cases as regressions. Report every family separately.
+- [ ] **Use application families for the next holdout.** [Rounds 11 and 12](rsi-v12/protocol.json) used name prefixes as a proxy. Group models by application and provenance before development. Retain the 98 timed LPs and all 28 timed MIPLIB models as separate regressions.
 
 - [x] **Certify integer solution quality.** [Round 7](rsi-v7/README.md) checks LP prices and integrality-based rounding. On 60 generated models it added 28 certified intervals, including 14 new optima.
 - [x] **Prove more public LP optima.** In [round 6](rsi-v6/summary.json), the experimental solver retained all four earlier proofs and added 14 on 27 Netlib LPs. Eight came from 17 additional models, exceeding the target of four. The product CLI is unchanged.
 - [x] **Verify explicit LP bounds.** [Round 9](rsi-v9/README.md) supports finite bounds, fixed and free columns, and ranged rows. It checks original coordinates, including the cost of fixed variables, and retains every v6 Netlib proof.
 - [x] **Close packing gaps.** [Round 8](rsi-v8/README.md) proved all 14 previously open packing optima and added 11 proofs on fresh cases. Public integer proof coverage did not improve.
 - [x] **Use checked LP bounds in mixed-integer search.** [Round 10](rsi-v10/README.md) checks both sides of each integer split against the original model, including the boxes left open at the search limit.
+- [x] **Expand sparse MILP coverage.** [Rounds 11 and 12](rsi-v12/README.md) checked 28 lower bounds and 21 feasible points, with three independent runs per model and version.
 - [ ] **Strengthen weak bounds.** Test residual and cover cuts on MIPLIB. Keep the 12 correlated knapsacks with 64 items and profit equal to weight plus 10 as regression tests for integer rounding and cover inequalities.
 - [x] **Prove more 0–1 knapsack optima.** On 180 fresh synthetic problems, [round 5](rsi-v5/README.md) raised the number of verified optima from 133 to 145. Lean verifies a [49-node proof](rsi-v5/example.lean) for one of the 60 separate regression cases.
 - [x] **Evaluate five solver tracks independently.** The [211-entry experiment](rsi-tracks/README.md) includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the [proof counts](rsi.en.html#tracks).

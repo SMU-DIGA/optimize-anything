@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · Can AI design a better solver?</title>
-  <meta name="description" content="We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over ten rounds.">
+  <meta name="description" content="We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over twelve rounds.">
   <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
-  <meta property="og:description" content="We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over ten rounds.">
+  <meta property="og:description" content="We use AI to discover faster algorithms for classic optimization problems. Compare solution quality, time and independently checked proofs over twelve rounds.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -32,11 +32,11 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">Open solver research · RSI v10</p>
+        <p class="kicker">Open solver research · RSI v12</p>
         <h1>Can AI design<br><em>a better solver?</em></h1>
         <p class="deck">We use AI to discover algorithms for classic optimization problems. Our goal is to outperform expert-built solvers on speed and solution quality, with open code and proofs anyone can check.</p>
         <div class="actions">
-          <a class="button primary" href="#progress">All ten rounds <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">All 12 rounds <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#gap">Compare solvers <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -104,7 +104,7 @@
         <a href="../benchmarks/deadlines.svg"><img src="../benchmarks/deadlines.svg" width="900" height="470" loading="lazy" alt="Netlib LPs proved optimal over time by v6 and v9, for all models and the new subset."></a>
       </div>
       <p class="oa-foot">All cutoffs use the same two 10 s runs per LP and version. Both proofs must arrive in time and pass independent checks. Timing includes startup and I/O and excludes verification. Failures stay in the totals.</p>
-      <p class="oa-foot">On MIPLIB, v8 and v10 attempted 7 of 234 new cases and returned no verified feasible solutions. We screened convex and nonconvex models for size only. <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.md">Benchmarks, results and reproduction ↗</a></p>
+      <p class="oa-foot">Of 234 additional MIPLIB models, 7 fit the earlier size limits. v10 found no verified solution on those seven. v12 found six. Convex and nonconvex models were screened for size only. <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.md">Benchmarks, results and reproduction ↗</a></p>
     </section>
   </div>
     <div class="progress-story">
@@ -176,6 +176,27 @@
           <span aria-hidden="true">↗</span></a>
       <p class="oa-foot">Each row uses a different set. Only v6 uses public models here. Times cover cases both versions proved optimal in all four runs.</p>
       <p class="oa-foot">v10 missed its target of four extra proofs. <a href="../rsi.en.html#stress-10">Separate stress test · 2 → 18 / 20</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · 11 held-out models
+          <small class="oa-compact-note">Coverage · Median runtime including failures</small></h3>
+        <span>Coverage</span><span>Gain</span>
+        <span>Median runtime</span>
+      </div>
+      <a class="oa-row oa-proof" data-round="11" href="../rsi.en.html#round-11">
+          <span class="oa-version">v11</span><span><b>Certified lower bounds</b><small>vs v10</small></span>
+          <span class="oa-bar">0 → 11 / 11
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></span>
+          </span><strong>+11</strong>
+          <span class="oa-cost">96 → 119 ms<small>All 11 models</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="12" href="../rsi.en.html#round-12">
+          <span class="oa-version">v12</span><span><b>Verified feasible solutions</b><small>vs v11</small></span>
+          <span class="oa-bar">0 → 6 / 11
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:54.545%"></i></span>
+          </span><strong>+6</strong>
+          <span class="oa-cost">119 → 408 ms<small>All 11 models</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">On 9 models v11 improved on variable bounds alone. None of the six new solutions reached the reference optimum. Times include startup and failed attempts.
+        <a href="../rsi.en.html#round-12">All 28 models and timing by size →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Commercial comparison</span>
@@ -210,7 +231,7 @@
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / Next experiments</span>
       <h2 id="next-title">What would count as progress?</h2>
-      <p>Retain the 50 proofs from the full Netlib study and narrow the 5 open MIPLIB gaps. On new public problems, compare solution quality at fixed deadlines and time to the same verified target.</p>
+      <p>Retain the 50 proofs from the full Netlib study and narrow the 20 open MIPLIB gaps. On new public problems, compare solution quality at fixed deadlines and time to the same verified target.</p>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md">Full research plan on GitHub ↗</a>
     </section>
   </div>

@@ -5,7 +5,7 @@ from html import escape
 import json
 from pathlib import Path
 
-from . import round_chart, timing
+from . import milp_rounds, round_chart, timing
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 
@@ -280,7 +280,7 @@ def rounds(lang, homepage, panels, generated, measurements):
         detail = time_details(lang, homepage, measurements, peers=False)
     return f'''<section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">{t('01 / RSI progress', '01 / RSI 进展')}</span>
-      <h2 id="progress-title">{t('What changed in each round?', '十轮 RSI，分别改进了什么？')}</h2>
+      <h2 id="progress-title">{t('What changed in each round?', '十二轮 RSI，分别改进了什么？')}</h2>
       <p>{intro}</p>
       <div class="oa-row oa-time oa-labels">
         <h3>{t('Runtime change · same 45 problems', '耗时变化 · 同一批 45 题')}</h3>
@@ -298,6 +298,7 @@ def rounds(lang, homepage, panels, generated, measurements):
       {''.join(proofs)}
       <p class="oa-foot">{proof_note}</p>
       {detail}
+      {milp_rounds.overview(lang, report)}
     </section>'''
 
 
@@ -502,7 +503,8 @@ def render(lang, homepage=False):
     panels = summary(9)['panels']
     public_lp = json.loads((DOCS / 'benchmarks/summary.json').read_bytes())['families']['lp']
     retained = sum(group['engines']['v9']['proved'] for group in public_lp.values())
-    open_mips = 6 - summary(10)['public']['v10']['proved']
+    latest = milp_rounds.read()['total']['v12']
+    open_mips = latest['interval'] - latest['optimal']
     measurements = {(row['panel'], row['engine']): row for row in timing.rows()}
     if homepage:
         next_steps = t(f'Retain the {retained} proofs from the full Netlib study and narrow the {open_mips} open MIPLIB gaps. On new public problems, compare solution quality at fixed deadlines and time to the same verified target.',
@@ -512,8 +514,8 @@ def render(lang, homepage=False):
         steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
       <ol>
-        <li><b>{t('Integer programs', '整数规划')}</b><span>{t(f'Keep the six original MIPLIB solutions and tighten the {open_mips} remaining gaps. Compare with COPT and HiGHS on larger public models held out from development.',
-              f'保留原有 6 道 MIPLIB 题的可行解，收紧其中 {open_mips} 道题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。')}</span></li>
+        <li><b>{t('Integer programs', '整数规划')}</b><span>{t(f'Keep all {latest["feasible"]} verified MIPLIB solutions and tighten the {open_mips} open intervals. Compare with COPT and HiGHS on larger public models held out from development.',
+              f'保留已有的 {latest["feasible"]} 个 MIPLIB 可行解，收紧其中 {open_mips} 题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。')}</span></li>
         <li><b>{t('Linear programs', '线性规划')}</b><span>{t(f'Test larger public LPs under the same time limit and keep all {retained} Netlib proofs. Report solve time and proof verification time separately.',
               f'在相同时限下测试更大的公开 LP，保住现有 {retained} 份 Netlib 最优证明，分别报告求解和复验耗时。')}</span></li>
         <li><b>{t('Nonconvex problems', '非凸优化')}</b><span>{t('We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.',

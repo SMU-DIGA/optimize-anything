@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · AI 能设计出更好的优化算法吗？</title>
-  <meta name="description" content="我们用 AI 为经典优化问题发现更快的算法。查看十轮实验的解质量、耗时和独立核验结果。">
+  <meta name="description" content="我们用 AI 为经典优化问题发现更快的算法。查看十二轮实验的解质量、耗时和独立核验结果。">
   <meta property="og:title" content="Optimize Anything · AI 能设计出更好的优化算法吗？">
-  <meta property="og:description" content="我们用 AI 为经典优化问题发现更快的算法。查看十轮实验的解质量、耗时和独立核验结果。">
+  <meta property="og:description" content="我们用 AI 为经典优化问题发现更快的算法。查看十二轮实验的解质量、耗时和独立核验结果。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -32,11 +32,11 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">开源求解器研究 · RSI v10</p>
+        <p class="kicker">开源求解器研究 · RSI v12</p>
         <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
         <p class="deck">我们用 AI 探索经典优化问题的新算法。目标是在速度和解质量上超越专家手工开发的求解器，开放代码，让任何人都能验证结果。</p>
         <div class="actions">
-          <a class="button primary" href="#progress">查看十轮进展 <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">查看十二轮进展 <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#gap">对比求解器 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -104,13 +104,13 @@
         <a href="../benchmarks/deadlines.zh-CN.svg"><img src="../benchmarks/deadlines.zh-CN.svg" width="900" height="470" loading="lazy" alt="v6 与 v9 随时间证明最优的 Netlib 题目占比，分别统计全部题目和其中的新题。"></a>
       </div>
       <p class="oa-foot">每版每题跑两次，每次限时 10 秒。各时点取自同一批记录，两次均按时提交证明并通过独立核验才计分。计时含启动和读写，核验另计，失败题保留在分母中。</p>
-      <p class="oa-foot">MIPLIB 的 234 道新题中，v8 和 v10 仅尝试了 7 道，均未给出通过核验的可行解。凸二次与连续非凸题只做了规模筛查。 <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.zh-CN.md">查看题库、结果与复现步骤 ↗</a></p>
+      <p class="oa-foot">MIPLIB 的 234 道新增题中，7 道符合旧规模限制。这 7 题中，v10 没有可核验的解，v12 找到了 6 个。凸二次与连续非凸题只做了规模筛查。 <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.zh-CN.md">查看题库、结果与复现步骤 ↗</a></p>
     </section>
   </div>
     <div class="progress-story">
     <section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">01 / RSI 进展</span>
-      <h2 id="progress-title">十轮 RSI，分别改进了什么？</h2>
+      <h2 id="progress-title">十二轮 RSI，分别改进了什么？</h2>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。以下均为实验版本。</p>
       <div class="oa-row oa-time oa-labels">
         <h3>耗时变化 · 同一批 45 题</h3>
@@ -176,6 +176,27 @@
           <span aria-hidden="true">↗</span></a>
       <p class="oa-foot">各轮题组不同，表中仅 v6 使用公开题。证明数统计整组，耗时只比较两版各跑四次都证明最优的题。</p>
       <p class="oa-foot">v10 未达到新增 4 份证明的目标。<a href="../rsi.html#stress-10">另行补测 · 2 → 18 / 20</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · 11 道留出题
+          <small class="oa-compact-note">覆盖题数 · 含失败的耗时中位数</small></h3>
+        <span>覆盖 / 总数</span><span>增量</span>
+        <span>耗时中位数</span>
+      </div>
+      <a class="oa-row oa-proof" data-round="11" href="../rsi.html#round-11">
+          <span class="oa-version">v11</span><span><b>有可核验下界</b><small>对照 v10</small></span>
+          <span class="oa-bar">0 → 11 / 11
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></span>
+          </span><strong>+11</strong>
+          <span class="oa-cost">96 → 119 ms<small>全部 11 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="12" href="../rsi.html#round-12">
+          <span class="oa-version">v12</span><span><b>有整数可行解</b><small>对照 v11</small></span>
+          <span class="oa-bar">0 → 6 / 11
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:54.545%"></i></span>
+          </span><strong>+6</strong>
+          <span class="oa-cost">119 → 408 ms<small>全部 11 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">v11 有 9 题的下界强于只用变量界的结果。v12 的 6 个新解均未达到参考最优值。耗时包含启动和失败尝试。
+        <a href="../rsi.html#round-12">查看全部 28 题和分规模耗时 →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / 商业求解器对照</span>
@@ -210,7 +231,7 @@
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / 下一轮实验</span>
       <h2 id="next-title">接下来，怎样才算有进展？</h2>
-      <p>保留 Netlib 全集复测中的 50 份最优证明，缩小 5 道 MIPLIB 题的上下界差距。在新的公开题上，同一时限比解质量，同一质量目标比通过核验所需的时间。</p>
+      <p>保留 Netlib 全集复测中的 50 份最优证明，缩小 20 道 MIPLIB 题的上下界差距。在新的公开题上，同一时限比解质量，同一质量目标比通过核验所需的时间。</p>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看完整计划 ↗</a>
     </section>
   </div>

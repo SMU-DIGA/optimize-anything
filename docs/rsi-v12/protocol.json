@@ -1,0 +1,24 @@
+{
+  "baseline": "a95df0edaba7fc1aaa59b8a23d6dd66a23c08ec3",
+  "catalog": "MIPLIB 2017 benchmark, docs/benchmarks/mip.csv, SHA-256 of decompressed MPS",
+  "catalog_sha256": "85ad89c56e041e2dce87c7f7a7dd63a2234ede10e860f2ca91072598359ccb4c",
+  "regression_sha256": "6b13b50abd271a3376e8de5122090dfe90f8cdb47e79f5d25e985530f68b8b93",
+  "selection": "all with variables <= 1024 and constraints <= 2048",
+  "split": "mip-diagnostics.csv names are regression. Remaining neos* are related. Remaining names are held out for both versions. Name prefixes are family proxies.",
+  "limits": {
+    "threads": 1,
+    "seconds": 10,
+    "worker_reserve_s": 0.5,
+    "repetitions": 3
+  },
+  "order": "names sorted, repeat 0..2 per name, cyclic left shift of [v10,v11,v12] by (zero-based name index + repeat) mod 3",
+  "timing": "cold worker wall through checked response, excludes staging and second offline proof replay. Report median per model, failed attempts in denominator, time to returned checked point by size <=256,257-512,513-1024. No time to first incumbent claim.",
+  "verification": "original bytes, independent rational replay v10 or milp-1, all repeats required. No reference objective or MIP solver for proposals. Continuous LP oracle allowed. No post-hoc exclusions.",
+  "outcomes": "separate finite lower bound, feasible objective, both, equality. Report box-only separately. No infeasibility inference.",
+  "acceptance": [
+    "v11 vs v10 adds a certified nontrivial (better than box or unbounded box) lower bound on at least one held-out model",
+    "v12 vs v11 adds at least one verified feasible point on a previously unsolved held-out model",
+    "both require no loss or weakening of any checked endpoint across all models and repeats within cap. Report runtime changes separately."
+  ],
+  "freeze": "joint freeze before inspecting held-out inputs or outcomes. One timed schedule. Report failures, any later follow-ups separately."
+}

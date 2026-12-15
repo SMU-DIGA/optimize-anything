@@ -77,6 +77,8 @@ cargo build --locked -p optimize-cli --bin oa
 
 我们看两件事，**同样的时间能给出多好的解，达到同样的质量需要多久**。可行解、可核验的界和精确最优证明分开统计。以下为研究代码的实验结果，与正式 CLI 的能力分开报告。
 
+**[第 11、12 轮 · MIPLIB](docs/rsi-v12/README.zh-CN.md)** · 28 道公开题中，v11 将有下界的题数从 6 提高到 28，v12 将有可行解的题数从 6 提高到 21。仍只证明了 1 题最优。11 道留出题上找到的 6 个解均未达到参考最优值，含失败的耗时中位数从 96 增至 408 毫秒。[分规模曲线](docs/rsi-v12/curves.zh-CN.svg) · [成本与参考值](docs/rsi-v12/reference.csv)。
+
 **[公开基准复测](docs/benchmarks/README.zh-CN.md)** · 收录 578 个条目，实际计时 111 题。新增 71 道 Netlib 线性规划题，v6 到 v9 的最优证明从 9 道增至 23 道。新增 234 道 MIPLIB 题中，7 道符合规模要求，v8 和 v10 均未给出通过核验的解。新增凸与非凸二次题均超出当前规模限制。[查看逐题结果](docs/benchmarks/results.csv)。
 
 **[给求解器一秒钟，会有什么不同？](https://smu-diga.github.io/optimize-anything/zh.html#deadlines)** 在全部 98 道 Netlib 题上，100 毫秒内 v6 和 v9 都给出 11 份证明。到 1 秒时，分别是 25 份和 42 份。两次运行都须按时返回，且通过后续核验。查看[时间曲线](docs/benchmarks/deadlines.zh-CN.svg)和[逐轮求解与核验耗时](docs/rsi-history/quality-time.csv)。
