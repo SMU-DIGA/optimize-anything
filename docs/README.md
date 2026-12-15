@@ -17,6 +17,9 @@ Start with the [user guide](guide.md) and [example models](../examples/). The [g
 | Question | Report and evidence |
 | --- | --- |
 | What changed in each RSI round? | [Experiment log](rsi.en.md) · [Interactive report](rsi.en.html) · [Rounds 1–4 data and plots](rsi-history/) |
+| How close are our vehicle routes to the best known? | [CVRPLIB X, all 100 cases](benchmarks/cvrp/README.md) · [Heuristic quality and time](benchmarks/cvrp/coverage.svg) · [Routes and bounds](benchmarks/cvrp/results.csv) |
+| Do earlier gains hold on new public benchmarks? | [Four collections and replay](benchmarks/README.md) · [Full results](benchmarks/results.csv) · [MIPLIB reader diagnostics](benchmarks/mip-diagnostics.csv) |
+| Can a better MILP solution still have a large gap? | [Round 10](rsi-v10/README.md) · [MIPLIB comparisons](rsi-v10/results.csv) · [Scaling](rsi-v10/curves.svg) · [Split theorem](project/MixedV10.lean) |
 | Which LP bounds can we verify? | [Round 9](rsi-v9/README.md) · [Netlib and new bounded LPs](rsi-v9/results.csv) · [Scaling](rsi-v9/curves.svg) · [Lean example](rsi-v9/example.lean) |
 | Did stronger integer proofs improve the actual solutions? | [Round 8](rsi-v8/README.md) · [Packing results](rsi-v8/results.csv) · [Scaling](rsi-v8/curves.svg) · [Pruning theorem](project/PackingV8.lean) |
 | How much can an integer solution improve? | [Round 7](rsi-v7/README.md) · [Bounds](rsi-v7/results.csv) · [Scaling](rsi-v7/curves.svg) · [Lean interval](rsi-v7/example.lean) |

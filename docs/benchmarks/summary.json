@@ -1,0 +1,252 @@
+{
+  "attempts": 444,
+  "families": {
+    "convex": {
+      "fresh": {
+        "attempted": 0,
+        "engines": {},
+        "total": 126
+      },
+      "prior": {
+        "attempted": 0,
+        "engines": {},
+        "total": 12
+      }
+    },
+    "lp": {
+      "fresh": {
+        "attempted": 71,
+        "changes": {
+          "cheaper": [],
+          "dearer": [],
+          "lost_points": [],
+          "lost_proofs": [],
+          "new_points": [
+            "boeing1",
+            "etamacro",
+            "finnis",
+            "fit1d",
+            "ganges",
+            "gfrd-pnc",
+            "grow15",
+            "grow22",
+            "modszk1",
+            "seba",
+            "shell",
+            "sierra",
+            "stair",
+            "standmps"
+          ],
+          "new_proofs": [
+            "boeing1",
+            "etamacro",
+            "finnis",
+            "fit1d",
+            "ganges",
+            "gfrd-pnc",
+            "grow15",
+            "grow22",
+            "modszk1",
+            "seba",
+            "shell",
+            "sierra",
+            "stair",
+            "standmps"
+          ],
+          "stronger_bounds": [],
+          "weaker_bounds": []
+        },
+        "engines": {
+          "v6": {
+            "bounded": 9,
+            "checked": 9,
+            "median_ms": 89.738,
+            "par2_ms": 17535.11,
+            "proved": 9,
+            "statuses": {
+              "import_error": 122,
+              "optimal_candidate": 18,
+              "worker_error": 2
+            }
+          },
+          "v9": {
+            "bounded": 23,
+            "checked": 23,
+            "median_ms": 186.245,
+            "par2_ms": 13907.083,
+            "proved": 23,
+            "statuses": {
+              "import_error": 86,
+              "optimal_candidate": 46,
+              "wall_limit": 10
+            }
+          }
+        },
+        "total": 71
+      },
+      "prior": {
+        "attempted": 27,
+        "changes": {
+          "cheaper": [],
+          "dearer": [],
+          "lost_points": [],
+          "lost_proofs": [],
+          "new_points": [
+            "boeing2",
+            "bore3d",
+            "capri",
+            "grow7",
+            "kb2",
+            "recipe",
+            "standata",
+            "standgub",
+            "vtpbase"
+          ],
+          "new_proofs": [
+            "boeing2",
+            "bore3d",
+            "capri",
+            "grow7",
+            "kb2",
+            "recipe",
+            "standata",
+            "standgub",
+            "vtpbase"
+          ],
+          "stronger_bounds": [],
+          "weaker_bounds": []
+        },
+        "engines": {
+          "v6": {
+            "bounded": 18,
+            "checked": 18,
+            "median_ms": 71.505,
+            "par2_ms": 6753.903,
+            "proved": 18,
+            "statuses": {
+              "arithmetic_limit": 2,
+              "import_error": 16,
+              "optimal_candidate": 36
+            }
+          },
+          "v9": {
+            "bounded": 27,
+            "checked": 27,
+            "median_ms": 100.812,
+            "par2_ms": 147.96,
+            "proved": 27,
+            "statuses": {
+              "optimal_candidate": 54
+            }
+          }
+        },
+        "total": 27
+      }
+    },
+    "mip": {
+      "fresh": {
+        "attempted": 7,
+        "changes": {
+          "cheaper": [],
+          "dearer": [],
+          "lost_points": [],
+          "lost_proofs": [],
+          "new_points": [],
+          "new_proofs": [],
+          "stronger_bounds": [],
+          "weaker_bounds": []
+        },
+        "engines": {
+          "v10": {
+            "bounded": 0,
+            "checked": 0,
+            "median_ms": 164.108,
+            "par2_ms": 20000.0,
+            "proved": 0,
+            "statuses": {
+              "import_error": 14
+            }
+          },
+          "v8": {
+            "bounded": 0,
+            "checked": 0,
+            "median_ms": 166.499,
+            "par2_ms": 20000.0,
+            "proved": 0,
+            "statuses": {
+              "import_error": 14
+            }
+          }
+        },
+        "total": 234
+      },
+      "prior": {
+        "attempted": 6,
+        "changes": {
+          "cheaper": [
+            "gen-ip002",
+            "gen-ip054",
+            "markshare2",
+            "pk1"
+          ],
+          "dearer": [],
+          "lost_points": [],
+          "lost_proofs": [],
+          "new_points": [],
+          "new_proofs": [],
+          "stronger_bounds": [
+            "gen-ip002",
+            "gen-ip054",
+            "neos5"
+          ],
+          "weaker_bounds": []
+        },
+        "engines": {
+          "v10": {
+            "bounded": 6,
+            "checked": 6,
+            "median_ms": 970.583,
+            "par2_ms": 16720.217,
+            "proved": 1,
+            "statuses": {
+              "verified_candidate": 12
+            }
+          },
+          "v8": {
+            "bounded": 6,
+            "checked": 6,
+            "median_ms": 311.734,
+            "par2_ms": 16718.475,
+            "proved": 1,
+            "statuses": {
+              "verified_candidate": 12
+            }
+          }
+        },
+        "total": 6
+      }
+    },
+    "nonconvex": {
+      "fresh": {
+        "attempted": 0,
+        "engines": {},
+        "total": 102
+      },
+      "prior": {
+        "attempted": 0,
+        "engines": {},
+        "total": 0
+      }
+    }
+  },
+  "files": {
+    "checks.json": "243e5360b580efe05b228ea91c6f1181da2d2a4e8f960ea891d076121272e1e9",
+    "proofs.jsonl.gz": "c1421a249fac140df2787b11261b4e7f2687f0e8bdf4994907ce9e755191d187",
+    "results.csv": "6fedd1b4cab0b1617c6fce1ef00f5201787a7700ffb659daf8dfea929de8f1d6",
+    "run.json": "cd29f36a5e86853beb8b7d4bb6818e84b65da937cbcf5bb8ffb3e423980e4db8",
+    "trials.jsonl.gz": "9b77f7d80449485ac71f4061608972a391cb97dc6cb7a3ea0e2bf53b2a5a7d9c"
+  },
+  "models": 578,
+  "proofs": 61,
+  "rejected": 0
+}

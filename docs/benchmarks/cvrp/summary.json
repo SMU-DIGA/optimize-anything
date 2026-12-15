@@ -1,0 +1,322 @@
+{
+  "attempts": 600,
+  "bins": [
+    {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 22,
+          "matches": 0,
+          "mean_gap_pct": 5.367974,
+          "median_gap_pct": 5.376843,
+          "median_ms": 3.519188,
+          "proved": 0,
+          "worst_gap_pct": 9.936306
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 22,
+          "matches": 0,
+          "mean_gap_pct": 4.237867,
+          "median_gap_pct": 3.956736,
+          "median_ms": 6.053802,
+          "proved": 0,
+          "worst_gap_pct": 7.636943
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 22,
+          "matches": 0,
+          "mean_gap_pct": 6.114682,
+          "median_gap_pct": 5.732901,
+          "median_ms": 3.117917,
+          "proved": 0,
+          "worst_gap_pct": 10.764331
+        }
+      },
+      "models": 22,
+      "up_to": 200
+    },
+    {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 37,
+          "matches": 0,
+          "mean_gap_pct": 5.216366,
+          "median_gap_pct": 4.994116,
+          "median_ms": 5.752729,
+          "proved": 0,
+          "worst_gap_pct": 9.379192
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 37,
+          "matches": 0,
+          "mean_gap_pct": 4.637959,
+          "median_gap_pct": 4.285589,
+          "median_ms": 16.585396,
+          "proved": 0,
+          "worst_gap_pct": 8.038585
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 37,
+          "matches": 0,
+          "mean_gap_pct": 5.896109,
+          "median_gap_pct": 5.610732,
+          "median_ms": 4.786729,
+          "proved": 0,
+          "worst_gap_pct": 10.515473
+        }
+      },
+      "models": 37,
+      "up_to": 400
+    },
+    {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 18,
+          "matches": 0,
+          "mean_gap_pct": 5.216799,
+          "median_gap_pct": 4.481035,
+          "median_ms": 12.878562,
+          "proved": 0,
+          "worst_gap_pct": 10.503698
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 18,
+          "matches": 0,
+          "mean_gap_pct": 4.700552,
+          "median_gap_pct": 4.00252,
+          "median_ms": 45.724791,
+          "proved": 0,
+          "worst_gap_pct": 10.408661
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 18,
+          "matches": 0,
+          "mean_gap_pct": 5.573048,
+          "median_gap_pct": 4.794681,
+          "median_ms": 9.372021,
+          "proved": 0,
+          "worst_gap_pct": 11.119375
+        }
+      },
+      "models": 18,
+      "up_to": 600
+    },
+    {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 13,
+          "matches": 0,
+          "mean_gap_pct": 4.336611,
+          "median_gap_pct": 4.685121,
+          "median_ms": 23.365271,
+          "proved": 0,
+          "worst_gap_pct": 8.248367
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 13,
+          "matches": 0,
+          "mean_gap_pct": 4.228107,
+          "median_gap_pct": 4.685121,
+          "median_ms": 75.744292,
+          "proved": 0,
+          "worst_gap_pct": 7.439931
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 13,
+          "matches": 0,
+          "mean_gap_pct": 4.631117,
+          "median_gap_pct": 4.803897,
+          "median_ms": 16.510375,
+          "proved": 0,
+          "worst_gap_pct": 8.30167
+        }
+      },
+      "models": 13,
+      "up_to": 800
+    },
+    {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 10,
+          "matches": 0,
+          "mean_gap_pct": 4.94946,
+          "median_gap_pct": 4.119255,
+          "median_ms": 41.130167,
+          "proved": 0,
+          "worst_gap_pct": 9.03289
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 10,
+          "matches": 0,
+          "mean_gap_pct": 4.781667,
+          "median_gap_pct": 3.83747,
+          "median_ms": 144.203209,
+          "proved": 0,
+          "worst_gap_pct": 8.675734
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 10,
+          "matches": 0,
+          "mean_gap_pct": 5.311993,
+          "median_gap_pct": 4.540418,
+          "median_ms": 26.498188,
+          "proved": 0,
+          "worst_gap_pct": 9.195787
+        }
+      },
+      "models": 10,
+      "up_to": 1000
+    }
+  ],
+  "comparisons": {
+    "descent": {
+      "losses": 0,
+      "ties": 0,
+      "unpaired": 0,
+      "wins": 100
+    },
+    "iterated": {
+      "losses": 0,
+      "ties": 0,
+      "unpaired": 0,
+      "wins": 100
+    }
+  },
+  "files": {
+    "checks.json.gz": "8aea5a5b7f4ff277d9d7d0cd4405426147c5ed2445cf779486af7d68553b62e4",
+    "results.csv": "db762222e4af116c7c08817b7b1654a5692ecf7a5a3e11b62d0613178a4539eb",
+    "routes.jsonl.gz": "d3f3cbd9781ebcd587e42e1ad06f2c5f75c6e7d259fda3e41530093a34f796ab",
+    "run.json": "3a00dfaa039136a0709614f07b75f17bad7b85db0c3c54b88415b81f88fe5de5"
+  },
+  "iterated_vs_descent": {
+    "losses": 0,
+    "ties": 21,
+    "unpaired": 0,
+    "wins": 79
+  },
+  "library_optimal": {
+    "no": {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 39,
+          "matches": 0,
+          "mean_gap_pct": 5.181878,
+          "median_gap_pct": 4.639784,
+          "median_ms": 19.022583,
+          "proved": 0,
+          "worst_gap_pct": 10.503698
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 39,
+          "matches": 0,
+          "mean_gap_pct": 4.845691,
+          "median_gap_pct": 4.266549,
+          "median_ms": 67.687854,
+          "proved": 0,
+          "worst_gap_pct": 10.408661
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 39,
+          "matches": 0,
+          "mean_gap_pct": 5.556494,
+          "median_gap_pct": 4.803897,
+          "median_ms": 13.358833,
+          "proved": 0,
+          "worst_gap_pct": 11.119375
+        }
+      },
+      "models": 39
+    },
+    "yes": {
+      "methods": {
+        "descent": {
+          "below_reference": 0,
+          "checked": 61,
+          "matches": 0,
+          "mean_gap_pct": 5.061978,
+          "median_gap_pct": 5.057882,
+          "median_ms": 4.806709,
+          "proved": 0,
+          "worst_gap_pct": 9.936306
+        },
+        "iterated": {
+          "below_reference": 0,
+          "checked": 61,
+          "matches": 0,
+          "mean_gap_pct": 4.315535,
+          "median_gap_pct": 4.119646,
+          "median_ms": 12.292917,
+          "proved": 0,
+          "worst_gap_pct": 8.038585
+        },
+        "savings": {
+          "below_reference": 0,
+          "checked": 61,
+          "matches": 0,
+          "mean_gap_pct": 5.731395,
+          "median_gap_pct": 5.687613,
+          "median_ms": 4.355271,
+          "proved": 0,
+          "worst_gap_pct": 10.764331
+        }
+      },
+      "models": 61
+    }
+  },
+  "methods": {
+    "descent": {
+      "below_reference": 0,
+      "checked": 100,
+      "matches": 0,
+      "mean_gap_pct": 5.108739,
+      "median_gap_pct": 4.684799,
+      "median_ms": 7.152157,
+      "proved": 0,
+      "worst_gap_pct": 10.503698
+    },
+    "iterated": {
+      "below_reference": 0,
+      "checked": 100,
+      "matches": 0,
+      "mean_gap_pct": 4.522296,
+      "median_gap_pct": 4.133774,
+      "median_ms": 21.684938,
+      "proved": 0,
+      "worst_gap_pct": 10.408661
+    },
+    "savings": {
+      "below_reference": 0,
+      "checked": 100,
+      "matches": 0,
+      "mean_gap_pct": 5.663184,
+      "median_gap_pct": 5.402521,
+      "median_ms": 5.711688,
+      "proved": 0,
+      "worst_gap_pct": 11.119375
+    }
+  },
+  "models": 100,
+  "repeats": 2,
+  "retained": true,
+  "statuses": {
+    "checked": 600
+  },
+  "wall_s": 5
+}

@@ -13,6 +13,7 @@ on:
       - 'tools/project_page.py'
       - 'tools/project/**'
       - 'tools/scaling/**'
+      - 'tools/benchmarks/**'
       - 'tools/rsi/**'
       - 'tests/public_docs_smoke.py'
 
@@ -35,7 +36,11 @@ jobs:
         run: |
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check
-          python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site
+          python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site PublicDocs.test_public_benchmarks
+          python3 -S tools/benchmarks/audit.py
+          python3 -S tools/benchmarks/coverage.py --check
+          python3 -S -m tools.benchmarks.cvrp.audit
+          python3 -S -m tools.benchmarks.cvrp.plot --check
           python3 tools/project_page.py --check --site "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -368,12 +368,17 @@ $progress_styles
   <div class="hero">
     <div class="eyebrow">Recursive self-improvement · 15 Dec 2026</div>
     <h1>RSI experiment report</h1>
+    <p class="note">Separate from these ten rounds, the <a href="project/index.html#cvrp">CVRPLIB X experiment</a> compares three heuristics on 100 routing problems. A shorter feasible route improves cost. Proving optimality also requires a matching lower bound.</p>
   </div>
 
   $progress_content
 
   <section class="report-group" id="rounds" aria-labelledby="overview-title">
     <h2 id="overview-title">Evidence by round</h2>
+    <details class="report-entry">
+      <summary><b>Round 10</b><span>Mixed-integer linear programs</span><small>32 new problems · 6 MIPLIB · 2 controls</small></summary>
+      $v10_content
+    </details>
     <details class="report-entry">
       <summary><b>Round 9</b><span>Explicit bounds in linear programs</span><small>60 new LPs · 27 Netlib problems</small></summary>
       $v9_content

@@ -1,0 +1,67 @@
+{
+  "miplib_statuses": {
+    "=best=": 1,
+    "=inf=": 7,
+    "=opt=": 232
+  },
+  "miplib_v38_sha256": "10d8707da8d8ed9935af8ed94cb90fe62e038cc28aa7c653309470b9e8703ea7",
+  "netlib_table_sha256": "3e88f372892982e84ab41a65e005ecf1b4fbf19f3e8ada9fcb59a5ae87dd003c",
+  "purpose": "Post-hoc diagnostic only. Reference agreement cannot prove optimality.",
+  "scale": "abs(cost - reference) / max(1, abs(reference))",
+  "v10": {
+    "above_scaled_1e_6": [
+      "gen-ip054",
+      "markshare2"
+    ],
+    "attempted": 13,
+    "checked": 6,
+    "checked_without_reference": [],
+    "comparable": 6,
+    "max_scaled_error": "16",
+    "proved": 1,
+    "total": 240,
+    "within_scaled_1e_6": 4
+  },
+  "v6": {
+    "above_scaled_1e_6": [],
+    "attempted": 98,
+    "checked": 27,
+    "checked_without_reference": [],
+    "comparable": 27,
+    "max_scaled_error": "71191373/291423656850000",
+    "proved": 27,
+    "total": 98,
+    "within_scaled_1e_6": 27
+  },
+  "v8": {
+    "above_scaled_1e_6": [
+      "gen-ip002",
+      "gen-ip054",
+      "markshare2",
+      "pk1"
+    ],
+    "attempted": 13,
+    "checked": 6,
+    "checked_without_reference": [],
+    "comparable": 6,
+    "max_scaled_error": "64",
+    "proved": 1,
+    "total": 240,
+    "within_scaled_1e_6": 2
+  },
+  "v9": {
+    "above_scaled_1e_6": [
+      "ganges"
+    ],
+    "attempted": 98,
+    "checked": 50,
+    "checked_without_reference": [
+      "standgub"
+    ],
+    "comparable": 49,
+    "max_scaled_error": "14599145473071907510768721/2549870778839180066884264070196",
+    "proved": 50,
+    "total": 98,
+    "within_scaled_1e_6": 48
+  }
+}

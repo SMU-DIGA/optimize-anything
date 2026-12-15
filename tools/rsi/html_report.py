@@ -309,7 +309,7 @@ def render(template='report_template.html', tr=str):
     values['progress_content'] = progress.render(lang, homepage=False)
     values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
-    for version in (9, 8):
+    for version in proof_rounds.DATA:
         values[f'v{version}_content'] = proof_rounds.render(version, lang)
     values['v7_content'] = v7_report.render(lang)
     values['v6_content'] = v6_report.render(lang)

@@ -14,6 +14,7 @@
 .oa-plot {flex-basis:100%; min-width:0; display:none}
 .oa-plot svg {width:100%; max-width:510px; display:block; margin:13px auto}
 .oa-history .oa-plot p {color:white; margin:0; font-weight:600; line-height:1.45; font-size:16px}
+#oa-cover:checked ~ .oa-cover, #oa-stress:checked ~ .oa-stress,
 #oa-netlib:checked ~ .oa-netlib, #oa-packing:checked ~ .oa-packing,
 #oa-points:checked ~ .oa-feasible, #oa-hits:checked ~ .oa-matches {display:block}
 
@@ -83,7 +84,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-scroll {overflow:auto; margin:12px 0; border-block:1px solid var(--rule)}
 .progress-story .oa-scroll table {width:100%; text-align:right; border-collapse:collapse; white-space:nowrap; font-size:15px; margin:0}
 .progress-story .oa-scroll :is(th,td) {padding:10px; border-bottom:1px solid var(--rule); font-variant-numeric:tabular-nums; text-align:right}
-.progress-story .oa-scroll tr th:first-child {text-align:left}
+.progress-story .oa-scroll tr th:first-child {text-align:left; position:sticky; left:0; background:#eff5f3}
 .progress-story .oa-scroll td:nth-of-type(2) {color:var(--accent); font-weight:650}
 .progress-story .oa-back {margin-top:8px; font-size:15px}
 .progress-story .oa-history {max-width:580px}
@@ -92,6 +93,37 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story li::before {content:counter(priority,decimal-leading-zero); font:600 15px/1.6 ui-monospace,monospace; color:var(--accent)}
 .progress-story li span {color:var(--soft)}
 
+.oa-benchmarks .oa-size-chart img {display:block; width:100%; max-width:900px; height:auto; margin:12px auto; border-radius:8px}
+.oa-route-study {display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); gap:3%; align-items:center; margin-top:10px}
+.oa-route-study .oa-foot b {color:var(--accent)}
+.oa-route-study h3 {margin-top:8px}
+.oa-route-study .oa-size-chart {display:block; text-align:center; font-size:14px}
+#cvrp .oa-scroll td:nth-of-type(2) {color:var(--accent); font-weight:650}
+@media screen and (min-width:661px) and (max-width:950px) {
+  #cvrp .oa-catalog tbody tr:last-child {grid-column:1/-1}
+}
+@media (max-width:980px) {
+  .oa-route-study {display:block}
+}
+.oa-benchmarks .oa-catalog {margin:22px 0}
+.oa-benchmarks .oa-catalog small {display:block; color:var(--soft); font-size:13px; font-weight:450}
+.oa-benchmarks .oa-catalog a[download] {margin-left:.6em; font-size:13px}
+.oa-benchmarks .oa-catalog b {color:var(--accent)}
+.oa-benchmarks .oa-scroll td:nth-of-type(2) {color:inherit; font-weight:400}
+.oa-benchmarks .oa-scroll td {vertical-align:middle}
+@media screen and (max-width:950px) {
+  .oa-benchmarks .oa-catalog :is(table,tbody,tr) {display:block; white-space:normal}
+  .oa-benchmarks .oa-catalog thead {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  .oa-benchmarks .oa-catalog tbody {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+  .oa-benchmarks .oa-catalog th {display:block}
+  .oa-benchmarks .oa-catalog td {display:grid; grid-template-columns:1fr auto; gap:0 6px; padding:5px 10px}
+  .oa-benchmarks .oa-catalog td::before {content:attr(data-label); text-align:left; color:var(--soft)}
+  .oa-benchmarks .oa-catalog td small {grid-column:2}
+}
+@media screen and (max-width:660px) {
+  .oa-benchmarks .oa-catalog tbody {grid-template-columns:1fr}
+  .oa-benchmarks details .oa-scroll th:first-child {white-space:normal; min-width:98px}
+}
 @media (max-width:920px) {
   .progress-story .oa-pair {grid-template-columns:1fr; gap:16px}
   .progress-story .oa-row {column-gap:10px}

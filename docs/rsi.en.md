@@ -2,6 +2,12 @@
 
 **English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](plan.md)
 
+**[Combinatorial optimization · CVRP](benchmarks/cvrp/README.md)** · A separate heuristic comparison covers all 100 CVRPLIB X models. Iterated search met the quality gate, improving 79 routes over cross-route search and tying 21. All 600 runs were feasible. No independent optimality proofs closed. [Distinguish reference gaps from certified gaps](benchmarks/cvrp/results.csv).
+
+**[Public benchmark retrospective](benchmarks/README.md)** · We froze the populations before rerunning the archived methods. On previously unused models, v6 → v9 increased exact Netlib proofs from 9/71 to 23/71. Neither v8 nor v10 returned a checked point on the seven additional MIPLIB models attempted. [All 578 entries](benchmarks/results.csv) include size exclusions. Future comparisons use public benchmarks as primary evidence and keep generated tests separate.
+
+**[Round 10 · Mixed-integer search](rsi-v10/README.md)** improved four public solutions, tightened three lower bounds and left five public optima unproved. Both versions proved 20/20 primary cases. The target of four extra proofs was missed. [Compare all six public models](rsi.en.html#round-10), [see the separate stress test](rsi-v10/stress/results.csv) or [replay a split tree](rsi-v10/example.lean).
+
 **[Round 9 · Bounded linear programs](rsi-v9/README.md)** tested the LP path against v6. Exact proofs rose from 12 to 60 on 60 new models and from 18 to 27 on the 27 previous Netlib models. [Compare solver times](rsi.en.html#round-9), [inspect 912 trials](rsi-v9/trials.jsonl.gz) or [replay the bounded LP proof](rsi-v9/example.lean).
 
 **[Round 8 · Integer packing](rsi-v8/README.md)** closed 11 additional gaps on 20 new problems. Ten of the eleven returned the same profit as v7. [Check the pruning rule](project/PackingV8.lean) or [inspect 448 trials](rsi-v8/trials.jsonl.gz).
@@ -18,7 +24,7 @@
 
 Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
 
-**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v5 patches and the v6 and v7 Python methods are research results. Retaining a candidate for further study is separate from integrating it into a product release.
+**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v5 patches and the Python methods from v6 through v10 are research results. Retaining a candidate for further study is separate from integrating it into a product release.
 
 [Run a small experiment](#run-a-small-experiment) · [Benchmarks](#benchmark-design) · [Selection rules](#how-a-candidate-qualifies) · [Results](#results-by-round) · [Reproduce the builds](#reproduce-the-fixed-candidates) · [Coding agents](#propose-new-changes) · [Release checks](#independent-release-checks)
 
@@ -47,6 +53,8 @@ The lab executable covers linear, mixed-integer linear, convex quadratic, bounde
 The RSI runner accepts up to 127 nested JSON objects and arrays in commands and subprocess output, counting the root container as level one. Brackets in strings do not count. Proof trees use node indices, so this limit does not restrict search depth.
 
 ## Benchmark design
+
+For a new comparison, start with the [public protocol and exposure history](benchmarks/README.md). The smaller corpora below reproduce the original development workflow. All cases already timed count as regressions in later rounds.
 
 | Corpus | Training | Holdout | How to select it |
 | --- | ---: | ---: | --- |

@@ -73,6 +73,13 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 
 ### Experimental RSI results
 
+**[Vehicle routing heuristics](docs/benchmarks/cvrp/README.md)** · On all 100 CVRPLIB X instances, iterated search shortened the baseline routes. Median excess distance over the published reference fell from 5.40% to 4.13% as median time rose from 5.71 to 21.68 ms. All routes verified. No optimality proof closed. [Compare quality and time by size](docs/benchmarks/cvrp/coverage.svg).
+
+**[Public benchmark review](docs/benchmarks/README.md)** · We cataloged 578 entries and timed 111 models. On 71 previously unused Netlib LPs, v9 proved 23 optima against 9 for v6. Of 234 additional MIPLIB models, seven met the size limits. Neither v8 nor v10 returned a verified solution on those seven. New convex and nonconvex quadratic models exceeded current limits. [See every outcome](docs/benchmarks/results.csv).
+
+The original rounds below include generated tests for individual algorithms. We report those gains separately from public benchmark results.
+
+- **[Round 10](docs/rsi-v10/README.md)** improved four of six MIPLIB solutions and tightened three lower bounds. Only one public optimum is proved. Both versions proved 20/20 new multicover cases, missing the target of four extra proofs. [Compare bounds with COPT and HiGHS](docs/rsi-v10/bounds.csv) or see the [separate stress test](docs/rsi-v10/stress/results.csv), where proved optima rose from 2/20 to 18/20.
 - **[Round 9](docs/rsi-v9/README.md)** proved 60/60 new bounded LPs, up from 12 for the previous LP method, v6. It closed the remaining 9 gaps on 27 small Netlib LPs. [Matched median solve times](docs/rsi-v9/results.csv) were 98.2 ms for v9, 77.0 ms for COPT and 66.4 ms for HiGHS. All three returned checked points on all 27.
 - **[Round 8](docs/rsi-v8/README.md)** raised proven optima from 8 to 19 on 20 new integer packing problems. Only one new proof came with a better solution. Median runtime rose from 202 to 295 ms. The six public MIPLIB cases still have one proven optimum. [See the scaling curves](docs/rsi-v8/curves.svg).
 - **[Round 7](docs/rsi-v7/README.md)** produced checked solutions and lower bounds on six MIPLIB 2017 models, with one proven optimum. On 60 generated integer programs, verified optima rose from 32 to 46. [Compare the solvers](https://smu-diga.github.io/optimize-anything/#round-7) and [verify an open gap in Lean](docs/rsi-v7/example.lean). These changes remain experimental.

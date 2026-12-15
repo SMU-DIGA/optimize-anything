@@ -398,6 +398,8 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
 
 /* RSI round 5 on the home page and in the standalone reports. */
 .v5-result {scroll-margin-top:28px}
+.v10-followup {border-top:2px solid var(--line); margin-top:24px; padding:18px 0 0}
+.v10-followup h3 {font-size:1.3rem; margin:0 0 8px; line-height:1.35}
 .v5-result .lede {max-width:55em}
 .v5-pair {display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin:22px 0 18px}
 .v5-pair h3 {font-size:1.16rem;line-height:1.37;margin:0 0 10px}
@@ -438,6 +440,7 @@ footer .wrap { font-size:13px; padding:26px 0 35px; color:var(--muted) }
 .oa-plot {flex-basis:100%; min-width:0; display:none}
 .oa-plot svg {width:100%; max-width:510px; display:block; margin:13px auto}
 .oa-history .oa-plot p {color:white; margin:0; font-weight:600; line-height:1.45; font-size:16px}
+#oa-cover:checked ~ .oa-cover, #oa-stress:checked ~ .oa-stress,
 #oa-netlib:checked ~ .oa-netlib, #oa-packing:checked ~ .oa-packing,
 #oa-points:checked ~ .oa-feasible, #oa-hits:checked ~ .oa-matches {display:block}
 
@@ -507,7 +510,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-scroll {overflow:auto; margin:12px 0; border-block:1px solid var(--rule)}
 .progress-story .oa-scroll table {width:100%; text-align:right; border-collapse:collapse; white-space:nowrap; font-size:15px; margin:0}
 .progress-story .oa-scroll :is(th,td) {padding:10px; border-bottom:1px solid var(--rule); font-variant-numeric:tabular-nums; text-align:right}
-.progress-story .oa-scroll tr th:first-child {text-align:left}
+.progress-story .oa-scroll tr th:first-child {text-align:left; position:sticky; left:0; background:#eff5f3}
 .progress-story .oa-scroll td:nth-of-type(2) {color:var(--accent); font-weight:650}
 .progress-story .oa-back {margin-top:8px; font-size:15px}
 .progress-story .oa-history {max-width:580px}
@@ -516,6 +519,37 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story li::before {content:counter(priority,decimal-leading-zero); font:600 15px/1.6 ui-monospace,monospace; color:var(--accent)}
 .progress-story li span {color:var(--soft)}
 
+.oa-benchmarks .oa-size-chart img {display:block; width:100%; max-width:900px; height:auto; margin:12px auto; border-radius:8px}
+.oa-route-study {display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); gap:3%; align-items:center; margin-top:10px}
+.oa-route-study .oa-foot b {color:var(--accent)}
+.oa-route-study h3 {margin-top:8px}
+.oa-route-study .oa-size-chart {display:block; text-align:center; font-size:14px}
+#cvrp .oa-scroll td:nth-of-type(2) {color:var(--accent); font-weight:650}
+@media screen and (min-width:661px) and (max-width:950px) {
+  #cvrp .oa-catalog tbody tr:last-child {grid-column:1/-1}
+}
+@media (max-width:980px) {
+  .oa-route-study {display:block}
+}
+.oa-benchmarks .oa-catalog {margin:22px 0}
+.oa-benchmarks .oa-catalog small {display:block; color:var(--soft); font-size:13px; font-weight:450}
+.oa-benchmarks .oa-catalog a[download] {margin-left:.6em; font-size:13px}
+.oa-benchmarks .oa-catalog b {color:var(--accent)}
+.oa-benchmarks .oa-scroll td:nth-of-type(2) {color:inherit; font-weight:400}
+.oa-benchmarks .oa-scroll td {vertical-align:middle}
+@media screen and (max-width:950px) {
+  .oa-benchmarks .oa-catalog :is(table,tbody,tr) {display:block; white-space:normal}
+  .oa-benchmarks .oa-catalog thead {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  .oa-benchmarks .oa-catalog tbody {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+  .oa-benchmarks .oa-catalog th {display:block}
+  .oa-benchmarks .oa-catalog td {display:grid; grid-template-columns:1fr auto; gap:0 6px; padding:5px 10px}
+  .oa-benchmarks .oa-catalog td::before {content:attr(data-label); text-align:left; color:var(--soft)}
+  .oa-benchmarks .oa-catalog td small {grid-column:2}
+}
+@media screen and (max-width:660px) {
+  .oa-benchmarks .oa-catalog tbody {grid-template-columns:1fr}
+  .oa-benchmarks details .oa-scroll th:first-child {white-space:normal; min-width:98px}
+}
 @media (max-width:920px) {
   .progress-story .oa-pair {grid-template-columns:1fr; gap:16px}
   .progress-story .oa-row {column-gap:10px}
@@ -613,6 +647,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <div class="hero">
     <div class="eyebrow">Recursive self-improvement · 15 Dec 2026</div>
     <h1>RSI experiment report</h1>
+    <p class="note">Separate from these ten rounds, the <a href="project/index.html#cvrp">CVRPLIB X experiment</a> compares three heuristics on 100 routing problems. A shorter feasible route improves cost. Proving optimality also requires a matching lower bound.</p>
   </div>
 
   <div class="progress-story">
@@ -663,13 +698,17 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <span class="oa-version">v9</span><span><b>New LPs with explicit bounds</b><small>Compared with the previous LP method, v6. On Netlib, v9 proved 27/27.</small></span>
           <span class="oa-bar">12 → 60 / 60
             <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
-          </span><strong>+48</strong><span aria-hidden="true">↗</span></a>
-      <p class="oa-foot">Compare counts within each row. In v7 we proved a lower bound on all 60 cases but optimality on only 46. In v8 and v9 the main score uses new problems. Earlier cases are separate checks for regressions.</p>
+          </span><strong>+48</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
+          <span class="oa-version">v10</span><span><b>New mixed-integer covering problems</b><small>Missed the target of four more proofs. On a separate set of 12 residual problems, v10 cut costs on 12.</small></span>
+          <span class="oa-bar">20 → 20 / 20
+            <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
+          </span><strong>0</strong><span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">Compare counts within each row. In v7 we proved a lower bound on all 60 cases but optimality on only 46. In v8 through v10 the main score uses new problems. Earlier cases are separate checks for regressions.</p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Commercial comparison</span>
       <h2 id="gap-title">How far are we from COPT?</h2>
-      <p>Our latest matched LP test is round 9. For integer problems the last head-to-head test is round 7. Round 8 retested our solver alone.</p>
+      <p>We compared v9 on linear programs and v10 on mixed-integer programs. The LP comparison measures coverage and speed. The integer comparison measures the quality of solutions within the time limit.</p>
       <div class="oa-pair">
         <div>
           <h3>Linear programs · v9</h3>
@@ -688,27 +727,31 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <a href="#round-9">Inspect the LP results →</a>
         </div>
         <div>
-          <h3>Mixed-integer programs · v7</h3>
-          <h4>2 wins, 2 ties, 2 losses vs COPT</h4>
-          <p>Objective quality on 6 MIPLIB 2017 problems</p>
-          <div class="oa-record" data-peer="copt" data-record="2/2/2">
-          <b>vs COPT</b><span>2 better</span><span>2 tied</span><span>2 worse</span></div><div class="oa-record" data-peer="highs" data-record="1/1/4">
-          <b>vs HiGHS</b><span>1 better</span><span>1 tied</span><span>4 worse</span></div>
-          <p>At least one peer beat v7 on four models. v7 proved one optimum. In a separate run, v8 returned 6 feasible solutions and proved 1/6 optima.</p>
-          <a href="#round-7">Inspect the matched integer results →</a>
+          <h3>v10 · Six MIPLIB 2017 development cases</h3>
+          <h4>6/6 feasible, 1/6 proven optimal</h4>
+          <p>Mixed-integer programs · Objective quality</p>
+          <div class="oa-record" data-peer="copt" data-record="3/2/1">
+          <b>vs COPT</b><span>3 better</span><span>2 tied</span><span>1 worse</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
+          <b>vs HiGHS</b><span>4 better</span><span>1 tied</span><span>1 worse</span></div>
+          <p>Compared with v8, v10 found better solutions on 4 models and stronger lower bounds on 3. Both peers beat v10 on gen-ip054, where our cost exceeded COPT’s by 48.05.</p>
+          <a href="#round-10">Inspect the matched integer results →</a>
         </div>
       </div>
-      <p class="oa-foot"><b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases remain untested. We have no matched runs with Gurobi, CPLEX or BARON.</p>
+      <p class="oa-foot"><b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases have no matched comparison with these peers. We have no matched runs with Gurobi, CPLEX or BARON.</p>
+      <p class="oa-foot">On <b>neos5</b>, both versions found a solution costing 15. The verified lower bound rose from 13 to 13.75. COPT reported a numerical lower bound of 14.
+        <a href="rsi-v10/bounds.csv">Bounds and gaps · CSV</a>
+      </p>
       <details id="objectives">
         <summary>Compare all six objective values and our certified bounds</summary>
-        <p>Lower is better. We take the worst objective over four runs. A difference of at most 10⁻⁶ counts as a tie before rounding. A dash means no checked solution. The last column compares v7 with COPT.</p>
+        <p>Lower costs and higher lower bounds are better. We use the worst cost and weakest bound over four runs. The v8 and v10 intervals round outwards. A difference of at most 10⁻⁶ counts as a tie before rounding.</p>
         <div class="oa-scroll" tabindex="0" role="region" aria-label="Integer objectives">
-          <table><thead><tr><th scope="col">Model</th><th scope="col">v6</th><th scope="col">v7</th>
-          <th scope="col">COPT</th><th scope="col">HiGHS</th><th scope="col">v7 lower bound</th><th scope="col">v7 − COPT</th>
-          </tr></thead><tbody><tr data-model="gen-ip002"><th scope="row">gen-ip002</th><td>−4595.535</td><td>−4761.708</td><td>−4655.736</td><td>−4762.787</td><td>−4840.542</td><td>−105.971</td></tr><tr data-model="gen-ip054"><th scope="row">gen-ip054</th><td>7366.683</td><td>6920.904</td><td>6841.618</td><td>6862.286</td><td>6765.209</td><td>+79.286</td></tr><tr data-model="markshare2"><th scope="row">markshare2</th><td>—</td><td>65</td><td>70</td><td>37</td><td>0</td><td>−5</td></tr><tr data-model="markshare_4_0"><th scope="row">markshare_4_0</th><td>1</td><td>1</td><td>1</td><td>5</td><td>1</td><td>Tie</td></tr><tr data-model="neos5"><th scope="row">neos5</th><td>16</td><td>15</td><td>15</td><td>15</td><td>13</td><td>Tie</td></tr><tr data-model="pk1"><th scope="row">pk1</th><td>—</td><td>19</td><td>15</td><td>16</td><td>0</td><td>+4</td></tr></tbody></table>
+          <table><thead><tr><th scope="col">Model</th><th scope="col">v8</th><th scope="col">v10</th>
+          <th scope="col">COPT</th><th scope="col">HiGHS</th><th scope="col">v8 bound</th><th scope="col">v10 bound</th><th scope="col">v10 − COPT</th>
+          </tr></thead><tbody><tr data-model="gen-ip002"><th scope="row">gen-ip002</th><td>−4761.707</td><td>−4783.733</td><td>−4655.736</td><td>−4762.787</td><td>−4840.542</td><td>−4828.786</td><td>−127.997</td></tr><tr data-model="gen-ip054"><th scope="row">gen-ip054</th><td>6920.904</td><td>6889.668</td><td>6841.618</td><td>6862.286</td><td>6765.209</td><td>6775.753</td><td>+48.049</td></tr><tr data-model="markshare2"><th scope="row">markshare2</th><td>65</td><td>17</td><td>70</td><td>37</td><td>0</td><td>0</td><td>−53</td></tr><tr data-model="markshare_4_0"><th scope="row">markshare_4_0</th><td>1</td><td>1</td><td>1</td><td>5</td><td>1</td><td>1</td><td>Tie</td></tr><tr data-model="neos5"><th scope="row">neos5</th><td>15</td><td>15</td><td>15</td><td>15</td><td>13</td><td>13.75</td><td>Tie</td></tr><tr data-model="pk1"><th scope="row">pk1</th><td>19</td><td>11</td><td>15</td><td>16</td><td>0</td><td>0</td><td>−4</td></tr></tbody></table>
         </div>
-        <p>On neos5 all three got 15, but the v7 proof only narrows the optimum to [13, 15]. On pk1 our 19 costs 26.7% more than COPT’s 15.</p>
-        <a href="rsi-v7/results.csv">Per-model results · CSV</a>
+        <p>COPT reported numerical optimality on 1/6 and HiGHS on 0/6. When a lower bound matches the feasible cost exactly, we have an optimality proof.</p>
+        <a href="rsi-v10/results.csv">Per-model results · CSV</a> ·
+        <a href="#round-7">Earlier comparison in v7 →</a>
       </details>
       <details id="prior-comparison">
         <summary>Historical comparison on 11 public problems through v6</summary>
@@ -733,8 +776,22 @@ main.wrap .progress-story>section:first-child {padding-top:0}
     </div>
       </details>
       <div class="oa-back"><details><summary>Compare proof counts over time</summary><div class="oa-history" id="trajectory">
-      <h2>Proven optima on earlier tests</h2>
-      <div class="oa-switch" role="group" aria-label="Proven optima on earlier tests"><input type="radio" id="oa-netlib" name="trajectory" checked><label for="oa-netlib">27 Netlib LPs</label><input type="radio" id="oa-packing" name="trajectory"><label for="oa-packing">20 packing problems</label><div class="oa-plot oa-netlib">
+      <h2>Optima proved in earlier RSI trials</h2>
+      <div class="oa-switch" role="group" aria-label="Optima proved in earlier RSI trials"><input type="radio" id="oa-cover" name="trajectory" checked><label for="oa-cover">MILP</label><input type="radio" id="oa-stress" name="trajectory"><label for="oa-stress">Follow-up</label><input type="radio" id="oa-netlib" name="trajectory"><label for="oa-netlib">Netlib LP</label><input type="radio" id="oa-packing" name="trajectory"><label for="oa-packing">Packing</label><div class="oa-plot oa-cover">
+      <svg viewBox="0 0 462 225" role="img" aria-label="v8 20/20, v10 20/20" font-size="16" text-anchor="middle">
+        <path d="M20 188H442 M20 137H442 M20 85H442 M20 34H442" stroke="#375e56" fill="none"/>
+        <polyline points="42,34.00 418,34.00" stroke-width="3" stroke="#8df0bf" fill="none"/>
+        <circle cx="42" cy="34.00" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="42" y="21.00" font-weight="700" fill="white">20</text><text x="42" y="213" fill="#c7dbd7">v8</text><circle cx="418" cy="34.00" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="418" y="21.00" font-weight="700" fill="white">20</text><text x="418" y="213" fill="#c7dbd7">v10</text>
+      </svg>
+      <p>The baseline already proved all 20 covering optima. This test left no room to improve.</p>
+    </div><div class="oa-plot oa-stress">
+      <svg viewBox="0 0 462 225" role="img" aria-label="v8 2/20, v10 18/20" font-size="16" text-anchor="middle">
+        <path d="M20 188H442 M20 137H442 M20 85H442 M20 34H442" stroke="#375e56" fill="none"/>
+        <polyline points="42,172.60 418,49.40" stroke-width="3" stroke="#8df0bf" fill="none"/>
+        <circle cx="42" cy="172.60" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="42" y="159.60" font-weight="700" fill="white">2</text><text x="42" y="213" fill="#c7dbd7">v8</text><circle cx="418" cy="49.40" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="418" y="36.40" font-weight="700" fill="white">18</text><text x="418" y="213" fill="#c7dbd7">v10</text>
+      </svg>
+      <p>A harder follow-up on 20 new covering problems. We designed this test after seeing the baseline and scored it separately.</p>
+    </div><div class="oa-plot oa-netlib">
       <svg viewBox="0 0 462 225" role="img" aria-label="v5 4/27, v6 18/27, v9 27/27" font-size="16" text-anchor="middle">
         <path d="M20 188H442 M20 137H442 M20 85H442 M20 34H442" stroke="#375e56" fill="none"/>
         <polyline points="42,165.19 230,85.33 418,34.00" stroke-width="3" stroke="#8df0bf" fill="none"/>
@@ -749,14 +806,14 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       </svg>
       <p>v8 proved 20 of 20 packing optima, compared with 6 in v7.</p>
     </div></div>
-      <small>Each line tracks the same problems. Rounds 7 and 8 tested integer programs only. New tests are scored separately below.</small>
+      <small>These trials used generated problems and 27 known Netlib models. A proof had to pass independent checks in all four runs.</small>
     </div></details></div>
     </section>
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / Next experiments</span>
       <h2 id="next-title">What would count as progress?</h2>
       <ol>
-        <li><b>Integer programs</b><span>Test earlier proof checks within the same budget. Target the five open MIPLIB gaps and compare larger models with COPT and HiGHS.</span></li>
+        <li><b>Integer programs</b><span>Tighten the bounds on the 5 open MIPLIB cases. Compare with COPT and HiGHS on larger public models held out from development.</span></li>
         <li><b>Linear programs</b><span>Test larger public LPs under the same time limit and keep all 27 Netlib proofs. Report solve time and proof verification time separately.</span></li>
         <li><b>Nonconvex problems</b><span>We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.</span></li>
       </ol>
@@ -766,6 +823,46 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 
   <section class="report-group" id="rounds" aria-labelledby="overview-title">
     <h2 id="overview-title">Evidence by round</h2>
+    <details class="report-entry">
+      <summary><b>Round 10</b><span>Mixed-integer linear programs</span><small>32 new problems · 6 MIPLIB · 2 controls</small></summary>
+      <section class="section v5-result" id="round-10" aria-labelledby="v10-heading">
+  <div class="section-heading">
+    <div class="eyebrow">RSI · Round 10 · Mixed-integer linear programs</div>
+    <h2 id="v10-heading">Proven optima on new multicover problems · 20 → 20 / 20</h2>
+    <p class="lede">We missed the target of four more proofs. The previous integer solver, v8, already proved all 20 optima. The covering test was too easy to distinguish the methods. Median solve time on the covering problems changed from 84.7 to 84.3 ms.</p>
+  </div>
+  <div class="sweep-plots"><figure><figcaption>Multicover · optima proved out of 4</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Multicover · optima proved out of 4"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">1</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">2</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">3</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">4</text><text x="44.0" y="205" text-anchor="middle">12</text><text x="137.0" y="205" text-anchor="middle">16</text><text x="230.0" y="205" text-anchor="middle">20</text><text x="323.0" y="205" text-anchor="middle">24</text><text x="416.0" y="205" text-anchor="middle">28</text><text x="230" y="229" text-anchor="middle">Binary variables + 4 continuous</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v8 · 12 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 24.00)" color="#ae5819"><title>v8 · 16 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 24.00)" color="#ae5819"><title>v8 · 20 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 24.00)" color="#ae5819"><title>v8 · 24 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 24.00)" color="#ae5819"><title>v8 · 28 → 4</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v10 · 12 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 24.00)" color="#006950"><title>v10 · 16 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 24.00)" color="#006950"><title>v10 · 20 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 24.00)" color="#006950"><title>v10 · 24 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v10 · 28 → 4</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>Residuals · median absolute gap</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Residuals · median absolute gap"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 150.4h372" stroke="#dae4e1"/><text x="33" y="155.4" text-anchor="end">10</text><path d="M44 118.8h372" stroke="#dae4e1"/><text x="33" y="123.8" text-anchor="end">20</text><path d="M44 87.2h372" stroke="#dae4e1"/><text x="33" y="92.2" text-anchor="end">30</text><path d="M44 55.6h372" stroke="#dae4e1"/><text x="33" y="60.6" text-anchor="end">40</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">50</text><text x="44.0" y="205" text-anchor="middle">36</text><text x="230.0" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">60</text><text x="230" y="229" text-anchor="middle">Binary variables + 6 continuous</text><g stroke="#ae5819" fill="none"><polyline points="44.00,44.54 230.00,84.04 416.00,50.86" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 44.54)" color="#ae5819"><title>v8 · 36 → 43.5</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 84.04)" color="#ae5819"><title>v8 · 48 → 31</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 50.86)" color="#ae5819"><title>v8 · 60 → 41.5</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,129.86 230.00,136.18 416.00,142.50" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 129.86)" color="#006950"><title>v10 · 36 → 16.5</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 136.18)" color="#006950"><title>v10 · 48 → 14.5</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 142.50)" color="#006950"><title>v10 · 60 → 12.5</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+  <p>On residual problems, v10 tries changing one or two binary decisions at a time. It reduced the worst cost across four runs on 12 of 12 problems. All lower bounds stayed at zero. The chart shows the median of the four remaining gaps at each size. For a <a href="#objectives">comparison with COPT and HiGHS</a>, we reran all six MIPLIB development cases.</p>
+  <div class="v5-pair">
+    <div>
+      <h3>Exact optima · v8 → v10</h3>
+      <ul><li>New multicover problems<b>20 → 20 / 20</b></li><li>New residual problems<b>0 → 0 / 12</b></li><li>Earlier packing controls<b>1 → 1 / 2</b></li><li>MIPLIB 2017 · 6 development cases<b>1 → 1 / 6</b></li></ul>
+      <p><strong>Criteria missed.</strong> Prove at least four more multicover optima. Improve a solution or tighten a lower bound on at least one MIPLIB case. Preserve feasibility, objective quality, lower bounds and proofs on all 40 models.</p>
+    </div>
+    <div class="v5-replay">
+      <h3>How the branches prove a bound</h3>
+      <p>Each split covers both sides of an integer decision. The checker uses the original constraints, dual prices and variable bounds to compute a lower bound at every leaf. The smallest such bound holds across the tree. If it equals the cost of a feasible solution, the solution is optimal.</p>
+      <a href="project/MixedV10.lean" download>Bound proof in Lean ↓</a>
+      <p class="note">Lean checks the stated mathematical rule. A separate checker replays the submitted certificates.</p>
+    </div>
+  </div>
+  <details>
+    <summary>Time by size, including failed attempts</summary>
+    <div class="sweep-plots"><figure><figcaption>Multicover · PAR-2 seconds, log scale</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Multicover · PAR-2 seconds, log scale"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0.01</text><path d="M44 134.1h372" stroke="#dae4e1"/><text x="33" y="139.1" text-anchor="end">0.1</text><path d="M44 86.3h372" stroke="#dae4e1"/><text x="33" y="91.3" text-anchor="end">1</text><path d="M44 38.4h372" stroke="#dae4e1"/><text x="33" y="43.4" text-anchor="end">10</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">20</text><text x="44.0" y="205" text-anchor="middle">12</text><text x="137.0" y="205" text-anchor="middle">16</text><text x="230.0" y="205" text-anchor="middle">20</text><text x="323.0" y="205" text-anchor="middle">24</text><text x="416.0" y="205" text-anchor="middle">28</text><text x="230" y="229" text-anchor="middle">Binary variables + 4 continuous</text><g stroke="#ae5819" fill="none"><polyline points="44.00,139.10 137.00,138.90 230.00,137.51 323.00,135.29 416.00,134.56" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 139.10)" color="#ae5819"><title>v8 · 12 → 0.078775</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 138.90)" color="#ae5819"><title>v8 · 16 → 0.079534</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 137.51)" color="#ae5819"><title>v8 · 20 → 0.08501</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 135.29)" color="#ae5819"><title>v8 · 24 → 0.094589</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 134.56)" color="#ae5819"><title>v8 · 28 → 0.097967</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,139.36 137.00,138.87 230.00,137.17 323.00,135.37 416.00,134.48" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 139.36)" color="#006950"><title>v10 · 12 → 0.077777</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 138.87)" color="#006950"><title>v10 · 16 → 0.079637</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 137.17)" color="#006950"><title>v10 · 20 → 0.08643</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 135.37)" color="#006950"><title>v10 · 24 → 0.094218</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 134.48)" color="#006950"><title>v10 · 28 → 0.098345</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>Residuals · median seconds, log scale</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Residuals · median seconds, log scale"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0.01</text><path d="M44 134.1h372" stroke="#dae4e1"/><text x="33" y="139.1" text-anchor="end">0.1</text><path d="M44 86.3h372" stroke="#dae4e1"/><text x="33" y="91.3" text-anchor="end">1</text><path d="M44 38.4h372" stroke="#dae4e1"/><text x="33" y="43.4" text-anchor="end">10</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">20</text><text x="44.0" y="205" text-anchor="middle">36</text><text x="230.0" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">60</text><text x="230" y="229" text-anchor="middle">Binary variables + 6 continuous</text><g stroke="#ae5819" fill="none"><polyline points="44.00,105.41 230.00,100.98 416.00,127.27" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 105.41)" color="#ae5819"><title>v8 · 36 → 0.398317</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 100.98)" color="#ae5819"><title>v8 · 48 → 0.492857</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 127.27)" color="#ae5819"><title>v8 · 60 → 0.139156</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,90.42 230.00,86.36 416.00,91.05" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 90.42)" color="#006950"><title>v10 · 36 → 0.81913</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 86.36)" color="#006950"><title>v10 · 48 → 0.995677</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 91.05)" color="#006950"><title>v10 · 60 → 0.794731</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+    <p>Each solver gets one thread and ten seconds per attempt. All four attempts must pass verification for a model to count. PAR-2 averages the elapsed times with a 20-second penalty for every attempt missing a proof. Lower is better. Residual times use the median across all attempts without penalties.</p>
+  </details>
+  <div class="sweep-links"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v10/README.md">Method and limitations ↗</a><a href="rsi-v10/curves.svg">Scaling curves</a><a href="rsi-v10/protocol.json">Protocol</a><a href="rsi-v10/results.csv">Results</a><a href="rsi-v10/summary.json">Summary</a><a href="rsi-v10/run.json">Run manifest</a><a href="rsi-v10/trials.jsonl.gz">368 trials</a><a href="rsi-v10/proofs.jsonl.gz">Certificates</a><a href="rsi-v10/bounds.csv">MIPLIB bounds and gaps</a><a href="rsi-v10/example.lean">Lean example</a></div>
+  <div id="stress-10" class="v10-followup">
+    <h3>Separate follow-up · proven optima · 2 → 18 / 20</h3>
+    <p>After seeing the baseline result, we froze a harder set of 20 problems. Each has 24–72 binary variables and eight continuous variables. Every constraint requires six variables to sum to at least two. We kept both solvers unchanged. These results do not count toward round 10.</p>
+    <div class="sweep-plots"><figure><figcaption>Multicover · optima proved out of 4</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Multicover · optima proved out of 4"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">1</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">2</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">3</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">4</text><text x="44.0" y="205" text-anchor="middle">24</text><text x="106.0" y="205" text-anchor="middle">32</text><text x="168.0" y="205" text-anchor="middle">40</text><text x="292.0" y="205" text-anchor="middle">56</text><text x="416.0" y="205" text-anchor="middle">72</text><text x="230" y="229" text-anchor="middle">Binary variables + 8 continuous</text><g stroke="#ae5819" fill="none"><polyline points="44.00,103.00 106.00,182.00 168.00,182.00 292.00,182.00 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 103.00)" color="#ae5819"><title>v8 · 24 → 2</title><circle r="6" stroke-width="2"/></g><g transform="translate(106.00 182.00)" color="#ae5819"><title>v8 · 32 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(168.00 182.00)" color="#ae5819"><title>v8 · 40 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(292.00 182.00)" color="#ae5819"><title>v8 · 56 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v8 · 72 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 106.00,24.00 168.00,24.00 292.00,24.00 416.00,103.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v10 · 24 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(106.00 24.00)" color="#006950"><title>v10 · 32 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(168.00 24.00)" color="#006950"><title>v10 · 40 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(292.00 24.00)" color="#006950"><title>v10 · 56 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 103.00)" color="#006950"><title>v10 · 72 → 2</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>Multicover · PAR-2 seconds, log scale</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Multicover · PAR-2 seconds, log scale"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0.01</text><path d="M44 134.1h372" stroke="#dae4e1"/><text x="33" y="139.1" text-anchor="end">0.1</text><path d="M44 86.3h372" stroke="#dae4e1"/><text x="33" y="91.3" text-anchor="end">1</text><path d="M44 38.4h372" stroke="#dae4e1"/><text x="33" y="43.4" text-anchor="end">10</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">20</text><text x="44.0" y="205" text-anchor="middle">24</text><text x="106.0" y="205" text-anchor="middle">32</text><text x="168.0" y="205" text-anchor="middle">40</text><text x="292.0" y="205" text-anchor="middle">56</text><text x="416.0" y="205" text-anchor="middle">72</text><text x="230" y="229" text-anchor="middle">Binary variables + 8 continuous</text><g stroke="#ae5819" fill="none"><polyline points="44.00,38.23 106.00,24.00 168.00,24.00 292.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 38.23)" color="#ae5819"><title>v8 · 24 → 10.0863</title><circle r="6" stroke-width="2"/></g><g transform="translate(106.00 24.00)" color="#ae5819"><title>v8 · 32 → 20</title><circle r="6" stroke-width="2"/></g><g transform="translate(168.00 24.00)" color="#ae5819"><title>v8 · 40 → 20</title><circle r="6" stroke-width="2"/></g><g transform="translate(292.00 24.00)" color="#ae5819"><title>v8 · 56 → 20</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 24.00)" color="#ae5819"><title>v8 · 72 → 20</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,117.31 106.00,106.63 168.00,98.68 292.00,75.87 416.00,37.91" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 117.31)" color="#006950"><title>v10 · 24 → 0.224615</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(106.00 106.63)" color="#006950"><title>v10 · 32 → 0.375484</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(168.00 98.68)" color="#006950"><title>v10 · 40 → 0.550435</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(292.00 75.87)" color="#006950"><title>v10 · 56 → 1.64949</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 37.91)" color="#006950"><title>v10 · 72 → 10.2423</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+    <p>One solution improved. At 72 binary variables v10 proved two of four optima. Median time rose from 350 to 508 ms overall. PAR-2 charges 20 seconds per missing proof.</p>
+    <div class="sweep-links"><a href="rsi-v10/stress/protocol.json">Protocol</a><a href="rsi-v10/stress/results.csv">Results</a><a href="rsi-v10/stress/summary.json">Summary</a><a href="rsi-v10/stress/run.json">Run manifest</a><a href="rsi-v10/stress/proofs.jsonl.gz">Certificates</a>
+      <a href="rsi-v10/stress/trials.jsonl.gz">160 follow-up trials</a>
+    </div>
+  </div>
+</section>
+    </details>
     <details class="report-entry">
       <summary><b>Round 9</b><span>Explicit bounds in linear programs</span><small>60 new LPs · 27 Netlib problems</small></summary>
       <section class="section v5-result" id="round-9" aria-labelledby="v9-heading">

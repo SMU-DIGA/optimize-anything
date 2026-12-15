@@ -1,5 +1,6 @@
 """Comparable RSI results shared by both public pages and both reports."""
 import csv
+from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR
 from html import escape
 import json
 from pathlib import Path
@@ -14,8 +15,8 @@ def rows(filename):
         return list(csv.DictReader(stream))
 
 
-def summary(version):
-    return json.loads((DOCS / f'rsi-v{version}/summary.json').read_bytes())
+def summary(version, subdir=''):
+    return json.loads((DOCS / f'rsi-v{version}' / subdir / 'summary.json').read_bytes())
 
 
 def history():
@@ -110,28 +111,43 @@ def trajectory(lang):
 
     lp = counts(summary(6)['panels']['netlib27'], summary(9)['panels']['netlib27'], 'v5', 'v6', 'v9')
     mip = counts(summary(7)['families']['packing'], summary(8)['regression'], 'v6', 'v7', 'v8')
+    fresh = summary(10)['fresh']
+    stress = summary(10, 'stress')['stress']
+    cover = [fresh[engine]['proved'] for engine in ('v8', 'v10')]
+    followup = [stress[engine]['proved'] for engine in ('v8', 'v10')]
     charts = [
+        _line('cover', ['v8', 'v10'], cover, 20,
+              t('The baseline already proved all 20 covering optima. This test left no room to improve.',
+                '原定的 20 道多重覆盖题，基线已全部证明最优，无法再增加证明数。')),
+        _line('stress', ['v8', 'v10'], followup, 20,
+              t('A harder follow-up on 20 new covering problems. We designed this test after seeing the baseline and scored it separately.',
+                '看到基线成绩后，我们另设了 20 道更难的多重覆盖新题，单独计分。')),
         _line('netlib', ['v5', 'v6', 'v9'], lp, 27,
               t(f'v9 proved {lp[-1]} of 27 Netlib optima, compared with {lp[1]} in v6.',
                 f'同一组 27 道 Netlib 题，v6 证明了 {lp[1]} 题最优，v9 证明了 {lp[-1]} 题。')),
         _line('packing', ['v6', 'v7', 'v8'], mip, 20,
               t(f'v8 proved {mip[-1]} of 20 packing optima, compared with {mip[1]} in v7.',
                 f'同一组 20 道装填题，v7 证明了 {mip[1]} 题最优，v8 证明了 {mip[-1]} 题。'))]
-    return _switch('trajectory', t('Proven optima on earlier tests', '旧题复测，多少题证明了最优？'),
-                   [('netlib', t('27 Netlib LPs', '27 道线性规划')), ('packing', t('20 packing problems', '20 道整数装填'))],
-                   charts, t('Each line tracks the same problems. Rounds 7 and 8 tested integer programs only. New tests are scored separately below.',
-                             '每条线都跟踪同一批题。第 7、8 轮仅测整数规划。下方单独列出新题成绩。'))
+    return _switch('trajectory', t('Optima proved in earlier RSI trials', '历轮 RSI 实验中证明最优的题数'),
+                   [('cover', t('MILP', '混合整数')), ('stress', t('Follow-up', '补测')),
+                    ('netlib', t('Netlib LP', '线性规划')), ('packing', t('Packing', '整数装填'))],
+                   charts, t('These trials used generated problems and 27 known Netlib models. A proof had to pass independent checks in all four runs.',
+                             '这些实验使用合成题和 27 道已用过的 Netlib 题。每题运行 4 次，证明必须全部通过独立核验才计入成绩。'))
 
 
 def headline(lang):
-    packing = summary(8)['fresh']
-    lp = summary(9)['panels']['synthetic60']
+    data = summary(10)
+    if data['score_gates_pass'] or data['fresh']['v8']['proved'] != 20:
+        raise ValueError('Revisit the v10 baseline and missed proof target')
+    stress = summary(10, 'stress')['stress']
+    old, new = stress['v8']['proved'], stress['v10']['proved']
     if lang == 'en':
-        return (f"On 20 new packing problems, <strong>v8</strong> raised the number of proven optima from "
-                f"{packing['v7']['proved']} to {packing['v8']['proved']}. On 60 new linear programs with explicit bounds, "
-                f"<strong>v9</strong> proved {lp['v9']['proved']} optima, up from {lp['v6']['proved']}.")
-    return (f"20 道整数装填新题中，<strong>v8</strong> 将证明最优的题数从 {packing['v7']['proved']} 提高到 {packing['v8']['proved']}。"
-            f"60 道带显式边界的线性规划新题中，<strong>v9</strong> 将这一数字从 {lp['v6']['proved']} 提高到 {lp['v9']['proved']}。")
+        return (f'<a href="#round-10">Round 10</a> missed its proof target on generated mixed-integer problems. '
+                f'On a separate, <a href="#stress-10">harder follow-up</a>, v8 proved <strong>{old}/20</strong> optima '
+                f'and v10 proved <strong>{new}/20</strong>.')
+    return (f'<a href="#round-10">第 10 轮</a>在混合整数规划合成题上未达到预设证明目标。'
+            f'在随后单独设计的 <a href="#stress-10">20 道压力测试题</a>上，v8 证明了 <strong>{old} 题</strong>最优，'
+            f'v10 证明了 <strong>{new} 题</strong>最优。')
 
 
 def rounds(lang, homepage, panels, generated):
@@ -158,6 +174,7 @@ def rounds(lang, homepage, panels, generated):
           <strong>−{first:.2f}%</strong><span class="oa-repeat">−{repeat:.2f}%</span>
           <span aria-hidden="true">↗</span></a>''')
 
+    mixed = summary(10)
     pack = summary(8)
     bounded = summary(9)['panels']
     pack_count = pack['regression']['v8']['proved']
@@ -181,6 +198,9 @@ def rounds(lang, homepage, panels, generated):
         ('v6', bounded['synthetic60'], t('New LPs with explicit bounds', '带显式边界的线性规划新题'),
          t(f'Compared with the previous LP method, v6. On Netlib, v9 proved {lp_count}/27.',
            f'对照上一版线性规划算法 v6。另测 27 道 Netlib 旧题，v9 证明了 {lp_count} 题最优。')),
+        ('v8', mixed['fresh'], t('New mixed-integer covering problems', '混合整数覆盖新题'),
+         t(f"Missed the target of four more proofs. On a separate set of 12 residual problems, v10 cut costs on {len(mixed['residual']['improved'])}.",
+           f"未达到新增 4 份证明的门槛。另测 12 道残差最小化新题，其中 {len(mixed['residual']['improved'])} 题成本降低。")),
     ]
     proofs = []
     for i, (baseline, panel, name, note) in enumerate(trials, 5):
@@ -197,7 +217,7 @@ def rounds(lang, homepage, panels, generated):
 
     return f'''<section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">{t('01 / RSI progress', '01 / RSI 进展')}</span>
-      <h2 id="progress-title">{t('What changed in each round?', '九轮 RSI，分别改进了什么？')}</h2>
+      <h2 id="progress-title">{t('What changed in each round?', '十轮 RSI，分别改进了什么？')}</h2>
       <p>{t('In recursive self-improvement (RSI), AI proposes changes to the solver. We test each candidate against the last version for its problem type and verify the results independently. These changes remain experimental. The released CLI is unchanged.',
             '递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。')}</p>
       <div class="oa-row oa-time oa-labels">
@@ -213,46 +233,32 @@ def rounds(lang, homepage, panels, generated):
         <span>{t('Before → after / total', '之前 → 之后 / 总数')}</span><span>{t('Change', '变化')}</span>
       </div>
       {''.join(proofs)}
-      <p class="oa-foot">{t('Compare counts within each row. In v7 we proved a lower bound on all 60 cases but optimality on only 46. In v8 and v9 the main score uses new problems. Earlier cases are separate checks for regressions.',
-                         '每行只比较同一批题。在第 7 轮的 60 题中，全部都有可验证下界，只有 46 题证明最优。第 8、9 轮以新题计分，旧题单独检查是否退步。')}</p>
+      <p class="oa-foot">{t('Compare counts within each row. In v7 we proved a lower bound on all 60 cases but optimality on only 46. In v8 through v10 the main score uses new problems. Earlier cases are separate checks for regressions.',
+                         '每行只比较同一批题。在第 7 轮的 60 题中，全部都有可验证下界，只有 46 题证明最优。第 8 至 10 轮以新题计分，旧题单独检查是否退步。')}</p>
     </section>'''
 
 
-def public_mips():
-    """Compare worst checked objectives for minimization, before display rounding."""
-    models, baseline = {}, {}
-    for record in rows('rsi-v7/results.csv'):
-        if record['family'] != 'public':
-            continue
+def public_mips(public):
+    """Keep baseline, candidate and both peers in the same v10 run."""
+    models = {}
+    for record in rows('rsi-v10/bounds.csv'):
         engine = record['engine']
-        if engine == 'v6':
-            if record['checked'] == '1':
-                baseline[record['name']] = float(record['worst_objective'])
-            continue
         scores = models.setdefault(record['name'], {})
-        if record['checked'] != '1' or engine in scores:
-            raise ValueError('Expected one checked result per model and engine')
-        scores[engine] = float(record['worst_objective'])
-        if engine == 'v7':
-            scores['lower'] = float(record['verified_lower'])
-
-    def outcome(delta):
-        if abs(delta) <= 1e-6:
-            return 0
-        return 1 if delta > 0 else -1
-
+        kind = 'certified' if engine in ('v8', 'v10') else 'reported_numerical'
+        if engine in scores or record['bound_kind'] != kind:
+            raise ValueError('Duplicate solver record or inconsistent bound provenance')
+        scores[engine] = Decimal(record['worst_objective']) if record['worst_objective'] else None
+        scores[engine + '_lower'] = Decimal(record['weakest_lower']) if record['weakest_lower'] else None
+    expected = {e + suffix for e in ('v8', 'v10', 'highs', 'copt') for suffix in ('', '_lower')}
+    if len(models) != 6 or any(set(r) != expected for r in models.values()):
+        raise ValueError('Expected the full v10 MIPLIB comparison')
     records = {}
-    for peer in ('copt', 'highs', 'best'):
-        outcomes = []
-        for score in models.values():
-            reference = min(score['copt'], score['highs']) if peer == 'best' else score[peer]
-            outcomes.append(outcome(score['v7'] - reference))
-        records[peer] = tuple(outcomes.count(i) for i in (-1, 0, 1))
-    if records != {'copt': (2, 2, 2), 'highs': (1, 1, 4), 'best': (0, 2, 4)}:
-        raise ValueError('Review the integer comparison and the conclusion about the better peer')
-    if len(baseline) != 4 or sum(models[name]['v7'] < value - 1e-6 for name, value in baseline.items()) != 3:
-        raise ValueError('Review the change in integer objectives since v6')
-    return models, baseline, records
+    for peer, record in public['wtl']['v10'].items():
+        counts = tuple(len(record[k]) for k in ('wins', 'ties', 'losses'))
+        if len(record['unpaired']) + sum(counts) != 6:
+            raise ValueError('Review unpaired objectives')
+        records[peer] = counts
+    return models, records
 
 
 def comparison(lang, homepage, panels):
@@ -260,7 +266,8 @@ def comparison(lang, homepage, panels):
         return en if lang == 'en' else zh
 
     prefix = '../' if homepage else ''
-    models, baseline, records = public_mips()
+    public = summary(10)['public']
+    models, records = public_mips(public)
     totals = []
     for peer, name in [('copt', 'COPT'), ('highs', 'HiGHS')]:
         counts = records[peer]
@@ -269,18 +276,27 @@ def comparison(lang, homepage, panels):
         totals.append(f'''<div class="oa-record" data-peer="{peer}" data-record="{'/'.join(map(str, counts))}">
           <b>vs {name}</b>{cells}</div>''')
 
-    def fmt(value):
+    def fmt(value, key=''):
+        if value is None:
+            return '—'
+        # Keep rounded intervals conservative, also for negative objectives.
+        if key.endswith('_lower'):
+            value = value.quantize(Decimal('.001'), rounding=ROUND_FLOOR)
+        elif key in ('v8', 'v10'):
+            value = value.quantize(Decimal('.001'), rounding=ROUND_CEILING)
         return f'{value:.3f}'.rstrip('0').rstrip('.').replace('-', '−')
 
     lines = []
     for name, score in models.items():
-        delta = score['v7'] - score['copt']
-        sign = '+' if delta > 1e-6 else ''
-        diff = t('Tie', '持平') if abs(delta) <= 1e-6 else sign + fmt(delta)
-        cells = ''.join(f'<td>{fmt(score[key])}</td>' for key in ('v7', 'copt', 'highs', 'lower'))
-        previous = fmt(baseline[name]) if name in baseline else '—'
+        diff = '—'
+        if score['v10'] is not None and score['copt'] is not None:
+            delta = score['v10'] - score['copt']
+            sign = '+' if delta > Decimal('1e-6') else ''
+            diff = t('Tie', '持平') if abs(delta) <= Decimal('1e-6') else sign + fmt(delta)
+        cells = ''.join(f'<td>{fmt(score[key], key)}</td>'
+                        for key in ('v8', 'v10', 'copt', 'highs', 'v8_lower', 'v10_lower'))
         lines.append(f'<tr data-model="{escape(name)}"><th scope="row">{escape(name)}</th>'
-                     f'<td>{previous}</td>{cells}<td>{diff}</td></tr>')
+                     f'{cells}<td>{diff}</td></tr>')
 
     lp = panels['netlib27']
     latency = summary(9)['shared_lp_ms']
@@ -299,14 +315,35 @@ def comparison(lang, homepage, panels):
           <span aria-hidden="true"><i style="width:{100*n/lp['n']:.3f}%"></i></span>
           <b>{n}/{lp['n']}</b></div>''')
 
-    mip = summary(8)['public']['v8']
+    neos = models['neos5']
+    if neos['v8'] != neos['v10'] or not neos['v8_lower'] < neos['v10_lower'] < neos['v10']:
+        raise ValueError('Revisit the neos5 example')
+    cost = fmt(neos['v10'], 'v10')
+    old, new = (fmt(neos[k], k) for k in ('v8_lower', 'v10_lower'))
+    bound_note = t(f'On <b>neos5</b>, both versions found a solution costing {cost}. The verified lower bound rose from {old} to {new}.',
+                   f'<b>neos5</b> 上，两版的成本同为 {cost}，可核验的下界从 {old} 提升到 {new}。')
+    if neos['copt_lower'] is not None:
+        reported = fmt(neos['copt_lower'])
+        bound_note += t(f' COPT reported a numerical lower bound of {reported}.',
+                        f'COPT 自报的数值下界为 {reported}。')
+    mip = public['v10']
+    if any(public['wtl']['v10'][peer]['losses'] != ['gen-ip054'] for peer in ('copt', 'highs')):
+        raise ValueError('Review where v10 still trails COPT or HiGHS')
+    shortfall = models['gen-ip054']['v10'] - models['gen-ip054']['copt']
+    unpaired = [len(public['wtl']['v10'][p]['unpaired']) for p in ('copt', 'highs')]
+    pairing = ''
+    if any(unpaired):
+        pairing = t(f' Missing paired results against COPT and HiGHS on {unpaired[0]} and {unpaired[1]} cases respectively. Dashes indicate missing results.',
+                    f' 与 COPT、HiGHS 分别有 {unpaired[0]} 和 {unpaired[1]} 题无法配对，横线为缺失值。')
+    tightened = len(public['stronger_bounds'])
+    improved = len(public['improved'])
     more = (f'<a href="#trajectory">{t("Compare proof counts over time", "回看最优证明进展曲线")} ↑</a>' if homepage else
             f'<details><summary>{t("Compare proof counts over time", "查看最优证明进展曲线")}</summary>{trajectory(lang)}</details>')
     return f'''<section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">{t('02 / Commercial comparison', '02 / 商业求解器对照')}</span>
       <h2 id="gap-title">{t('How far are we from COPT?', '我们离 COPT 还有多远？')}</h2>
-      <p>{t('Our latest matched LP test is round 9. For integer problems the last head-to-head test is round 7. Round 8 retested our solver alone.',
-            '线性规划的最新同场对照来自第 9 轮，整数规划的最近一次同场对照来自第 7 轮。第 8 轮只复测了我们自己的算法。')}</p>
+      <p>{t('We compared v9 on linear programs and v10 on mixed-integer programs. The LP comparison measures coverage and speed. The integer comparison measures the quality of solutions within the time limit.',
+            '第 9 轮在线性规划上比较覆盖率和速度。第 10 轮在混合整数规划上比较相同时限内找到的解的质量。')}</p>
       <div class="oa-pair">
         <div>
           <h3>{t('Linear programs · v9', '线性规划 · v9')}</h3>
@@ -318,29 +355,33 @@ def comparison(lang, homepage, panels):
           <a href="#round-9">{t('Inspect the LP results', '查看 LP 实验')} →</a>
         </div>
         <div>
-          <h3>{t('Mixed-integer programs · v7', '混合整数规划 · v7')}</h3>
-          <h4>{t('2 wins, 2 ties, 2 losses vs COPT', '对 COPT，2 胜 2 平 2 负')}</h4>
-          <p>{t('Objective quality on 6 MIPLIB 2017 problems', '6 道 MIPLIB 2017 题，比较可行解的目标值')}</p>
+          <h3>{t('v10 · Six MIPLIB 2017 development cases', 'v10 · 6 道 MIPLIB 2017 开发题')}</h3>
+          <h4>{t(f"{mip['checked']}/6 feasible, {mip['proved']}/6 proven optimal", f"{mip['checked']}/6 有可行解，{mip['proved']}/6 证明最优")}</h4>
+          <p>{t('Mixed-integer programs · Objective quality', '混合整数规划 · 比较可行解的目标值')}</p>
           {''.join(totals)}
-          <p>{t(f"At least one peer beat v7 on four models. v7 proved one optimum. In a separate run, v8 returned {mip['checked']} feasible solutions and proved {mip['proved']}/6 optima.",
-                 f"逐题取两家对照中较好的成绩，v7 有 4 题落后，只有 1 题证明最优。单独复测时，v8 找到 {mip['checked']} 个可行解，证明了其中 {mip['proved']} 题最优。")}</p>
-          <a href="#round-7">{t('Inspect the matched integer results', '查看整数规划同场实验')} →</a>
+          <p>{t(f"Compared with v8, v10 found better solutions on {improved} models and stronger lower bounds on {tightened}. Both peers beat v10 on gen-ip054, where our cost exceeded COPT’s by {shortfall:.2f}.",
+                 f"与 v8 相比，v10 在 {improved} 题上找到了更好的解，在 {tightened} 题上收紧了下界。两家对照都在 gen-ip054 上领先，v10 的成本比 COPT 高 {shortfall:.2f}。")}{pairing}</p>
+          <a href="#round-10">{t('Inspect the matched integer results', '查看整数规划同场实验')} →</a>
         </div>
       </div>
-      <p class="oa-foot">{t('<b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases remain untested. We have no matched runs with Gurobi, CPLEX or BARON.',
-            '<b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题未测。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。')}</p>
+      <p class="oa-foot">{t('<b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases have no matched comparison with these peers. We have no matched runs with Gurobi, CPLEX or BARON.',
+            '<b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题没有这组同场对照。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。')}</p>
+      <p class="oa-foot">{bound_note}
+        <a href="{prefix}rsi-v10/bounds.csv">{t('Bounds and gaps', '下界与差距')} · CSV</a>
+      </p>
       <details id="objectives">
         <summary>{t('Compare all six objective values and our certified bounds', '逐题比较 6 个目标值和我们的可验证下界')}</summary>
-        <p>{t('Lower is better. We take the worst objective over four runs. A difference of at most 10⁻⁶ counts as a tie before rounding. A dash means no checked solution. The last column compares v7 with COPT.',
-              '目标值越小越好，每题取四次中最差的值。四舍五入前绝对差不超过 10⁻⁶ 计平。横线表示没有通过核验的解，末列为 v7 减去 COPT。')}</p>
+        <p>{t('Lower costs and higher lower bounds are better. We use the worst cost and weakest bound over four runs. The v8 and v10 intervals round outwards. A difference of at most 10⁻⁶ counts as a tie before rounding.',
+              '成本越低越好，下界越高越好。每题取四次中最差的成本和最弱的下界。v8 和 v10 的区间向外舍入，舍入前绝对差不超过 10⁻⁶ 计平。')}</p>
         <div class="oa-scroll" tabindex="0" role="region" aria-label="{t('Integer objectives', '整数规划目标值')}">
-          <table><thead><tr><th scope="col">{t('Model', '模型')}</th><th scope="col">v6</th><th scope="col">v7</th>
-          <th scope="col">COPT</th><th scope="col">HiGHS</th><th scope="col">{t('v7 lower bound', 'v7 下界')}</th><th scope="col">v7 − COPT</th>
+          <table><thead><tr><th scope="col">{t('Model', '模型')}</th><th scope="col">v8</th><th scope="col">v10</th>
+          <th scope="col">COPT</th><th scope="col">HiGHS</th><th scope="col">{t('v8 bound', 'v8 下界')}</th><th scope="col">{t('v10 bound', 'v10 下界')}</th><th scope="col">v10 − COPT</th>
           </tr></thead><tbody>{''.join(lines)}</tbody></table>
         </div>
-        <p>{t('On neos5 all three got 15, but the v7 proof only narrows the optimum to [13, 15]. On pk1 our 19 costs 26.7% more than COPT’s 15.',
-              'neos5 上三方都得到 15，但 v7 只能证明最优值在 [13, 15] 之间。pk1 上我们的成本为 19，比 COPT 的 15 高 26.7%。')}</p>
-        <a href="{prefix}rsi-v7/results.csv">{t('Per-model results', '完整数值')} · CSV</a>
+        <p>{t(f"COPT reported numerical optimality on {public['copt']['native_optimal']}/6 and HiGHS on {public['highs']['native_optimal']}/6. When a lower bound matches the feasible cost exactly, we have an optimality proof.",
+              f"COPT 和 HiGHS 分别在 {public['copt']['native_optimal']}/6 和 {public['highs']['native_optimal']}/6 题上报告数值最优。如果经过核验的下界与可行解成本严格相等，就证明了最优。")}</p>
+        <a href="{prefix}rsi-v10/results.csv">{t('Per-model results', '完整数值')} · CSV</a> ·
+        <a href="#round-7">{t('Earlier comparison in v7', '回看第 7 轮同场对照')} →</a>
       </details>
       <details id="prior-comparison">
         <summary>{t('Historical comparison on 11 public problems through v6', '截至 v6 的原始 11 题对照')}</summary>
@@ -357,6 +398,7 @@ def render(lang, homepage=False):
     plan = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/' + t('plan.md', 'plan.zh-CN.md')
     panels = summary(9)['panels']
     retained = panels['netlib27']['v9']['proved']
+    open_mips = 6 - summary(10)['public']['v10']['proved']
     return f'''<div class="progress-story">
     {rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'])}
     {comparison(lang, homepage, panels)}
@@ -364,8 +406,8 @@ def render(lang, homepage=False):
       <span class="oa-index">{t('03 / Next experiments', '03 / 下一轮实验')}</span>
       <h2 id="next-title">{t('What would count as progress?', '接下来，怎样才算有进展？')}</h2>
       <ol>
-        <li><b>{t('Integer programs', '整数规划')}</b><span>{t('Test earlier proof checks within the same budget. Target the five open MIPLIB gaps and compare larger models with COPT and HiGHS.',
-              '测试在相同预算内提前核验证明，收紧 5 道 MIPLIB 题的上下界。在更大的模型上与 COPT 和 HiGHS 同场对照。')}</span></li>
+        <li><b>{t('Integer programs', '整数规划')}</b><span>{t(f'Tighten the bounds on the {open_mips} open MIPLIB cases. Compare with COPT and HiGHS on larger public models held out from development.',
+              f'收紧 {open_mips} 道尚未证明最优的 MIPLIB 题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。')}</span></li>
         <li><b>{t('Linear programs', '线性规划')}</b><span>{t(f'Test larger public LPs under the same time limit and keep all {retained} Netlib proofs. Report solve time and proof verification time separately.',
               f'在相同时限下测试更大的公开 LP，保住现有 {retained} 份 Netlib 最优证明，分别报告求解和复验耗时。')}</span></li>
         <li><b>{t('Nonconvex problems', '非凸优化')}</b><span>{t('We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.',

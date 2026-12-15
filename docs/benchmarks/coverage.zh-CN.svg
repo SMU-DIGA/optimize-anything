@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh-CN" width="900" height="456" viewBox="0 0 900 456" font-family="system-ui, sans-serif" font-size="17" fill="#123832" role="img" aria-labelledby="title description">
+<title id="title">各规模线性规划的最优证明率</title>
+<desc id="description">NETLIB LP   /   71 道新增公开题. 原模型变量数. 标注为证明最优的题数 / 该组总题数。两次均通过核验才计分，导入失败和超时计入分母。</desc>
+<rect width="900" height="456" fill="#fff"/>
+<rect width="900" height="96" fill="#0d3934"/>
+<text x="28" y="33" font-size="16" fill="#a8eaca" letter-spacing="1.4">NETLIB LP   /   71 道新增公开题</text>
+<text x="28" y="72" font-size="30" fill="#fff" font-weight="700">各规模线性规划的最优证明率</text>
+<rect x="600" y="31" width="11" height="34" rx="3" fill="#ae5819" stroke="#fff" stroke-width="1.25"/>
+<text x="620" y="55" font-size="19" fill="#fff">v6  <tspan font-weight="700">9/71</tspan></text>
+<rect x="745" y="31" width="11" height="34" rx="3" fill="#006950" stroke="#fff" stroke-width="1.25"/>
+<text x="765" y="55" font-size="19" fill="#fff">v9  <tspan font-weight="700">23/71</tspan></text>
+<path d="M84 340H874" stroke="#91ada5"/>
+<text x="71" y="346" text-anchor="end" fill="#4c6561">0%</text>
+<path d="M84 287H874" stroke="#d8e3df"/>
+<text x="71" y="293" text-anchor="end" fill="#4c6561">25%</text>
+<path d="M84 234H874" stroke="#d8e3df"/>
+<text x="71" y="240" text-anchor="end" fill="#4c6561">50%</text>
+<path d="M84 181H874" stroke="#d8e3df"/>
+<text x="71" y="187" text-anchor="end" fill="#4c6561">75%</text>
+<path d="M84 128H874" stroke="#d8e3df"/>
+<text x="71" y="134" text-anchor="end" fill="#4c6561">100%</text>
+<g text-anchor="middle" aria-label="≤ 512">
+<g fill="#ae5819" data-engine="v6">
+<rect x="108" y="212.800" width="48" height="127.200" rx="4"/>
+<text x="132" y="202.800" font-weight="700">6/10</text></g>
+<g fill="#006950" data-engine="v9">
+<rect x="170" y="170.400" width="48" height="169.600" rx="4"/>
+<text x="194" y="160.400" font-weight="700">8/10</text></g>
+<text x="163" y="368">≤ 512</text></g>
+<g text-anchor="middle" aria-label="513–1,024">
+<g fill="#ae5819" data-engine="v6">
+<rect x="266" y="269.333" width="48" height="70.667" rx="4"/>
+<text x="290" y="259.333" font-weight="700">3/9</text></g>
+<g fill="#006950" data-engine="v9">
+<rect x="328" y="175.111" width="48" height="164.889" rx="4"/>
+<text x="352" y="165.111" font-weight="700">7/9</text></g>
+<text x="321" y="368">513–1,024</text></g>
+<g text-anchor="middle" aria-label="1,025–2,048">
+<g fill="#ae5819" data-engine="v6">
+<path d="M424 340h48" stroke="#ae5819" stroke-width="3"/>
+<text x="448" y="330.000" font-weight="700">0/22</text></g>
+<g fill="#006950" data-engine="v9">
+<rect x="486" y="262.909" width="48" height="77.091" rx="4"/>
+<text x="510" y="252.909" font-weight="700">8/22</text></g>
+<text x="479" y="368">1,025–2,048</text></g>
+<g text-anchor="middle" aria-label="2,049–4,096">
+<g fill="#ae5819" data-engine="v6">
+<path d="M582 340h48" stroke="#ae5819" stroke-width="3"/>
+<text x="606" y="330.000" font-weight="700">0/13</text></g>
+<g fill="#006950" data-engine="v9">
+<path d="M644 340h48" stroke="#006950" stroke-width="3"/>
+<text x="668" y="330.000" font-weight="700">0/13</text></g>
+<text x="637" y="368">2,049–4,096</text></g>
+<g text-anchor="middle" aria-label="&gt; 4,096">
+<g fill="#ae5819" data-engine="v6">
+<path d="M740 340h48" stroke="#ae5819" stroke-width="3"/>
+<text x="764" y="330.000" font-weight="700">0/17</text></g>
+<g fill="#006950" data-engine="v9">
+<path d="M802 340h48" stroke="#006950" stroke-width="3"/>
+<text x="826" y="330.000" font-weight="700">0/17</text></g>
+<text x="795" y="368">&gt; 4,096</text></g>
+<text x="479" y="397" text-anchor="middle" font-weight="600">原模型变量数</text>
+<rect y="412" width="900" height="44" fill="#eff6f3"/>
+<text x="450" y="440" text-anchor="middle" fill="#34564f" font-size="16">标注为证明最优的题数 / 该组总题数。两次均通过核验才计分，导入失败和超时计入分母。</text>
+</svg>

@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -55,6 +55,21 @@ jobs:
           python3 tests/rsi/rsi_protocol_smoke.py
           python3 tests/rsi/rsi_registry_smoke.py
           python3 -m unittest discover -s tests/rsi -p 'rsi_track*.py'
+      - name: Verify public benchmark populations, trial accounting and archived evidence hashes
+        run: |
+          python3 -S tools/benchmarks/protocol.py --check
+          python3 -S tools/benchmarks/audit.py
+          python3 -S tools/benchmarks/mip_diagnostics.py --check
+          python3 -S tools/benchmarks/mip_relaxation.py --check
+          python3 -S tools/benchmarks/coverage.py --check
+          python3 -S -m unittest discover -s tests/benchmarks -p 'test_*.py'
+      - name: Check the CVRPLIB X heuristic benchmark and route invariants
+        run: |
+          python3 -S -m tools.benchmarks.cvrp.experiment --check
+          python3 -S -m tools.benchmarks.cvrp.audit
+          python3 -S -m tools.benchmarks.cvrp.plot --check
+          rustc --edition 2021 --test tools/benchmarks/cvrp/worker.rs -o "$RUNNER_TEMP/cvrp-tests"
+          "$RUNNER_TEMP/cvrp-tests"
       - name: Audit validation panels and replay archived scaling certificates
         run: |
           python3 -m unittest discover -s tests/rsi -p 'rsi_validation_*.py'
@@ -113,6 +128,13 @@ jobs:
           python3 -m unittest discover -s tests/rsi -p 'rsi_v9_*.py'
           python3 -S tools/rsi/v9/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
           python3 -S tools/rsi/v9/export_lean.py --check
+      - name: Replay v10 MILP certificates and keep the follow-up separate
+        run: |
+          python3 -m unittest discover -s tests/rsi -p 'rsi_v10_*.py'
+          python3 -S tools/rsi/v10/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 -S tools/rsi/v10/stress.py audit --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 -S tools/rsi/v10/comparison.py --check
+          python3 -S tools/rsi/v10/export_lean.py --check
       - name: Test installation without Rust
         run: |
           python3 tests/cli/binary_install_smoke.py

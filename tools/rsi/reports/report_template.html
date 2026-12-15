@@ -362,12 +362,17 @@ $progress_styles
   <div class="hero">
     <div class="eyebrow">递归自我改进实验 · 2026 年 12 月 15 日</div>
     <h1>RSI 逐轮实验报告</h1>
+    <p class="note">十轮 RSI 之外，<a href="project/index.zh-CN.html#cvrp">CVRPLIB X 车辆路径实验</a>在 100 道题上比较三种启发式方法。缩短可行路线能降低成本，证明最优还需要与成本相等的下界。</p>
   </div>
 
   $progress_content
 
   <section class="report-group" id="rounds" aria-labelledby="overview-title">
     <h2 id="overview-title">逐轮实验明细</h2>
+    <details class="report-entry">
+      <summary><b>第 10 轮</b><span>混合整数线性规划</span><small>32 道新题 · 6 道 MIPLIB · 2 道对照题</small></summary>
+      $v10_content
+    </details>
     <details class="report-entry">
       <summary><b>第 9 轮</b><span>带显式变量界的线性规划</span><small>60 道新题 · 27 道 Netlib</small></summary>
       $v9_content

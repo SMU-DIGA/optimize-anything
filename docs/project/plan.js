@@ -172,7 +172,7 @@
     const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
-    const readingAnchors = [...document.querySelectorAll('.oa-chapter > .section[id], .oa-chapter > #idea, #prior-comparison, #objectives, #example, #first-loop, #proof-example, #proof-replay, #guarantee-levels, #candidate-review, #defaults-v4, #defaults, #earlier, #matched-netlib, #matched-method')];
+    const readingAnchors = [...document.querySelectorAll('.oa-chapter > .section[id], .oa-chapter > #idea, #stress-10, #prior-comparison, #objectives, #example, #first-loop, #proof-example, #proof-replay, #guarantee-levels, #candidate-review, #defaults-v4, #defaults, #earlier, #matched-netlib, #matched-method')];
     let readingPosition = '';
     let scheduled = false;
     const update = () => {
@@ -204,8 +204,9 @@
     const params = new URLSearchParams(location.search);
     const validationTabs = [...document.querySelectorAll('[data-tab-group="validation"] [role="tab"]')];
     validationTabs.find(tab => tab.dataset.panel === params.get('sweep'))?.click();
-    const packingView = byId('oa-packing');
-    if (params.get('metric') === 'packing') packingView.checked = true;
+    const metrics = [...document.querySelectorAll('input[name="trajectory"]')];
+    const chosenMetric = metrics.find(input => input.id === 'oa-' + params.get('metric'));
+    if (chosenMetric) chosenMetric.checked = true;
     if (params.get('metric') === 'matches' || params.get('archive') === 'matches') {
       byId('oa-hits').checked = true;
       byId('prior-comparison').open = true;
@@ -254,7 +255,8 @@
       const url = new URL(alt.getAttribute('href'), location.href);
       url.search = '';
       const filter = filters.querySelector('[aria-pressed=true]').dataset.filter;
-      if (packingView.checked) url.searchParams.set('metric', 'packing');
+      const metric = metrics.find(input => input.checked);
+      if (metric !== metrics[0]) url.searchParams.set('metric', metric.id.slice(3));
       if (byId('prior-comparison').open && byId('oa-hits').checked) url.searchParams.set('archive', 'matches');
       if (filter !== 'all') url.searchParams.set('filter', filter);
       if (size.valueAsNumber) url.searchParams.set('size', size.value);

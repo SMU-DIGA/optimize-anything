@@ -1,0 +1,440 @@
+{
+  "additional": {
+    "proved": 0
+  },
+  "attempts": 368,
+  "controls": {
+    "gained_points": [],
+    "gained_proofs": [],
+    "improved": [],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 2,
+    "stronger_bounds": [],
+    "v10": {
+      "bounded": 2,
+      "checked": 2,
+      "median_ms": 331.024,
+      "par2_ms": 10101.331,
+      "proved": 1
+    },
+    "v8": {
+      "bounded": 2,
+      "checked": 2,
+      "median_ms": 324.884,
+      "par2_ms": 10100.086,
+      "proved": 1
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "files": {
+    "proofs.jsonl.gz": "6b991da23471fb5ebe1ec3623d9dc2572d37ac01d79bb29bf79a3e807eec6d60",
+    "run.json": "a47707a62a71ef3bc7d8a024ab7dc8460c596a257a007c57c15aa97e38b70947",
+    "trials.jsonl.gz": "c015909d550e46965bde16dd14dc674d4b5f11b4c67832eac2dc9083ab8b44cb"
+  },
+  "fresh": {
+    "gained_points": [],
+    "gained_proofs": [],
+    "improved": [],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 20,
+    "stronger_bounds": [],
+    "v10": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 84.294,
+      "par2_ms": 87.281,
+      "proved": 20
+    },
+    "v8": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 84.7,
+      "par2_ms": 87.175,
+      "proved": 20
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "models": 40,
+  "public": {
+    "copt": {
+      "checked": 6,
+      "median_ms": 9766.155,
+      "native_optimal": 1
+    },
+    "gained_points": [],
+    "gained_proofs": [],
+    "highs": {
+      "checked": 6,
+      "median_ms": 9760.733,
+      "native_optimal": 0
+    },
+    "improved": [
+      "gen-ip002",
+      "gen-ip054",
+      "markshare2",
+      "pk1"
+    ],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 6,
+    "stronger_bounds": [
+      "gen-ip002",
+      "gen-ip054",
+      "neos5"
+    ],
+    "v10": {
+      "bounded": 6,
+      "checked": 6,
+      "median_ms": 982.537,
+      "par2_ms": 16717.495,
+      "proved": 1
+    },
+    "v8": {
+      "bounded": 6,
+      "checked": 6,
+      "median_ms": 306.95,
+      "par2_ms": 16717.582,
+      "proved": 1
+    },
+    "weaker_bounds": [],
+    "worse": [],
+    "wtl": {
+      "v10": {
+        "copt": {
+          "losses": [
+            "gen-ip054"
+          ],
+          "ties": [
+            "markshare_4_0",
+            "neos5"
+          ],
+          "unpaired": [],
+          "wins": [
+            "gen-ip002",
+            "markshare2",
+            "pk1"
+          ]
+        },
+        "highs": {
+          "losses": [
+            "gen-ip054"
+          ],
+          "ties": [
+            "neos5"
+          ],
+          "unpaired": [],
+          "wins": [
+            "gen-ip002",
+            "markshare2",
+            "markshare_4_0",
+            "pk1"
+          ]
+        }
+      },
+      "v8": {
+        "copt": {
+          "losses": [
+            "gen-ip054",
+            "pk1"
+          ],
+          "ties": [
+            "markshare_4_0",
+            "neos5"
+          ],
+          "unpaired": [],
+          "wins": [
+            "gen-ip002",
+            "markshare2"
+          ]
+        },
+        "highs": {
+          "losses": [
+            "gen-ip002",
+            "gen-ip054",
+            "markshare2",
+            "pk1"
+          ],
+          "ties": [
+            "neos5"
+          ],
+          "unpaired": [],
+          "wins": [
+            "markshare_4_0"
+          ]
+        }
+      }
+    }
+  },
+  "residual": {
+    "gained_points": [],
+    "gained_proofs": [],
+    "improved": [
+      "residual-36-10101",
+      "residual-36-10102",
+      "residual-36-10103",
+      "residual-36-10104",
+      "residual-48-10101",
+      "residual-48-10102",
+      "residual-48-10103",
+      "residual-48-10104",
+      "residual-60-10101",
+      "residual-60-10102",
+      "residual-60-10103",
+      "residual-60-10104"
+    ],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 12,
+    "stronger_bounds": [],
+    "v10": {
+      "bounded": 12,
+      "checked": 12,
+      "median_ms": 832.394,
+      "par2_ms": 20000,
+      "proved": 0
+    },
+    "v8": {
+      "bounded": 12,
+      "checked": 12,
+      "median_ms": 398.317,
+      "par2_ms": 20000,
+      "proved": 0
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "scaling": {
+    "fresh": [
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 12,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 77.623,
+          "par2_ms": 77.777,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 75.96,
+          "par2_ms": 78.775,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 16,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 78.238,
+          "par2_ms": 79.637,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 77.839,
+          "par2_ms": 79.534,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 20,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 85.165,
+          "par2_ms": 86.43,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 84.258,
+          "par2_ms": 85.01,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 24,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 93.715,
+          "par2_ms": 94.218,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 94.847,
+          "par2_ms": 94.589,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 28,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 95.271,
+          "par2_ms": 98.345,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 97.067,
+          "par2_ms": 97.967,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      }
+    ],
+    "residual": [
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [
+          "residual-36-10101",
+          "residual-36-10102",
+          "residual-36-10103",
+          "residual-36-10104"
+        ],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 36,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 819.13,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 398.317,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [
+          "residual-48-10101",
+          "residual-48-10102",
+          "residual-48-10103",
+          "residual-48-10104"
+        ],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 48,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 995.677,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 492.857,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [
+          "residual-60-10101",
+          "residual-60-10102",
+          "residual-60-10103",
+          "residual-60-10104"
+        ],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 60,
+        "stronger_bounds": [],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 794.731,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 139.156,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      }
+    ]
+  },
+  "score_gates_pass": false
+}

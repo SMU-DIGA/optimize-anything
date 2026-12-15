@@ -4,6 +4,17 @@
 
 **The [research plan](project/index.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
 
+## How to check a partially explored tree
+
+In [round 10](rsi-v10/README.md) the solver can stop early and still improve its lower bound. A split on integer `x[j]` covers both `x[j] ≤ k` and `x[j] ≥ k+1`. Every terminal box needs a valid lower bound, including boxes that the solver never explored further. The weakest leaf determines the tree bound. For example, on `neos5` this raises the bound from 13 to 13.75. The best checked solution costs 15. An optimality claim would require closing the remaining 1.25.
+
+The [Lean theorem](project/MixedV10.lean) checks the integer disjunction and the rational row and variable bounds. The [example](rsi-v10/example.lean) checks one complete exported certificate from the follow-up. The [independent replay](../tools/rsi/v10/verify.py) also checks the serialized tree, combines its bound with the root bound and reuses round 7's lattice rule when all paid variables are integral. Lean starts at the decoded rational model. Parsing, search code and export are outside this proof.
+
+```sh
+python3 -S tools/rsi/v10/export_lean.py --check
+(cd proofs && lean ../docs/project/MixedV10.lean && lean ../docs/rsi-v10/example.lean)
+```
+
 ## What changed in rounds 8 and 9
 
 [Round 8](rsi-v8/README.md) revisited the open example below. For `packing-20-3104`, the original profit 1,461 is now proved optimal. The [packing theorem](project/PackingV8.lean) shows when a nonnegative weighted sum of capacity rows and a strict cost cutoff excludes all completions of a prefix. The [Python checker](../tools/rsi/v8/verify.py) applies the rule and enumerates the remaining assignments. Lean does not verify this enumeration or its indexing.

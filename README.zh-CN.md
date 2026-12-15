@@ -73,6 +73,13 @@ cargo build --locked -p optimize-cli --bin oa
 
 ### RSI 实验进展
 
+**[车辆路径启发式算法](docs/benchmarks/cvrp/README.zh-CN.md)** · 在 CVRPLIB X 全部 100 题上，迭代搜索都缩短了基线路线。相对公布参考值的中位差距从 5.40% 降至 4.13%，中位耗时从 5.71 增至 21.68 毫秒。路线全部通过核验，尚无最优证明。[按规模对照质量和耗时](docs/benchmarks/cvrp/coverage.zh-CN.svg)。
+
+**[公开基准复测](docs/benchmarks/README.zh-CN.md)** · 收录 578 个条目，实际计时 111 题。新增 71 道 Netlib 线性规划题，v6 到 v9 的最优证明从 9 道增至 23 道。新增 234 道 MIPLIB 题中，7 道符合规模要求，v8 和 v10 均未给出通过核验的解。新增凸与非凸二次题均超出当前规模限制。[查看逐题结果](docs/benchmarks/results.csv)。
+
+下面保留历轮 RSI 记录。针对单项算法生成的测试题与公开基准分开计分。
+
+- **[第 10 轮](docs/rsi-v10/README.zh-CN.md)** 改善了 6 道 MIPLIB 题中的 4 个可行解，收紧了 3 个下界，仍只证明了 1 题最优。新旧算法都证明了全部 20 道新覆盖题，未达到新增 4 份证明的目标。[另行设计的压力补测](docs/rsi-v10/stress/results.csv)中，最优证明从 2/20 增至 18/20。可查看[与 COPT 和 HiGHS 的上下界对比](docs/rsi-v10/bounds.csv)。
 - **[第 9 轮](docs/rsi-v9/README.zh-CN.md)** 在 60 道带显式变量界的新线性规划题上将最优证明从 12 份增至 60 份，对照为上一版 LP 算法 v6。27 道小型 Netlib 题补齐了剩余 9 份证明。三方均解出这 27 题，[同场中位求解耗时](docs/rsi-v9/results.csv)为 v9 98.2 毫秒、COPT 77.0 毫秒、HiGHS 66.4 毫秒。
 - **[第 8 轮](docs/rsi-v8/README.zh-CN.md)** 在 20 道新整数装填题上将最优证明从 8 份提高到 19 份。只有 1 题同时改善了解。中位耗时从 202 增至 295 毫秒，6 道公开 MIPLIB 题仍只证明了 1 题最优。查看[规模曲线](docs/rsi-v8/curves.zh-CN.svg)。
 - **[第 7 轮](docs/rsi-v7/README.zh-CN.md)** 实验版在 6 道 MIPLIB 2017 题上均给出可核验的解和下界，1 道证明最优。在 60 道合成整数规划上，证明最优的题数从 32 增至 46。可查看[同机对照](https://smu-diga.github.io/optimize-anything/zh.html#round-7)或用 Lean [复验一个尚有差距的解](docs/rsi-v7/example.lean)。

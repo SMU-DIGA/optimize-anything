@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="en" width="900" height="470" viewBox="0 0 900 470" font-family="system-ui, sans-serif" font-size="14" fill="#123832" role="img" aria-labelledby="title description">
+<title id="title">Route quality and time by customer count</title>
+<desc id="description">CVRPLIB X   /   100 UCHOA INSTANCES. Median gap to the best-known distance. Median time in ms · log scale. n is the number of instances. Lower is better. Matching a reference does not prove optimality.</desc>
+<rect width="900" height="470" fill="#fff"/>
+<rect width="900" height="80" fill="#0d3934"/>
+<text x="26" y="28" font-size="15" fill="#a8eaca" letter-spacing="1.3">CVRPLIB X   /   100 UCHOA INSTANCES</text>
+<text x="26" y="63" font-size="28" fill="#fff" font-weight="700">Route quality and time by customer count</text>
+<path d="M89 104h36" stroke="#ae5819" stroke-width="2.6" stroke-dasharray="7 4"/>
+<circle cx="107" cy="104" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/>
+<text x="134" y="110" font-size="16" font-weight="600">Clarke–Wright + 2-opt</text>
+<path d="M372 104h36" stroke="#426498" stroke-width="2.6" stroke-dasharray="3 4"/>
+<path d="M390 104m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/>
+<text x="417" y="110" font-size="16" font-weight="600">Cross-route search</text>
+<path d="M655 104h36" stroke="#006950" stroke-width="2.6" stroke-dasharray="none"/>
+<rect x="668.5" y="99.50" width="9" height="9" fill="#006950" stroke="white"/>
+<text x="700" y="110" font-size="16" font-weight="600">Iterated local search</text>
+<text x="23" y="147" font-size="18" font-weight="650">Median gap to the best-known distance</text>
+<path d="M57 340.0h330" stroke="#d8e3df"/>
+<text x="49" y="345.0" text-anchor="end" fill="#4c6561">3.5%</text>
+<path d="M57 307.4h330" stroke="#d8e3df"/>
+<text x="49" y="312.4" text-anchor="end" fill="#4c6561">4%</text>
+<path d="M57 274.8h330" stroke="#d8e3df"/>
+<text x="49" y="279.8" text-anchor="end" fill="#4c6561">4.5%</text>
+<path d="M57 242.2h330" stroke="#d8e3df"/>
+<text x="49" y="247.2" text-anchor="end" fill="#4c6561">5%</text>
+<path d="M57 209.6h330" stroke="#d8e3df"/>
+<text x="49" y="214.6" text-anchor="end" fill="#4c6561">5.5%</text>
+<path d="M57 177.0h330" stroke="#d8e3df"/>
+<text x="49" y="182.0" text-anchor="end" fill="#4c6561">6%</text>
+<text x="64" y="366" text-anchor="middle">100–200</text>
+<text x="64" y="388" text-anchor="middle" fill="#526d67">n = 22</text>
+<text x="143" y="366" text-anchor="middle">201–400</text>
+<text x="143" y="388" text-anchor="middle" fill="#526d67">n = 37</text>
+<text x="222" y="366" text-anchor="middle">401–600</text>
+<text x="222" y="388" text-anchor="middle" fill="#526d67">n = 18</text>
+<text x="301" y="366" text-anchor="middle">601–800</text>
+<text x="301" y="388" text-anchor="middle" fill="#526d67">n = 13</text>
+<text x="380" y="366" text-anchor="middle">801–1000</text>
+<text x="380" y="388" text-anchor="middle" fill="#526d67">n = 10</text>
+<g data-method="savings" fill="#ae5819">
+<polyline points="64,194.41 143,202.38 222,255.59 301,254.99 380,272.16" fill="none" stroke="#ae5819" stroke-width="2.6" stroke-dasharray="7 4"/>
+<g><title>Clarke–Wright + 2-opt · 100–200 · 5.732901%</title><circle cx="64" cy="194.41" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 201–400 · 5.610732%</title><circle cx="143" cy="202.38" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 401–600 · 4.794681%</title><circle cx="222" cy="255.59" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 601–800 · 4.803897%</title><circle cx="301" cy="254.99" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 801–1000 · 4.540418%</title><circle cx="380" cy="272.16" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<path d="M387 272.16 L395 272.16" stroke="#ae5819"/>
+<text x="398" y="277.16" font-weight="650">4.54%</text></g>
+<g data-method="descent" fill="#426498">
+<polyline points="64,217.63 143,242.58 222,276.04 301,262.73 380,299.62" fill="none" stroke="#426498" stroke-width="2.6" stroke-dasharray="3 4"/>
+<g><title>Cross-route search · 100–200 · 5.376843%</title><path d="M64 217.63m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 201–400 · 4.994116%</title><path d="M143 242.58m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 401–600 · 4.481035%</title><path d="M222 276.04m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 601–800 · 4.685121%</title><path d="M301 262.73m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 801–1000 · 4.119255%</title><path d="M380 299.62m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<path d="M387 299.62 L395 299.62" stroke="#426498"/>
+<text x="398" y="304.62" font-weight="650">4.12%</text></g>
+<g data-method="iterated" fill="#006950">
+<polyline points="64,310.22 143,288.78 222,307.24 301,262.73 380,318.0" fill="none" stroke="#006950" stroke-width="2.6" stroke-dasharray="none"/>
+<g><title>Iterated local search · 100–200 · 3.956736%</title><rect x="59.5" y="305.72" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 201–400 · 4.285589%</title><rect x="138.5" y="284.28" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 401–600 · 4.00252%</title><rect x="217.5" y="302.74" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 601–800 · 4.685121%</title><rect x="296.5" y="258.23" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 801–1000 · 3.83747%</title><rect x="375.5" y="313.50" width="9" height="9" fill="#006950" stroke="white"/></g>
+<path d="M387 318.0 L395 319.62" stroke="#006950"/>
+<text x="398" y="324.62" font-weight="650">3.84%</text></g>
+<path d="M301 269.73V310" stroke="#526d67"/>
+<text x="301" y="328" text-anchor="middle" font-weight="600">Both 4.69%</text>
+<path d="M452 130V394" stroke="#d8e3df"/>
+<text x="475" y="147" font-size="18" font-weight="650">Median time in ms · log scale</text>
+<path d="M509 340.0h330" stroke="#d8e3df"/>
+<text x="501" y="345.0" text-anchor="end" fill="#4c6561">2</text>
+<path d="M509 307.57h330" stroke="#d8e3df"/>
+<text x="501" y="312.57" text-anchor="end" fill="#4c6561">5</text>
+<path d="M509 283.03h330" stroke="#d8e3df"/>
+<text x="501" y="288.03" text-anchor="end" fill="#4c6561">10</text>
+<path d="M509 258.5h330" stroke="#d8e3df"/>
+<text x="501" y="263.5" text-anchor="end" fill="#4c6561">20</text>
+<path d="M509 226.07h330" stroke="#d8e3df"/>
+<text x="501" y="231.07" text-anchor="end" fill="#4c6561">50</text>
+<path d="M509 201.53h330" stroke="#d8e3df"/>
+<text x="501" y="206.53" text-anchor="end" fill="#4c6561">100</text>
+<path d="M509 177.0h330" stroke="#d8e3df"/>
+<text x="501" y="182.0" text-anchor="end" fill="#4c6561">200</text>
+<text x="516" y="366" text-anchor="middle">100–200</text>
+<text x="516" y="388" text-anchor="middle" fill="#526d67">n = 22</text>
+<text x="595" y="366" text-anchor="middle">201–400</text>
+<text x="595" y="388" text-anchor="middle" fill="#526d67">n = 37</text>
+<text x="674" y="366" text-anchor="middle">401–600</text>
+<text x="674" y="388" text-anchor="middle" fill="#526d67">n = 18</text>
+<text x="753" y="366" text-anchor="middle">601–800</text>
+<text x="753" y="388" text-anchor="middle" fill="#526d67">n = 13</text>
+<text x="832" y="366" text-anchor="middle">801–1000</text>
+<text x="832" y="388" text-anchor="middle" fill="#526d67">n = 10</text>
+<g data-method="savings" fill="#ae5819">
+<polyline points="516,324.28 595,309.11 674,285.33 753,265.29 832,248.54" fill="none" stroke="#ae5819" stroke-width="2.6" stroke-dasharray="7 4"/>
+<g><title>Clarke–Wright + 2-opt · 100–200 · 3.117917 ms</title><circle cx="516" cy="324.28" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 201–400 · 4.786729 ms</title><circle cx="595" cy="309.11" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 401–600 · 9.372021 ms</title><circle cx="674" cy="285.33" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 601–800 · 16.510375 ms</title><circle cx="753" cy="265.29" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<g><title>Clarke–Wright + 2-opt · 801–1000 · 26.498188 ms</title><circle cx="832" cy="248.54" r="5" fill="white" stroke="#ae5819" stroke-width="2.5"/></g>
+<path d="M839 248.54 L847 252.98" stroke="#ae5819"/>
+<text x="850" y="257.98" font-weight="650">26.5</text></g>
+<g data-method="descent" fill="#426498">
+<polyline points="516,320.0 595,302.6 674,274.08 753,253.0 832,232.98" fill="none" stroke="#426498" stroke-width="2.6" stroke-dasharray="3 4"/>
+<g><title>Cross-route search · 100–200 · 3.519188 ms</title><path d="M516 320.0m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 201–400 · 5.752729 ms</title><path d="M595 302.6m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 401–600 · 12.878562 ms</title><path d="M674 274.08m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 601–800 · 23.365271 ms</title><path d="M753 253.0m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<g><title>Cross-route search · 801–1000 · 41.130167 ms</title><path d="M832 232.98m0 -6l6 6 -6 6 -6 -6Z" fill="#426498" stroke="white"/></g>
+<path d="M839 232.98 L847 232.98" stroke="#426498"/>
+<text x="850" y="237.98" font-weight="650">41.1</text></g>
+<g data-method="iterated" fill="#006950">
+<polyline points="516,300.8 595,265.13 674,229.23 753,211.37 832,188.58" fill="none" stroke="#006950" stroke-width="2.6" stroke-dasharray="none"/>
+<g><title>Iterated local search · 100–200 · 6.053802 ms</title><rect x="511.5" y="296.30" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 201–400 · 16.585396 ms</title><rect x="590.5" y="260.63" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 401–600 · 45.724791 ms</title><rect x="669.5" y="224.73" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 601–800 · 75.744292 ms</title><rect x="748.5" y="206.87" width="9" height="9" fill="#006950" stroke="white"/></g>
+<g><title>Iterated local search · 801–1000 · 144.203209 ms</title><rect x="827.5" y="184.08" width="9" height="9" fill="#006950" stroke="white"/></g>
+<path d="M839 188.58 L847 188.58" stroke="#006950"/>
+<text x="850" y="193.58" font-weight="650">144.2</text></g>
+<text x="450" y="414" text-anchor="middle" font-size="16" font-weight="600">Customers per instance</text>
+<rect y="427" width="900" height="43" fill="#eff6f3"/>
+<text x="450" y="454" text-anchor="middle" fill="#34564f" font-size="16">n is the number of instances. Lower is better. Matching a reference does not prove optimality.</text>
+</svg>

@@ -1,16 +1,76 @@
-"""Round 8 and 9 proof counts and scaling curves, split by test population."""
+"""Rounds 8–10 proof counts and scaling curves, split by test population."""
 import csv
 from html import escape
 import json
 from pathlib import Path
+from statistics import median
 
 from .curves import plot, sheet
 
-DATA = {v: Path(__file__).resolve().parents[3] / f'docs/rsi-v{v}' for v in (8, 9)}
+DATA = {v: Path(__file__).resolve().parents[3] / f'docs/rsi-v{v}' for v in (10, 9, 8)}
 SHEETS = {'en': 'curves.svg', 'zh': 'curves.zh-CN.svg'}
-_COMMON = (*SHEETS.values(), 'protocol.json', 'results.csv', 'summary.json', 'run.json',
-           'trials.jsonl.gz', 'proofs.jsonl.gz')
-ASSETS = {8: (*_COMMON, 'postcheck.json'), 9: (*_COMMON, 'example.lean')}
+_RUN = ('protocol.json', 'results.csv', 'summary.json', 'run.json', 'trials.jsonl.gz', 'proofs.jsonl.gz')
+_COMMON = (*SHEETS.values(), *_RUN)
+ASSETS = {
+    8: (*_COMMON, 'postcheck.json'),
+    9: (*_COMMON, 'example.lean'),
+    10: (*_COMMON, 'bounds.csv', 'example.lean', *(f'stress/{name}' for name in _RUN)),
+}
+
+
+def mixed_charts(lang, data, followup):
+    """The original panel and later stress test have separate files and denominators."""
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    def cells(source, group, sizes):
+        values = source['scaling'][group]
+        if [r['size'] for r in values] != sizes or any(r['n'] != 4 for r in values):
+            raise ValueError('Expected four new cases at each size')
+        return values
+
+    engines = ('v8', 'v10')
+    number = [0, 1, 2, 3, 4]
+    seconds = [.01, .1, 1, 10, 20]
+
+    def covering(source, group, sizes, extra):
+        values = cells(source, group, sizes)
+        proof_count, cost = [], []
+        for engine in engines:
+            counts = [r[engine]['proved'] for r in values]
+            if sum(counts) != source[group][engine]['proved']:
+                raise ValueError('Multicover proof totals disagree')
+            proof_count.append((engine, counts))
+            cost.append((engine, [r[engine]['par2_ms']/1000 for r in values]))
+        label = t(f'Binary variables + {extra} continuous', f'二元变量数，另有 {extra} 个连续变量')
+        return [
+            plot(t('Multicover · optima proved out of 4', '多重覆盖 · 每档 4 题中证明最优的题数'),
+                 label, sizes, number, proof_count),
+            plot(t('Multicover · PAR-2 seconds, log scale', '多重覆盖 · 惩罚耗时，秒，对数轴'),
+                 label, sizes, seconds, cost, log_y=True)]
+
+    primary = covering(data, 'fresh', [12, 16, 20, 24, 28], 4)
+    stress = covering(followup, 'stress', [24, 32, 40, 56, 72], 8)
+    sizes = [36, 48, 60]
+    residual = cells(data, 'residual', sizes)
+    with (DATA[10] / 'results.csv').open(newline='') as stream:
+        rows = [r for r in csv.DictReader(stream) if r['panel'] == 'residual']
+    gaps = []
+    for engine in engines:
+        series = []
+        for size in sizes:
+            group = [r for r in rows if r['engine'] == engine and int(r['discrete']) == size]
+            if len(group) != 4 or any(r['bounded'] != '1' or float(r['verified_lower']) != 0 for r in group):
+                raise ValueError('Review residual cost and bound coverage')
+            series.append(median(float(r['absolute_gap']) for r in group))
+        gaps.append((engine, series))
+    times = [(e, [r[e]['median_ms']/1000 for r in residual]) for e in engines]
+    label = t('Binary variables + 6 continuous', '二元变量数，另有 6 个连续变量')
+    quality = plot(t('Residuals · median absolute gap', '残差最小化 · 上下界之差的中位数'),
+                   label, sizes, [0, 10, 20, 30, 40, 50], gaps)
+    time = plot(t('Residuals · median seconds, log scale', '残差最小化 · 耗时中位数，秒，对数轴'),
+                label, sizes, seconds, times, log_y=True)
+    return [primary[0], quality], [primary[1], time], stress
 
 
 def charts(version, lang, data):
@@ -57,12 +117,25 @@ def render(version, lang, *, homepage=False, svg=False):
 
     s = json.loads((DATA[version] / 'summary.json').read_bytes())
     path = ('../' if homepage else '') + f'rsi-v{version}/'
-    baseline = 'v7' if version == 8 else 'v6'
+    baseline = {8: 'v7', 9: 'v6', 10: 'v8'}[version]
     candidate = f'v{version}'
     comparison = f'{baseline} → {candidate}'
-    if s['attempts'] != {8: 448, 9: 912}[version]:
+    if s['attempts'] != {8: 448, 9: 912, 10: 368}[version]:
         raise ValueError(f'Check v{version} panel sizes or repeat counts')
-    coverage, cost = charts(version, lang, s)
+    if version == 10:
+        followup = json.loads((DATA[10] / 'stress/summary.json').read_bytes())
+        if followup['attempts'] != 160 or followup['post_hoc'] is not True:
+            raise ValueError('Check the separate v10 stress panel')
+        coverage, cost, stress_plots = mixed_charts(lang, s, followup)
+    else:
+        coverage, cost = charts(version, lang, s)
+    if svg and version == 10:
+        return sheet(t('Round 10 · Mixed-integer linear programs', '第 10 轮 · 混合整数线性规划'),
+                     t('Four attempts per method. PAR-2 charges 20 s for a missing proof. Residual gaps use the worst cost on each case.',
+                       '每个方法每题运行 4 次。PAR-2 对每次缺少证明的运行按 20 秒计。残差题比较四次中的最差成本。'), [
+            (comparison, t('Original test · proofs and solution quality', '原定测试 · 证明与解的质量'), coverage),
+            (comparison, t('Original test · solve time', '原定测试 · 求解耗时'), cost),
+            (comparison, t('Post-hoc stress test · excluded from the score', '事后追加的压力测试 · 不计入原定成绩'), stress_plots)])
     if svg:
         heading = (t('Round 8 · Optimality in integer packing', '第 8 轮 · 整数装填的最优性证明')
                    if version == 8 else
@@ -111,7 +184,7 @@ def render(version, lang, *, homepage=False, svg=False):
                      '在 20 道新题上至少多证明 4 题最优。全部 56 题均须保住原有可行解、界和证明，下界不能变弱，目标值不能变差。')
         details = t(f"On the new problems, median solve time changed from {primary['v7']['median_ms']:.1f} to {primary['v8']['median_ms']:.1f} ms.",
                     f"新题的求解耗时中位数从 {primary['v7']['median_ms']:.1f} 变为 {primary['v8']['median_ms']:.1f} 毫秒。")
-    else:
+    elif version == 9:
         panels = s['panels']
         primary = panels['synthetic60']
         subject = t('Linear programs with explicit bounds', '带显式边界的线性规划')
@@ -153,12 +226,38 @@ def render(version, lang, *, homepage=False, svg=False):
         details = t(f'Only Netlib included COPT and HiGHS. Beyond the <a href="#gap">reported solve times</a>, median external checks for v9, COPT and HiGHS took {checks} ms respectively.',
                     f'只有 Netlib 部分包含 COPT 和 HiGHS。除了<a href="#gap">同场求解耗时</a>，v9、COPT 和 HiGHS 的外部复验中位耗时分别为 {checks} 毫秒。')
 
+    else:
+        primary, residual, public = s['fresh'], s['residual'], s['public']
+        subject = t('Mixed-integer linear programs', '混合整数线性规划')
+        groups = [(t('New multicover problems', '多重覆盖新题'), primary),
+                  (t('New residual problems', '残差最小化新题'), residual),
+                  (t('Earlier packing controls', '装填对照题'), s['controls']),
+                  (t('MIPLIB 2017 · 6 development cases', 'MIPLIB 2017 · 6 道开发题'), public)]
+        title = t('How the branches prove a bound', '如何用分支证明下界')
+        method = t('Each split covers both sides of an integer decision. The checker uses the original constraints, dual prices and variable bounds to compute a lower bound at every leaf. The smallest such bound holds across the tree. If it equals the cost of a feasible solution, the solution is optimal.',
+                   '每次分支都保留一个整数决策的两种取值范围。核验器根据原始约束、对偶价格和变量界，重新计算每个叶节点的成本下界。所有叶节点下界的最小值适用于整棵树。如果它等于可行解的成本，就证明了最优。')
+        proof = ('' if homepage else 'project/') + 'MixedV10.lean'
+        proof_label = t('Bound proof in Lean', 'Lean 下界定理')
+        proof_note = t('Lean checks the stated mathematical rule. A separate checker replays the submitted certificates.',
+                       'Lean 核验所列的数学规则，每份证书另由独立程序复验。')
+        improved = len(residual['improved'])
+        extra = t('We missed the target of four more proofs. The previous integer solver, v8, already proved all 20 optima. The covering test was too easy to distinguish the methods.',
+                  '本轮未达到新增 4 份证明的目标。上一版整数算法 v8 已经证明全部 20 题最优。原定的多重覆盖题过于简单，无法区分两种方法。')
+        details = t(f"Median solve time on the covering problems changed from {primary['v8']['median_ms']:.1f} to {primary['v10']['median_ms']:.1f} ms.",
+                    f"覆盖题的求解中位耗时从 {primary['v8']['median_ms']:.1f} 变为 {primary['v10']['median_ms']:.1f} 毫秒。")
+        examples = t(f'On residual problems, v10 tries changing one or two binary decisions at a time. It reduced the worst cost across four runs on {improved} of 12 problems. All lower bounds stayed at zero. The chart shows the median of the four remaining gaps at each size. For a <a href="#objectives">comparison with COPT and HiGHS</a>, we reran all six MIPLIB development cases.',
+                     f'残差题的搜索每次尝试翻转一个或两个二元变量。12 题中，v10 有 {improved} 题降低了四次运行中最差的成本。下界仍全部为零，曲线展示每档 4 题的上下界差距中位数。另在 6 道 MIPLIB 开发题上重跑了<a href="#objectives">与 COPT 和 HiGHS 的同场对照</a>。')
+        criteria = t('Prove at least four more multicover optima. Improve a solution or tighten a lower bound on at least one MIPLIB case. Preserve feasibility, objective quality, lower bounds and proofs on all 40 models.',
+                     '覆盖新题至少多证明 4 题最优，MIPLIB 至少有 1 题改善可行解或收紧下界。全部 40 题均须保住可行性、目标值、下界和证明。')
+
     def counts(block):
         return f"{block[baseline]['proved']} → {block[candidate]['proved']} / {block['n']}"
 
     outcome = t('Criteria met', '达到门槛') if s['score_gates_pass'] else t('Criteria missed', '未达门槛')
     results = ''.join(f'<li>{label}<b>{counts(block)}</b></li>' for label, block in groups)
     captions = t('Proven optima on new problems', '新题中证明最优的题数')
+    if version == 10:
+        captions = t('Proven optima on new multicover problems', '多重覆盖新题中证明最优的题数')
     report = f'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v{version}/' + t('README.md', 'README.zh-CN.md')
     assets = [(t('Scaling curves', '规模曲线'), SHEETS[lang]), (t('Protocol', '实验规则'), 'protocol.json'),
               (t('Results', '逐题结果'), 'results.csv'), (t('Summary', '摘要'), 'summary.json'),
@@ -167,7 +266,37 @@ def render(version, lang, *, homepage=False, svg=False):
               (t('Certificates', '证书'), 'proofs.jsonl.gz')]
     if version == 8:
         assets.append((t('Untimed proof', '计时外的补充证明'), 'postcheck.json'))
+    if version == 10:
+        assets.append((t('MIPLIB bounds and gaps', 'MIPLIB 下界与差距'), 'bounds.csv'))
+        assets.append((t('Lean example', 'Lean 示例'), 'example.lean'))
+    timing_note = t('Each solver gets one thread and ten seconds per attempt. All four attempts must pass verification for a model to count. PAR-2 averages the elapsed times with a 20-second penalty for every attempt missing a proof. Lower is better.',
+                    '每个方法使用单线程，每次限时 10 秒。4 次运行全部通过核验才计入题数。PAR-2 对每次缺少证明的运行按 20 秒计，再对全部耗时求平均，数值越小越好。')
+    if version == 10:
+        timing_note += t(' Residual times use the median across all attempts without penalties.',
+                         '残差图取该档所有运行的中位耗时，不加罚时。')
     links = ''.join(f'<a href="{path}{name}">{label}</a>' for label, name in assets)
+    supplement = ''
+    if version == 10:
+        stress_label = t('Separate follow-up · proven optima', '单独补测 · 证明最优的题数')
+        stress_note = t('After seeing the baseline result, we froze a harder set of 20 problems. Each has 24–72 binary variables and eight continuous variables. Every constraint requires six variables to sum to at least two. We kept both solvers unchanged. These results do not count toward round 10.',
+                        '看到基线成绩后，我们另行锁定了 20 道更难的新题。每题有 24 到 72 个二元变量和 8 个连续变量，每条约束要求 6 个变量之和至少为 2。两版算法都保持不变，补测结果不计入第 10 轮成绩。')
+        stress = followup['stress']
+        if len(stress['improved']) != 1 or followup['scaling']['stress'][-1]['v10']['proved'] != 2:
+            raise ValueError('Review stress-set improvement and the largest cases')
+        timing = t(f"One solution improved. At 72 binary variables v10 proved two of four optima. Median time rose from {stress['v8']['median_ms']:.0f} to {stress['v10']['median_ms']:.0f} ms overall. PAR-2 charges 20 seconds per missing proof.",
+                   f"补测中 1 题的解更好。72 个二元变量这一档，v10 证明了 4 题中的 2 题最优。整体中位耗时从 {stress['v8']['median_ms']:.0f} 增至 {stress['v10']['median_ms']:.0f} 毫秒。PAR-2 把每次缺少证明的耗时按 20 秒计。")
+        stress_links = ''.join(f'<a href="{path}stress/{name}">{label}</a>'
+                               for label, name in assets if name in _RUN and name != 'trials.jsonl.gz')
+        supplement = f'''
+  <div id="stress-10" class="v10-followup">
+    <h3>{stress_label} · {counts(followup['stress'])}</h3>
+    <p>{stress_note}</p>
+    <div class="sweep-plots">{stress_plots[0][0]}{stress_plots[1][0]}</div>
+    <p>{timing}</p>
+    <div class="sweep-links">{stress_links}
+      <a href="{path}stress/trials.jsonl.gz">{t('160 follow-up trials', '160 次补测运行')}</a>
+    </div>
+  </div>'''
     return f'''<section class="section v5-result" id="round-{version}" aria-labelledby="v{version}-heading">
   <div class="section-heading">
     <div class="eyebrow">{t(f'RSI · Round {version}', f'RSI · 第 {version} 轮')} · {subject}</div>
@@ -192,8 +321,7 @@ def render(version, lang, *, homepage=False, svg=False):
   <details>
     <summary>{t('Time by size, including failed attempts', '查看各档规模耗时，包含失败的运行')}</summary>
     <div class="sweep-plots">{cost[0][0]}{cost[1][0]}</div>
-    <p>{t('Each solver gets one thread and ten seconds per attempt. All four attempts must pass verification for a model to count. PAR-2 averages the elapsed times with a 20-second penalty for every attempt missing a proof. Lower is better.',
-          '每个方法使用单线程，每次限时 10 秒。4 次运行全部通过核验才计入题数。PAR-2 对每次缺少证明的运行按 20 秒计，再对全部耗时求平均，数值越小越好。')}</p>
+    <p>{timing_note}</p>
   </details>
-  <div class="sweep-links"><a href="{report}">{t('Method and limitations', '方法与局限')} ↗</a>{links}</div>
+  <div class="sweep-links"><a href="{report}">{t('Method and limitations', '方法与局限')} ↗</a>{links}</div>{supplement}
 </section>'''

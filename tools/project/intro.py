@@ -3,6 +3,7 @@ from html import escape
 import json
 from pathlib import Path
 
+from . import benchmarks
 from .mission import mission
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +23,9 @@ def introduction(lang, chart, headline, progress, latest, impact, validation):
         return f'{REPO}/blob/main/docs/{path}'
 
     guide = resource(t('guide.md', 'guide.zh-CN.md'))
+    readme = t('README.md', 'README.zh-CN.md')
+    invitation, public = benchmarks.render(lang, resource('benchmarks/' + readme))
+    routes = benchmarks.routing(lang, resource('benchmarks/cvrp/' + readme))
     guarantees = resource(t('optimization-guarantees.en.md', 'optimization-guarantees.md'))
     model = json.loads((ROOT / 'examples/production.json').read_text())
     if (model['sense'] != 'max' or model['objective'] != ['3', '2']
@@ -31,7 +35,8 @@ def introduction(lang, chart, headline, progress, latest, impact, validation):
             != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
         raise ValueError('Update the interactive example to match production.json')
     template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
-    nav = [('progress', 'RSI progress', '逐轮进展'), ('gap', 'Solver gap', '商业对照'),
+    nav = [('benchmarks', 'Benchmarks', '公开基准'), ('cvrp', 'Routing', '车辆路径'),
+           ('progress', 'RSI rounds', '逐轮进展'), ('gap', 'Solver gap', '商业对照'),
            ('next', 'Next steps', '下一步'), ('evidence', 'Evidence', '实验证据'),
            ('project', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
@@ -52,6 +57,7 @@ def introduction(lang, chart, headline, progress, latest, impact, validation):
         return f'<details class="oa-chapter"><summary>{label}</summary>\n{content}\n</details>'
 
     experiments = ''.join(chapter(label, body) for label, body in zip([
+        t('v10 · Mixed-integer covering and residual minimization', 'v10 · 混合整数覆盖与残差最小化'),
         t('v9 · Linear programs with explicit variable bounds', 'v9 · 带显式变量界的线性规划'),
         t('v8 · Proving optimality in integer packing', 'v8 · 整数装填的最优性证明'),
         t('v7 · Integer programs and certified bounds', 'v7 · 整数规划与可验证下界'),
@@ -99,12 +105,13 @@ def introduction(lang, chart, headline, progress, latest, impact, validation):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Open solver research · RSI v9', '开源求解器研究 · RSI v9')}</p>
+        <p class="kicker">{t('Open solver research · RSI v10', '开源求解器研究 · RSI v10')}</p>
         <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
         <p class="deck">{t('We use AI to discover new optimization algorithms. Our goal is to beat expert-built solvers and give anyone a way to verify how close a solution is to optimal.', '我们用 AI 探索新的优化算法，目标是超越专家手工设计的求解器，让任何人都能验证一个解离最优还有多远。')}</p>
+        <p class="stakes">{invitation}</p>
         <p class="stakes">{headline}</p>
         <div class="actions">
-          <a class="button primary" href="#progress">{t('All nine rounds', '查看九轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">{t('All ten rounds', '查看十轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#gap">{t('Compare with COPT', '与 COPT 比较')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -112,6 +119,8 @@ def introduction(lang, chart, headline, progress, latest, impact, validation):
     </div>
   </div>
   <div class="content">
+    {public}
+    {routes}
     {progress}
     <div id="evidence" class="oa-library">
       <h2>{t('Explore the evidence', '实验证据')}</h2>

@@ -50,6 +50,8 @@
 
 /* RSI round 5 on the home page and in the standalone reports. */
 .v5-result {scroll-margin-top:28px}
+.v10-followup {border-top:2px solid var(--line); margin-top:24px; padding:18px 0 0}
+.v10-followup h3 {font-size:1.3rem; margin:0 0 8px; line-height:1.35}
 .v5-result .lede {max-width:55em}
 .v5-pair {display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin:22px 0 18px}
 .v5-pair h3 {font-size:1.16rem;line-height:1.37;margin:0 0 10px}

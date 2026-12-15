@@ -15,6 +15,7 @@ from scaling import round4
 from project.intro import introduction
 from project.mission import research_plan
 from project.impact import external_context, impact, published_results, reference_gains
+from project import benchmarks as project_benchmarks
 from project import matched as project_matched
 from project import validation as project_validation
 
@@ -45,7 +46,7 @@ REPLAY = COMMERCIAL / 'round4.jsonl'
 def tasks(plan, lang):
     groups = []
     for line in plan.splitlines():
-        if line.startswith(('### 第', '### Phase ')) and ' · ' in line:
+        if re.match(r'### (?:第\S+阶段|Phase \d+) · ', line):
             groups.append((line[4:], []))
         if not line.startswith(('- [x] ', '- [ ] ')):
             continue
@@ -238,7 +239,7 @@ def render(source, plan, lang):
     board = project_matched.scoreboard(matched, replay, lang)
     opening, project = introduction(
         lang, progress.trajectory(lang), progress.headline(lang), progress.render(lang, homepage=True),
-        [proof_rounds.render(v, lang, homepage=True) for v in (9, 8)] +
+        [proof_rounds.render(v, lang, homepage=True) for v in proof_rounds.DATA] +
         [report.render(lang, homepage=True) for report in (v7_report, v6_report, v5_report)],
         impact(ROOT / 'docs', board, lang), project_validation.render(lang))
     sections = {'introduction': opening, 'project': project,
@@ -317,11 +318,12 @@ def publish_tree(dest, pages):
                   'project/tracks.css', 'project/progress.css',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
-                  'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/validation.css',
+                  'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',
+                  *('benchmarks/'+item for item in project_benchmarks.ASSETS),
                   *('rsi-v5/'+item for item in v5_report.ASSETS),
                   *('rsi-v6/'+item for item in v6_report.ASSETS),
                   *('rsi-v7/'+item for item in v7_report.ASSETS),
-                  *(f'rsi-v{v}/'+item for v in (8, 9) for item in proof_rounds.ASSETS[v]),
+                  *(f'rsi-v{v}/'+item for v in proof_rounds.DATA for item in proof_rounds.ASSETS[v]),
                   *('rsi-validation/'+item for item in project_validation.ASSETS)):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
@@ -392,7 +394,7 @@ def main():
         for sheet, chart in (
                 (project_validation.DATA / project_validation.SHEETS[lang], project_validation.render(lang, sheet=True)),
                 *((proof_rounds.DATA[v] / proof_rounds.SHEETS[lang], proof_rounds.render(v, lang, svg=True))
-                  for v in (9, 8)),
+                  for v in proof_rounds.DATA),
                 (v7_report.DATA / v7_report.SHEETS[lang], v7_report.render(lang, svg=True)),
                 (v6_report.DATA / v6_report.SHEETS[lang], v6_report.render(lang, svg=True)),
                 (v5_report.DATA / v5_report.SHEETS[lang], v5_report.render(lang, svg=True))):

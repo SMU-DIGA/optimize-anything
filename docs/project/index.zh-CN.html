@@ -26,7 +26,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="章节导航"><a href="#progress">逐轮进展</a><a href="#gap">商业对照</a><a href="#next">下一步</a><a href="#evidence">实验证据</a><a href="#project">试用</a></nav>
+    <nav id="sections" aria-label="章节导航"><a href="#benchmarks">公开基准</a><a href="#cvrp">车辆路径</a><a href="#progress">逐轮进展</a><a href="#gap">商业对照</a><a href="#next">下一步</a><a href="#evidence">实验证据</a><a href="#project">试用</a></nav>
     <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="index.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html" aria-current="page">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="导航菜单" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -39,18 +39,33 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">开源求解器研究 · RSI v9</p>
+        <p class="kicker">开源求解器研究 · RSI v10</p>
         <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
         <p class="deck">我们用 AI 探索新的优化算法，目标是超越专家手工设计的求解器，让任何人都能验证一个解离最优还有多远。</p>
-        <p class="stakes">20 道整数装填新题中，<strong>v8</strong> 将证明最优的题数从 8 提高到 19。60 道带显式边界的线性规划新题中，<strong>v9</strong> 将这一数字从 12 提高到 60。</p>
+        <p class="stakes"><a href="#benchmarks">公开基准 ↓</a> 71 道 Netlib 线性规划新题中，v6 证明了 <strong>9 题</strong>最优，v9 证明了 <strong>23 题</strong>。在尝试的 7 道 MIPLIB 新题上，v8 和 v10 均未给出通过核验的可行解。</p>
+        <p class="stakes"><a href="#round-10">第 10 轮</a>在混合整数规划合成题上未达到预设证明目标。在随后单独设计的 <a href="#stress-10">20 道压力测试题</a>上，v8 证明了 <strong>2 题</strong>最优，v10 证明了 <strong>18 题</strong>最优。</p>
         <div class="actions">
-          <a class="button primary" href="#progress">查看九轮进展 <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">查看十轮进展 <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#gap">与 COPT 比较 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <div class="oa-history" id="trajectory">
-      <h2>旧题复测，多少题证明了最优？</h2>
-      <div class="oa-switch" role="group" aria-label="旧题复测，多少题证明了最优？"><input type="radio" id="oa-netlib" name="trajectory" checked><label for="oa-netlib">27 道线性规划</label><input type="radio" id="oa-packing" name="trajectory"><label for="oa-packing">20 道整数装填</label><div class="oa-plot oa-netlib">
+      <h2>历轮 RSI 实验中证明最优的题数</h2>
+      <div class="oa-switch" role="group" aria-label="历轮 RSI 实验中证明最优的题数"><input type="radio" id="oa-cover" name="trajectory" checked><label for="oa-cover">混合整数</label><input type="radio" id="oa-stress" name="trajectory"><label for="oa-stress">补测</label><input type="radio" id="oa-netlib" name="trajectory"><label for="oa-netlib">线性规划</label><input type="radio" id="oa-packing" name="trajectory"><label for="oa-packing">整数装填</label><div class="oa-plot oa-cover">
+      <svg viewBox="0 0 462 225" role="img" aria-label="v8 20/20, v10 20/20" font-size="16" text-anchor="middle">
+        <path d="M20 188H442 M20 137H442 M20 85H442 M20 34H442" stroke="#375e56" fill="none"/>
+        <polyline points="42,34.00 418,34.00" stroke-width="3" stroke="#8df0bf" fill="none"/>
+        <circle cx="42" cy="34.00" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="42" y="21.00" font-weight="700" fill="white">20</text><text x="42" y="213" fill="#c7dbd7">v8</text><circle cx="418" cy="34.00" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="418" y="21.00" font-weight="700" fill="white">20</text><text x="418" y="213" fill="#c7dbd7">v10</text>
+      </svg>
+      <p>原定的 20 道多重覆盖题，基线已全部证明最优，无法再增加证明数。</p>
+    </div><div class="oa-plot oa-stress">
+      <svg viewBox="0 0 462 225" role="img" aria-label="v8 2/20, v10 18/20" font-size="16" text-anchor="middle">
+        <path d="M20 188H442 M20 137H442 M20 85H442 M20 34H442" stroke="#375e56" fill="none"/>
+        <polyline points="42,172.60 418,49.40" stroke-width="3" stroke="#8df0bf" fill="none"/>
+        <circle cx="42" cy="172.60" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="42" y="159.60" font-weight="700" fill="white">2</text><text x="42" y="213" fill="#c7dbd7">v8</text><circle cx="418" cy="49.40" r="5" fill="#8df0bf" stroke="#103d36" stroke-width="2"/><text x="418" y="36.40" font-weight="700" fill="white">18</text><text x="418" y="213" fill="#c7dbd7">v10</text>
+      </svg>
+      <p>看到基线成绩后，我们另设了 20 道更难的多重覆盖新题，单独计分。</p>
+    </div><div class="oa-plot oa-netlib">
       <svg viewBox="0 0 462 225" role="img" aria-label="v5 4/27, v6 18/27, v9 27/27" font-size="16" text-anchor="middle">
         <path d="M20 188H442 M20 137H442 M20 85H442 M20 34H442" stroke="#375e56" fill="none"/>
         <polyline points="42,165.19 230,85.33 418,34.00" stroke-width="3" stroke="#8df0bf" fill="none"/>
@@ -65,15 +80,95 @@
       </svg>
       <p>同一组 20 道装填题，v7 证明了 6 题最优，v8 证明了 20 题。</p>
     </div></div>
-      <small>每条线都跟踪同一批题。第 7、8 轮仅测整数规划。下方单独列出新题成绩。</small>
+      <small>这些实验使用合成题和 27 道已用过的 Netlib 题。每题运行 4 次，证明必须全部通过独立核验才计入成绩。</small>
     </div>
     </div>
   </div>
   <div class="content">
+    <div class="progress-story oa-benchmarks">
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">公开基准 · 历史版本复测</span>
+      <h2 id="benchmarks-title">旧版本遇到没用过的公开题，表现如何？</h2>
+      <p>共收录 578 个条目，此前用过 45 个。<b>533 道新题中有 78 道进入计时</b>，其余 455 道超过规模上限。每组新题全部计入分母，超时或核验失败也保留。</p>
+      <div class="oa-scroll oa-catalog">
+        <table aria-labelledby="benchmarks-title"><thead><tr><th scope="col">公开题库</th><th scope="col">总数</th><th scope="col">已用</th><th scope="col">新题计时</th><th scope="col">新题超限</th><th scope="col">新题证明最优</th></tr></thead>
+        <tbody><tr data-family="lp"><th scope="row">
+            <a href="https://netlib.org/lp/data/readme">Netlib LP ↗</a> <a href="../benchmarks/lp.csv" download>CSV ↓</a>
+            <small>线性规划</small></th><td data-label="总数">98</td><td data-label="已用">27</td><td data-label="新题计时">71</td><td data-label="新题超限">0</td><td data-label="新题证明最优"><b>9 → 23 / 71</b><small>v6 → v9</small></td></tr><tr data-family="mip"><th scope="row">
+            <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 ↗</a> <a href="../benchmarks/mip.csv" download>CSV ↓</a>
+            <small>混合整数 · 基准集 v2</small></th><td data-label="总数">240</td><td data-label="已用">6</td><td data-label="新题计时">7</td><td data-label="新题超限">227</td><td data-label="新题证明最优"><b>0 → 0 / 234</b><small>v8 → v10</small></td></tr><tr data-family="convex"><th scope="row">
+            <a href="https://www.doc.ic.ac.uk/research/technicalreports/1997/DTR97-6.pdf">Maros–Mészáros ↗</a> <a href="../benchmarks/convex.csv" download>CSV ↓</a>
+            <small>凸二次规划 · MAT</small></th><td data-label="总数">138</td><td data-label="已用">12</td><td data-label="新题计时">0</td><td data-label="新题超限">126</td><td data-label="新题证明最优">仅查规模</td></tr><tr data-family="nonconvex"><th scope="row">
+            <a href="https://qplib.zib.de/instances.html">QPLIB ↗</a> <a href="../benchmarks/nonconvex.csv" download>CSV ↓</a>
+            <small>连续非凸子集</small></th><td data-label="总数">102</td><td data-label="已用">0</td><td data-label="新题计时">0</td><td data-label="新题超限">102</td><td data-label="新题证明最优">仅查规模</td></tr></tbody></table>
+      </div>
+      <p class="oa-foot">Netlib 全部计时。MIPLIB 限 256 列、512 行。<b>对进入计时的 7 道 MIPLIB 新题，两个版本均报告 <code>import_error</code>。</b>备用流程返回的状态无法说明求解进行到了哪一步。
+        <a href="../benchmarks/mip-diagnostics.csv" download>MIPLIB 逐题诊断 · CSV ↓</a></p>
+      <p class="oa-foot">事后单独诊断时，新版读取器能解析 7 题中的 6 题，其中 5 题有精确 LP 松弛下界，但 5 个解都违反了整数要求。
+        <a href="../benchmarks/mip-relaxations.csv" download>根节点松弛复验 · CSV ↓</a></p>
+      <p class="oa-foot">凸二次规划新题均超过 8 个变量或 64 行。连续非凸题最少有 17 个变量，超过 8 个变量的上限。</p>
+      <p class="oa-foot">单线程，每次限时 10 秒，第二次交换版本顺序。两次均通过核验才计分。按原始 MPS 核对可行点，绝对容差为 10⁻⁶，在解析后的模型上精确复验证书。本次只复测 RSI 历史版本，下方与其他求解器的同场对照仅覆盖已用题。</p>
+      <details>
+        <summary>按规模看 Netlib · 1,025 至 2,048 个变量的题新增 8 份证明</summary>
+        <a href="../benchmarks/coverage.zh-CN.svg" class="oa-size-chart">
+          <img width="900" height="456" loading="lazy" src="../benchmarks/coverage.zh-CN.svg"
+            alt="新增 Netlib 题中，1,025 至 2,048 个变量的最优证明从 0/22 增至 8/22。更大的题两版均未证明最优。">
+        </a>
+        <p class="oa-foot">规模更大的 30 题两版均未证明最优。各组稀疏度和应用来源也有差异。点击图表放大。</p>
+      </details>
+      <details>
+        <summary>展开对照新题和已用题的可行解、界与最优证明</summary>
+        <div class="oa-scroll" tabindex="0" role="region" aria-label="分组成绩">
+          <table><thead><tr><th scope="col">题组</th><th scope="col">版本</th><th scope="col">可行解通过核验</th><th scope="col">有可验证界</th><th scope="col">证明最优</th></tr></thead><tbody><tr><th scope="row">Netlib LP · 新题</th><td>v6 → v9</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td></tr><tr><th scope="row">Netlib LP · 已用题</th><td>v6 → v9</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td></tr><tr><th scope="row">MIPLIB 2017 · 新题</th><td>v8 → v10</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td></tr><tr><th scope="row">MIPLIB 2017 · 已用题</th><td>v8 → v10</td><td>6 → 6 / 6</td><td>6 → 6 / 6</td><td>1 → 1 / 6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">在已用的 6 道 MIPLIB 题上，按缩放误差 10⁻⁶ 统计，命中参考值的题从 2 道增至 4 道，但两版各只证明了 1 道最优。例如，v10 在 pk1 上达到了官方公布的成本 11，自己只能证明下界为 0。
+          <a href="../benchmarks/reference-check.json">事后数值对照 · JSON</a></p>
+        <p class="oa-foot">可行解给出目标值区间的一端，经核验的界给出另一端。两端相等才能证明最优。下方历轮 RSI 图表沿用当时的实验，其中包含为测试特定算法生成的题。</p>
+      </details>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.zh-CN.md">选题与复现 ↗</a> ·
+        <a href="../benchmarks/protocol.json">预先锁定的方案 · JSON</a> ·
+        <a href="../benchmarks/summary.json">汇总 · JSON</a> ·
+        <a href="../benchmarks/results.csv" download>逐题结果 · CSV ↓</a></p>
+    </section>
+  </div>
+    <div class="progress-story oa-benchmarks">
+    <section id="cvrp" aria-labelledby="cvrp-title">
+      <span class="oa-index">独立实验 · 车辆路径启发式算法</span>
+      <h2 id="cvrp-title">我们的配送路线比已知最好方案长多少？</h2>
+      <p>我们测试了 <a href="https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances">CVRPLIB X ↗</a> 全部 100 道题，每题有 100 至 1,000 位客户。与 Clarke–Wright 加 2-opt 基线相比，迭代局部搜索在 <b>100 道题</b>上缩短了总路程。与已知最好方案的差距中位数从 <b>5.40% 降至 4.13%</b>，耗时中位数从 <b>5.71 毫秒增至 21.68 毫秒</b>。</p>
+      <div class="oa-route-study">
+        <a class="oa-size-chart" href="../benchmarks/cvrp/coverage.zh-CN.svg"><img width="900" height="470" loading="lazy" src="../benchmarks/cvrp/coverage.zh-CN.svg"
+          alt="按客户数比较三种方法与参考路程的差距中位数，以及耗时中位数（对数轴）。">打开完整图表 ↗</a>
+        <div>
+          <h3>这些结果能证明什么？</h3>
+          <p class="oa-foot">三种方法在 100 道题上均通过两次核验。每个客户必须恰好服务一次，车辆不得超载。核验器还会重新计算总路程。</p>
+          <p class="oa-foot">两种改进都保留迄今最好的方案，保证总路程不超过基线。能否进一步缩短，取决于具体题目。</p>
+          <p class="oa-foot">已知最好路程用作参考。要证明最优，还需给出与路程相等、能独立核验的下界。迭代搜索证明最优的题数为 <b>0/100</b>。</p>
+        </div>
+      </div>
+      <details>
+        <summary>展开比较三种方法的路线质量、耗时与证明</summary>
+        <p class="oa-foot">表中两种改进均以 Clarke–Wright 加 2-opt 为基线。在跨路线局部搜索的基础上，迭代局部搜索又缩短了 <b>79 题</b>的总路程，其余 21 题持平。</p>
+        <div class="oa-scroll oa-catalog">
+          <table aria-label="车辆路径实验结果"><thead><tr><th scope="col">方法</th><th scope="col">核验通过</th><th scope="col">差距中位数</th><th scope="col">耗时中位数</th><th scope="col">更短 / 持平 / 更长</th><th scope="col">命中参考值</th><th scope="col">证明最优</th></tr></thead><tbody><tr data-method="savings"><th scope="row">Clarke–Wright + 2-opt</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">5.40%</td><td data-label="耗时中位数">5.71 ms</td><td data-label="更短 / 持平 / 更长">基线</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr><tr data-method="descent"><th scope="row">跨路线局部搜索</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">4.68%</td><td data-label="耗时中位数">7.15 ms</td><td data-label="更短 / 持平 / 更长">100 / 0 / 0</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr><tr data-method="iterated"><th scope="row">迭代局部搜索</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">4.13%</td><td data-label="耗时中位数">21.68 ms</td><td data-label="更短 / 持平 / 更长">100 / 0 / 0</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">基线用 Clarke–Wright 节约算法合并路线，再用 2-opt 缩短每条路线。第二种方法还在路线之间调整客户分配。第三种方法扰动方案后重复局部搜索。</p>
+        <p class="oa-foot">共 600 次确定性运行，单线程，每次限时 5 秒，含启动和解析，核验另计。第二遍交换运行顺序，每种方法逐题取两次核验中较长的总路程。差距 = 100 ×（总路程 / 已知最好路程 − 1）%。命中指总路程等于参考值。本次未计时对照其他求解器。
+           <a href="../benchmarks/cvrp/run.json">运行环境 · JSON</a> ·
+           <a href="../benchmarks/cvrp/checks.json.gz" download>下界与复验 · JSON.gz ↓</a></p>
+      </details>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/README.zh-CN.md">方法与复现 ↗</a> ·
+        <a href="../benchmarks/cvrp/instances.csv" download>题目清单 · CSV ↓</a> ·
+        <a href="../benchmarks/cvrp/protocol.json">实验方案 · JSON</a> ·
+        <a href="../benchmarks/cvrp/summary.json">汇总 · JSON</a> ·
+        <a href="../benchmarks/cvrp/results.csv" download>结果 · CSV ↓</a> ·
+        <a href="../benchmarks/cvrp/routes.jsonl.gz" download>路线 · JSONL.gz ↓</a></p>
+    </section>
+  </div>
     <div class="progress-story">
     <section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">01 / RSI 进展</span>
-      <h2 id="progress-title">九轮 RSI，分别改进了什么？</h2>
+      <h2 id="progress-title">十轮 RSI，分别改进了什么？</h2>
       <p>递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。</p>
       <div class="oa-row oa-time oa-labels">
         <h3>耗时变化 · 同一批 45 题</h3>
@@ -118,13 +213,17 @@
           <span class="oa-version">v9</span><span><b>带显式边界的线性规划新题</b><small>对照上一版线性规划算法 v6。另测 27 道 Netlib 旧题，v9 证明了 27 题最优。</small></span>
           <span class="oa-bar">12 → 60 / 60
             <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
-          </span><strong>+48</strong><span aria-hidden="true">↗</span></a>
-      <p class="oa-foot">每行只比较同一批题。在第 7 轮的 60 题中，全部都有可验证下界，只有 46 题证明最优。第 8、9 轮以新题计分，旧题单独检查是否退步。</p>
+          </span><strong>+48</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
+          <span class="oa-version">v10</span><span><b>混合整数覆盖新题</b><small>未达到新增 4 份证明的门槛。另测 12 道残差最小化新题，其中 12 题成本降低。</small></span>
+          <span class="oa-bar">20 → 20 / 20
+            <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
+          </span><strong>0</strong><span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">每行只比较同一批题。在第 7 轮的 60 题中，全部都有可验证下界，只有 46 题证明最优。第 8 至 10 轮以新题计分，旧题单独检查是否退步。</p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / 商业求解器对照</span>
       <h2 id="gap-title">我们离 COPT 还有多远？</h2>
-      <p>线性规划的最新同场对照来自第 9 轮，整数规划的最近一次同场对照来自第 7 轮。第 8 轮只复测了我们自己的算法。</p>
+      <p>第 9 轮在线性规划上比较覆盖率和速度。第 10 轮在混合整数规划上比较相同时限内找到的解的质量。</p>
       <div class="oa-pair">
         <div>
           <h3>线性规划 · v9</h3>
@@ -143,27 +242,31 @@
           <a href="#round-9">查看 LP 实验 →</a>
         </div>
         <div>
-          <h3>混合整数规划 · v7</h3>
-          <h4>对 COPT，2 胜 2 平 2 负</h4>
-          <p>6 道 MIPLIB 2017 题，比较可行解的目标值</p>
-          <div class="oa-record" data-peer="copt" data-record="2/2/2">
-          <b>vs COPT</b><span>2 胜</span><span>2 平</span><span>2 负</span></div><div class="oa-record" data-peer="highs" data-record="1/1/4">
-          <b>vs HiGHS</b><span>1 胜</span><span>1 平</span><span>4 负</span></div>
-          <p>逐题取两家对照中较好的成绩，v7 有 4 题落后，只有 1 题证明最优。单独复测时，v8 找到 6 个可行解，证明了其中 1 题最优。</p>
-          <a href="#round-7">查看整数规划同场实验 →</a>
+          <h3>v10 · 6 道 MIPLIB 2017 开发题</h3>
+          <h4>6/6 有可行解，1/6 证明最优</h4>
+          <p>混合整数规划 · 比较可行解的目标值</p>
+          <div class="oa-record" data-peer="copt" data-record="3/2/1">
+          <b>vs COPT</b><span>3 胜</span><span>2 平</span><span>1 负</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
+          <b>vs HiGHS</b><span>4 胜</span><span>1 平</span><span>1 负</span></div>
+          <p>与 v8 相比，v10 在 4 题上找到了更好的解，在 3 题上收紧了下界。两家对照都在 gen-ip054 上领先，v10 的成本比 COPT 高 48.05。</p>
+          <a href="#round-10">查看整数规划同场实验 →</a>
         </div>
       </div>
-      <p class="oa-foot"><b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题未测。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。</p>
+      <p class="oa-foot"><b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题没有这组同场对照。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。</p>
+      <p class="oa-foot"><b>neos5</b> 上，两版的成本同为 15，可核验的下界从 13 提升到 13.75。COPT 自报的数值下界为 14。
+        <a href="../rsi-v10/bounds.csv">下界与差距 · CSV</a>
+      </p>
       <details id="objectives">
         <summary>逐题比较 6 个目标值和我们的可验证下界</summary>
-        <p>目标值越小越好，每题取四次中最差的值。四舍五入前绝对差不超过 10⁻⁶ 计平。横线表示没有通过核验的解，末列为 v7 减去 COPT。</p>
+        <p>成本越低越好，下界越高越好。每题取四次中最差的成本和最弱的下界。v8 和 v10 的区间向外舍入，舍入前绝对差不超过 10⁻⁶ 计平。</p>
         <div class="oa-scroll" tabindex="0" role="region" aria-label="整数规划目标值">
-          <table><thead><tr><th scope="col">模型</th><th scope="col">v6</th><th scope="col">v7</th>
-          <th scope="col">COPT</th><th scope="col">HiGHS</th><th scope="col">v7 下界</th><th scope="col">v7 − COPT</th>
-          </tr></thead><tbody><tr data-model="gen-ip002"><th scope="row">gen-ip002</th><td>−4595.535</td><td>−4761.708</td><td>−4655.736</td><td>−4762.787</td><td>−4840.542</td><td>−105.971</td></tr><tr data-model="gen-ip054"><th scope="row">gen-ip054</th><td>7366.683</td><td>6920.904</td><td>6841.618</td><td>6862.286</td><td>6765.209</td><td>+79.286</td></tr><tr data-model="markshare2"><th scope="row">markshare2</th><td>—</td><td>65</td><td>70</td><td>37</td><td>0</td><td>−5</td></tr><tr data-model="markshare_4_0"><th scope="row">markshare_4_0</th><td>1</td><td>1</td><td>1</td><td>5</td><td>1</td><td>持平</td></tr><tr data-model="neos5"><th scope="row">neos5</th><td>16</td><td>15</td><td>15</td><td>15</td><td>13</td><td>持平</td></tr><tr data-model="pk1"><th scope="row">pk1</th><td>—</td><td>19</td><td>15</td><td>16</td><td>0</td><td>+4</td></tr></tbody></table>
+          <table><thead><tr><th scope="col">模型</th><th scope="col">v8</th><th scope="col">v10</th>
+          <th scope="col">COPT</th><th scope="col">HiGHS</th><th scope="col">v8 下界</th><th scope="col">v10 下界</th><th scope="col">v10 − COPT</th>
+          </tr></thead><tbody><tr data-model="gen-ip002"><th scope="row">gen-ip002</th><td>−4761.707</td><td>−4783.733</td><td>−4655.736</td><td>−4762.787</td><td>−4840.542</td><td>−4828.786</td><td>−127.997</td></tr><tr data-model="gen-ip054"><th scope="row">gen-ip054</th><td>6920.904</td><td>6889.668</td><td>6841.618</td><td>6862.286</td><td>6765.209</td><td>6775.753</td><td>+48.049</td></tr><tr data-model="markshare2"><th scope="row">markshare2</th><td>65</td><td>17</td><td>70</td><td>37</td><td>0</td><td>0</td><td>−53</td></tr><tr data-model="markshare_4_0"><th scope="row">markshare_4_0</th><td>1</td><td>1</td><td>1</td><td>5</td><td>1</td><td>1</td><td>持平</td></tr><tr data-model="neos5"><th scope="row">neos5</th><td>15</td><td>15</td><td>15</td><td>15</td><td>13</td><td>13.75</td><td>持平</td></tr><tr data-model="pk1"><th scope="row">pk1</th><td>19</td><td>11</td><td>15</td><td>16</td><td>0</td><td>0</td><td>−4</td></tr></tbody></table>
         </div>
-        <p>neos5 上三方都得到 15，但 v7 只能证明最优值在 [13, 15] 之间。pk1 上我们的成本为 19，比 COPT 的 15 高 26.7%。</p>
-        <a href="../rsi-v7/results.csv">完整数值 · CSV</a>
+        <p>COPT 和 HiGHS 分别在 1/6 和 0/6 题上报告数值最优。如果经过核验的下界与可行解成本严格相等，就证明了最优。</p>
+        <a href="../rsi-v10/results.csv">完整数值 · CSV</a> ·
+        <a href="#round-7">回看第 7 轮同场对照 →</a>
       </details>
       <details id="prior-comparison">
         <summary>截至 v6 的原始 11 题对照</summary>
@@ -193,7 +296,7 @@
       <span class="oa-index">03 / 下一轮实验</span>
       <h2 id="next-title">接下来，怎样才算有进展？</h2>
       <ol>
-        <li><b>整数规划</b><span>测试在相同预算内提前核验证明，收紧 5 道 MIPLIB 题的上下界。在更大的模型上与 COPT 和 HiGHS 同场对照。</span></li>
+        <li><b>整数规划</b><span>收紧 5 道尚未证明最优的 MIPLIB 题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。</span></li>
         <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 27 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
         <li><b>非凸优化</b><span>168 道多项式题全部达到参考值，但只有 91 题证明了最优。下一步收紧 42 道耦合问题的全局下界。</span></li>
       </ol>
@@ -204,7 +307,45 @@
       <h2>实验证据</h2>
       <a href="../rsi.html#rounds">完整 RSI 报告与数据 ↗</a>
     </div>
-    <details class="oa-chapter"><summary>v9 · 带显式变量界的线性规划</summary>
+    <details class="oa-chapter"><summary>v10 · 混合整数覆盖与残差最小化</summary>
+<section class="section v5-result" id="round-10" aria-labelledby="v10-heading">
+  <div class="section-heading">
+    <div class="eyebrow">RSI · 第 10 轮 · 混合整数线性规划</div>
+    <h2 id="v10-heading">多重覆盖新题中证明最优的题数 · 20 → 20 / 20</h2>
+    <p class="lede">本轮未达到新增 4 份证明的目标。上一版整数算法 v8 已经证明全部 20 题最优。原定的多重覆盖题过于简单，无法区分两种方法。 覆盖题的求解中位耗时从 84.7 变为 84.3 毫秒。</p>
+  </div>
+  <div class="sweep-plots"><figure><figcaption>多重覆盖 · 每档 4 题中证明最优的题数</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="多重覆盖 · 每档 4 题中证明最优的题数"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">1</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">2</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">3</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">4</text><text x="44.0" y="205" text-anchor="middle">12</text><text x="137.0" y="205" text-anchor="middle">16</text><text x="230.0" y="205" text-anchor="middle">20</text><text x="323.0" y="205" text-anchor="middle">24</text><text x="416.0" y="205" text-anchor="middle">28</text><text x="230" y="229" text-anchor="middle">二元变量数，另有 4 个连续变量</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v8 · 12 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 24.00)" color="#ae5819"><title>v8 · 16 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 24.00)" color="#ae5819"><title>v8 · 20 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 24.00)" color="#ae5819"><title>v8 · 24 → 4</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 24.00)" color="#ae5819"><title>v8 · 28 → 4</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v10 · 12 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 24.00)" color="#006950"><title>v10 · 16 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 24.00)" color="#006950"><title>v10 · 20 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 24.00)" color="#006950"><title>v10 · 24 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v10 · 28 → 4</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>残差最小化 · 上下界之差的中位数</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="残差最小化 · 上下界之差的中位数"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 150.4h372" stroke="#dae4e1"/><text x="33" y="155.4" text-anchor="end">10</text><path d="M44 118.8h372" stroke="#dae4e1"/><text x="33" y="123.8" text-anchor="end">20</text><path d="M44 87.2h372" stroke="#dae4e1"/><text x="33" y="92.2" text-anchor="end">30</text><path d="M44 55.6h372" stroke="#dae4e1"/><text x="33" y="60.6" text-anchor="end">40</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">50</text><text x="44.0" y="205" text-anchor="middle">36</text><text x="230.0" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">60</text><text x="230" y="229" text-anchor="middle">二元变量数，另有 6 个连续变量</text><g stroke="#ae5819" fill="none"><polyline points="44.00,44.54 230.00,84.04 416.00,50.86" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 44.54)" color="#ae5819"><title>v8 · 36 → 43.5</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 84.04)" color="#ae5819"><title>v8 · 48 → 31</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 50.86)" color="#ae5819"><title>v8 · 60 → 41.5</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,129.86 230.00,136.18 416.00,142.50" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 129.86)" color="#006950"><title>v10 · 36 → 16.5</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 136.18)" color="#006950"><title>v10 · 48 → 14.5</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 142.50)" color="#006950"><title>v10 · 60 → 12.5</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+  <p>残差题的搜索每次尝试翻转一个或两个二元变量。12 题中，v10 有 12 题降低了四次运行中最差的成本。下界仍全部为零，曲线展示每档 4 题的上下界差距中位数。另在 6 道 MIPLIB 开发题上重跑了<a href="#objectives">与 COPT 和 HiGHS 的同场对照</a>。</p>
+  <div class="v5-pair">
+    <div>
+      <h3>已证明最优 · v8 → v10</h3>
+      <ul><li>多重覆盖新题<b>20 → 20 / 20</b></li><li>残差最小化新题<b>0 → 0 / 12</b></li><li>装填对照题<b>1 → 1 / 2</b></li><li>MIPLIB 2017 · 6 道开发题<b>1 → 1 / 6</b></li></ul>
+      <p><strong>未达门槛。</strong> 覆盖新题至少多证明 4 题最优，MIPLIB 至少有 1 题改善可行解或收紧下界。全部 40 题均须保住可行性、目标值、下界和证明。</p>
+    </div>
+    <div class="v5-replay">
+      <h3>如何用分支证明下界</h3>
+      <p>每次分支都保留一个整数决策的两种取值范围。核验器根据原始约束、对偶价格和变量界，重新计算每个叶节点的成本下界。所有叶节点下界的最小值适用于整棵树。如果它等于可行解的成本，就证明了最优。</p>
+      <a href="MixedV10.lean" download>Lean 下界定理 ↓</a>
+      <p class="note">Lean 核验所列的数学规则，每份证书另由独立程序复验。</p>
+    </div>
+  </div>
+  <details>
+    <summary>查看各档规模耗时，包含失败的运行</summary>
+    <div class="sweep-plots"><figure><figcaption>多重覆盖 · 惩罚耗时，秒，对数轴</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="多重覆盖 · 惩罚耗时，秒，对数轴"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0.01</text><path d="M44 134.1h372" stroke="#dae4e1"/><text x="33" y="139.1" text-anchor="end">0.1</text><path d="M44 86.3h372" stroke="#dae4e1"/><text x="33" y="91.3" text-anchor="end">1</text><path d="M44 38.4h372" stroke="#dae4e1"/><text x="33" y="43.4" text-anchor="end">10</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">20</text><text x="44.0" y="205" text-anchor="middle">12</text><text x="137.0" y="205" text-anchor="middle">16</text><text x="230.0" y="205" text-anchor="middle">20</text><text x="323.0" y="205" text-anchor="middle">24</text><text x="416.0" y="205" text-anchor="middle">28</text><text x="230" y="229" text-anchor="middle">二元变量数，另有 4 个连续变量</text><g stroke="#ae5819" fill="none"><polyline points="44.00,139.10 137.00,138.90 230.00,137.51 323.00,135.29 416.00,134.56" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 139.10)" color="#ae5819"><title>v8 · 12 → 0.078775</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 138.90)" color="#ae5819"><title>v8 · 16 → 0.079534</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 137.51)" color="#ae5819"><title>v8 · 20 → 0.08501</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 135.29)" color="#ae5819"><title>v8 · 24 → 0.094589</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 134.56)" color="#ae5819"><title>v8 · 28 → 0.097967</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,139.36 137.00,138.87 230.00,137.17 323.00,135.37 416.00,134.48" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 139.36)" color="#006950"><title>v10 · 12 → 0.077777</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 138.87)" color="#006950"><title>v10 · 16 → 0.079637</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 137.17)" color="#006950"><title>v10 · 20 → 0.08643</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 135.37)" color="#006950"><title>v10 · 24 → 0.094218</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 134.48)" color="#006950"><title>v10 · 28 → 0.098345</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>残差最小化 · 耗时中位数，秒，对数轴</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="残差最小化 · 耗时中位数，秒，对数轴"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0.01</text><path d="M44 134.1h372" stroke="#dae4e1"/><text x="33" y="139.1" text-anchor="end">0.1</text><path d="M44 86.3h372" stroke="#dae4e1"/><text x="33" y="91.3" text-anchor="end">1</text><path d="M44 38.4h372" stroke="#dae4e1"/><text x="33" y="43.4" text-anchor="end">10</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">20</text><text x="44.0" y="205" text-anchor="middle">36</text><text x="230.0" y="205" text-anchor="middle">48</text><text x="416.0" y="205" text-anchor="middle">60</text><text x="230" y="229" text-anchor="middle">二元变量数，另有 6 个连续变量</text><g stroke="#ae5819" fill="none"><polyline points="44.00,105.41 230.00,100.98 416.00,127.27" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 105.41)" color="#ae5819"><title>v8 · 36 → 0.398317</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 100.98)" color="#ae5819"><title>v8 · 48 → 0.492857</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 127.27)" color="#ae5819"><title>v8 · 60 → 0.139156</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,90.42 230.00,86.36 416.00,91.05" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 90.42)" color="#006950"><title>v10 · 36 → 0.81913</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 86.36)" color="#006950"><title>v10 · 48 → 0.995677</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 91.05)" color="#006950"><title>v10 · 60 → 0.794731</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+    <p>每个方法使用单线程，每次限时 10 秒。4 次运行全部通过核验才计入题数。PAR-2 对每次缺少证明的运行按 20 秒计，再对全部耗时求平均，数值越小越好。残差图取该档所有运行的中位耗时，不加罚时。</p>
+  </details>
+  <div class="sweep-links"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v10/README.zh-CN.md">方法与局限 ↗</a><a href="../rsi-v10/curves.zh-CN.svg">规模曲线</a><a href="../rsi-v10/protocol.json">实验规则</a><a href="../rsi-v10/results.csv">逐题结果</a><a href="../rsi-v10/summary.json">摘要</a><a href="../rsi-v10/run.json">运行环境</a><a href="../rsi-v10/trials.jsonl.gz">368 次运行</a><a href="../rsi-v10/proofs.jsonl.gz">证书</a><a href="../rsi-v10/bounds.csv">MIPLIB 下界与差距</a><a href="../rsi-v10/example.lean">Lean 示例</a></div>
+  <div id="stress-10" class="v10-followup">
+    <h3>单独补测 · 证明最优的题数 · 2 → 18 / 20</h3>
+    <p>看到基线成绩后，我们另行锁定了 20 道更难的新题。每题有 24 到 72 个二元变量和 8 个连续变量，每条约束要求 6 个变量之和至少为 2。两版算法都保持不变，补测结果不计入第 10 轮成绩。</p>
+    <div class="sweep-plots"><figure><figcaption>多重覆盖 · 每档 4 题中证明最优的题数</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="多重覆盖 · 每档 4 题中证明最优的题数"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 142.5h372" stroke="#dae4e1"/><text x="33" y="147.5" text-anchor="end">1</text><path d="M44 103.0h372" stroke="#dae4e1"/><text x="33" y="108.0" text-anchor="end">2</text><path d="M44 63.5h372" stroke="#dae4e1"/><text x="33" y="68.5" text-anchor="end">3</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">4</text><text x="44.0" y="205" text-anchor="middle">24</text><text x="106.0" y="205" text-anchor="middle">32</text><text x="168.0" y="205" text-anchor="middle">40</text><text x="292.0" y="205" text-anchor="middle">56</text><text x="416.0" y="205" text-anchor="middle">72</text><text x="230" y="229" text-anchor="middle">二元变量数，另有 8 个连续变量</text><g stroke="#ae5819" fill="none"><polyline points="44.00,103.00 106.00,182.00 168.00,182.00 292.00,182.00 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 103.00)" color="#ae5819"><title>v8 · 24 → 2</title><circle r="6" stroke-width="2"/></g><g transform="translate(106.00 182.00)" color="#ae5819"><title>v8 · 32 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(168.00 182.00)" color="#ae5819"><title>v8 · 40 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(292.00 182.00)" color="#ae5819"><title>v8 · 56 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v8 · 72 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 106.00,24.00 168.00,24.00 292.00,24.00 416.00,103.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v10 · 24 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(106.00 24.00)" color="#006950"><title>v10 · 32 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(168.00 24.00)" color="#006950"><title>v10 · 40 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(292.00 24.00)" color="#006950"><title>v10 · 56 → 4</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 103.00)" color="#006950"><title>v10 · 72 → 2</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>多重覆盖 · 惩罚耗时，秒，对数轴</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v8</span><span style="--series:#006950">● v10</span></div><svg role="img" viewBox="0 0 446 232" aria-label="多重覆盖 · 惩罚耗时，秒，对数轴"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0.01</text><path d="M44 134.1h372" stroke="#dae4e1"/><text x="33" y="139.1" text-anchor="end">0.1</text><path d="M44 86.3h372" stroke="#dae4e1"/><text x="33" y="91.3" text-anchor="end">1</text><path d="M44 38.4h372" stroke="#dae4e1"/><text x="33" y="43.4" text-anchor="end">10</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">20</text><text x="44.0" y="205" text-anchor="middle">24</text><text x="106.0" y="205" text-anchor="middle">32</text><text x="168.0" y="205" text-anchor="middle">40</text><text x="292.0" y="205" text-anchor="middle">56</text><text x="416.0" y="205" text-anchor="middle">72</text><text x="230" y="229" text-anchor="middle">二元变量数，另有 8 个连续变量</text><g stroke="#ae5819" fill="none"><polyline points="44.00,38.23 106.00,24.00 168.00,24.00 292.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 38.23)" color="#ae5819"><title>v8 · 24 → 10.0863</title><circle r="6" stroke-width="2"/></g><g transform="translate(106.00 24.00)" color="#ae5819"><title>v8 · 32 → 20</title><circle r="6" stroke-width="2"/></g><g transform="translate(168.00 24.00)" color="#ae5819"><title>v8 · 40 → 20</title><circle r="6" stroke-width="2"/></g><g transform="translate(292.00 24.00)" color="#ae5819"><title>v8 · 56 → 20</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 24.00)" color="#ae5819"><title>v8 · 72 → 20</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,117.31 106.00,106.63 168.00,98.68 292.00,75.87 416.00,37.91" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 117.31)" color="#006950"><title>v10 · 24 → 0.224615</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(106.00 106.63)" color="#006950"><title>v10 · 32 → 0.375484</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(168.00 98.68)" color="#006950"><title>v10 · 40 → 0.550435</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(292.00 75.87)" color="#006950"><title>v10 · 56 → 1.64949</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 37.91)" color="#006950"><title>v10 · 72 → 10.2423</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
+    <p>补测中 1 题的解更好。72 个二元变量这一档，v10 证明了 4 题中的 2 题最优。整体中位耗时从 350 增至 508 毫秒。PAR-2 把每次缺少证明的耗时按 20 秒计。</p>
+    <div class="sweep-links"><a href="../rsi-v10/stress/protocol.json">实验规则</a><a href="../rsi-v10/stress/results.csv">逐题结果</a><a href="../rsi-v10/stress/summary.json">摘要</a><a href="../rsi-v10/stress/run.json">运行环境</a><a href="../rsi-v10/stress/proofs.jsonl.gz">证书</a>
+      <a href="../rsi-v10/stress/trials.jsonl.gz">160 次补测运行</a>
+    </div>
+  </div>
+</section>
+</details><details class="oa-chapter"><summary>v9 · 带显式变量界的线性规划</summary>
 <section class="section v5-result" id="round-9" aria-labelledby="v9-heading">
   <div class="section-heading">
     <div class="eyebrow">RSI · 第 9 轮 · 带显式边界的线性规划</div>
@@ -1164,11 +1305,16 @@ cargo build --locked -p optimize-cli --bin oa
 </div>
 <div class="task-group">
   <h3>第三阶段 · 在相同预算下扩大可解规模</h3>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>增加车辆路径基准</span></summary><p>CVRPLIB X的 100 个算例均提供原始输入来源、可复验路线、独立下界和单独的解质量成绩。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>测试启发式的解质量如何随时间变化</span></summary><p>X 组转为回归集。预留其他公开 CVRP 题族，与 PyVRP 等成熟路径求解器在相同时间限制下对照。固定种子、距离取整和车辆规则，公布首次得到可行路线的时间、差距曲线和失败次数。TSP、背包、指派、项目调度分别计分。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>建立公开题库</span></summary><p>四套公开清单记录使用历史、输入哈希、全部超限题和 444 次归档运行。自生成题单独用于诊断和规模测试。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>开发候选算法前冻结下一轮公开对照</span></summary><p>按应用家族分组，留出未用家族，公布资源和证明标准。本次计时的 111 题转入回归集，各类成绩分开报告。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>核验整数解质量</span></summary><p>第 7 轮核验线性松弛对偶乘子和整数舍入。60 道合成题新增 28 个有证明的有限区间，其中 14 道新获最优性证明。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>证明更多公开线性规划的最优性</span></summary><p>第 6 轮实验版在 27 道 Netlib 题上保留旧有 4 份证明，新增 14 份。其中 8 份来自新增的 17 题，超过预设的 4 份目标。产品 CLI 尚未改动。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>核验线性规划的显式变量界</span></summary><p>第 9 轮支持显式上下界、固定和自由变量、区间约束。按原模型核验，计入固定变量对目标值的贡献，保留了全部 v6 Netlib 证明。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>补齐装填问题的证明</span></summary><p>第 8 轮证明了此前未闭合的 14 道旧装填题，新题另增 11 份证明。公开整数题证明覆盖没有提高。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>把可核验的线性松弛界用于通用混合整数搜索</span></summary><p>优先做 MIPLIB，暂缓增加简单背包题。在原模型上复验根节点松弛界，测量与最好可行解的差距。保留 12 道尚未证明最优的强相关背包题，用来回归测试整数舍入和覆盖不等式。每题有 64 件物品，收益等于重量加 10。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>把可核验的线性松弛界用于混合整数搜索</span></summary><p>第 10 轮在原模型上复验每次整数分支的两侧，包括搜索提前停止时尚未展开的分支。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>加强薄弱的下界</span></summary><p>在 MIPLIB 上验证残差割和覆盖割。保留 12 道强相关背包题，用来回归测试整数舍入和覆盖不等式。每题有 64 件物品，收益等于重量加 10。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>证明更多 0–1 背包的最优性</span></summary><p>第 5 轮在 180 道合成新题上将证明最优的题数从 133 提高到 145。另有 60 道回归题，其中一题的 49 节点证明已通过 Lean 核验。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>分五条路线独立验收</span></summary><p>211 条实验记录覆盖原 45 道回归题，每种方法运行两次并保留证据。实验室保留线性与混合整数、有界多项式、组合与黑盒候选。凸二次候选在训练集未取得提升。详见最优证明数。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>统一调度构造预算</span></summary><p>48 道 J30 双方各构造 64 份日程，LNS 对随机重启 18 胜、4 负。约束传播额外闭合 7 道 LNS 的界。</p></details>
@@ -1200,6 +1346,8 @@ cargo build --locked -p optimize-cli --bin oa
     <section class="section" id="sources">
       <div class="section-heading"><div class="eyebrow">里程碑</div><h2>项目记录</h2></div>
       <dl class="record">
+        <dt>2026 年 12 月 15 日 · RSI 第 10 轮</dt>
+        <dd><a href="#round-10">混合整数规划</a>测试 32 道新题，并在 6 道 MIPLIB 旧题上与 COPT、HiGHS 同场对照。</dd>
         <dt>2026 年 12 月 15 日 · RSI 第 9 轮</dt>
         <dd><a href="#round-9">线性规划</a>在 60 道新题上检验显式变量界，并重测同一批 27 道 Netlib。</dd>
         <dt>2026 年 12 月 15 日 · RSI 第 8 轮</dt>

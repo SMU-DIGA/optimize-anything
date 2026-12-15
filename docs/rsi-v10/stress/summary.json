@@ -1,0 +1,256 @@
+{
+  "additional": {
+    "proved": 16
+  },
+  "attempts": 160,
+  "files": {
+    "proofs.jsonl.gz": "d00d52f17f899897e54972730a622aa375f76bba539c96f053a99d61cf36c3dc",
+    "run.json": "ee4fcf044dec082c610e8b7fc5c609a06f7af3df8f59340883c61ef41205fe92",
+    "trials.jsonl.gz": "4d99626d3cfb25b59bfed690ba3b683215035e1c8d5f954ae5f118276528e387"
+  },
+  "models": 20,
+  "post_hoc": true,
+  "scaling": {
+    "stress": [
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "sparse-24-10201",
+          "sparse-24-10204"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 24,
+        "stronger_bounds": [
+          "sparse-24-10201",
+          "sparse-24-10204"
+        ],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 247.677,
+          "par2_ms": 224.615,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 229.892,
+          "par2_ms": 10086.262,
+          "proved": 2
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "sparse-32-10201",
+          "sparse-32-10202",
+          "sparse-32-10203",
+          "sparse-32-10204"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 32,
+        "stronger_bounds": [
+          "sparse-32-10201",
+          "sparse-32-10202",
+          "sparse-32-10203",
+          "sparse-32-10204"
+        ],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 369.291,
+          "par2_ms": 375.484,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 350.288,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "sparse-40-10201",
+          "sparse-40-10202",
+          "sparse-40-10203",
+          "sparse-40-10204"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 40,
+        "stronger_bounds": [
+          "sparse-40-10201",
+          "sparse-40-10202",
+          "sparse-40-10203",
+          "sparse-40-10204"
+        ],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 540.351,
+          "par2_ms": 550.435,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 514.131,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "sparse-56-10201",
+          "sparse-56-10202",
+          "sparse-56-10203",
+          "sparse-56-10204"
+        ],
+        "improved": [
+          "sparse-56-10201"
+        ],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 56,
+        "stronger_bounds": [
+          "sparse-56-10201",
+          "sparse-56-10202",
+          "sparse-56-10203",
+          "sparse-56-10204"
+        ],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 1748.574,
+          "par2_ms": 1649.495,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 1617.783,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "sparse-72-10202",
+          "sparse-72-10204"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 72,
+        "stronger_bounds": [
+          "sparse-72-10201",
+          "sparse-72-10202",
+          "sparse-72-10203",
+          "sparse-72-10204"
+        ],
+        "v10": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 638.409,
+          "par2_ms": 10242.314,
+          "proved": 2
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 150.422,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "weaker_bounds": [],
+        "worse": []
+      }
+    ]
+  },
+  "stress": {
+    "gained_points": [],
+    "gained_proofs": [
+      "sparse-24-10201",
+      "sparse-24-10204",
+      "sparse-32-10201",
+      "sparse-32-10202",
+      "sparse-32-10203",
+      "sparse-32-10204",
+      "sparse-40-10201",
+      "sparse-40-10202",
+      "sparse-40-10203",
+      "sparse-40-10204",
+      "sparse-56-10201",
+      "sparse-56-10202",
+      "sparse-56-10203",
+      "sparse-56-10204",
+      "sparse-72-10202",
+      "sparse-72-10204"
+    ],
+    "improved": [
+      "sparse-56-10201"
+    ],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 20,
+    "stronger_bounds": [
+      "sparse-24-10201",
+      "sparse-24-10204",
+      "sparse-32-10201",
+      "sparse-32-10202",
+      "sparse-32-10203",
+      "sparse-32-10204",
+      "sparse-40-10201",
+      "sparse-40-10202",
+      "sparse-40-10203",
+      "sparse-40-10204",
+      "sparse-56-10201",
+      "sparse-56-10202",
+      "sparse-56-10203",
+      "sparse-56-10204",
+      "sparse-72-10201",
+      "sparse-72-10202",
+      "sparse-72-10203",
+      "sparse-72-10204"
+    ],
+    "v10": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 507.819,
+      "par2_ms": 2608.469,
+      "proved": 18
+    },
+    "v8": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 350.364,
+      "par2_ms": 18017.252,
+      "proved": 2
+    },
+    "weaker_bounds": [],
+    "worse": []
+  }
+}

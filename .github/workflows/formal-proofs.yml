@@ -30,6 +30,8 @@ jobs:
           lean ../docs/rsi-v7/example.lean
           lean ../docs/project/PackingV8.lean
           lean ../docs/rsi-v9/example.lean
+          lean ../docs/project/MixedV10.lean
+          lean ../docs/rsi-v10/example.lean
       - name: Build solver for concrete certificate tests
         run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
       - name: Check general theorems, actual solver output and rejected mutations
