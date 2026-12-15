@@ -17,7 +17,7 @@
   ],
   "families": {
     "lp": {
-      "version": "v9",
+      "version": "v16",
       "library": "Netlib",
       "catalog": 98,
       "cells": {
@@ -28,17 +28,17 @@
         },
         "quality": {
           "state": "full",
-          "done": 50,
+          "done": 86,
           "total": 98
         },
         "proof": {
           "state": "full",
-          "done": 50,
+          "done": 86,
           "total": 98
         },
         "time": {
           "state": "part",
-          "done": 42,
+          "done": 81,
           "total": 98
         },
         "peers": {
@@ -47,30 +47,35 @@
           "total": 98
         },
         "unseen": {
-          "state": "full",
+          "state": "part",
           "done": 23,
           "total": 71
         },
         "diagnosis": {
           "state": "full",
-          "done": 48,
-          "total": 48
+          "done": 12,
+          "total": 12
         }
       },
       "feedback": [
         {
-          "key": "size_limit",
-          "models": 32
+          "key": "factor_limit_or_singular",
+          "models": 7
         },
         {
-          "key": "reader",
-          "models": 11
+          "key": "no_basis",
+          "models": 3
         },
         {
           "key": "time_limit",
-          "models": 5
+          "models": 2
         }
       ],
+      "fresh": 86,
+      "archived_only": 0,
+      "archive_total": 86,
+      "unseen_version": "v9",
+      "peer_version": "v9",
       "peer_median_ms": {
         "v9": 98.233,
         "copt": 77.031,
@@ -78,24 +83,24 @@
       }
     },
     "mip": {
-      "version": "v14",
+      "version": "v19",
       "library": "MIPLIB 2017",
       "catalog": 240,
       "cells": {
         "panel": {
           "state": "part",
-          "done": 42,
+          "done": 64,
           "total": 240
         },
         "quality": {
           "state": "full",
-          "done": 9,
-          "total": 42
+          "done": 13,
+          "total": 64
         },
         "proof": {
-          "state": "full",
-          "done": 1,
-          "total": 42
+          "state": "part",
+          "done": 2,
+          "total": 64
         },
         "time": {
           "state": "part",
@@ -105,39 +110,49 @@
         "peers": {
           "state": "part",
           "done": 6,
-          "total": 42
+          "total": 64
         },
         "unseen": {
           "state": "full",
-          "done": 5,
-          "total": 9
+          "done": 13,
+          "total": 16
         },
         "diagnosis": {
           "state": "part",
-          "done": 12,
-          "total": 12
+          "done": 17,
+          "total": 17
         }
       },
       "feedback": [
         {
           "key": "no_proof",
-          "models": 41
+          "models": 62
         },
         {
           "key": "far_from_reference",
-          "models": 21
+          "models": 34
         },
         {
           "key": "no_solution",
-          "models": 12
+          "models": 17
+        },
+        {
+          "key": "no_bound",
+          "models": 1
         },
         {
           "key": "box_bound_only",
-          "models": 5
+          "models": 6
         }
       ],
-      "solutions": 30,
-      "finite_bounds": 42,
+      "peer_version": "v10",
+      "acceptance": {
+        "v17": true,
+        "v18": true,
+        "v19": true
+      },
+      "solutions": 47,
+      "finite_bounds": 63,
       "reference_infeasible": 2
     },
     "convex": {
@@ -307,8 +322,8 @@
       }
     }
   },
-  "full": 8,
-  "part": 19,
+  "full": 6,
+  "part": 21,
   "none": 14,
   "applicable": 41,
   "target": 22

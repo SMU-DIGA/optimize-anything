@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 532" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Exact LP proofs on 98 Netlib models</title><desc id="desc">v9 Proved by 1 s 42. v9 Proved later 8. v9 Prior archive only 0. v9 Open 48. v15 Proved by 1 s 16. v15 Proved later 0. v15 Prior archive only 38. v15 Open 44. v16 Proved by 1 s 81. v16 Proved later 5. v16 Prior archive only 0. v16 Open 12. Columns / Models / By 1 s / By 10 s / Open. 1–256 / 18 / 18 / 18 / 0. 257–1,024 / 26 / 25 / 25 / 1. 1,025–4,096 / 37 / 32 / 32 / 5. &gt; 4,096 / 17 / 6 / 11 / 6. The bar totals include archived proofs. Only proofs returned in both runs count toward a deadline.. v9 uses historical runs. All 98 models are regressions. Independent replay is excluded.</desc>
+<rect x="0.00" y="0" width="900.00" height="532" fill="white"/>
+<rect x="0.00" y="0" width="900.00" height="86" fill="#113a34"/>
+<text x="26" y="30" font-size="14" fill="#b2e9d8" font-weight="600" text-anchor="start">RSI   /   ROUNDS 15 &amp; 16</text>
+<text x="26" y="64" font-size="26" fill="white" font-weight="650" text-anchor="start">Exact LP proofs on 98 Netlib models</text>
+<text x="874" y="60" font-size="16" fill="#c5e9db" font-weight="500" text-anchor="end">2 runs per model</text>
+<rect x="25.00" y="106" width="14.00" height="14" fill="#08725d"/>
+<text x="48" y="119" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Proved by 1 s</text>
+<rect x="223.00" y="106" width="14.00" height="14" fill="#2962a7"/>
+<text x="246" y="119" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Proved later</text>
+<rect x="415.00" y="106" width="14.00" height="14" fill="#a84f20"/>
+<text x="438" y="119" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Prior archive only</text>
+<rect x="674.00" y="106" width="14.00" height="14" fill="#e6efeb"/>
+<text x="697" y="119" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">Open</text>
+<text x="25" y="158" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">v9</text>
+<rect x="84.00" y="141" width="301.71" height="23" fill="#08725d"/>
+<text x="235" y="158" font-size="15" fill="white" font-weight="600" text-anchor="middle">42</text>
+<rect x="385.71" y="141" width="57.47" height="23" fill="#2962a7"/>
+<text x="414" y="158" font-size="15" fill="white" font-weight="600" text-anchor="middle">8</text>
+<rect x="443.18" y="141" width="0.00" height="23" fill="#a84f20"/>
+<rect x="443.18" y="141" width="344.82" height="23" fill="#e6efeb"/>
+<text x="616" y="158" font-size="15" fill="#113a34" font-weight="600" text-anchor="middle">48</text>
+<text x="871" y="158" font-size="17" fill="#113a34" font-weight="650" text-anchor="end">50/98</text>
+<text x="25" y="196" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">v15</text>
+<rect x="84.00" y="179" width="114.94" height="23" fill="#08725d"/>
+<text x="141" y="196" font-size="15" fill="white" font-weight="600" text-anchor="middle">16</text>
+<rect x="198.94" y="179" width="0.00" height="23" fill="#2962a7"/>
+<rect x="198.94" y="179" width="272.98" height="23" fill="#a84f20"/>
+<text x="335" y="196" font-size="15" fill="white" font-weight="600" text-anchor="middle">38</text>
+<rect x="471.92" y="179" width="316.08" height="23" fill="#e6efeb"/>
+<text x="630" y="196" font-size="15" fill="#113a34" font-weight="600" text-anchor="middle">44</text>
+<text x="871" y="196" font-size="17" fill="#113a34" font-weight="650" text-anchor="end">54/98</text>
+<text x="25" y="234" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">v16</text>
+<rect x="84.00" y="217" width="581.88" height="23" fill="#08725d"/>
+<text x="375" y="234" font-size="15" fill="white" font-weight="600" text-anchor="middle">81</text>
+<rect x="665.88" y="217" width="35.92" height="23" fill="#2962a7"/>
+<text x="684" y="234" font-size="15" fill="white" font-weight="600" text-anchor="middle">5</text>
+<rect x="701.80" y="217" width="0.00" height="23" fill="#a84f20"/>
+<rect x="701.80" y="217" width="86.20" height="23" fill="#e6efeb"/>
+<text x="745" y="234" font-size="15" fill="#113a34" font-weight="600" text-anchor="middle">12</text>
+<text x="871" y="234" font-size="17" fill="#113a34" font-weight="650" text-anchor="end">86/98</text>
+<text x="25" y="274" font-size="18" fill="#113a34" font-weight="650" text-anchor="start">v16 results by number of columns</text>
+<rect x="0.00" y="286" width="900.00" height="34" fill="#e6efeb"/>
+<text x="25" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="start">Columns</text>
+<text x="346" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">Models</text>
+<text x="519" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">By 1 s</text>
+<text x="692" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">By 10 s</text>
+<text x="869" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">Open</text>
+<text x="25" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">1–256</text>
+<text x="346" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">18</text>
+<text x="519" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">18</text>
+<text x="692" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">18</text>
+<text x="869" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">0</text>
+<rect x="24.00" y="354" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">257–1,024</text>
+<text x="346" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">26</text>
+<text x="519" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">25</text>
+<text x="692" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">25</text>
+<text x="869" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1</text>
+<rect x="24.00" y="389" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">1,025–4,096</text>
+<text x="346" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">37</text>
+<text x="519" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">32</text>
+<text x="692" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">32</text>
+<text x="869" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">5</text>
+<rect x="24.00" y="424" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">&gt; 4,096</text>
+<text x="346" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">17</text>
+<text x="519" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">6</text>
+<text x="692" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">11</text>
+<text x="869" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">6</text>
+<rect x="24.00" y="459" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="492" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">The bar totals include archived proofs. Only proofs returned in both runs count toward a deadline.</text>
+<text x="25" y="517" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">v9 uses historical runs. All 98 models are regressions. Independent replay is excluded.</text>
+</svg>

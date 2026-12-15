@@ -1,0 +1,98 @@
+{
+  "archive": {
+    "proofs.jsonl.gz": "5ce9db2cade7d2cf2e951f5323cfc6fa01155c26c8f0554636afefc852013f23",
+    "run.json": "13cc61a4e6205711c40885e134f2dbb97b80e7370bc120f49d41c68456c283ef",
+    "trials.jsonl.gz": "11cfd648d70b1f37e7ac3dbfe9253c6fe1b5d918e6862e9b5af36a2787ec6838"
+  },
+  "attempts": 196,
+  "total": {
+    "v15": {
+      "archived_only": 38,
+      "fresh": 16,
+      "median_ms": 100.523,
+      "n": 98,
+      "proved": 54,
+      "statuses": {
+        "fit_failed": 158,
+        "no_basis": 6,
+        "proved": 32
+      },
+      "under_1s": 16
+    },
+    "v16": {
+      "archived_only": 0,
+      "fresh": 86,
+      "median_ms": 144.723,
+      "n": 98,
+      "proved": 86,
+      "statuses": {
+        "factor_limit_or_singular": 14,
+        "no_basis": 6,
+        "proved": 172,
+        "time_limit": 4
+      },
+      "under_1s": 81
+    },
+    "v9": {
+      "archived_only": 0,
+      "fresh": 50,
+      "median_ms": 158.14,
+      "n": 98,
+      "proved": 50,
+      "statuses": {
+        "import_error": 86,
+        "optimal_candidate": 100,
+        "wall_limit": 10
+      },
+      "under_1s": 42
+    }
+  },
+  "v15": {
+    "gains": [
+      "degen3",
+      "qap8",
+      "sctap2",
+      "sctap3"
+    ],
+    "lost": [],
+    "passed": true
+  },
+  "v16": {
+    "gains": [
+      "25fv47",
+      "80bau3b",
+      "bnl1",
+      "bnl2",
+      "cycle",
+      "czprob",
+      "d6cube",
+      "e226",
+      "fit1p",
+      "fit2d",
+      "fit2p",
+      "forplan",
+      "greenbea",
+      "greenbeb",
+      "maros",
+      "nesm",
+      "scfxm3",
+      "scrs8",
+      "scsd6",
+      "scsd8",
+      "ship04l",
+      "ship04s",
+      "ship08l",
+      "ship08s",
+      "ship12l",
+      "ship12s",
+      "stocfor2",
+      "stocfor3",
+      "truss",
+      "tuff",
+      "wood1p",
+      "woodw"
+    ],
+    "lost": [],
+    "passed": true
+  }
+}

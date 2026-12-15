@@ -1,0 +1,15 @@
+{
+  "baseline": "7f665a1bbb8e4245f08a24ce89df1a0257fdf885",
+  "feedback_sha256": "eb76e43677b0b3c4acdb2975c57beadd339cca31ef1d98962057d1640741a43a",
+  "catalog_sha256": "2a2dc03496f3eecbfd0efe42c90877753eae9eee9264eee736d0dc4b09df4648",
+  "v9_trials_sha256": "9b77f7d80449485ac71f4061608972a391cb97dc6cb7a3ea0e2bf53b2a5a7d9c",
+  "v9_proofs_sha256": "c1421a249fac140df2787b11261b4e7f2687f0e8bdf4994907ce9e755191d187",
+  "panel": "All 98 pinned Netlib LPs in docs/benchmarks/lp.csv. Regression only. No holdout or claims of generalization.",
+  "limits": {"repeats": 2, "wall_s": 10, "reserve_s": 0.5, "simplex_limit_s": 4, "threads": 1},
+  "order": "Cold process per model per repeat, serial. Repeat 0 then 1, ordered by SHA256 of compact JSON [repeat,name]. No cached points, objectives or bases sent to workers.",
+  "v15": "Sparse MPS with metadata or label normalization, HiGHS 1.10.0 simplex, rational point and price fits with denominator limits 100000 and 100000000. Exact original-coordinate verification.",
+  "v16": "Keep successful v15 proofs. On failure tighten primal and dual tolerances to 1e-10 and refactor the active basis over exact rationals with sparse row elimination. Retain only exact zero-gap proofs.",
+  "verification": "All new claims require a feasible original-coordinate point and matching dual bound in milp.verify. Old v9 and v6 proofs are verified by their original checkers during full replay.",
+  "acceptance": "Each stage must add at least one new proof to the previous regression archive, with no lost or contradicted proof and no worker error. Count new results only on success in both repetitions. The archive includes the previous 50 v9 proofs even if a fresh attempt fails. Report fresh and archived-only counts separately.",
+  "timing": "Wall from launch through each checked stage result, including earlier stages. No timing credit for archived-only proofs. Both fresh repetitions must finish a checked proof by 1 second to score under_1s. All attempts count for median times, per model then over models. v9 historical timings are separate. No cross-version speed claim."
+}

@@ -97,10 +97,10 @@ def publish_tree(dest, pages):
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',
                   *('benchmarks/'+item for item in project_benchmarks.ASSETS),
-                  *(f'rsi-v{v}/'+item for v in (12, 14)
+                  *(f'rsi-v{v}/'+item for v in (12, 14, 16, 19)
                     for item in ('results.csv','summary.json','protocol.json','run.json','trials.jsonl.gz',
                                  'proofs.jsonl.gz','curves.svg','curves.zh-CN.svg')),
-                  'rsi-v12/reference.csv', 'rsi-v14/feedback.json',
+                  'rsi-v12/reference.csv', 'rsi-v14/feedback.json', 'rsi-v16/feedback.json', 'rsi-v19/feedback.json',
                   *('rsi-v5/'+item for item in v5_report.ASSETS),
                   *('rsi-v6/'+item for item in v6_report.ASSETS),
                   *('rsi-v7/'+item for item in v7_report.ASSETS),
@@ -165,10 +165,9 @@ def main():
     for journal, summary in ((JOURNAL, project_matched.summary_csv(JOURNAL)),
                              (REPLAY, project_matched.summary_csv(REPLAY, round4.validate))):
         path = journal.with_suffix('.csv')
-        if args.check:
-            if path.read_text() != summary:
+        if not path.exists() or path.read_text() != summary:
+            if args.check:
                 raise SystemExit(f'Stale {path.name}. Run python3 tools/project_page.py')
-        else:
             path.write_text(summary)
     feedback = project_scorecard.document()
     if not project_scorecard.OUTPUT.exists() or project_scorecard.OUTPUT.read_text() != feedback:

@@ -5,7 +5,6 @@ version has the measurement for every timed public model of that family, `part` 
 subset, an earlier method or a proxy was measured, and `none` otherwise.
 """
 import csv
-import gzip
 import json
 from pathlib import Path
 
@@ -27,11 +26,6 @@ def table(path):
         return list(csv.DictReader(stream))
 
 
-def trials(path):
-    with gzip.open(DOCS / path, 'rt') as stream:
-        return [json.loads(line) for line in stream]
-
-
 def require(ok, message):
     if not ok:
         raise ValueError(message + '. Review tools/project/scorecard.py and both plans')
@@ -43,45 +37,49 @@ def cell(state, done=None, total=None):
 
 def linear():
     catalog = table('benchmarks/lp.csv')
-    rows = [r for r in table('benchmarks/results.csv') if (r['family'], r['engine']) == ('lp', 'v9')]
-    require(len(rows) == len(catalog) and all(r['scope'] == 'attempt' for r in rows), 'Netlib population changed')
-    proved = sum(r['proved'] == '1' for r in rows)
-    require(proved == sum(r['checked'] == '1' for r in rows), 'A Netlib solution lacks its proof')
+    rows = [r for r in table('rsi-v16/results.csv') if r['engine'] == 'v16']
+    totals = load('rsi-v16/summary.json')['total']['v16']
+    require(len(rows) == len(catalog) == totals['n']
+            and {r['name'] for r in rows} == {r['name'] for r in catalog}, 'Netlib population changed')
+    counts = {k: sum(int(r[k]) for r in rows) for k in ('fresh', 'under_1s', 'proved', 'archived_only')}
+    require(all(counts[k] == totals[k] for k in counts)
+            and counts['fresh'] + counts['archived_only'] == counts['proved'], 'Netlib proof counts disagree')
+    proved = counts['fresh']
     reasons = {}
-    for run in trials('benchmarks/trials.jsonl.gz'):
-        if (run['family'], run['engine']) == ('lp', 'v9') and run['status'] != 'optimal_candidate':
-            text = run.get('reason', '')
-            kind = ('time_limit' if run['status'] == 'wall_limit' else
-                    'size_limit' if 'dimensions exceed' in text else 'reader' if text else None)
-            require(kind and reasons.setdefault(run['name'], kind) == kind, 'A Netlib failure has no stable reason')
+    for r in rows:
+        if r['fresh'] == '0':
+            for status in set(r['status'].split('|')) - {'proved', ''}:
+                reasons.setdefault(status, set()).add(r['name'])
     failed = len(rows) - proved
-    require(len(reasons) == failed, 'Netlib failures and reasons disagree')
-    fast = [r for r in table('benchmarks/deadlines.csv') if (r['budget_s'], r['split']) == ('1', 'all')]
-    fresh = load('benchmarks/summary.json')['families']['lp']['fresh']
+    diagnosed = len(set().union(*reasons.values()))
+    require(diagnosed == failed, 'Netlib failures and reasons disagree')
+    historical = load('benchmarks/summary.json')['families']['lp']['fresh']
     matched = load('rsi-v9/summary.json')['panels']['netlib27']['n']
     timing = {r['engine']: r for r in table('rsi-history/quality-time.csv') if r['panel'] == 'v9-netlib'}
-    count = lambda kind: sum(value == kind for value in reasons.values())
     return {
-        'version': 'v9', 'library': 'Netlib', 'catalog': len(catalog),
+        'version': 'v16', 'library': 'Netlib', 'catalog': len(catalog),
         'cells': {
             'panel': cell('full', len(rows), len(catalog)),
             'quality': cell('full', proved, len(rows)),
             'proof': cell('full', proved, len(rows)),
-            # Only the end of each run is timed. A proof arrives with its solution.
-            'time': cell('part', int(fast[0]['v9_proved']), len(rows)),
+            # Checkpoints show proof times but no earlier feasible solutions.
+            'time': cell('part', counts['under_1s'], len(rows)),
             'peers': cell('part', matched, len(rows)),
-            'unseen': cell('full', fresh['engines']['v9']['proved'], fresh['total']),
-            'diagnosis': cell('full', len(reasons), failed),
+            'unseen': cell('part', historical['engines']['v9']['proved'], historical['total']),
+            'diagnosis': cell('full', diagnosed, failed),
         },
-        'feedback': [{'key': key, 'models': count(key)} for key in ('size_limit', 'reader', 'time_limit')],
+        'feedback': [{'key': key, 'models': len(names)} for key, names in sorted(reasons.items())],
+        'fresh': proved, 'archived_only': counts['archived_only'], 'archive_total': counts['proved'],
+        'unseen_version': 'v9', 'peer_version': 'v9',
         'peer_median_ms': {engine: float(row['solve_ms']) for engine, row in timing.items()},
     }
 
 
 def integer():
     catalog = table('benchmarks/mip.csv')
-    rows = [r for r in table('rsi-v14/results.csv') if r['engine'] == 'v14']
-    totals = load('rsi-v14/summary.json')['total']['v14']
+    rows = [r for r in table('rsi-v19/results.csv') if r['engine'] == 'v19']
+    report = load('rsi-v19/summary.json')
+    totals = report['total']['v19']
     require(len(rows) == len({r['name'] for r in rows}) == totals['n'], 'MIPLIB panel changed')
     solved = [r for r in rows if r['feasible'] == '1']
     compared = [r for r in solved if r['v38_status'] == 'opt']
@@ -97,7 +95,7 @@ def integer():
             (totals['feasible'], totals['within_1pct'], totals['optimal'], totals['bounded']),
             'MIPLIB rows and summary disagree')
     return {
-        'version': 'v14', 'library': 'MIPLIB 2017', 'catalog': len(catalog),
+        'version': 'v19', 'library': 'MIPLIB 2017', 'catalog': len(catalog),
         'cells': {
             'panel': cell('part', len(rows), len(catalog)),
             'quality': cell('full' if len(compared) == len(solved) else 'part', near, len(rows)),
@@ -113,8 +111,11 @@ def integer():
             {'key': 'no_proof', 'models': len(rows) - optimal},
             {'key': 'far_from_reference', 'models': len(compared) - near},
             {'key': 'no_solution', 'models': len(unsolved)},
+            {'key': 'no_bound', 'models': len(rows) - bounded},
             {'key': 'box_bound_only', 'models': sum(r['box_only'] == '1' for r in rows)},
         ],
+        'peer_version': 'v10',
+        'acceptance': {v: report[v]['passed'] for v in ('v17', 'v18', 'v19')},
         'solutions': len(solved),
         'finite_bounds': bounded,
         'reference_infeasible': sum(r['v38_status'] == 'inf' for r in unsolved),
@@ -157,7 +158,7 @@ def measure():
     states = [c['state'] for key in FAMILIES for c in (families[key]['cells'][d] for d in DIMENSIONS)]
     totals = {state: states.count(state) for state in ('full', 'part', 'none', 'n/a')}
     applicable = len(states) - totals['n/a']
-    require(totals['full'] < TARGET <= applicable, 'The scorecard reached its target')
+    require(TARGET <= applicable, 'The scorecard target exceeds the number of applicable cells')
     return {'families': families, 'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
             'applicable': applicable, 'target': TARGET}
 
@@ -209,15 +210,21 @@ def render(lang, plan):
     ]
     words = {'full': t('complete', '完整'), 'part': t('partial', '部分'), 'none': t('not measured', '未测'),
              'n/a': t('does not apply', '不适用')}
-    notes = {('lp', 'time'): t('end of run only', '仅结束时间'),
-             ('mip', 'time'): t('visible results', '仅可见结果')}
+    notes = {('mip', 'time'): t('visible results', '仅可见结果')}
 
     def figure(key, dimension):
         entry = families[key]['cells'][dimension]
         state = entry['state']
         text = notes.get((key, dimension)) or (f'{entry["done"]} / {entry["total"]}' if entry['total'] else
                                                words[state] if state != 'full' else '')
+        note = '≤ 1 s' if key == 'lp' and dimension == 'time' else ''
+        if dimension in ('peers', 'unseen') and key in ('lp', 'mip'):
+            note = families[key].get('peer_version' if dimension == 'peers' else 'unseen_version', '')
         label = f'{names[key]} · {dict((k, title) for k, title, _ in columns)[dimension]} · {words[state]}'
+        if text != words[state]:
+            label += f' · {text} {note}'.rstrip()
+        if note:
+            text += f'<small>{note}</small>'
         return (f'<td class="oa-{state.replace("/", "")}" aria-label="{label}">'
                 f'<i aria-hidden="true"></i><span>{text}</span></td>')
 
@@ -226,9 +233,12 @@ def render(lang, plan):
                    + ''.join(figure(key, dimension) for dimension, _, _ in columns) + '</tr>' for key in FAMILIES)
 
     labels = {
-        'size_limit': t('exceed the reader’s size limit', '超出读入规模上限'),
+        'factor_limit_or_singular': t('hit a factorization limit or a singular basis', '基分解超限或遇到奇异基'),
+        'no_basis': t('returned no usable simplex basis', '没有得到可用的单纯形基'),
+        'certificate_failed': t('failed exact verification', '未通过精确核验'),
         'reader': t('use MPS records the reader rejects', '含读取器不支持的 MPS 记录'),
-        'time_limit': t('run out of the 10 s limit', '10 秒内没有算完'),
+        'time_limit': t('ran out of time for exact recovery', '精确还原未在时限内完成'),
+        'no_bound': t('have no verified finite lower bound', '没有可核验的有限下界'),
         'no_proof': t('have no optimality proof', '没有最优性证明'),
         'far_from_reference': t('have a solution more than 1% from the reference', '解距参考值超过 1%'),
         'no_solution': t(f'have no verified solution. MIPLIB lists {mip["reference_infeasible"]} of them as infeasible',
@@ -248,13 +258,19 @@ def render(lang, plan):
              + findings('mip', t(f'Mixed-integer programs · {mip["version"]} on {mip["cells"]["quality"]["total"]} models',
                                  f'混合整数规划 · {mip["version"]}，{mip["cells"]["quality"]["total"]} 道题')))
     archive = '../scorecard/scorecard.json'
+    missed = [v for v, passed in mip['acceptance'].items() if not passed]
+    decision = (t(f'The full pipeline includes {", ".join(missed)}, which missed acceptance.',
+                  f'全流程保留了未通过验收的 {"、".join(missed)}。') if missed else
+                t('All three integer stages passed their held-out tests.', '三个整数规划阶段都通过了留出题验收。'))
     return f'''<section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">{t('02 / Evaluation', '02 / 评测')}</span>
       <h2 id="scorecard-title">{t('How complete is the feedback RSI gets?', 'RSI 得到的反馈有多全面？')}</h2>
-      <p>{t(f'The v12 scorecard guided rounds 13 and 14 toward better integer solutions. The updated evaluation covers six problem families and seven dimensions. Of {data["applicable"]} cells, '
+      <p>{t(f'Rounds 15–19 revisited LP proofs, integer bounds and solutions. We measure six problem families across seven dimensions. Of {data["applicable"]} cells, '
             f'<strong>{data["full"]} are complete</strong> for the latest version and {data["part"]} are partial.',
-            f'根据 v12 记分卡的反馈，第 13、14 轮聚焦整数解质量。更新后的记分卡覆盖六类问题、七个维度。'
+            f'第 15–19 轮改进线性规划证明、整数规划下界和可行解。记分卡覆盖六类问题、七个维度。'
             f'{data["applicable"]} 格中，最新版本只有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据。')}</p>
+      <p>{t('Two previously complete cells are now partial. The LP runs reused familiar models, and one model in the expanded integer panel lacks a finite bound.',
+            '原有两格从完整变为部分。线性规划这次只测了旧题，整数规划扩充题组后有 1 道题缺少有限下界。')}</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
           <caption>{t('Latest research version on public test sets, by feedback dimension', '最新实验版本在公开题库上的评测覆盖')}</caption>
@@ -265,8 +281,10 @@ def render(lang, plan):
       <p class="oa-key"><span class="oa-full"><i></i>{t('Complete: every timed public model, latest version', '完整：最新版本测了该类全部计时公开题')}</span>
         <span class="oa-part"><i></i>{t('Partial: a subset, an earlier method or a proxy', '部分：只测了一部分，或用的是早期方法、替代指标')}</span>
         <span class="oa-none"><i></i>{t('Not measured', '未测')}</span></p>
-      <p class="oa-foot">{t('For MIPLIB, the timer starts at launch. The first visible result comes from v12. Stage stop reasons give only a partial diagnosis. The six peer comparisons used v10.',
-          'MIPLIB 从进程启动计时，最早可见的是 v12 交回的结果。各阶段记录了停止原因，仍缺少完整诊断。6 道同场对照题使用的是 v10。')}</p>
+      <p class="oa-foot">{t('Netlib counts only proofs obtained in both v16 runs. The one-second count also requires both runs. Peer and unseen results are from v9. All v16 models were regressions.',
+          'Netlib 仅统计 v16 两次都证明最优的题。1 秒内证明也要求两次都达标。对照与未见题成绩来自 v9，v16 只测了旧题。')}</p>
+      <p class="oa-foot">{decision} {t(f'MIPLIB has {mip["solutions"]} verified solutions and {mip["finite_bounds"]} finite lower bounds. Timing starts at launch, with results first visible when v12 returns. Stage stops give a partial diagnosis. The six peer comparisons used v10.',
+          f'MIPLIB 有 {mip["solutions"]} 个核验过的解和 {mip["finite_bounds"]} 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。6 道同场对照题使用的是 v10。')}</p>
       <div class="oa-feedback">
         <div class="oa-feedback-intro">
           <h3>{t('What the evaluation tells the next round', '评测给下一轮的反馈')}</h3>

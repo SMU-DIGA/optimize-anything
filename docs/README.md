@@ -32,6 +32,8 @@ The research tools test additional algorithms and problem sizes. The [roadmap](p
 | How fast do we get a verified answer? | [Proofs by deadline](benchmarks/deadlines.svg) · [Solve and check times](rsi-history/quality-time.csv) · [Peer comparisons](rsi.en.html#peer-times) |
 | How complete is the evaluation that steers RSI? | [Evaluation scorecard](plan.md#evaluation-scorecard) · [Scorecard data](scorecard/scorecard.json) |
 | Do earlier gains hold on new public benchmarks? | [Four collections and replay](benchmarks/README.md) · [Full results](benchmarks/results.csv) · [MIPLIB reader diagnostics](benchmarks/mip-diagnostics.csv) |
+| Can integer branching improve bounds and costs? | [Rounds 17–19](rsi-v19/README.md) · [Quality and time](rsi-v19/curves.svg) · [Per-model results](rsi-v19/results.csv) |
+| How many Netlib optima have exact proofs? | [Rounds 15 and 16](rsi-v16/README.md) · [Deadlines](rsi-v16/curves.svg) · [Per-model results](rsi-v16/results.csv) |
 | How close are the new integer solutions to the optimum? | [Rounds 13 and 14](rsi-v14/README.md) · [Quality and time](rsi-v14/curves.svg) · [Per-model results](rsi-v14/results.csv) |
 | Can we verify solutions on larger MIPLIB models? | [Rounds 11 and 12](rsi-v12/README.md) · [Progress and time](rsi-v12/curves.svg) · [Reference gaps](rsi-v12/reference.csv) |
 | Can a better MILP solution still have a large gap? | [Round 10](rsi-v10/README.md) · [MIPLIB comparisons](rsi-v10/results.csv) · [Scaling](rsi-v10/curves.svg) · [Split theorem](project/MixedV10.lean) |

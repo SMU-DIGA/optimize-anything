@@ -1,0 +1,61 @@
+{
+  "version": "v9",
+  "library": "Netlib",
+  "catalog": 98,
+  "cells": {
+    "panel": {
+      "state": "full",
+      "done": 98,
+      "total": 98
+    },
+    "quality": {
+      "state": "full",
+      "done": 50,
+      "total": 98
+    },
+    "proof": {
+      "state": "full",
+      "done": 50,
+      "total": 98
+    },
+    "time": {
+      "state": "part",
+      "done": 42,
+      "total": 98
+    },
+    "peers": {
+      "state": "part",
+      "done": 27,
+      "total": 98
+    },
+    "unseen": {
+      "state": "full",
+      "done": 23,
+      "total": 71
+    },
+    "diagnosis": {
+      "state": "full",
+      "done": 48,
+      "total": 48
+    }
+  },
+  "feedback": [
+    {
+      "key": "size_limit",
+      "models": 32
+    },
+    {
+      "key": "reader",
+      "models": 11
+    },
+    {
+      "key": "time_limit",
+      "models": 5
+    }
+  ],
+  "peer_median_ms": {
+    "v9": 98.233,
+    "copt": 77.031,
+    "highs": 66.438
+  }
+}

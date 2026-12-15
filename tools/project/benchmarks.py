@@ -90,7 +90,7 @@ def proof_deadlines(lang, groups):
           '每版每题跑两次，每次限时 10 秒。各时点取自同一批记录，两次均按时提交证明并通过独立核验才计分。计时含启动和读写，核验另计，失败题保留在分母中。')}</p>'''
 
 
-def render(lang, guide):
+def render(lang, guide, report):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -99,13 +99,16 @@ def render(lang, guide):
     if any(s['checked'] or s['statuses'] != {'import_error': 2*mip['attempted']}
            for s in mip['engines'].values()):
         raise ValueError('Revisit the reported MIPLIB statuses')
-    title = t('How many LPs can we prove optimal?', '限时内能证明多少题最优？')
+    title = t('How many LPs did v6 and v9 prove in time?', 'v6 和 v9 在限时内证明了多少题最优？')
     scope = t(f'Of {mip["total"]} additional MIPLIB models, {mip["attempted"]} fit the earlier size limits. v10 found no verified solution on those seven. v12 found six. Convex and nonconvex models were screened for size only.',
               f'MIPLIB 的 {mip["total"]} 道新增题中，{mip["attempted"]} 道符合旧规模限制。这 7 题中，v10 没有可核验的解，v12 找到了 6 个。凸二次与连续非凸题只做了规模筛查。')
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{title}</h2>
+      <p>{t('This historical comparison excludes checking time. The latest Netlib runs include it.',
+            '这组历史对照不计核验耗时。最新的 Netlib 实验将核验计入时限。')}
+         <a href="{report}#round-15">{t('See v15 and v16 results', '查看 v15 和 v16 的成绩')} →</a></p>
       {proof_deadlines(lang, families['lp'])}
       <p class="oa-foot">{scope} <a href="{guide}">{t('Benchmarks, results and reproduction', '查看题库、结果与复现步骤')} ↗</a></p>
     </section>

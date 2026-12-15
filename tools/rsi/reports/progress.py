@@ -5,7 +5,7 @@ from html import escape
 import json
 from pathlib import Path
 
-from . import milp_rounds, round_chart, timing
+from . import milp_rounds, public_rounds, round_chart, timing
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 
@@ -280,7 +280,7 @@ def rounds(lang, homepage, panels, generated, measurements):
         detail = time_details(lang, homepage, measurements, peers=False)
     return f'''<section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
-      <h2 id="progress-title">{t('What changed in each round?', '十四轮 RSI，分别改进了什么？')}</h2>
+      <h2 id="progress-title">{t('What changed in each round?', '十九轮 RSI，分别改进了什么？')}</h2>
       <p>{intro}</p>
       <div class="oa-row oa-time oa-labels">
         <h3>{t('Runtime change · same 45 problems', '耗时变化 · 同一批 45 题')}</h3>
@@ -300,6 +300,7 @@ def rounds(lang, homepage, panels, generated, measurements):
       {detail}
       {milp_rounds.overview(lang, report)}
       {milp_rounds.quality_overview(lang, report)}
+      {public_rounds.overview(lang, report, summary(16), summary(19))}
     </section>'''
 
 
@@ -503,9 +504,8 @@ def render(lang, homepage=False, roadmap=None):
 
     plan = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/' + t('plan.md', 'plan.zh-CN.md')
     panels = summary(9)['panels']
-    public_lp = json.loads((DOCS / 'benchmarks/summary.json').read_bytes())['families']['lp']
-    retained = sum(group['engines']['v9']['proved'] for group in public_lp.values())
-    latest = summary(14)['total']['v14']
+    retained = summary(16)['total']['v16']['proved']
+    latest = summary(19)['total']['v19']
     measurements = {(row['panel'], row['engine']): row for row in timing.rows()}
     more = f"""
       <a href="{plan}">{t('Full research plan on GitHub', '在 GitHub 查看完整计划')} ↗</a>"""
@@ -521,8 +521,8 @@ def render(lang, homepage=False, roadmap=None):
         steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
       <ol>
-        <li><b>{t('Integer programs', '整数规划')}</b><span>{t(f'Keep the {latest["feasible"]} verified solutions and {latest["bounded"]} lower bounds from v14. Compare solution quality and time with COPT and HiGHS on all {latest["n"]} MIPLIB models.',
-              f'保住 v14 的 {latest["feasible"]} 个可行解和 {latest["bounded"]} 个下界。在全部 {latest["n"]} 道 MIPLIB 题上与 COPT 和 HiGHS 同场比较解质量和耗时。')}</span></li>
+        <li><b>{t('Integer programs', '整数规划')}</b><span>{t(f'Keep the {latest["feasible"]} verified solutions and {latest["bounded"]} lower bounds from v19. Compare solution quality and time with COPT and HiGHS on all {latest["n"]} MIPLIB models.',
+              f'保住 v19 的 {latest["feasible"]} 个可行解和 {latest["bounded"]} 个下界。在全部 {latest["n"]} 道 MIPLIB 题上与 COPT 和 HiGHS 同场比较解质量和耗时。')}</span></li>
         <li><b>{t('Linear programs', '线性规划')}</b><span>{t(f'Test larger public LPs under the same time limit and keep all {retained} Netlib proofs. Report solve time and proof verification time separately.',
               f'在相同时限下测试更大的公开 LP，保住现有 {retained} 份 Netlib 最优证明，分别报告求解和复验耗时。')}</span></li>
         <li><b>{t('Nonconvex problems', '非凸优化')}</b><span>{t('We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.',

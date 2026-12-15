@@ -1,0 +1,63 @@
+{
+  "version": "v14",
+  "library": "MIPLIB 2017",
+  "catalog": 240,
+  "cells": {
+    "panel": {
+      "state": "part",
+      "done": 42,
+      "total": 240
+    },
+    "quality": {
+      "state": "full",
+      "done": 9,
+      "total": 42
+    },
+    "proof": {
+      "state": "full",
+      "done": 1,
+      "total": 42
+    },
+    "time": {
+      "state": "part",
+      "done": null,
+      "total": null
+    },
+    "peers": {
+      "state": "part",
+      "done": 6,
+      "total": 42
+    },
+    "unseen": {
+      "state": "full",
+      "done": 5,
+      "total": 9
+    },
+    "diagnosis": {
+      "state": "part",
+      "done": 12,
+      "total": 12
+    }
+  },
+  "feedback": [
+    {
+      "key": "no_proof",
+      "models": 41
+    },
+    {
+      "key": "far_from_reference",
+      "models": 21
+    },
+    {
+      "key": "no_solution",
+      "models": 12
+    },
+    {
+      "key": "box_bound_only",
+      "models": 5
+    }
+  ],
+  "solutions": 30,
+  "finite_bounds": 42,
+  "reference_infeasible": 2
+}

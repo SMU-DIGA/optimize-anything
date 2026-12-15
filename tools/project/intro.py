@@ -17,7 +17,6 @@ def render(lang, progress):
 
     guide = resource(t('guide.md#first-run', 'guide.zh-CN.md#首次运行'))
     readme = t('README.md', 'README.zh-CN.md')
-    public = benchmarks.render(lang, resource('benchmarks/' + readme))
     model = json.loads((ROOT / 'examples/production.json').read_text())
     if (model['sense'] != 'max' or model['objective'] != ['3', '2']
             or [(v['kind'], v['lower'], v['upper']) for v in model['variables']]
@@ -35,6 +34,7 @@ def render(lang, progress):
     nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('progress', 'Rounds', '逐轮进展'),
            ('gap', 'Solver gap', '商业对照'), ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
+    public = benchmarks.render(lang, resource('benchmarks/' + readme), report)
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
     languages = ''.join(
         f'<a lang="{locale}" hreflang="{locale}" href="{page}"'
@@ -47,8 +47,8 @@ def render(lang, progress):
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
     title = t('Can AI design a better solver?', 'AI 能设计出更好的优化算法吗？')
-    description = t('See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, fourteen rounds of results and the research plan.',
-                    '了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、十四轮实验结果和研究计划。')
+    description = t('See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, nineteen rounds of results and the research plan.',
+                    '了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、十九轮实验结果和研究计划。')
     locale = t('en', 'zh-CN')
     return f'''<!doctype html>
 <html lang="{locale}">
@@ -89,7 +89,7 @@ def render(lang, progress):
         <p class="deck">{t('Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.',
           'Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。')}</p>
         <div class="actions">
-          <a class="button primary" href="#progress">{t('All 14 rounds', '查看十四轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">{t('All 19 rounds', '查看十九轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">{t('Evaluation scorecard', '评测记分卡')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>

@@ -100,7 +100,7 @@ def quality_overview(lang, report):
         <a href="{report}#round-13">{t('Results for all 42 models', '查看全部 42 题')} →</a></p>'''
 
 
-def _downloads(lang, version):
+def downloads(lang, version):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -157,7 +157,7 @@ def evidence(lang):
          '240 题中，28 题满足变量不超过 1,024、约束不超过 2,048。13 道旧题、4 道同系列题和两轮共用的 11 道留出题分开计分。每版单线程冷启动三次，每次限时 10 秒，全部通过才计数。表中耗时含失败，不含离线复验，无法比较达到同一目标的速度。这组题没有商业求解器对照。')}</p>
       <p class="note"><a href="{path}{chart}">{t('Open full chart','放大查看图表')} ↗</a> · {t('The chart times cover only models with verified solutions on all three runs.', '图中耗时只统计三次都返回可核验可行解的题。')}</p>
       <a href="{path}{chart}"><img style="width:100%;max-width:900px" loading="lazy" src="{path}{chart}" alt="{t('MIPLIB progress and time by size', 'MIPLIB 逐轮进展和分规模耗时')}"></a>
-      {_downloads(lang, 12)}
+      {downloads(lang, 12)}
     </section>'''
 
 
@@ -214,5 +214,5 @@ def quality_evidence(lang):
       <p class="note">{t('Each cold process runs all three stages on one thread within 10 seconds. Times accumulate from launch to each checked output. Internal v12 progress is hidden. Offline replay is separate.',
             '每次冷启动后单线程依次运行三个阶段，合计限时 10 秒。时间从启动累计到各阶段交出结果，v12 内部进展不可见，离线复验另计。')}</p>
       <a href="{chart}"><img style="width:100%;max-width:900px" loading="lazy" src="{chart}" alt="{t('MIPLIB solution quality and cumulative time', 'MIPLIB 解质量和累计耗时')}"></a>
-      {_downloads(lang, 14)}
+      {downloads(lang, 14)}
     </section>'''

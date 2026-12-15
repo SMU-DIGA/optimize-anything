@@ -4,7 +4,7 @@
 
 Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
 
-The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v14 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v19 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
 
 ## Measuring quality and time together
 
@@ -19,6 +19,10 @@ The [round report](rsi.en.html#round-times) and [timing data](rsi-history/qualit
 - For new comparisons, fix time limits, tolerances, seeds and targets before selection. Record first feasibility, time to a specified gap, proof completion and independent acceptance. Keep missed targets in the denominator and report partial progress separately. For heuristics, distinguish distance to a reference from a certified gap.
 
 ## Evidence by round and problem family
+
+**[Rounds 17–19 · Integer bounds and solutions](rsi-v19/README.md)** · **13 of 16** held-out models improved on all three runs. On the same 64 MIPLIB models, v14 to v19 raised the number with solutions from 45 to 47, those within 1% of the reference from 10 to 13 and proved optima from one to two. Median cumulative time rose from 1.295 to 1.990 seconds. [Quality and time](rsi-v19/curves.svg) · [Per-model results](rsi-v19/results.csv).
+
+**[Rounds 15 and 16 · Sparse LPs](rsi-v16/README.md)** · v15 added four Netlib proofs and relied on 38 archived proofs. v16 proved **86 of 98** optima from scratch, including all 50 from v9. It proved 81 within one second on both runs. The panel consists entirely of regressions. [Deadlines](rsi-v16/curves.svg) · [Per-model results](rsi-v16/results.csv).
 
 **[Rounds 13 and 14 · Better integer solutions](rsi-v14/README.md)** · On the same 21 regression models with solutions, median error against the reference optimum fell from 21.8% to 4.24% to 2.00%. Five of nine held-out models improved, all still more than 1% from the reference. Across all 42 models, median cumulative time rose from 435 to 842 ms with one proved optimum throughout. [Results](rsi-v14/results.csv) · [Quality and time](rsi-v14/curves.svg).
 

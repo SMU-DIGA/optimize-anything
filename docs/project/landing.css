@@ -240,7 +240,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-scorecard tbody th {padding:13px 14px 13px 0; text-align:left; font-size:16px; border-bottom:1px solid var(--rule)}
 .progress-story .oa-scorecard tbody td {padding:12px 8px; vertical-align:top; border-bottom:1px solid var(--rule)}
 .progress-story .oa-scorecard td i, .progress-story .oa-key i {display:block; height:10px; border-radius:3px; background:#e4ece9}
-.progress-story .oa-scorecard td span {display:block; margin-top:6px; font-size:14px; font-weight:600; white-space:nowrap}
+.progress-story .oa-scorecard td span {display:block; margin-top:6px; font-size:14px; font-weight:600}
 .progress-story :is(.oa-scorecard,.oa-key) .oa-full i {background:var(--accent)}
 .progress-story :is(.oa-scorecard,.oa-key) .oa-part i {background:linear-gradient(90deg,#7fa89e 50%,#e4ece9 50%)}
 .progress-story :is(.oa-scorecard,.oa-key) .oa-none i {background:none; border:1px dashed #a3b8b2}

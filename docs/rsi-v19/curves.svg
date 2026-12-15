@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 532" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Checked progress on 64 MIPLIB models</title><desc id="desc">v14 Feasible solutions 45/64. v17 Feasible solutions 45/64. v18 Feasible solutions 47/64. v19 Feasible solutions 47/64. v14 Within 1% of reference 10/64. v17 Within 1% of reference 10/64. v18 Within 1% of reference 13/64. v19 Within 1% of reference 13/64. v14 Proved optimal 1/64. v17 Proved optimal 2/64. v18 Proved optimal 2/64. v19 Proved optimal 2/64. Group / v14 / v17 / v18 / v19. Regression · 42 / 883.5 / 932.2 / 1,096.1 / 1,317.8. Related · 6 / 1,381.3 / 1,651.6 / 1,964.7 / 2,448.9. Held out · 16 / 1,557.0 / 1,732.7 / 2,200.1 / 2,704.3. All · 64 / 1,295.0 / 1,464.3 / 1,785.3 / 1,989.7. All three runs must qualify. Reference distance uses v38. Equal certified endpoints prove optimality.. The four stages share a 10 s limit. Times include earlier stages and exclude offline replay.</desc>
+<rect x="0.00" y="0" width="900.00" height="532" fill="white"/>
+<rect x="0.00" y="0" width="900.00" height="86" fill="#113a34"/>
+<text x="26" y="30" font-size="14" fill="#b2e9d8" font-weight="600" text-anchor="start">RSI   /   ROUNDS 17–19</text>
+<text x="26" y="64" font-size="26" fill="white" font-weight="650" text-anchor="start">Checked progress on 64 MIPLIB models</text>
+<text x="874" y="60" font-size="16" fill="#c5e9db" font-weight="500" text-anchor="end">3 runs per model</text>
+<text x="25" y="119" font-size="18" fill="#08725d" font-weight="650" text-anchor="start">Feasible solutions</text>
+<text x="25" y="147" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v14</text>
+<rect x="66.00" y="133" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="66.00" y="133" width="123.75" height="17" fill="#08725d"/>
+<text x="273" y="147" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">45</text>
+<text x="25" y="176" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v17</text>
+<rect x="66.00" y="162" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="66.00" y="162" width="123.75" height="17" fill="#08725d"/>
+<text x="273" y="176" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">45</text>
+<text x="25" y="205" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v18</text>
+<rect x="66.00" y="191" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="66.00" y="191" width="129.25" height="17" fill="#08725d"/>
+<text x="273" y="205" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">47</text>
+<text x="25" y="234" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v19</text>
+<rect x="66.00" y="220" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="66.00" y="220" width="129.25" height="17" fill="#08725d"/>
+<text x="273" y="234" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">47</text>
+<text x="325" y="119" font-size="18" fill="#2962a7" font-weight="650" text-anchor="start">Within 1% of reference</text>
+<text x="325" y="147" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v14</text>
+<rect x="366.00" y="133" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="366.00" y="133" width="27.50" height="17" fill="#2962a7"/>
+<text x="573" y="147" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">10</text>
+<text x="325" y="176" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v17</text>
+<rect x="366.00" y="162" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="366.00" y="162" width="27.50" height="17" fill="#2962a7"/>
+<text x="573" y="176" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">10</text>
+<text x="325" y="205" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v18</text>
+<rect x="366.00" y="191" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="366.00" y="191" width="35.75" height="17" fill="#2962a7"/>
+<text x="573" y="205" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">13</text>
+<text x="325" y="234" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v19</text>
+<rect x="366.00" y="220" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="366.00" y="220" width="35.75" height="17" fill="#2962a7"/>
+<text x="573" y="234" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">13</text>
+<text x="625" y="119" font-size="18" fill="#a84f20" font-weight="650" text-anchor="start">Proved optimal</text>
+<text x="625" y="147" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v14</text>
+<rect x="666.00" y="133" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="666.00" y="133" width="2.75" height="17" fill="#a84f20"/>
+<text x="873" y="147" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">1</text>
+<text x="625" y="176" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v17</text>
+<rect x="666.00" y="162" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="666.00" y="162" width="5.50" height="17" fill="#a84f20"/>
+<text x="873" y="176" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">2</text>
+<text x="625" y="205" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v18</text>
+<rect x="666.00" y="191" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="666.00" y="191" width="5.50" height="17" fill="#a84f20"/>
+<text x="873" y="205" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">2</text>
+<text x="625" y="234" font-size="15" fill="#113a34" font-weight="400" text-anchor="start">v19</text>
+<rect x="666.00" y="220" width="176.00" height="17" fill="#e6efeb"/>
+<rect x="666.00" y="220" width="5.50" height="17" fill="#a84f20"/>
+<text x="873" y="234" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">2</text>
+<text x="25" y="274" font-size="18" fill="#113a34" font-weight="650" text-anchor="start">Median cumulative time by cohort (ms)</text>
+<rect x="0.00" y="286" width="900.00" height="34" fill="#e6efeb"/>
+<text x="25" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="start">Group</text>
+<text x="346" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v14</text>
+<text x="519" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v17</text>
+<text x="692" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v18</text>
+<text x="869" y="309" font-size="16" fill="#113a34" font-weight="600" text-anchor="end">v19</text>
+<text x="25" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">Regression · 42</text>
+<text x="346" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">883.5</text>
+<text x="519" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">932.2</text>
+<text x="692" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,096.1</text>
+<text x="869" y="344" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,317.8</text>
+<rect x="24.00" y="354" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">Related · 6</text>
+<text x="346" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,381.3</text>
+<text x="519" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,651.6</text>
+<text x="692" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,964.7</text>
+<text x="869" y="379" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">2,448.9</text>
+<rect x="24.00" y="389" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">Held out · 16</text>
+<text x="346" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,557.0</text>
+<text x="519" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,732.7</text>
+<text x="692" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">2,200.1</text>
+<text x="869" y="414" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">2,704.3</text>
+<rect x="24.00" y="424" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="start">All · 64</text>
+<text x="346" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,295.0</text>
+<text x="519" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,464.3</text>
+<text x="692" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,785.3</text>
+<text x="869" y="449" font-size="16" fill="#113a34" font-weight="450" text-anchor="end">1,989.7</text>
+<rect x="24.00" y="459" width="852.00" height="1" fill="#e6efeb"/>
+<text x="25" y="492" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">All three runs must qualify. Reference distance uses v38. Equal certified endpoints prove optimality.</text>
+<text x="25" y="517" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">The four stages share a 10 s limit. Times include earlier stages and exclude offline replay.</text>
+</svg>

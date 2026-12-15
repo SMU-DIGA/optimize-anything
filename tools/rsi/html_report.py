@@ -9,8 +9,8 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
-from reports import (direct_summary, domain_report, history_path, milp_rounds, progress, proof_rounds, round_chart,
-                     v5_report, v6_report, v7_report)
+from reports import (direct_summary, domain_report, history_path, milp_rounds, progress, proof_rounds, public_rounds,
+                     round_chart, v5_report, v6_report, v7_report)
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
 from public_benchmarks import FUNCTIONS, MPS, reference_error
@@ -309,6 +309,9 @@ def render(template='report_template.html', tr=str):
     values['progress_content'] = progress.render(lang, homepage=False)
     values['milp_evidence'] = milp_rounds.evidence(lang)
     values['quality_evidence'] = milp_rounds.quality_evidence(lang)
+    values['lp_evidence'] = public_rounds.lp_evidence(lang, progress.summary(16))
+    values['cascade_evidence'] = public_rounds.cascade_evidence(
+        lang, progress.summary(19), progress.rows('rsi-v19/results.csv'))
     values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
     for version in proof_rounds.DATA:
