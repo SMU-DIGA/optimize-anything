@@ -135,19 +135,17 @@ def trajectory(lang):
                              '这些实验使用合成题和 27 道已用过的 Netlib 题。每题运行 4 次，证明必须全部通过独立核验才计入成绩。'))
 
 
-def headline(lang):
+def headline(lang, report):
     data = summary(10)
     if data['score_gates_pass'] or data['fresh']['v8']['proved'] != 20:
         raise ValueError('Revisit the v10 baseline and missed proof target')
     stress = summary(10, 'stress')['stress']
     old, new = stress['v8']['proved'], stress['v10']['proved']
     if lang == 'en':
-        return (f'<a href="#round-10">Round 10</a> missed its proof target on generated mixed-integer problems. '
-                f'On a separate, <a href="#stress-10">harder follow-up</a>, v8 proved <strong>{old}/20</strong> optima '
-                f'and v10 proved <strong>{new}/20</strong>.')
-    return (f'<a href="#round-10">第 10 轮</a>在混合整数规划合成题上未达到预设证明目标。'
-            f'在随后单独设计的 <a href="#stress-10">20 道压力测试题</a>上，v8 证明了 <strong>{old} 题</strong>最优，'
-            f'v10 证明了 <strong>{new} 题</strong>最优。')
+        return (f'v10 missed its target of four extra proofs. '
+                f'<a href="{report}#stress-10">Separate stress test · {old} → {new} / 20</a>')
+    return (f'v10 未达到新增 4 份证明的目标。'
+            f'<a href="{report}#stress-10">另行补测 · {old} → {new} / 20</a>')
 
 
 def time_details(lang, homepage, measurements, *, peers):
@@ -201,10 +199,6 @@ def rounds(lang, homepage, panels, generated, measurements):
 
     report = t('../rsi.en.html', '../rsi.html') if homepage else ''
 
-    def link(i):
-        # The home page's legacy #round-4 covers MPS recovery, not this timing run.
-        return f'{report}#round-{i}' if i <= 4 else f'#round-{i}'
-
     speedups = round_chart.changes(DOCS)
     methods = [
         t('Better integer starts. Public reference matches rose from 6/13 to 10/13.', '改进整数初解。公开题达到参考值的从 6/13 增至 10/13。'),
@@ -212,9 +206,11 @@ def rounds(lang, homepage, panels, generated, measurements):
         t('Reuse the LP matrix across search nodes', '在搜索节点间复用 LP 矩阵'),
         t('Reduce exact pivot arithmetic and repair integer solutions', '简化精确枢轴运算，修复整数解'),
     ]
+    if homepage:
+        methods[0] = t('Better integer starts', '改进整数初解')
     early_rounds = []
     for i, (method, first, repeat) in enumerate(zip(methods, *speedups), 1):
-        early_rounds.append(f'''<a class="oa-row oa-time" data-round="{i}" href="{link(i)}">
+        early_rounds.append(f'''<a class="oa-row oa-time" data-round="{i}" href="{report}#round-{i}">
           <span class="oa-version">v{i}</span><span>{method}</span>
           <strong>−{first:.2f}%</strong><span class="oa-repeat">−{repeat:.2f}%</span>
           <span aria-hidden="true">↗</span></a>''')
@@ -256,7 +252,9 @@ def rounds(lang, homepage, panels, generated, measurements):
         a, b = (measurements[f'v{i}', engine] for engine in (baseline, f'v{i}'))
         common = a['common']
         subset = t(f'{common} shared proofs', f'共同证明最优 {common} 题')
-        proofs.append(f'''<a class="oa-row oa-proof" data-round="{i}" href="{link(i)}">
+        if homepage:
+            note = t(f'vs {baseline}', f'对照 {baseline}')
+        proofs.append(f'''<a class="oa-row oa-proof" data-round="{i}" href="{report}#round-{i}">
           <span class="oa-version">v{i}</span><span><b>{name}</b><small>{note}</small></span>
           <span class="oa-bar">{before} → {after} / {n}
             <span aria-hidden="true"><i style="width:{100*min(before,after)/n:.3f}%"></i><i{loss} style="width:{100*abs(delta)/n:.3f}%"></i></span>
@@ -264,23 +262,33 @@ def rounds(lang, homepage, panels, generated, measurements):
           <span class="oa-cost">{a['total_ms']:.1f} → {b['total_ms']:.1f} ms<small>{subset}</small></span>
           <span aria-hidden="true">↗</span></a>''')
 
-    intro = f"""<span class="oa-index">{t('01 / RSI progress', '01 / RSI 进展')}</span>
-      <h2 id="progress-title">{t('What changed in each round?', '十轮 RSI，分别改进了什么？')}</h2>
-      <p>{t('In recursive self-improvement (RSI), AI proposes changes to the solver. We test each candidate against the last version for its problem type and verify the results independently. These changes remain experimental. The released CLI is unchanged.',
-            '递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。')}</p>"""
     if homepage:
-        intro = (f'<div class="progress-intro"><div>{intro}<p class="stakes">{headline(lang)}</p></div>'
-                 f'{trajectory(lang)}</div>')
+        intro = t('In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. These versions are experimental.',
+                  '递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。以下均为实验版本。')
+        early_note = t('We compare the sum of per-problem median solve times against each round’s baseline.',
+                       '先对每道题的求解耗时取中位数，再加总，与该轮基线比较。')
+        proof_note = t('Each row uses a different set. Only v6 uses public models here. Times cover cases both versions proved optimal in all four runs.',
+                       '各轮题组不同，表中仅 v6 使用公开题。证明数统计整组，耗时只比较两版各跑四次都证明最优的题。')
+        detail = f'<p class="oa-foot">{headline(lang, report)}</p>'
+    else:
+        intro = t('In recursive self-improvement (RSI), AI proposes changes to the solver. We test each candidate against the last version for its problem type and verify the results independently. These changes remain experimental. The released CLI is unchanged.',
+                  '递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。')
+        early_note = t('Each percentage compares the sum of per-problem median times with that round’s baseline. In a separate direct test, v4 took <b>55.62% less time</b> than the product. Four problems accounted for about 96% of the saving.',
+                       '逐题取耗时中位数再加总，与各轮基线对比。另一次直接对照中，v4 比产品版<b>少用 55.62% 的时间</b>，约 96% 的节省来自 4 道题。')
+        proof_note = t('Read each row from baseline to candidate. Counts include every problem. Times compare only problems both versions proved optimal in all four runs. The test sets differ across rounds. In v7, 14 more proofs came with longer waits on the 32 shared problems.',
+                       '每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。')
+        detail = time_details(lang, homepage, measurements, peers=False)
     return f'''<section id="progress" aria-labelledby="progress-title">
-      {intro}
+      <span class="oa-index">{t('01 / RSI progress', '01 / RSI 进展')}</span>
+      <h2 id="progress-title">{t('What changed in each round?', '十轮 RSI，分别改进了什么？')}</h2>
+      <p>{intro}</p>
       <div class="oa-row oa-time oa-labels">
         <h3>{t('Runtime change · same 45 problems', '耗时变化 · 同一批 45 题')}</h3>
         <span>{t('First run', '首测')}</span><span>{t('Rebuild', '重编复测')}</span>
       </div>
       {''.join(early_rounds)}
-      <p class="oa-foot">{t('Each percentage compares the sum of per-problem median times with that round’s baseline. In a separate direct test, v4 took <b>55.62% less time</b> than the product. Four problems accounted for about 96% of the saving.',
-                           '逐题取耗时中位数再加总，与各轮基线对比。另一次直接对照中，v4 比产品版<b>少用 55.62% 的时间</b>，约 96% 的节省来自 4 道题。')}
-        <a href="#timing-chart">{t('Timing chart', '计时曲线')} →</a> · <a href="#defaults-v4">{t('Direct comparison', '查看直接对照')} →</a></p>
+      <p class="oa-foot">{early_note}
+        <a href="{report}#timing-chart">{t('Timing chart', '计时曲线')} →</a> · <a href="{report}#defaults-v4">{t('Direct comparison', '查看直接对照')} →</a></p>
       <div class="oa-row oa-proof oa-labels">
         <h3>{t('Quality and time by round', '各轮解质量与耗时')}
           <small class="oa-compact-note">{t('Optima proved · Median solve + check time on shared problems', '证明最优题数 · 同题求解与核验合计耗时的中位数')}</small></h3>
@@ -288,9 +296,8 @@ def rounds(lang, homepage, panels, generated, measurements):
         <span>{t('Median solve + check', '求解与核验合计中位数')}</span>
       </div>
       {''.join(proofs)}
-      <p class="oa-foot">{t('Read each row from baseline to candidate. Counts include every problem. Times compare only problems both versions proved optimal in all four runs. The test sets differ across rounds. In v7, 14 more proofs came with longer waits on the 32 shared problems.',
-                         '每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。')}</p>
-      {time_details(lang, homepage, measurements, peers=False)}
+      <p class="oa-foot">{proof_note}</p>
+      {detail}
     </section>'''
 
 
@@ -332,6 +339,56 @@ def comparison(lang, homepage, panels, measurements):
         totals.append(f'''<div class="oa-record" data-peer="{peer}" data-record="{'/'.join(map(str, counts))}">
           <b>vs {name}</b>{cells}</div>''')
 
+    lp = panels['netlib27']
+    latency = summary(9)['shared_lp_ms']
+    ours, copt, highs = (latency[k]['elapsed_s'] for k in ('v9', 'copt', 'highs'))
+    if (any(lp[e]['checked'] != 27 for e in ('v9', 'copt', 'highs'))
+            or any(lp[e]['reported_optimal'] != 27 for e in ('copt', 'highs'))
+            or latency['n'] != 27 or ours <= copt):
+        raise ValueError('Review v9 commercial comparison')
+    our_tail, peer_tail = (measurements['v9-netlib', engine]['solve_p90_ms'] for engine in ('v9', 'copt'))
+    gap = ours / copt - 1
+    mip = public['v10']
+    if any(public['wtl']['v10'][peer]['losses'] != ['gen-ip054'] for peer in ('copt', 'highs')):
+        raise ValueError('Review where v10 still trails COPT or HiGHS')
+    shortfall = models['gen-ip054']['v10'] - models['gen-ip054']['copt']
+    v8, v10 = (measurements['v10-miplib', engine]['solve_ms'] for engine in ('v8', 'v10'))
+
+    if homepage:
+        if lp['v9']['proved'] != 27 or any(sum(records[p]) != 6 for p in ('copt', 'highs')):
+            raise ValueError('Review common LP and MIP coverage')
+        report = t('../rsi.en.html', '../rsi.html')
+        bars = []
+        for solver, ms in [('v9', ours), ('COPT', copt), ('HiGHS', highs)]:
+            bars.append(f'''<div class="oa-lp"><span>{solver}</span>
+              <span aria-hidden="true"><i style="width:{100*ms/max(ours,copt,highs):.3f}%"></i></span>
+              <b>{ms:.1f} ms</b></div>''')
+        return f'''<section id="gap" aria-labelledby="gap-title">
+      <span class="oa-index">{t('02 / Commercial comparison', '02 / 商业求解器对照')}</span>
+      <h2 id="gap-title">{t('How far are we from COPT?', '我们离 COPT 还有多远？')}</h2>
+      <div class="oa-pair">
+        <div>
+          <h3>{t('Linear programming · 27 Netlib models', '线性规划 · 27 道 Netlib 题')}</h3>
+          <h4>{t(f'v9 took {gap:.1%} longer than COPT', f'v9 比 COPT 多用 {gap:.1%} 的时间')}</h4>
+          <p>{t('Median solve time, before external checks', '求解耗时中位数，不含外部核验')}</p>
+          {''.join(bars)}
+          <p>{t(f'v9 proved all 27 optima. Both peers reported numerical optimality on all 27. At the 90th percentile, v9 took {our_tail:.1f} ms and COPT {peer_tail:.1f} ms.',
+                f'v9 证明了全部 27 题最优，两家对照均报告 27 题数值最优。求解耗时的第 90 百分位数为 v9 {our_tail:.1f} 毫秒、COPT {peer_tail:.1f} 毫秒。')}</p>
+        </div>
+        <div>
+          <h3>{t('Mixed-integer programming · 6 MIPLIB models', '混合整数规划 · 6 道 MIPLIB 题')}</h3>
+          <h4>{t(f"v10 · {mip['checked']}/6 feasible, {mip['proved']}/6 proven optimal", f"v10 · {mip['checked']}/6 有可行解，{mip['proved']}/6 证明最优")}</h4>
+          <p>{t('Compare the highest feasible cost in four runs. Lower wins.', '各取四次运行中成本最高的可行方案，成本较低者胜。')}</p>
+          {''.join(totals)}
+          <p>{t(f'On gen-ip054, our solution cost {shortfall:.2f} more than COPT’s. Median solve time rose from {v8:.1f} ms in v8 to {v10:.1f} ms in v10. Different stopping rules prevent a speed comparison at equal quality.',
+                f'在 gen-ip054 上，v10 的成本比 COPT 高 {shortfall:.2f}。求解耗时中位数从 v8 的 {v8:.1f} 毫秒增至 v10 的 {v10:.1f} 毫秒。各家停止条件不同，无法判断谁先达到同样的解质量。')}</p>
+        </div>
+      </div>
+      <p class="oa-foot">{t('Same machine, one thread, four runs of up to 10 seconds on known models. We have no matched results for the other 234 MIPLIB models or for Gurobi, CPLEX or BARON.',
+          '同机单线程，每题运行四次，每次限时 10 秒，均为已用题。其余 234 道 MIPLIB 题以及 Gurobi、CPLEX、BARON 尚无同场对照。')}
+        <a href="{report}#gap">{t('Full comparison and timings', '完整对照与计时')} →</a></p>
+    </section>'''
+
     def fmt(value, key=''):
         if value is None:
             return '—'
@@ -354,15 +411,6 @@ def comparison(lang, homepage, panels, measurements):
         lines.append(f'<tr data-model="{escape(name)}"><th scope="row">{escape(name)}</th>'
                      f'{cells}<td>{diff}</td></tr>')
 
-    lp = panels['netlib27']
-    latency = summary(9)['shared_lp_ms']
-    ours, copt, highs = (latency[k]['elapsed_s'] for k in ('v9', 'copt', 'highs'))
-    if (any(lp[e]['checked'] != 27 for e in ('v9', 'copt', 'highs'))
-            or any(lp[e]['reported_optimal'] != 27 for e in ('copt', 'highs'))
-            or latency['n'] != 27 or ours <= copt):
-        raise ValueError('Review v9 commercial comparison')
-    our_tail, peer_tail = (measurements['v9-netlib', engine]['solve_p90_ms'] for engine in ('v9', 'copt'))
-    gap = ours / copt - 1
     gap_title = t(f'Same coverage, {gap:.1%} more time',
                   f'覆盖率持平，中位耗时多 {gap:.1%}')
     bars = []
@@ -383,10 +431,6 @@ def comparison(lang, homepage, panels, measurements):
         reported = fmt(neos['copt_lower'])
         bound_note += t(f' COPT reported a numerical lower bound of {reported}.',
                         f'COPT 自报的数值下界为 {reported}。')
-    mip = public['v10']
-    if any(public['wtl']['v10'][peer]['losses'] != ['gen-ip054'] for peer in ('copt', 'highs')):
-        raise ValueError('Review where v10 still trails COPT or HiGHS')
-    shortfall = models['gen-ip054']['v10'] - models['gen-ip054']['copt']
     unpaired = [len(public['wtl']['v10'][p]['unpaired']) for p in ('copt', 'highs')]
     pairing = ''
     if any(unpaired):
@@ -394,9 +438,7 @@ def comparison(lang, homepage, panels, measurements):
                     f' 与 COPT、HiGHS 分别有 {unpaired[0]} 和 {unpaired[1]} 题无法配对，横线为缺失值。')
     tightened = len(public['stronger_bounds'])
     improved = len(public['improved'])
-    v8, v10 = (measurements['v10-miplib', engine]['solve_ms'] for engine in ('v8', 'v10'))
-    more = (f'<a href="#trajectory">{t("Compare proof counts over time", "回看最优证明进展曲线")} ↑</a>' if homepage else
-            f'<details><summary>{t("Compare proof counts over time", "查看最优证明进展曲线")}</summary>{trajectory(lang)}</details>')
+    more = f'<details><summary>{t("Compare proof counts over time", "查看最优证明进展曲线")}</summary>{trajectory(lang)}</details>'
     return f'''<section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">{t('02 / Commercial comparison', '02 / 商业求解器对照')}</span>
       <h2 id="gap-title">{t('How far are we from COPT?', '我们离 COPT 还有多远？')}</h2>
@@ -462,13 +504,12 @@ def render(lang, homepage=False):
     retained = sum(group['engines']['v9']['proved'] for group in public_lp.values())
     open_mips = 6 - summary(10)['public']['v10']['proved']
     measurements = {(row['panel'], row['engine']): row for row in timing.rows()}
-    return f'''<div class="progress-story">
-    {rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'], measurements)}
-    {comparison(lang, homepage, panels, measurements)}
-    <section id="next" aria-labelledby="next-title"><span id="decision"></span>
-      <span class="oa-index">{t('03 / Next experiments', '03 / 下一轮实验')}</span>
-      <h2 id="next-title">{t('What would count as progress?', '接下来，怎样才算有进展？')}</h2>
-      <p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
+    if homepage:
+        next_steps = t(f'Retain the {retained} proofs from the full Netlib study and narrow the {open_mips} open MIPLIB gaps. On new public problems, compare solution quality at fixed deadlines and time to the same verified target.',
+                       f'保留 Netlib 全集复测中的 {retained} 份最优证明，缩小 {open_mips} 道 MIPLIB 题的上下界差距。在新的公开题上，同一时限比解质量，同一质量目标比通过核验所需的时间。')
+        steps = f'<p>{next_steps}</p>'
+    else:
+        steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
       <ol>
         <li><b>{t('Integer programs', '整数规划')}</b><span>{t(f'Keep the six original MIPLIB solutions and tighten the {open_mips} remaining gaps. Compare with COPT and HiGHS on larger public models held out from development.',
@@ -483,7 +524,14 @@ def render(lang, homepage=False):
               '突破 8 个变量的限制，在更大的公开二次规划题上核验最优性证书。')}</span></li>
         <li><b>{t('Black-box optimization', '黑盒优化')}</b><span>{t('Compare tuning algorithms on unseen functions and seeds. Track how often each method reaches a target within the same evaluation budget.',
               '用未测的函数和种子对照调参方法，固定评估次数，统计各算法达到目标的频率。')}</span></li>
-      </ol>
+      </ol>'''
+    return f'''<div class="progress-story">
+    {rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'], measurements)}
+    {comparison(lang, homepage, panels, measurements)}
+    <section id="next" aria-labelledby="next-title"><span id="decision"></span>
+      <span class="oa-index">{t('03 / Next experiments', '03 / 下一轮实验')}</span>
+      <h2 id="next-title">{t('What would count as progress?', '接下来，怎样才算有进展？')}</h2>
+      {steps}
       <a href="{plan}">{t('Full research plan on GitHub', '在 GitHub 查看完整计划')} ↗</a>
     </section>
   </div>'''

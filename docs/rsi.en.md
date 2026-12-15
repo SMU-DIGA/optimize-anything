@@ -34,7 +34,7 @@ The [round report](rsi.en.html#round-times) and [timing data](rsi-history/qualit
 
 **[Round 5 · 0–1 knapsack](rsi-v5/README.md)** measures proof coverage on 180 new synthetic problems, separately from the 45 cases timed in rounds 1–4. On 36 new 64-item problems, v5 proved 23 optima against 17 for v4. [Compare scaling curves](rsi.en.html#round-5) or [replay a Lean proof](rsi-v5/example.lean).
 
-**[Validation on 1,500 new problems](rsi-validation/README.md)** covers size sweeps, proof quality and losses on fresh instances. [Explore all 14 curves](project/index.html#validation).
+**[Validation on 1,500 new problems](rsi-validation/README.md)** covers size sweeps, proof quality and losses on fresh instances. [Explore all 14 curves](rsi-validation/curves.svg).
 
 **Earlier comparison.** [Five solver tracks](rsi-tracks/README.md) compare checked solutions, global bounds and optimality proofs separately. The 211 entries include the original 45 regression cases. Black-box methods use fixed evaluation budgets. See the [chart](rsi.en.html#tracks) and [per-case data](rsi-tracks/results.csv).
 
@@ -118,7 +118,7 @@ Netlib permits half a unit in the last published decimal place. The other fixtur
 
 The experiment flags `--min-speedup` and `--max-holdout-slowdown` can change exploratory thresholds. The release policy independently checks its fixed requirements. Timing includes process startup, input parsing, search and the candidate's own output handling. The CLI also includes its internal checks. External certificate replay and optional Lean checks are timed separately from candidate execution. Startup costs and machine load can dominate tiny cases.
 
-The [research plan](project/index.html#mission) calls for resuming formal verification. The [Rust checker](optimization-guarantees.en.md) remains trusted code. The experimental [`--require-lean` option](formal-verification.en.md) stays off by default. It requests concrete Lean proofs of supported LP/MIP optimality or infeasibility certificates and rejects extended and feasibility-only evidence. A normal limit stop with no claim earns no proof credit.
+The [research plan](plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) calls for resuming formal verification. The [Rust checker](optimization-guarantees.en.md) remains trusted code. The experimental [`--require-lean` option](formal-verification.en.md) stays off by default. It requests concrete Lean proofs of supported LP/MIP optimality or infeasibility certificates and rejects extended and feasibility-only evidence. A normal limit stop with no claim earns no proof credit.
 
 ## Results by round
 

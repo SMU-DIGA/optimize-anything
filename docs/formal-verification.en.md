@@ -2,7 +2,7 @@
 
 **English** · [简体中文](formal-verification.md) · [Overview](../README.md) · [Solver guarantees](optimization-guarantees.en.md) · [RSI experiments](rsi.en.md)
 
-**The [research plan](project/index.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
+**The [research plan](plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
 
 ## How to check a partially explored tree
 
@@ -64,7 +64,7 @@ The file contains the [general theorem](project/KnapsackV5.lean), a 64-item mode
 
 ## Check one global optimum
 
-The [worked example](project/index.html#proof-example) uses MINLPLib `st_e01`. The [benchmark run](rsi-tracks/results.csv) used a Bernstein bound. A separate [Lean proof](project/StE01.lean) starts from a manual transcription of the [GAMS model](https://minlplib.org/gms/st_e01.gms). With elan installed, run this command from the repository root.
+This example uses MINLPLib `st_e01`. The [benchmark run](rsi-tracks/results.csv) used a Bernstein bound. A separate [Lean proof](project/StE01.lean) starts from a manual transcription of the [GAMS model](https://minlplib.org/gms/st_e01.gms). With elan installed, run this command from the repository root.
 
 ```sh
 lean +leanprover/lean4:v4.34.1 docs/project/StE01.lean

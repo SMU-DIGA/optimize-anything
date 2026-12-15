@@ -123,7 +123,7 @@ class PublicDocs(unittest.TestCase):
             local = document(ROOT / HOMEPAGES[i])
             self.assertEqual(local.lang, lang)
             self.assertIn(Path(HOMEPAGES[1-i]).name, local.links)
-            self.assertIn('../' + Path(PLANS[i]).name, local.links)
+            self.assertIn(SOURCE + 'blob/main/' + PLANS[i], local.links)
             self.assertIn(PLANS[i], document(ROOT / OVERVIEWS[i]).links)
         for en, zh in (('index.html', 'zh.html'), ('docs/rsi.html', 'docs/rsi.zh.html')):
             for name, other, lang in ((en, zh, 'en'), (zh, en, 'zh-CN')):
@@ -133,6 +133,9 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn(Path(other).name, document(page).links)
                     self.check_links(page)
                     content = page.read_text()
+                    if not name.startswith('docs/'):
+                        self.check_homepage(name, content)
+                        continue
                     for version, proof in [(8, 'project/PackingV8.lean'), (9, 'rsi-v9/example.lean'),
                                            (10, 'project/MixedV10.lean')]:
                         marker = f'id="round-{version}"'
@@ -187,8 +190,6 @@ class PublicDocs(unittest.TestCase):
                          (ROOT / 'examples/production.json').read_bytes())
         snapshot = 'docs/scaling/commercial/asu-milp.csv'
         self.assertEqual((self.site / snapshot).read_bytes(), (ROOT / snapshot).read_bytes())
-        with (self.site / snapshot).open(newline='') as f:
-            solvers = list(csv.DictReader(f))
         for file in ('matched.csv', 'matched.jsonl', 'round4.csv', 'round4.jsonl'):
             target = Path(snapshot).with_name(file)
             self.assertEqual((self.site / target).read_bytes(), (ROOT / target).read_bytes())
@@ -208,7 +209,7 @@ class PublicDocs(unittest.TestCase):
                 self.assertIn(f'rsi-search-v{i}.csv', document(page).links)
             self.assertIn('value="v4-1" selected', page.read_text())
             self.assertIn('value="v4-2"', page.read_text())
-        for filename in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
+        for filename in ('docs/rsi.html', 'docs/rsi.zh.html'):
             page = self.site / filename
             self.assertIn('tracks', document(page).ids)
             self.assertEqual(page.read_text().count('class="proof-row"'), 5)
@@ -236,66 +237,33 @@ class PublicDocs(unittest.TestCase):
         self.assertLess(reduction, 0.05)
         proof = Path('docs/project/StE01.lean')
         self.assertEqual((self.site / proof).read_bytes(), (ROOT / proof).read_bytes())
-        for name, unit in (('index.html', 's'), ('zh.html', '秒')):
-            page = self.site / name
-            self.assertTrue({'mission', 'research-plan', 'proof-example', 'proof-replay',
-                             'guarantee-levels', 'candidate-review'} <= document(page).ids)
-            self.assertIn(str(proof), document(page).links)
-            content = page.read_text()
-            self.assertNotIn('RSH', content)
-            validation = content.split('id="validation"', 1)[1].split('</section>', 1)[0]
-            self.assertEqual(validation.count('data-group="validation"'), 7)
-            self.assertEqual(validation.count('<svg role="img"'), 14)
-            self.assertEqual(validation.count('<table>'), 7)
-            for key in ('capacity', 'ring', 'binary', 'qp', 'poly', 'schedule', 'bbob'):
-                self.assertIn('sweep-' + key, document(page).ids)
-            for asset in (ROOT / 'docs/rsi-validation').iterdir():
-                if asset.suffix not in ('.csv', '.json', '.gz', '.svg'):
-                    continue
-                dest = self.site / asset.relative_to(ROOT)
-                self.assertEqual(dest.read_bytes(), asset.read_bytes())
-            self.assertTrue({'idea', 'idea-loop', 'idea-trial', 'example'} <= document(page).ids)
-            self.assertIn(str(trial_data), document(page).links)
-            self.assertIn('class="lab-verdict" href="#round-7"', content)
-            self.assertIn('32 to 46' if name == 'index.html' else '32 增至 46', content)
-            self.assertIn('<h1>Can AI design' if name == 'index.html' else '<h1>AI 能设计出', content)
-            for total in totals:
-                self.assertIn(f'{total:.3f} ms', content)
-            self.assertIn(f'{reduction:.2%}', content)
-            self.assertLess(content.index('id="quickstart"'), content.index('id="example"'))
-            mission = content.split('id="mission"', 1)[1].split('</section>', 1)[0]
-            goals = re.findall(r'</span>([^<>]+)</a></li>', mission)
-            self.assertEqual(len(goals), 4)
-            en = name == 'index.html'
-            plan = ROOT / PLANS[0 if en else 1]
-            self.assertIn(SOURCE + 'blob/main/' + plan.relative_to(ROOT).as_posix(), document(page).links)
-            statement = ' '.join(goals) if en else '，'.join(goals) + '。'
-            self.assertIn(statement, plan.read_text())
-            example = content.split('id="proof-example"', 1)[1].split('</article>', 1)[0]
-            self.assertEqual(re.findall(r'<dd>([^<]+)</dd>', example),
-                             ['−20/3', '−20/3', '0', '−20/3', '−5', '5/3', '−20/3', '—', '—'])
-            self.assertIn('lean StE01.lean', example)
-            self.assertTrue({'impact', 'cost-all', 'cost-miplib3', 'cost-other',
-                             'four-models', 'capacity', 'matched-netlib', 'matched-method',
-                             'round-4', 'defaults-v4', 'earlier', 'external'} <= document(page).ids)
-            text = page.read_text()
-            comparison = text.split('<!-- round4-results -->')[1].split('<!-- /round4-results -->')[0]
-            self.assertEqual(comparison.count('data-label="RSI v4"'), 4)
-            chart = text.split('<!-- round-chart -->')[1].split('<!-- /round-chart -->')[0]
-            self.assertEqual(chart.count('<polyline '), 2)
-            self.assertEqual(chart.count('<circle '), 8)
-            for group, count in (('matched-mip', 4), ('matched-lp', 7)):
-                table = text.split(f'<!-- {group} -->')[1].split(f'<!-- /{group} -->')[0]
-                self.assertEqual(table.count('<th scope="row">'), count)
-                for solver in ('COPT 9.0.1', 'HiGHS 1.10.0', 'RSI v3'):
-                    self.assertEqual(table.count(f'data-label="{solver}"'), count)
-            screen = text.split('<!-- mip-screen -->')[1].split('<!-- /mip-screen -->')[0]
-            models = re.findall(r'<tr><th scope="row">([^<]+)<small>.*?</tr>', screen)
-            self.assertEqual(models, ['gen-ip002', 'gen-ip054', 'markshare_4_0', 'neos5'])
-            for row in solvers:
-                self.assertIn(f'{row["solved"]} / 240', text)
-                values = re.findall(rf'data-label="{row["solver"]} · ASU">(\d+) {unit}</td>', screen)
-                self.assertEqual(values, [row[model] for model in models])
+        for asset in (ROOT / 'docs/rsi-validation').iterdir():
+            if asset.suffix in ('.csv', '.json', '.gz', '.svg'):
+                self.assertEqual((self.site / asset.relative_to(ROOT)).read_bytes(), asset.read_bytes())
+
+    def check_homepage(self, name, content):
+        # A short overview links directly to the full evidence in the same language.
+        report = 'docs/rsi.html' if name == 'index.html' else 'docs/rsi.zh.html'
+        self.assertNotRegex(content, r'<(?:details|summary)\b|role="tabpanel"')
+        self.assertNotIn('RSH', content)
+        self.assertNotIn('cvrp', content.lower())
+        self.assertEqual(content.count('<h1>'), 1)
+        self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', content),
+                         ['problems', 'benchmarks', 'progress', 'gap', 'next', 'quickstart'])
+        overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
+        groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
+        self.assertEqual([key for key, _ in groups],
+                         ['linear', 'integer', 'convex', 'nonconvex', 'combinatorial', 'blackbox'])
+        for _, item in groups:
+            self.assertRegex(item, r'<strong>[^<]+</strong><small>[^<]+</small>')
+        self.assertIn(report, Page(content).links)
+        self.assertIn(f'../{name}#problems', document(self.site / report).links)
+        sheet = 'curves.svg' if name == 'index.html' else 'curves.zh-CN.svg'
+        self.assertIn(f'rsi-validation/{sheet}', document(self.site / report).links)
+        self.assertEqual((self.site / 'docs/rsi-validation' / sheet).read_text().count('<svg '), 15)
+        self.assertLess(content.index('id="quickstart"'), content.index('id="example"'))
+        data = re.search(r'<script id="example-model" [^>]*>(.*?)</script>', content, re.S)
+        self.assertEqual(json.loads(data[1]), json.loads((ROOT / 'examples/production.json').read_text()))
 
     def test_public_benchmarks(self):
         self.check_routing_benchmark()
@@ -308,41 +276,30 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual((self.site / folder / name).read_bytes(), (ROOT / folder / name).read_bytes())
         with (ROOT / folder / 'results.csv').open(newline='') as stream:
             observations = list(csv.DictReader(stream))
-        for page, guide, unscored in [('index.html', 'README.md', 'Screened only'),
-                                      ('zh.html', 'README.zh-CN.md', '仅查规模')]:
+        families = json.loads((self.site / folder / 'summary.json').read_bytes())['families']
+        for family, (total, prior, timed, excluded) in population.items():
+            sample = families[family]
+            self.assertEqual(sample['prior']['total'], prior)
+            self.assertEqual(sample['fresh']['total'] + prior, total)
+            self.assertEqual(sample['fresh']['attempted'], timed)
+            self.assertEqual(sample['fresh']['total'] - timed, excluded)
+            for split in ('fresh', 'prior'):
+                for engine, stats in sample[split]['engines'].items():
+                    runs = [r for r in observations if r['family'] == family
+                            and r['engine'] == engine and r['split'] == split]
+                    for metric in ('checked', 'bounded', 'proved'):
+                        self.assertEqual(sum(r[metric] == '1' for r in runs), stats[metric])
+        for page, guide in [('index.html', 'README.md'), ('zh.html', 'README.zh-CN.md')]:
             content = (self.site / page).read_text()
-            self.assertLess(content.index('id="benchmarks"'), content.index('id="progress"'))
-            self.assertGreaterEqual(content.count('href="#benchmarks"'), 2)
             block = content.split('id="benchmarks"', 1)[1].split('</section>', 1)[0]
             self.check_proof_deadlines(page, block)
-            chart = folder / ('coverage.svg' if page=='index.html' else 'coverage.zh-CN.svg')
+            chart = folder / ('coverage.svg' if page == 'index.html' else 'coverage.zh-CN.svg')
             self.assertEqual((self.site/chart).read_bytes(), (ROOT/chart).read_bytes())
-            self.assertIn(str(chart), Page(block).links)
-            self.assertIn('<code>import_error</code>', block)
-            self.assertIn('fallback status' if page == 'index.html' else '备用流程', block)
-            links = Page(block).links
-            self.assertIn(SOURCE + 'blob/main/docs/benchmarks/' + guide, links)
-            self.assertTrue({str(folder / f) for f in files} <= links)
-            rows = dict(re.findall(r'<tr data-family="(\w+)">(.*?)</tr>', block, re.S))
-            self.assertEqual(rows.keys(), population.keys())
-            for family, expected in population.items():
-                row = rows[family]
-                self.assertEqual(tuple(map(int, re.findall(r'<td [^>]+>(\d+)</td>', row))), expected)
-                self.assertIn(f'docs/benchmarks/{family}.csv', row)
-                self.assertIn('href="https://', row)
-                pair = {'lp': ('v6', 'v9'), 'mip': ('v8', 'v10')}.get(family)
-                if not pair:
-                    self.assertIn(unscored, row)
-                    self.assertNotIn(' → ', row)
-                    continue
-                for split, total in [('fresh', expected[0]-expected[1]), ('prior', expected[1])]:
-                    for metric in ('checked', 'bounded', 'proved'):
-                        a, b = (sum(r[metric] == '1' for r in observations if r['family'] == family
-                                    and r['split'] == split and r['engine'] == engine) for engine in pair)
-                        result = f'{a} → {b} / {total}'
-                        self.assertIn(result, block.split('<details>', 1)[1])
-                        if split == 'fresh' and metric == 'proved':
-                            self.assertIn(result, row)
+            self.assertIn(SOURCE + 'blob/main/docs/benchmarks/' + guide, Page(block).links)
+            self.assertIn('MIPLIB', block)
+            self.assertIn('234', block)
+            self.assertIn('7', block)
+            self.assertNotIn('<table', block)
 
     def check_proof_deadlines(self, page, block):
         folder = Path('docs/benchmarks')
@@ -388,8 +345,6 @@ class PublicDocs(unittest.TestCase):
         for name in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
             with self.subTest(page=name):
                 path = self.site / name
-                link = 'quality-time.csv' if name.startswith('docs/') else 'docs/quality-time.csv'
-                self.assertIn(link, document(path).links)
                 content = path.read_text()
                 anchors = re.findall(r'<a\b[^>]*\bdata-round="(\d+)"[^>]*>(.*?)</a>', content, re.S)
                 for version, baseline in enumerate(('v4', 'v5', 'v6', 'v7', 'v6', 'v8'), 5):
@@ -397,6 +352,13 @@ class PublicDocs(unittest.TestCase):
                     before, after = (float(expected[f'{panel}/{e}']['total_ms']) for e in (baseline, panel))
                     row = dict(anchors)[str(version)]
                     self.assertIn(f'<span class="oa-cost">{before:.1f} → {after:.1f} ms<small>', row)
+                if not name.startswith('docs/'):
+                    for engine in ('v9', 'copt', 'highs'):
+                        time = float(expected[f'v9-netlib/{engine}']['solve_ms'])
+                        self.assertIn(f'<b>{time:.1f} ms</b>', content)
+                    self.assertNotIn('data-timing=', content)
+                    continue
+                self.assertIn('quality-time.csv', document(path).links)
                 table = re.findall(r'<tr data-timing="([^"]+)">(.*?)</tr>', content, re.S)
                 self.assertCountEqual([key for key, _ in table], list(expected))
                 fields = ('solve_ms', 'check_ms', 'total_ms', 'total_p90_ms')
@@ -416,49 +378,6 @@ class PublicDocs(unittest.TestCase):
         sizes = [int(case['customers']) for case in cases]
         self.assertEqual((len(set(row['name'] for row in cases)), min(sizes), max(sizes)), (100, 100, 1000))
         self.assertEqual((study['models'], study['attempts']), (100, 600))
-        for page, report, locale in [('index.html', 'docs/rsi.html', ''), ('zh.html', 'docs/rsi.zh.html', '.zh-CN')]:
-            content = (self.site / page).read_text()
-            nav = content.split('<nav id="sections"', 1)[1].split('</nav>', 1)[0]
-            self.assertIn('#problems', Page(nav).links)
-            self.assertNotIn('#cvrp', Page(nav).links)
-            self.assertIn(f'../{page}#problems', document(self.site / report).links)
-            self.assertNotIn(f'../{page}#cvrp', document(self.site / report).links)
-            before_evidence, evidence = content.split('id="evidence"', 1)
-            self.assertNotIn('cvrp', before_evidence.lower())
-            self.assertLess(content.index('id="problems"'), content.index('id="benchmarks"'))
-            self.assertLess(content.index('id="progress"'), content.index('id="trajectory"'))
-            overview = before_evidence.split('id="problems"', 1)[1].split('</section>', 1)[0]
-            families = re.findall(r'<details id="family-(\w+)" class="problem">(.*?)</details>',
-                                  overview, re.S)
-            self.assertEqual([slug for slug,_ in families], [
-                'linear','integer','convex','nonconvex','combinatorial','blackbox'])
-            for slug, body in families:
-                self.assertIn('<small>', body, slug)
-                self.assertTrue(Page(body).links, slug)
-            self.assertIn('#discrete', Page(dict(families)['combinatorial']).links)
-            discrete = evidence.split('<details class="oa-chapter" id="discrete">', 1)[1]
-            self.assertTrue({'#round-5', '#round-8', '#tracks', '#sweep-schedule', '#cvrp'}
-                            <= Page(discrete.split('<details class="route-evidence">', 1)[0]).links)
-            self.assertIn('id="cvrp"', discrete.split('<details class="route-evidence">', 1)[1])
-            block = content.split('id="cvrp"', 1)[1].split('</section>', 1)[0]
-            links = Page(block).links
-            self.assertIn('https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances', links)
-            self.assertIn(SOURCE + f'blob/main/{folder}/README{locale}.md', links)
-            self.assertTrue({str(folder / name) for name in [*files, f'coverage{locale}.svg']} <= links)
-            self.assertIn('下界' if locale else 'lower bound', block)
-            wins = study['iterated_vs_descent']['wins']
-            self.assertIn(f'<b>{wins} 题</b>' if locale else f'<b>{wins} problems</b>', block)
-            rows = dict(re.findall(r'<tr data-method="(\w+)">(.*?)</tr>', block, re.S))
-            self.assertEqual(rows.keys(), {'savings', 'descent', 'iterated'})
-            for key, row in rows.items():
-                result = study['methods'][key]
-                values = re.findall(r'<td data-label="[^"]+">(.*?)</td>', row)
-                self.assertEqual(values[:3], [f"{result['checked']}/100", f"{result['median_gap_pct']:.2f}%",
-                                              f"{result['median_ms']:.2f} ms"])
-                self.assertEqual(values[4:], list(map(str, [result['matches'], result['proved']])))
-                if key != 'savings':
-                    paired = study['comparisons'][key]
-                    self.assertEqual(values[3], ' / '.join(str(paired[k]) for k in ('wins', 'ties', 'losses')))
 
     def test_progress_story(self):
         # Each timing is relative to the previous version. The proof sets differ by round.
@@ -545,6 +464,32 @@ class PublicDocs(unittest.TestCase):
             with self.subTest(page=name):
                 content = (self.site / name).read_text()
                 self.assertEqual(content.count('<div class="progress-story">'), 1)
+                story = content.split('<div class="progress-story">', 1)[1]
+                sections = re.findall(r'<section\b[^>]*\bid="(progress|gap|next)"[^>]*>(.*?)</section>',
+                                      story, re.S)
+                self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
+                progress, gap, upcoming = [body for _, body in sections]
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 11))))
+                rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
+                self.assertEqual(len(rows), len(changes))
+                for i, (row, values) in enumerate(zip(rows, changes), 1):
+                    self.assertRegex(row, rf'href="[^"]*#round-{i}"')
+                    for value in values:
+                        self.assertIn(value, visible_numbers(row), f'Round {i}')
+                self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
+                plan = PLANS[0 if document(self.site / name).lang == 'en' else 1]
+                self.assertIn(SOURCE + 'blob/main/' + plan, Page(upcoming).links)
+                if not name.startswith('docs/'):
+                    report = 'docs/rsi.html' if name == 'index.html' else 'docs/rsi.zh.html'
+                    for i, row in enumerate(rows, 1):
+                        self.assertIn(f'{report}#round-{i}', Page(row).links)
+                    self.assertIn(f'{report}#stress-10', Page(progress).links)
+                    self.assertIn(f'{report}#gap', Page(gap).links)
+                    self.assertIn('27.5%', gap)
+                    self.assertIn('48.05', gap)
+                    self.assertIn('1/6', gap)
+                    self.assertNotIn('data-model=', gap)
+                    continue
                 self.assertEqual(content.count('id="trajectory"'), 1)
                 plots = re.findall(r'<div class="oa-plot [^"]+">\s*<svg[^>]+aria-label="([^"]+)"', content)
                 self.assertEqual(len(plots), 6)
@@ -562,18 +507,6 @@ class PublicDocs(unittest.TestCase):
                 self.assertEqual([re.findall(r'(\d+)/11', plot) for plot in plots if '/11' in plot],
                                  [list(map(str, values)) for values in ((3, 3, 5, 5, 11, 11),
                                                                         (1, 2, 2, 2, 7, 8))])
-                story = content.split('<div class="progress-story">', 1)[1]
-                sections = re.findall(r'<section\b[^>]*\bid="(progress|gap|next)"[^>]*>(.*?)</section>',
-                                      story, re.S)
-                self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
-                progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 11))))
-                rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
-                self.assertEqual(len(rows), len(changes))
-                for i, (row, values) in enumerate(zip(rows, changes), 1):
-                    self.assertRegex(row, rf'href="[^"]*#round-{i}"')
-                    for value in values:
-                        self.assertIn(value, visible_numbers(row), f'Round {i}')
                 self.assertIn('rsi-v10/bounds.csv', gap)
                 self.assertIn('#round-10', Page(gap).links)
                 self.assertIn('#round-9', Page(gap).links)
@@ -581,7 +514,6 @@ class PublicDocs(unittest.TestCase):
                 for engine, label in [('v6', 'v6'), ('v9', 'v9'), ('copt', 'COPT'), ('highs', 'HiGHS')]:
                     count = sum(int(r['checked']) for r in repeat_lp if r['engine'] == engine)
                     self.assertIn(f'{label}{count}/27', visible_numbers(gap))
-                self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
                 table = re.findall(r'<tr data-model="([^"]+)">(.*?)</tr>', gap)
                 self.assertCountEqual([model for model, _ in table], models)
                 for model, row in table:
@@ -610,8 +542,6 @@ class PublicDocs(unittest.TestCase):
                             self.assertAlmostEqual(float(cells[6].replace('−', '-')), delta, places=3)
                     else:
                         self.assertEqual(cells[6], '—')
-                plan = PLANS[0 if document(self.site / name).lang == 'en' else 1]
-                self.assertIn(SOURCE + 'blob/main/' + plan, Page(upcoming).links)
 
     def test_quickstart(self):
         # Only execute these fixed commands. Code snippets from docs are data.
@@ -633,11 +563,13 @@ class PublicDocs(unittest.TestCase):
                 proof_fields = re.search(r'```json\n(.*?)\n```', text, re.S)[1]
                 self.assertEqual(json.loads(proof_fields), expected, str(path))
             self.assertEqual(*snippets)
-            if en == 'README.md':
-                for name in ('index.html', 'zh.html'):
-                    html = (self.site / name).read_text(encoding='utf-8')
-                    commands = re.search(r'<code id="run-commands">(.*?)</code>', html, re.S)[1]
-                    self.assertEqual(commands, snippets[0], name)
+        for name, guide in [('index.html', 'guide.md#first-run'), ('zh.html', 'guide.zh-CN.md#首次运行')]:
+            page = self.site / name
+            self.assertIn(SOURCE + 'blob/main/docs/' + guide, document(page).links)
+            html = page.read_text()
+            ceiling = int(report['global_bound']) * 1000
+            self.assertIn(f'id="ceiling">¥{ceiling:,}</strong>', html)
+            self.assertIn(f'for="hours">¥{ceiling:,}</output>', html)
 
 
 if __name__ == '__main__':

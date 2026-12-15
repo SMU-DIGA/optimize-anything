@@ -8,7 +8,7 @@
 | --- | --- |
 | [项目介绍](../README.zh-CN.md) | 了解产品，用示例完成一次求解与复验 |
 | [开发计划](plan.zh-CN.md) | 查看已完成和待办任务，更新阶段与验收条件 |
-| [项目网页源码](project/index.zh-CN.html) | 编辑网页正文，按[部署指南](deployment.zh-CN.md)从开发计划生成任务列表 |
+| [首页生成器](../tools/project_page.py) | 修改[页面组件](../tools/project/)，按[部署指南](deployment.zh-CN.md)重新生成中英文首页 |
 
 ## 使用求解器
 
@@ -38,7 +38,7 @@
 | 哪些线性规划已经证明最优 | [第 6 轮](rsi-v6/README.zh-CN.md) · [同机对照](rsi-v6/results.csv) · [规模曲线](rsi-v6/curves.zh-CN.svg) · [Lean 示例](rsi-v6/example.lean) |
 | 哪些背包问题已经证明最优 | [第 5 轮](rsi-v5/README.zh-CN.md) · [逐次运行记录](rsi-v5/paired.csv) · [Lean 示例](rsi-v5/example.lean) |
 | 不同组合优化算法怎么比较 | [旅行商、指派与背包](rsi-tracks/README.zh-CN.md) · [项目调度](rsi-validation/schedule-summary.csv) · [车辆路径](benchmarks/cvrp/README.zh-CN.md)及其[耗时曲线](benchmarks/cvrp/coverage.zh-CN.svg)与[下界](benchmarks/cvrp/results.csv) |
-| 评估次数有限时，参数调优的效果如何 | [COCO / BBOB 黑盒优化实验](project/index.zh-CN.html#sweep-bbob) · [实测结果](rsi-validation/bbob-summary.json) |
+| 评估次数有限时，参数调优的效果如何 | [COCO / BBOB 黑盒优化实验](rsi-validation/README.zh-CN.md#600-个-coco-bbob-问题) · [实测结果](rsi-validation/bbob-summary.json) |
 | 题型和规模如何影响结果 | [五条求解路线](rsi-tracks/README.zh-CN.md) · [1,500 题扩展验证](rsi-validation/README.zh-CN.md) · [规模曲线](rsi-validation/curves.zh-CN.svg) |
 | 与其他求解器在公开题上差距多大 | [规模测试](scaling/README.md) · [扩展评测](scaling/expanded/README.md) · [商业求解器对照](scaling/commercial/README.zh-CN.md) |
 

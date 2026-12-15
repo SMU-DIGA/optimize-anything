@@ -8,7 +8,7 @@ The project develops algorithms for classic optimization problems and ways to ve
 | --- | --- |
 | [Project overview](../README.md) | Try the solver and verify a first result |
 | [Development plan](plan.md) | Review progress and update tasks and acceptance criteria |
-| [Website source](project/index.html) | Edit the page and [regenerate the task list](deployment.md) from the plan |
+| [Homepage generator](../tools/project_page.py) | Edit the [page components](../tools/project/) and [rebuild both language editions](deployment.md) |
 
 ## Use the solver
 
@@ -38,7 +38,7 @@ The research tools test additional algorithms and problem sizes. The [roadmap](p
 | Which LPs now have an exact proof? | [Round 6](rsi-v6/README.md) · [Matched results](rsi-v6/results.csv) · [Scaling curves](rsi-v6/curves.svg) · [Lean example](rsi-v6/example.lean) |
 | Which knapsack results have a proof? | [Round 5](rsi-v5/README.md) · [Individual runs](rsi-v5/paired.csv) · [Lean example](rsi-v5/example.lean) |
 | How do we compare combinatorial methods? | [TSP, assignment and knapsack](rsi-tracks/README.md) · [Project scheduling](rsi-validation/schedule-summary.csv) · [Vehicle routing](benchmarks/cvrp/README.md) with [timings](benchmarks/cvrp/coverage.svg) and [bounds](benchmarks/cvrp/results.csv) |
-| How well can we tune parameters with a fixed number of trials? | [Black-box optimization on COCO / BBOB](project/index.html#sweep-bbob) · [Measured results](rsi-validation/bbob-summary.json) |
+| How well can we tune parameters with a fixed number of trials? | [Black-box optimization on COCO / BBOB](rsi-validation/README.md#600-coco-bbob-problems) · [Measured results](rsi-validation/bbob-summary.json) |
 | How do results vary by problem type and size? | [Five solver tracks](rsi-tracks/README.md) · [Validation on 1,500 problems](rsi-validation/README.md) · [Scaling curves](rsi-validation/curves.svg) |
 | How do the solvers compare on public problems? | [Scaling](scaling/README.en.md) · [Expanded tests](scaling/expanded/README.en.md) · [Commercial baselines](scaling/commercial/README.md) |
 

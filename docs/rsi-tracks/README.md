@@ -1,6 +1,6 @@
 # Five RSI tracks
 
-**English** · [简体中文](README.zh-CN.md) · [Project chart](../project/index.html#tracks) · [Methods](methods.md) · [Results CSV](results.csv) · [Selection JSON](summary.json) · [Evidence JSONL](evidence.jsonl) · [1,500-problem validation](../rsi-validation/README.md)
+**English** · [简体中文](README.zh-CN.md) · [RSI report chart](../rsi.en.html#tracks) · [Methods](methods.md) · [Results CSV](results.csv) · [Selection JSON](summary.json) · [Evidence JSONL](evidence.jsonl) · [1,500-problem validation](../rsi-validation/README.md)
 
 This lab experiment measures solution quality and proof strength. Its largest gain was on 29 bounded polynomial cases, including convex controls. The candidate proved 22 optima, up from 3. On the nine newly transcribed MINLPLib and CUTEst models, it proved **3 of 9**, up from 1. All nine now have checked feasible points and global bounds. Some bounds remain very loose.
 

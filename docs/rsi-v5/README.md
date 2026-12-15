@@ -1,6 +1,6 @@
 # RSI v5 · Proving binary knapsack optima
 
-**English** · [简体中文](README.zh-CN.md) · [Project page](../project/index.html#round-5) · [Curves](curves.svg) · [Results](summary.json)
+**English** · [简体中文](README.zh-CN.md) · [Round 5 report](../rsi.en.html#round-5) · [Curves](curves.svg) · [Results](summary.json)
 
 **v5 proved 23 of 36 new 64-item problems, up from 17.** All six additional proofs came from instances with independently drawn profits. This meets the [preset threshold](protocol.json) exactly. We retain the [patch](../../tools/rsi/candidates/search-v5.patch) for research. It is separate from the released solver. This synthetic experiment gives no ranking against commercial solvers or evidence about general mixed-integer programs.
 

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](deployment.zh-CN.md) · [Project overview](../README.md) · [Pages workflow](../.github/workflows/pages.yml)
 
-The site contains the interactive production example, roadmap, benchmarks and two RSI reports. It is a static site. The browser updates the example using the exact formula for this one model. The solver and certificate checker run on the user's machine. Publishing the site requires no AI key, Rust server or custom domain. For CLI downloads, see the separate [binary release procedure](releasing.en.md).
+The static site has English and Chinese editions of the homepage and RSI report. The homepage covers the main benchmark results, next steps and a quickstart. The browser updates the interactive production example using the exact formula for this one model. The solver and certificate checker run on the user's machine. Publishing the site requires no AI key, Rust server or custom domain. For CLI downloads, see the separate [binary release procedure](releasing.en.md).
 
 ## Before making the repository public
 
@@ -33,7 +33,7 @@ Use Python 3.11+ with the standard library. Run from the repository root. The ou
 ```sh
 python3 tools/rsi/html_report.py --check
 python3 tools/rsi/html_report_en.py --check
-python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site
+python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site PublicDocs.test_public_benchmarks PublicDocs.test_quality_time
 preview=$(mktemp -d)
 python3 tools/project_page.py --check --site "$preview/optimize-anything"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
@@ -41,9 +41,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 
 Open [the local preview](http://127.0.0.1:8000/optimize-anything/) and press Ctrl+C to stop. To run the additional quickstart replay, first build `oa` using the [README](../README.md) and then run `python3 tests/public_docs_smoke.py`.
 
-- Edit [the English plan](plan.md) and [the Chinese plan](plan.zh-CN.md) together. Keep task counts and statuses aligned.
-- Edit [the shared introduction](../tools/project/intro.py), the body outside generated markers in [English](project/index.html) and [Chinese](project/index.zh-CN.html), or the [styles and behavior](project/). To change the reports, edit the [English](../tools/rsi/reports/report_template.en.html) and [Chinese](../tools/rsi/reports/report_template.html) templates.
-- Rebuild the checked-in HTML with the commands below. Review the diff, including changes to any data files, before pushing. The workflow verifies these outputs and assembles only the files listed in [the site builder](../tools/project_page.py). It maps the English report to `docs/rsi.html` in the published site.
+- **Homepage.** The [site builder](../tools/project_page.py) and [shared components](../tools/project/) generate both pages in full. Make content changes there. Edit CSS and JavaScript in [docs/project/](project/). Rebuilding overwrites `index.html` and `index.zh-CN.html`. Keep the detailed roadmap in the [English](plan.md) and [Chinese](plan.zh-CN.md) plans.
+- **RSI report.** Update the [English](../tools/rsi/reports/report_template.en.html) and [Chinese](../tools/rsi/reports/report_template.html) templates and the [report components](../tools/rsi/reports/). The local files `docs/rsi.en.html` and `docs/rsi.html` become `docs/rsi.html` and `docs/rsi.zh.html` on Pages, respectively.
+- Rebuild the checked-in HTML with the commands below. Review the changes and preview both languages before pushing. The workflow verifies the outputs and publishes only the files listed in the site builder.
 
 ```sh
 python3 tools/rsi/html_report.py

@@ -1,6 +1,6 @@
 # How well do the RSI methods transfer?
 
-**English** · [简体中文](README.zh-CN.md) · [Scaling curves](../project/index.html#validation) · [Earlier experiments](../rsi-tracks/README.md) · [All 14 plots](curves.svg)
+**English** · [简体中文](README.zh-CN.md) · [Earlier experiments](../rsi-tracks/README.md) · [All 14 plots](curves.svg)
 
 We tested frozen methods on **1,500 distinct problems**. The four panels below count each model once across builds, repeat runs, budgets and search seeds. Each panel tests a different claim. Combining them into one win rate would hide the difference between a better point and a stronger proof.
 

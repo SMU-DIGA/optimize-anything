@@ -1,6 +1,6 @@
 # RSI v5 · 证明 0–1 背包的最优性
 
-[English](README.md) · **简体中文** · [项目主页](../project/index.zh-CN.html#round-5) · [曲线图](curves.zh-CN.svg) · [结果汇总](summary.json)
+[English](README.md) · **简体中文** · [第 5 轮报告](../rsi.html#round-5) · [曲线图](curves.zh-CN.svg) · [结果汇总](summary.json)
 
 **36 道新增的 64 物品背包题中，证明最优的题数从 17 增至 23。** 新增的 6 份证明全部来自收益独立生成的题目，恰好达到[预设门槛](protocol.json)。本轮保留[实验补丁](../../tools/rsi/candidates/search-v5.patch)继续研究，尚未合入发布版。这组人工生成的模型无法代表一般混合整数规划，也没有商业求解器排名。
 

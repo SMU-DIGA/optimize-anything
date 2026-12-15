@@ -4,7 +4,7 @@
 
 **AI 能更快地解决经典优化问题，并证明解的质量吗？** 工厂每天生产多少，团队如何分配任务，预算有限时哪些项目值得做？我们希望任何人都能说清自己的决策需求，拿到可执行的方案，并独立核验还有多少改进空间。
 
-我们希望覆盖[各类经典优化场景](https://smu-diga.github.io/optimize-anything/zh.html#problems)，包括线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化。我们用递归自我改进（RSI）探索算法、检验数学保证，长期目标是在相同条件下超越领先的开源和商业求解器。查看[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
+我们希望覆盖[各类经典优化场景](https://smu-diga.github.io/optimize-anything/zh.html#problems)，包括线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化。我们用递归自我改进（RSI）探索算法、检验数学保证，长期目标是在相同条件下超越领先的开源和商业求解器。查看[研究计划](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
 
 目前的原型是用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
 
@@ -86,9 +86,9 @@ cargo build --locked -p optimize-cli --bin oa
 - **[第 10 轮](docs/rsi-v10/README.zh-CN.md)** 改善了 6 道 MIPLIB 题中的 4 个可行解，收紧了 3 个下界。这 6 题的求解中位耗时从 307.6 增至 970.7 毫秒，两版都只证明了 1 题最优。新旧算法都证明了全部 20 道新覆盖题，未达到新增 4 份证明的目标。[另行设计的压力补测](docs/rsi-v10/stress/results.csv)中，最优证明从 2/20 增至 18/20。可查看[与 COPT 和 HiGHS 的上下界对比](docs/rsi-v10/bounds.csv)。
 - **[第 9 轮](docs/rsi-v9/README.zh-CN.md)** 在 60 道带显式变量界的新线性规划题上将最优证明从 12 份增至 60 份，对照为上一版 LP 算法 v6。27 道小型 Netlib 题补齐了剩余 9 份证明。三方均解出这 27 题，[同场中位求解耗时](docs/rsi-v9/results.csv)为 v9 98.2 毫秒、COPT 77.0 毫秒、HiGHS 66.4 毫秒。
 - **[第 8 轮](docs/rsi-v8/README.zh-CN.md)** 在 20 道新整数装填题上将最优证明从 8 份提高到 19 份。只有 1 题同时改善了解。全部尝试的求解中位耗时从 202 增至 295 毫秒，6 道公开 MIPLIB 题仍只证明了 1 题最优。查看[规模曲线](docs/rsi-v8/curves.zh-CN.svg)。
-- **[第 7 轮](docs/rsi-v7/README.zh-CN.md)** 实验版在 6 道 MIPLIB 2017 题上均给出可核验的解和下界，1 道证明最优。在 60 道合成整数规划上，证明最优的题数从 32 增至 46。可查看[同机对照](https://smu-diga.github.io/optimize-anything/zh.html#round-7)或用 Lean [复验一个尚有差距的解](docs/rsi-v7/example.lean)。
-- **[第 6 轮](docs/rsi-v6/README.zh-CN.md)** 在 27 道小型 Netlib 线性规划上将证明最优的题数从 4 增至 18。全部 31 道公开题中，v6 交出 22 个可核验的解，COPT 和 HiGHS 各 31 个。4 道 MIP 仍只证明了可行性。可查看[同机对照和规模曲线](https://smu-diga.github.io/optimize-anything/zh.html#round-6)或用 Lean [复验一道合成 LP](docs/rsi-v6/example.lean)。正式 CLI 未变。
-- **[第 5 轮](docs/rsi-v5/README.zh-CN.md)** 在 180 道新生成的 0–1 背包题上测试专用搜索，证明最优的题数从 133 增至 145。全部 180 题都达到了参考最优值，其中 35 题仍缺少最优性证明。可查看[规模曲线](https://smu-diga.github.io/optimize-anything/zh.html#round-5)或用 Lean [复验一道题](docs/rsi-v5/example.lean)。
+- **[第 7 轮](docs/rsi-v7/README.zh-CN.md)** 实验版在 6 道 MIPLIB 2017 题上均给出可核验的解和下界，1 道证明最优。在 60 道合成整数规划上，证明最优的题数从 32 增至 46。可查看[同机对照](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-7)或用 Lean [复验一个尚有差距的解](docs/rsi-v7/example.lean)。
+- **[第 6 轮](docs/rsi-v6/README.zh-CN.md)** 在 27 道小型 Netlib 线性规划上将证明最优的题数从 4 增至 18。全部 31 道公开题中，v6 交出 22 个可核验的解，COPT 和 HiGHS 各 31 个。4 道 MIP 仍只证明了可行性。可查看[同机对照和规模曲线](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-6)或用 Lean [复验一道合成 LP](docs/rsi-v6/example.lean)。正式 CLI 未变。
+- **[第 5 轮](docs/rsi-v5/README.zh-CN.md)** 在 180 道新生成的 0–1 背包题上测试专用搜索，证明最优的题数从 133 增至 145。全部 180 题都达到了参考最优值，其中 35 题仍缺少最优性证明。可查看[规模曲线](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-5)或用 Lean [复验一道题](docs/rsi-v5/example.lean)。
 
 <details>
 <summary>前几轮的计时、公开题和分领域测试</summary>

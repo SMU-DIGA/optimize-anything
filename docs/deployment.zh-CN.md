@@ -2,7 +2,7 @@
 
 [English](deployment.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [部署工作流](../.github/workflows/pages.yml)
 
-网站包含生产计划交互示例、开发计划、基准测试和中英文 RSI 报告。网站是静态的，浏览器用这道示例的精确公式响应工时变化。求解器和证书检查器在用户本机运行。部署网站无需 AI 密钥、Rust 服务器或自定义域名。要让用户直接下载命令行程序，另看[二进制发布流程](releasing.md)。
+静态网站的首页和 RSI 报告均有中英文两版。首页展示主要基准结果、下一步计划和快速上手指南。生产计划交互示例由浏览器根据该模型的精确公式响应工时变化。求解器和证书检查器在用户本机运行。部署网站无需 AI 密钥、Rust 服务器或自定义域名。要让用户直接下载命令行程序，另看[二进制发布流程](releasing.md)。
 
 ## 公开仓库前
 
@@ -33,7 +33,7 @@
 ```sh
 python3 tools/rsi/html_report.py --check
 python3 tools/rsi/html_report_en.py --check
-python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site
+python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site PublicDocs.test_public_benchmarks PublicDocs.test_quality_time
 preview=$(mktemp -d)
 python3 tools/project_page.py --check --site "$preview/optimize-anything"
 python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
@@ -41,9 +41,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 
 打开[本机预览](http://127.0.0.1:8000/optimize-anything/)，完成后按 Ctrl+C 停止。如需额外核对首次求解和证书复验，先按[项目说明](../README.zh-CN.md)构建 `oa`，再运行 `python3 tests/public_docs_smoke.py`。
 
-- 同步修改[英文计划](plan.md)和[中文计划](plan.zh-CN.md)，保持任务数和完成状态一致。
-- 首页导语和交互示例在[共用生成器](../tools/project/intro.py)中。其他正文可以直接编辑[英文页面](project/index.html)和[中文页面](project/index.zh-CN.html)中生成标记以外的区域。样式和交互在 [project 目录](project/)。实验报告使用[英文模板](../tools/rsi/reports/report_template.en.html)和[中文模板](../tools/rsi/reports/report_template.html)。
-- 编辑后用以下命令重新生成仓库中的 HTML。推送前检查差异和相关数据。工作流会校验生成结果，再按[站点生成器](../tools/project_page.py)的文件清单打包。发布时英文报告映射为 `docs/rsi.html`。
+- **首页。** [站点生成器](../tools/project_page.py)和[共用组件](../tools/project/)负责生成完整的中英文首页。请在这些源文件里修改正文，在 [docs/project/](project/) 里修改 CSS 和 JavaScript。重新生成时会覆盖 `index.html` 和 `index.zh-CN.html`。详细任务清单在[英文计划](plan.md)和[中文计划](plan.zh-CN.md)中同步维护。
+- **RSI 报告。** 维护[英文模板](../tools/rsi/reports/report_template.en.html)、[中文模板](../tools/rsi/reports/report_template.html)和[报告组件](../tools/rsi/reports/)。本地英文报告 `docs/rsi.en.html` 发布为 `docs/rsi.html`，本地中文报告 `docs/rsi.html` 发布为 `docs/rsi.zh.html`。
+- 用以下命令重新生成仓库中的 HTML，推送前检查差异并预览两种语言的页面。工作流会校验生成结果，再按站点生成器的文件清单打包发布。
 
 ```sh
 python3 tools/rsi/html_report.py

@@ -1,6 +1,6 @@
 # RSI 方法换一批题还有效吗？
 
-[English](README.md) · **简体中文** · [规模曲线](../project/index.zh-CN.html#validation) · [前一轮实验](../rsi-tracks/README.zh-CN.md) · [14 张曲线总览图](curves.zh-CN.svg)
+[English](README.md) · **简体中文** · [前一轮实验](../rsi-tracks/README.zh-CN.md) · [14 张曲线总览图](curves.zh-CN.svg)
 
 本轮固定算法，测试 **1,500 个不同问题**。同一个模型换版本、重复运行、改变预算或搜索种子，都只算一道题。四组实验分别考察求解速度、证明强度和解质量。把它们合成一个胜率会掩盖找到更好的解与给出更强证明之间的差别。
 

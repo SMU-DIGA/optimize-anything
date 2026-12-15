@@ -34,7 +34,7 @@
 
 **[第 5 轮 · 0–1 背包](rsi-v5/README.zh-CN.md)** 单独统计 180 道合成新题上的证明覆盖率，与前四轮计时的 45 道题分开报告。36 道 64 变量新题中，证明最优的题数从 17 增至 23。可查看[规模曲线](rsi.html#round-5)或用 Lean [复验一道题](rsi-v5/example.lean)。
 
-**[1,500 个新问题的扩展验证](rsi-validation/README.zh-CN.md)** 区分规模、证明质量和退步案例。[查看全部 14 张规模与预算曲线图](project/index.zh-CN.html#validation)。
+**[1,500 个新问题的扩展验证](rsi-validation/README.zh-CN.md)** 区分规模、证明质量和退步案例。[查看全部 14 张规模与预算曲线图](rsi-validation/curves.zh-CN.svg)。
 
 **早期分领域实验。** [五条求解路线](rsi-tracks/README.zh-CN.md)分别比较可行解、全局界和最优证明。211 个条目包括原 45 道回归题。黑盒方法使用相同函数调用预算。查看[图表](rsi.html#tracks)与[逐题数据](rsi-tracks/results.csv)。
 
@@ -48,7 +48,7 @@
 
 [实验程序](../tools/rsi/run.py)支持手动指定候选、用 `--agent codex` 显式启用编码代理，或用 `--proposer` 接入自己的候选生成程序。普通用户无需选择算法、编译候选或管理验收密钥。[正式发布](releasing.md)仍需维护者审阅并集成代码。
 
-**重启形式化验证已列入[研究计划](project/index.zh-CN.html#mission)。** 常规 RSI 实验使用独立 Rust 检查器，默认关闭 `--require-lean`。JSON 解码、模型转换和 Rust 核验器仍缺少端到端证明，详见[形式化验证的范围](formal-verification.md)。
+**重启形式化验证已列入[研究计划](plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)。** 常规 RSI 实验使用独立 Rust 检查器，默认关闭 `--require-lean`。JSON 解码、模型转换和 Rust 核验器仍缺少端到端证明，详见[形式化验证的范围](formal-verification.md)。
 
 早期实验中，agent 实现了 `oa-solver-lab` 的 Dantzig pivot 候选，与现有 Bland 规则进行比较。内置 `tools/rsi/propose.py` 只负责提出这个已有的策略候选、读取反馈并在候选耗尽后停止；它是确定性的策略搜索示例，**不会调用 LLM**。实际调用 Codex 编辑 Rust 的适配器是 `tools/rsi/agent_propose.py`，需要开发者显式启用。产品在 64 变量、128 行以内默认用 Bland。更大的连续 LP 默认用稀疏修正单纯形法和 Dantzig，必要时退回 Bland。二次、多项式及组合问题由统一入口自动分派。候选设计与防循环回退见 [solver-core](../crates/solver-core/README.md)。
 
@@ -275,7 +275,7 @@ python3 tools/rsi/sos_audit.py --verify artifacts/rsi/v2-proofs.json
 
 ## 第三轮整数松弛复用与初解搜索
 
-[第三轮报告](rsi.html#round-3) · [逐题记录](rsi-history/rsi-search-v3.csv) · [补丁](../tools/rsi/candidates/search-v3.patch) · [产品默认参数实测](project/index.zh-CN.html#defaults)
+[第三轮报告](rsi.html#round-3) · [逐题记录](rsi-history/rsi-search-v3.csv) · [补丁](../tools/rsi/candidates/search-v3.patch) · [产品默认参数实测](rsi.html#defaults)
 
 在提交 `69fdb2b` 上依次应用 v1、v2，再单独比较 v2 与 v3。两次构建各使用一个在应用补丁前编译的检查器。连续 LP 沿用 Dantzig，整数松弛沿用 Bland，节点上限 512，LP 枢轴上限 20,000。下表为逐题耗时中位数之和，不含外部证书复验。
 
