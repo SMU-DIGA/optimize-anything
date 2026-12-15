@@ -47,8 +47,8 @@ def render(lang, progress):
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
     title = t('Can AI design a better solver?', 'AI 能设计出更好的优化算法吗？')
-    description = t('A solver that AI keeps improving through recursive self-improvement. See the goals, how complete the evaluation is, twelve rounds of results and the plan.',
-                    '一个由 AI 通过递归自我改进不断改进的优化求解器。查看目标、评测覆盖、十二轮实验结果和计划。')
+    description = t('See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, fourteen rounds of results and the research plan.',
+                    '了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、十四轮实验结果和研究计划。')
     locale = t('en', 'zh-CN')
     return f'''<!doctype html>
 <html lang="{locale}">
@@ -84,12 +84,12 @@ def render(lang, progress):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Open solver research · RSI v12', '开源求解器研究 · RSI v12')}</p>
+        <p class="kicker">{t('Open solver research', '开源求解器研究')} · RSI {card['families']['mip']['version']}</p>
         <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
         <p class="deck">{t('Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.',
           'Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。')}</p>
         <div class="actions">
-          <a class="button primary" href="#progress">{t('All 12 rounds', '查看十二轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">{t('All 14 rounds', '查看十四轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">{t('Evaluation scorecard', '评测记分卡')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>

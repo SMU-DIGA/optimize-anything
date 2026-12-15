@@ -39,25 +39,26 @@ def baselines():
         raise ValueError('Review the one-second Netlib count')
     lp['fast'] = int(fast[0]['v9_proved'])
 
-    mip = load('rsi-v12/summary.json')['total']['v12']
-    reference = table('rsi-v12/reference.csv')
-    if len(reference) != mip['n'] or sum(bool(r['cost']) for r in reference) != mip['feasible']:
-        raise ValueError('Reference comparison and MIPLIB summary disagree')
-    mip = {**mip, 'near': sum(bool(r['cost']) and float(r['scaled_error']) <= 0.01 for r in reference),
-           'reference_infeasible': sum(r['v38_status'] == 'inf' for r in reference)}
+    # Keep the 14-of-28 goal on the original panel. The peer target covers all timed models.
+    study = load('rsi-v14/summary.json')
+    mip = study['by_split']['regression']['v14']
+    previous = {r['name'] for r in table('rsi-v12/reference.csv')}
+    repeated = {r['name'] for r in table('rsi-v14/results.csv') if r['split'] == 'regression'}
+    if previous != repeated or mip['n'] != len(previous):
+        raise ValueError('MIPLIB milestone denominator changed')
 
     matched_lp = load('rsi-v9/summary.json')['panels']['netlib27']
     matched_mip = {r['name'] for r in table('rsi-v10/bounds.csv') if r['engine'] == 'copt'}
     timing = {(r['panel'], r['engine']): float(r['solve_p90_ms']) for r in table('rsi-history/quality-time.csv')
               if r['panel'] == 'v9-netlib'}
-    peers = {'matched': matched_lp['n'] + len(matched_mip), 'public': lp['models'] + mip['n'],
+    peers = {'matched': matched_lp['n'] + len(matched_mip), 'public': lp['models'] + study['total']['v14']['n'],
              'tail': timing['v9-netlib', 'v9'] / timing['v9-netlib', 'copt']}
     with (DOCS / 'scaling/commercial/milp-limits.csv').open(newline='') as stream:
         product_columns = int(list(csv.reader(stream))[1][0])
 
     # The sentences below quote these values. Revisit the wording and targets when they move.
     if (lp['proved'] >= TARGETS['lp_proved'] or lp['fast'] >= TARGETS['lp_fast']
-            or mip['near'] >= TARGETS['near_reference'] or mip['optimal'] >= TARGETS['mip_optimal']
+            or mip['within_1pct'] >= TARGETS['near_reference'] or mip['optimal'] >= TARGETS['mip_optimal']
             or peers['matched'] >= peers['public'] or product_columns >= TARGETS['product_columns']
             or mip['bounded'] != mip['n'] or mip['reference_infeasible'] != 2 or peers['tail'] <= 2):
         raise ValueError('A milestone baseline moved. Update the targets and both plans')
@@ -83,11 +84,11 @@ def render(lang, plan):
          f'{card["full"]} → {card["target"]} / {card["applicable"]}',
          t('scorecard cells with complete data', '记分卡中数据完整的格数')),
         (t('Mixed-integer programs: better solutions first', '整数规划：先把解做好'),
-         t(f'On {mip["n"]} MIPLIB models, v12 found {mip["feasible"]} verified solutions, proved {mip["optimal"]} optimum and returned no solution on {missing}. '
+         t(f'On the original {mip["n"]} MIPLIB models, v14 found {mip["feasible"]} verified solutions and proved optimality on {mip["optimal"]}. It returned no solution on {missing}. '
            f'The target is {goals["mip_optimal"]} proved optima, a first infeasibility certificate and no weaker bound on any of the {mip["bounded"]}.',
-           f'v12 在 {mip["n"]} 道 MIPLIB 题上交出 {mip["feasible"]} 个可行解，只有 {mip["optimal"]} 题证明最优，{missing} 题没有解。'
+           f'在原来的 {mip["n"]} 道 MIPLIB 题上，v14 交出 {mip["feasible"]} 个可行解，证明了 {mip["optimal"]} 题最优，{missing} 题尚无可核验的解。'
            f'目标是证明最优增至 {goals["mip_optimal"]} 题，给出首份不可行证明，{mip["bounded"]} 个下界一个都不退步。'),
-         f'{mip["near"]} → {goals["near_reference"]} / {mip["n"]}',
+         f'{mip["within_1pct"]} → {goals["near_reference"]} / {mip["n"]}',
          t('MIPLIB solutions within 1% of the reference optimum', 'MIPLIB 解距参考最优值 1% 以内')),
         (t('Linear programs: wider coverage', '线性规划：扩大覆盖'),
          t(f'Of {lp["models"]} Netlib LPs, v9 failed to read {lp["unread"]} and timed out on {lp["late"]}. Its 90th-percentile solve time was {peers["tail"]:.1f} times COPT’s. '
@@ -97,9 +98,9 @@ def render(lang, plan):
          f'{lp["proved"]} → {goals["lp_proved"]} / {lp["models"]}',
          t('Netlib optima proved within 10 seconds', 'Netlib 题 10 秒内证明最优')),
         (t('Ship the gains in the product', '把成果交付到产品'),
-         t('Twelve rounds of improvements remain research code. The <code>oa</code> command line has not changed. '
+         t('All 14 rounds remain experimental. The <code>oa</code> command line has not changed. '
            'We will port the v9 LP certificates and the v11 and v12 integer methods to Rust under the same independent checker, then publish a first binary release.',
-           '十二轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把 v9 的线性规划证书和 v11、v12 的整数规划方法移植到 Rust，'
+           '十四轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把 v9 的线性规划证书和 v11、v12 的整数规划方法移植到 Rust，'
            '沿用同一个独立核验器，并发布首个二进制版本。'),
          f'{columns} → {goals["product_columns"]:,}',
          t('integer-program variables the product accepts', '产品可接受的整数规划变量数')),

@@ -13,7 +13,6 @@ DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OUTPUT = DOCS / 'scorecard/scorecard.json'
 FAMILIES = ('lp', 'mip', 'convex', 'nonconvex', 'combinatorial', 'blackbox')
 DIMENSIONS = ('panel', 'quality', 'proof', 'time', 'peers', 'unseen', 'diagnosis')
-NEAR = 0.01
 # Proposed milestone: both measured families complete, plus a frozen public panel with
 # solution quality for each of the other four.
 TARGET = 2 * len(DIMENSIONS) + 2 * 4
@@ -81,41 +80,44 @@ def linear():
 
 def integer():
     catalog = table('benchmarks/mip.csv')
-    rows = [r for r in table('rsi-v12/results.csv') if r['engine'] == 'v12']
-    reference = {r['name']: r for r in table('rsi-v12/reference.csv')}
-    require(set(reference) == {r['name'] for r in rows}, 'MIPLIB reference rows changed')
+    rows = [r for r in table('rsi-v14/results.csv') if r['engine'] == 'v14']
+    totals = load('rsi-v14/summary.json')['total']['v14']
+    require(len(rows) == len({r['name'] for r in rows}) == totals['n'], 'MIPLIB panel changed')
     solved = [r for r in rows if r['feasible'] == '1']
-    near = sum(float(reference[r['name']]['scaled_error']) <= NEAR for r in solved)
+    compared = [r for r in solved if r['v38_status'] == 'opt']
+    near = sum(r['within_1pct'] == '1' for r in compared)
     optimal = sum(r['optimal'] == '1' for r in rows)
     held_out = [r for r in rows if r['split'] == 'held_out']
     matched = {r['name'] for r in table('rsi-v10/bounds.csv') if r['engine'] == 'copt'}
     require(matched <= {r['name'] for r in rows}, 'A peer model left the MIPLIB panel')
-    unsolved = {r['name'] for r in rows} - {r['name'] for r in solved}
-    explained = {run['name'] for run in trials('rsi-v12/trials.jsonl.gz')
-                 if run['engine'] == 'v12' and run['name'] in unsolved and run['result'].get('reason')}
+    unsolved = [r for r in rows if r['feasible'] == '0']
+    stops = sum(bool(r['stop']) for r in unsolved)
     bounded = sum(r['bounded'] == '1' for r in rows)
-    require(bounded == len(rows), 'A MIPLIB model lost its bound')
+    require((len(solved), near, optimal, bounded) ==
+            (totals['feasible'], totals['within_1pct'], totals['optimal'], totals['bounded']),
+            'MIPLIB rows and summary disagree')
     return {
-        'version': 'v12', 'library': 'MIPLIB 2017', 'catalog': len(catalog),
+        'version': 'v14', 'library': 'MIPLIB 2017', 'catalog': len(catalog),
         'cells': {
             'panel': cell('part', len(rows), len(catalog)),
-            'quality': cell('full', near, len(rows)),
-            'proof': cell('full', optimal, len(rows)),
-            # The protocol records when a run returns, not when the first solution appears.
+            'quality': cell('full' if len(compared) == len(solved) else 'part', near, len(rows)),
+            'proof': cell('full' if bounded == len(rows) else 'part', optimal, len(rows)),
+            # Events inside v12 are hidden. The first visible observation is its return.
             'time': cell('part'),
-            # COPT and HiGHS ran against v10 on these models. v12 has no matched run yet.
+            # These matches are against v10.
             'peers': cell('part', len(matched), len(rows)),
             'unseen': cell('full', sum(r['feasible'] == '1' for r in held_out), len(held_out)),
-            'diagnosis': cell('part' if explained else 'none', len(explained), len(unsolved)),
+            'diagnosis': cell('part' if stops else 'none', stops, len(unsolved)),
         },
         'feedback': [
             {'key': 'no_proof', 'models': len(rows) - optimal},
-            {'key': 'far_from_reference', 'models': len(solved) - near},
+            {'key': 'far_from_reference', 'models': len(compared) - near},
             {'key': 'no_solution', 'models': len(unsolved)},
             {'key': 'box_bound_only', 'models': sum(r['box_only'] == '1' for r in rows)},
         ],
         'solutions': len(solved),
-        'reference_infeasible': sum(reference[name]['v38_status'] == 'inf' for name in unsolved),
+        'finite_bounds': bounded,
+        'reference_infeasible': sum(r['v38_status'] == 'inf' for r in unsolved),
     }
 
 
@@ -207,7 +209,8 @@ def render(lang, plan):
     ]
     words = {'full': t('complete', '完整'), 'part': t('partial', '部分'), 'none': t('not measured', '未测'),
              'n/a': t('does not apply', '不适用')}
-    notes = {('lp', 'time'): t('end of run only', '仅结束时间'), ('mip', 'time'): t('end of run only', '仅结束时间')}
+    notes = {('lp', 'time'): t('end of run only', '仅结束时间'),
+             ('mip', 'time'): t('visible results', '仅可见结果')}
 
     def figure(key, dimension):
         entry = families[key]['cells'][dimension]
@@ -248,10 +251,9 @@ def render(lang, plan):
     return f'''<section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">{t('02 / Evaluation', '02 / 评测')}</span>
       <h2 id="scorecard-title">{t('How complete is the feedback RSI gets?', 'RSI 得到的反馈有多全面？')}</h2>
-      <p>{t(f'RSI improves only what its evaluation measures. Each round so far scored one kind of problem on one or two numbers. '
-            f'We are widening the evaluation to six problem families and seven dimensions. Of {data["applicable"]} cells, '
+      <p>{t(f'The v12 scorecard guided rounds 13 and 14 toward better integer solutions. The updated evaluation covers six problem families and seven dimensions. Of {data["applicable"]} cells, '
             f'<strong>{data["full"]} are complete</strong> for the latest version and {data["part"]} are partial.',
-            f'RSI 只会朝评测量得出来的方向改进。此前每一轮只测一类题，只看一两个指标。我们要把评测扩展到六类问题、七个维度。'
+            f'根据 v12 记分卡的反馈，第 13、14 轮聚焦整数解质量。更新后的记分卡覆盖六类问题、七个维度。'
             f'{data["applicable"]} 格中，最新版本只有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据。')}</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
@@ -263,6 +265,8 @@ def render(lang, plan):
       <p class="oa-key"><span class="oa-full"><i></i>{t('Complete: every timed public model, latest version', '完整：最新版本测了该类全部计时公开题')}</span>
         <span class="oa-part"><i></i>{t('Partial: a subset, an earlier method or a proxy', '部分：只测了一部分，或用的是早期方法、替代指标')}</span>
         <span class="oa-none"><i></i>{t('Not measured', '未测')}</span></p>
+      <p class="oa-foot">{t('For MIPLIB, the timer starts at launch. The first visible result comes from v12. Stage stop reasons give only a partial diagnosis. The six peer comparisons used v10.',
+          'MIPLIB 从进程启动计时，最早可见的是 v12 交回的结果。各阶段记录了停止原因，仍缺少完整诊断。6 道同场对照题使用的是 v10。')}</p>
       <div class="oa-feedback">
         <div class="oa-feedback-intro">
           <h3>{t('What the evaluation tells the next round', '评测给下一轮的反馈')}</h3>

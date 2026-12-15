@@ -1,0 +1,19 @@
+{
+  "baseline": "839224e66edbe38dd34c6b651992a1e6f80df308",
+  "feedback": "v12 MIP section of docs/scorecard/scorecard.json frozen as feedback.json. Prioritize 15 points outside 1% and 7 missing points. Do not change lower-bound rules.",
+  "feedback_sha256": "deb2bbcef84e79639a7e581994fab6fa6d9b941cfaa95b859ac9f4948e16d5bb",
+  "previous_run_sha256": "d50c72215b8da038b92cb554ed57df3a1251ec4a3876edbd01e5c7b3aa04a4eb",
+  "previous_results_sha256": "0399044f6df4533e8e33564a29fb05b4dacbb3b96c4e6e32617da7b67cac13f8",
+  "catalog": "MIPLIB 2017 Benchmark v2, v12 pinned census and MPS digests. All models with at most 2048 columns and 4096 constraints. Keep the other 198 as outside the experiment.",
+  "regression": "All 28 timed v12 models. Development and tests use only these and synthetic fixtures.",
+  "related": ["bppc4-08", "neos-3627168-kasai", "neos-4338804-snowy", "neos-4954672-berkel", "neos-860300"],
+  "related_reason": "Possible overlap with earlier bin packing or NEOS sources. Exclude these from the primary gain count.",
+  "held_out_groups": [["50v-10"], ["csched007", "csched008"], ["gmu-35-40", "gmu-35-50"], ["mcsched"], ["ns1830653"], ["roll3000"], ["tr12-30"]],
+  "split": "Keep named series together. Grouping is a proxy, not evidence of application independence. Both candidates frozen together before opening the new MPS inputs. Single schedule. No post-hoc exclusions.",
+  "limits": {"threads": 1, "seconds": 10, "worker_reserve_s": 0.5, "repetitions": 3, "polish_s": 0.8, "refine_s": 1.5},
+  "order": "One cold process per model per repeat, serial. Repeat 0..2, order by SHA256 of compact JSON [repeat,name]. Each process exposes three cumulative stages: unmodified v12, v13 discrete improvement, v14 continuous LP neighborhood search. No cross-run warm starts.",
+  "timing": "Elapsed from launch to each checked stage return. Also record first exposed point, first certified gap (U-L)/max(1,abs(U)) <= 1/100 and exact equality from v12 output or subsequent accepted incumbents. Internal v12 proposals not visible. Parent wall includes final write and shutdown. Input staging and offline replay excluded.",
+  "verification": "No target values, peer incumbents or MIP oracle in search. HiGHS 1.10.0 continuous LP only. Replay original v12 evidence and every new incumbent using frozen rational checks on original MPS. Rejected points cannot change either endpoint. Count a process failure against every stage.",
+  "acceptance": "Each round versus its immediate predecessor needs a strictly cheaper verified incumbent or a first verified incumbent on at least one of the nine held-out models in all three repeats. No weakened or lost endpoint on any paired attempt, no worker failure, and no loss versus the published v12 regression costs or bounds. Report each decision even when a gate fails.",
+  "report": "All three repeats required, worst cost, weakest lower, median time per case then across cases. Report post-run v38 opt-only scaled error abs(U-ref)/max(1,abs(ref)), hits at 1/100 and 1/1000000 separately from certified gaps. Reference infeasible models remain in denominator. Never infer infeasibility from search failure."
+}

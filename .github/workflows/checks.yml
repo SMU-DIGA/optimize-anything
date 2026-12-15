@@ -65,12 +65,14 @@ jobs:
           python3 -S tools/benchmarks/coverage.py --check
           python3 -S tools/benchmarks/deadlines.py --check
           python3 -S -m unittest discover -s tests/benchmarks -p 'test_*.py'
-      - name: Check the MIPLIB v11 and v12 schedule, certificate rules and public results
+      - name: Check MIPLIB v11–v14 schedules, certificate rules and public results
         run: |
           python3 -S -m unittest discover -s tests -p 'milp_*_test.py'
           python3 -S tools/rsi/milp/audit.py
           python3 -S tools/rsi/milp/reference.py
           python3 -S tools/rsi/milp/plot.py --check
+          python3 -S tools/rsi/milp/review.py
+          python3 -S tools/rsi/milp/quality_plot.py --check
       - name: Check the CVRPLIB X heuristic benchmark and route invariants
         run: |
           python3 -S -m tools.benchmarks.cvrp.experiment --check

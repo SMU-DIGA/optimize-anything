@@ -77,6 +77,8 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 
 We measure **quality at a fixed deadline** and **time to reach the same quality**. We track feasible solutions, certified bounds and exact proofs separately. These experiments use research code outside the CLI.
 
+**[Rounds 13 and 14 · Better integer solutions](docs/rsi-v14/README.md)** · On the same 21 regression models with solutions, median error against the reference optimum fell from 21.8% to 4.24% to 2.00%. Five of nine held-out models improved, all still more than 1% from the reference. Across all 42 models, median cumulative time rose from 435 to 842 ms with one proved optimum throughout. [Results](docs/rsi-v14/results.csv) · [Quality and time](docs/rsi-v14/curves.svg).
+
 **[Rounds 11 and 12 · MIPLIB](docs/rsi-v12/README.md)** · On 28 public models, v11 increased verified lower bounds from 6 to 28 and v12 increased feasible solutions from 6 to 21. Only one optimum is proved. On 11 held-out models, none of the six solutions reached the reference optimum. Median time including failures rose from 96 to 408 ms. [Results by size](docs/rsi-v12/curves.svg) · [Costs and references](docs/rsi-v12/reference.csv).
 
 **[Public benchmark review](docs/benchmarks/README.md)** · We cataloged 578 entries and timed 111 models. On 71 previously unused Netlib LPs, v9 proved 23 optima against 9 for v6. Of 234 additional MIPLIB models, seven met the size limits. Neither v8 nor v10 returned a verified solution on those seven. New convex and nonconvex quadratic models exceeded current limits. [See every outcome](docs/benchmarks/results.csv).

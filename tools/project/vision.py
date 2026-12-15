@@ -9,14 +9,14 @@ def render(lang, card):
     times = lp['peer_median_ms']
     slower = 100 * (times['v9'] / times['copt'] - 1)
     measured = sum(any(c['state'] == 'full' for c in family['cells'].values()) for family in card['families'].values())
-    if slower <= 0 or measured != 2 or mip['cells']['proof']['done'] != 1:
+    if slower <= 0 or measured != 2:
         raise ValueError('Review the standing quoted beside each goal')
-    matched, panel = lp['cells']['peers']['done'], mip['cells']['proof']['total']
+    matched, proof = lp['cells']['peers']['done'], mip['cells']['proof']
     goals = [
         (t('AI improves the solver', '由 AI 改进求解器'),
          t('AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.',
            '算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。'),
-         t('Twelve rounds so far, all still research code.', '已完成 12 轮，成果都还是实验代码。')),
+         t('All 14 rounds remain experimental.', '已完成 14 轮，成果都还是实验代码。')),
         (t('Every classic optimization problem', '覆盖各类经典优化问题'),
          t('Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.',
            '线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。'),
@@ -24,8 +24,8 @@ def render(lang, card):
         (t('Better than expert-built solvers, and checkable', '超越专家开发的求解器，结果人人可验'),
          t('We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.',
            '与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。'),
-         t(f'Median time is {slower:.1f}% above COPT on {matched} LPs. One of {panel} integer programs is proved optimal.',
-           f'{matched} 道线性规划题的耗时中位数比 COPT 多 {slower:.1f}%。{panel} 道整数规划题只证明了 1 题最优。')),
+         t(f'Median time is {slower:.1f}% above COPT on {matched} LPs. We proved optimality on {proof["done"]} of {proof["total"]} integer programs.',
+           f'{matched} 道线性规划题的耗时中位数比 COPT 多 {slower:.1f}%。{proof["total"]} 道整数规划题中证明了 {proof["done"]} 题最优。')),
     ]
     cards = ''.join(f'''<article><b aria-hidden="true">{i}</b><h3>{title}</h3><p>{body}</p>
           <p class="oa-now"><span>{t('Today', '现状')}</span>{today}</p></article>''' for i, (title, body, today) in enumerate(goals, 1))

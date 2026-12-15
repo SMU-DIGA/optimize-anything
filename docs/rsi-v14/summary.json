@@ -1,0 +1,376 @@
+{
+  "archive": {
+    "proofs.jsonl.gz": "55e166ef0238e22e04190ebbec3ceb1846a329567115f8a09666ed58f3df6bba",
+    "run.json": "07b42c66bc99dddb62126a04d139872555c6fdd6d8e1e2a8ff57340f4dd7bec0",
+    "trials.jsonl.gz": "4016f1f26d548a028b95fc5a46d10759878cdb463471a1860674e17bad009f13"
+  },
+  "attempts": 126,
+  "by_size": {
+    "1-256": {
+      "v12": {
+        "bounded": 14,
+        "box_only": 2,
+        "certified_1pct": 2,
+        "feasible": 12,
+        "matched": 5,
+        "median_ms": 360.268,
+        "n": 14,
+        "optimal": 1,
+        "reference_infeasible": 1,
+        "within_1pct": 6
+      },
+      "v13": {
+        "bounded": 14,
+        "box_only": 2,
+        "certified_1pct": 2,
+        "feasible": 12,
+        "matched": 6,
+        "median_ms": 398.266,
+        "n": 14,
+        "optimal": 1,
+        "reference_infeasible": 1,
+        "within_1pct": 7
+      },
+      "v14": {
+        "bounded": 14,
+        "box_only": 2,
+        "certified_1pct": 2,
+        "feasible": 12,
+        "matched": 6,
+        "median_ms": 551.48,
+        "n": 14,
+        "optimal": 1,
+        "reference_infeasible": 1,
+        "within_1pct": 7
+      }
+    },
+    "1025-2048": {
+      "v12": {
+        "bounded": 14,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 7,
+        "matched": 0,
+        "median_ms": 742.978,
+        "n": 14,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v13": {
+        "bounded": 14,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 7,
+        "matched": 0,
+        "median_ms": 784.861,
+        "n": 14,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v14": {
+        "bounded": 14,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 8,
+        "matched": 0,
+        "median_ms": 1560.846,
+        "n": 14,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      }
+    },
+    "257-512": {
+      "v12": {
+        "bounded": 6,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 4,
+        "matched": 0,
+        "median_ms": 339.747,
+        "n": 6,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v13": {
+        "bounded": 6,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 4,
+        "matched": 0,
+        "median_ms": 349.845,
+        "n": 6,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v14": {
+        "bounded": 6,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 5,
+        "matched": 0,
+        "median_ms": 544.068,
+        "n": 6,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 1
+      }
+    },
+    "513-1024": {
+      "v12": {
+        "bounded": 8,
+        "box_only": 3,
+        "certified_1pct": 0,
+        "feasible": 5,
+        "matched": 0,
+        "median_ms": 372.336,
+        "n": 8,
+        "optimal": 0,
+        "reference_infeasible": 1,
+        "within_1pct": 0
+      },
+      "v13": {
+        "bounded": 8,
+        "box_only": 3,
+        "certified_1pct": 0,
+        "feasible": 5,
+        "matched": 1,
+        "median_ms": 412.811,
+        "n": 8,
+        "optimal": 0,
+        "reference_infeasible": 1,
+        "within_1pct": 1
+      },
+      "v14": {
+        "bounded": 8,
+        "box_only": 3,
+        "certified_1pct": 0,
+        "feasible": 5,
+        "matched": 1,
+        "median_ms": 708.917,
+        "n": 8,
+        "optimal": 0,
+        "reference_infeasible": 1,
+        "within_1pct": 1
+      }
+    }
+  },
+  "by_split": {
+    "held_out": {
+      "v12": {
+        "bounded": 9,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 4,
+        "matched": 0,
+        "median_ms": 776.779,
+        "n": 9,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v13": {
+        "bounded": 9,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 4,
+        "matched": 0,
+        "median_ms": 809.547,
+        "n": 9,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v14": {
+        "bounded": 9,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 5,
+        "matched": 0,
+        "median_ms": 1582.33,
+        "n": 9,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      }
+    },
+    "regression": {
+      "v12": {
+        "bounded": 28,
+        "box_only": 5,
+        "certified_1pct": 2,
+        "feasible": 21,
+        "matched": 5,
+        "median_ms": 365.938,
+        "n": 28,
+        "optimal": 1,
+        "reference_infeasible": 2,
+        "within_1pct": 6
+      },
+      "v13": {
+        "bounded": 28,
+        "box_only": 5,
+        "certified_1pct": 2,
+        "feasible": 21,
+        "matched": 7,
+        "median_ms": 375.228,
+        "n": 28,
+        "optimal": 1,
+        "reference_infeasible": 2,
+        "within_1pct": 8
+      },
+      "v14": {
+        "bounded": 28,
+        "box_only": 5,
+        "certified_1pct": 2,
+        "feasible": 22,
+        "matched": 7,
+        "median_ms": 575.936,
+        "n": 28,
+        "optimal": 1,
+        "reference_infeasible": 2,
+        "within_1pct": 9
+      }
+    },
+    "related": {
+      "v12": {
+        "bounded": 5,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 3,
+        "matched": 0,
+        "median_ms": 523.498,
+        "n": 5,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v13": {
+        "bounded": 5,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 3,
+        "matched": 0,
+        "median_ms": 563.845,
+        "n": 5,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      },
+      "v14": {
+        "bounded": 5,
+        "box_only": 0,
+        "certified_1pct": 0,
+        "feasible": 3,
+        "matched": 0,
+        "median_ms": 1345.706,
+        "n": 5,
+        "optimal": 0,
+        "reference_infeasible": 0,
+        "within_1pct": 0
+      }
+    }
+  },
+  "total": {
+    "v12": {
+      "bounded": 42,
+      "box_only": 5,
+      "certified_1pct": 2,
+      "feasible": 28,
+      "matched": 5,
+      "median_ms": 434.507,
+      "n": 42,
+      "optimal": 1,
+      "reference_infeasible": 2,
+      "within_1pct": 6
+    },
+    "v13": {
+      "bounded": 42,
+      "box_only": 5,
+      "certified_1pct": 2,
+      "feasible": 28,
+      "matched": 7,
+      "median_ms": 514.673,
+      "n": 42,
+      "optimal": 1,
+      "reference_infeasible": 2,
+      "within_1pct": 8
+    },
+    "v14": {
+      "bounded": 42,
+      "box_only": 5,
+      "certified_1pct": 2,
+      "feasible": 30,
+      "matched": 7,
+      "median_ms": 842.023,
+      "n": 42,
+      "optimal": 1,
+      "reference_infeasible": 2,
+      "within_1pct": 9
+    }
+  },
+  "v13": {
+    "failures": [],
+    "gains": [
+      "50v-10",
+      "gmu-35-40",
+      "gmu-35-50",
+      "tr12-30"
+    ],
+    "improved_by_split": {
+      "held_out": [
+        "50v-10",
+        "gmu-35-40",
+        "gmu-35-50",
+        "tr12-30"
+      ],
+      "regression": [
+        "assign1-5-8",
+        "cod105",
+        "exp-1-500-5-5",
+        "mad",
+        "mas74",
+        "mas76",
+        "neos-911970",
+        "ran14x18-disj-8"
+      ],
+      "related": [
+        "bppc4-08"
+      ]
+    },
+    "lost_endpoints": [],
+    "passed": true
+  },
+  "v14": {
+    "failures": [],
+    "gains": [
+      "50v-10",
+      "mcsched",
+      "tr12-30"
+    ],
+    "improved_by_split": {
+      "held_out": [
+        "50v-10",
+        "mcsched",
+        "tr12-30"
+      ],
+      "regression": [
+        "exp-1-500-5-5",
+        "glass4",
+        "mik-250-20-75-4",
+        "neos-3754480-nidda",
+        "neos17"
+      ],
+      "related": [
+        "neos-3627168-kasai",
+        "neos-4954672-berkel"
+      ]
+    },
+    "lost_endpoints": [],
+    "passed": true
+  }
+}

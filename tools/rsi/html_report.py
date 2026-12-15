@@ -308,6 +308,7 @@ def render(template='report_template.html', tr=str):
     values.update(latest_summary(runs, tr))
     values['progress_content'] = progress.render(lang, homepage=False)
     values['milp_evidence'] = milp_rounds.evidence(lang)
+    values['quality_evidence'] = milp_rounds.quality_evidence(lang)
     values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
     for version in proof_rounds.DATA:

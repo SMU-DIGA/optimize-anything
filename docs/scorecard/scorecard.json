@@ -78,24 +78,24 @@
       }
     },
     "mip": {
-      "version": "v12",
+      "version": "v14",
       "library": "MIPLIB 2017",
       "catalog": 240,
       "cells": {
         "panel": {
           "state": "part",
-          "done": 28,
+          "done": 42,
           "total": 240
         },
         "quality": {
           "state": "full",
-          "done": 6,
-          "total": 28
+          "done": 9,
+          "total": 42
         },
         "proof": {
           "state": "full",
           "done": 1,
-          "total": 28
+          "total": 42
         },
         "time": {
           "state": "part",
@@ -105,38 +105,39 @@
         "peers": {
           "state": "part",
           "done": 6,
-          "total": 28
+          "total": 42
         },
         "unseen": {
           "state": "full",
-          "done": 6,
-          "total": 11
+          "done": 5,
+          "total": 9
         },
         "diagnosis": {
-          "state": "none",
-          "done": 0,
-          "total": 7
+          "state": "part",
+          "done": 12,
+          "total": 12
         }
       },
       "feedback": [
         {
           "key": "no_proof",
-          "models": 27
+          "models": 41
         },
         {
           "key": "far_from_reference",
-          "models": 15
+          "models": 21
         },
         {
           "key": "no_solution",
-          "models": 7
+          "models": 12
         },
         {
           "key": "box_bound_only",
           "models": 5
         }
       ],
-      "solutions": 21,
+      "solutions": 30,
+      "finite_bounds": 42,
       "reference_infeasible": 2
     },
     "convex": {
@@ -307,8 +308,8 @@
     }
   },
   "full": 8,
-  "part": 18,
-  "none": 15,
+  "part": 19,
+  "none": 14,
   "applicable": 41,
   "target": 22
 }

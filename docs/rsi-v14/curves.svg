@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 562" role="img" aria-labelledby="title desc" font-family="system-ui,sans-serif">
+<title id="title">Solution quality on 42 MIPLIB models</title><desc id="desc">v12 Verified solutions 28/42. v13 Verified solutions 28/42. v14 Verified solutions 30/42. v12 Within 1% of reference 6/42. v13 Within 1% of reference 8/42. v14 Within 1% of reference 9/42. v12 Certified gap ≤ 1% 2/42. v13 Certified gap ≤ 1% 2/42. v14 Certified gap ≤ 1% 2/42. 1-256 v12 360.268 ms. 1-256 v13 398.266 ms. 1-256 v14 551.48 ms. 257-512 v12 339.747 ms. 257-512 v13 349.845 ms. 257-512 v14 544.068 ms. 513-1024 v12 372.336 ms. 513-1024 v13 412.811 ms. 513-1024 v14 708.917 ms. 1025-2048 v12 742.978 ms. 1025-2048 v13 784.861 ms. 1025-2048 v14 1560.846 ms</desc>
+<rect width="900" height="562" fill="white"/>
+<rect width="900" height="82" fill="#103c34"/>
+<text x="24" y="31" text-anchor="start" font-size="14" font-weight="600" fill="#9ee4c6">ROUNDS 13 &amp; 14    /    MIXED-INTEGER OPTIMIZATION</text>
+<text x="24" y="63" text-anchor="start" font-size="26" font-weight="600" fill="white">Solution quality on 42 MIPLIB models</text>
+<text x="874" y="33" text-anchor="end" font-size="17" font-weight="600" fill="white">3 runs per model</text>
+<text x="874" y="60" text-anchor="end" font-size="15" font-weight="400" fill="#c1f2dd">10 s for all three stages</text>
+<text x="23" y="120" text-anchor="start" font-size="19" font-weight="650" fill="#166b56">Verified solutions</text>
+<text x="23" y="160" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v12</text>
+<rect x="63" y="145" width="181" height="18" fill="#eaf0ee"/>
+<rect x="63" y="145" width="120.67" height="18" fill="#166b56"/>
+<text x="274" y="160" text-anchor="end" font-size="17" font-weight="650" fill="#166b56">28</text>
+<text x="23" y="199" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v13</text>
+<rect x="63" y="184" width="181" height="18" fill="#eaf0ee"/>
+<rect x="63" y="184" width="120.67" height="18" fill="#166b56"/>
+<text x="274" y="199" text-anchor="end" font-size="17" font-weight="650" fill="#166b56">28</text>
+<text x="23" y="238" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v14</text>
+<rect x="63" y="223" width="181" height="18" fill="#eaf0ee"/>
+<rect x="63" y="223" width="129.29" height="18" fill="#166b56"/>
+<text x="274" y="238" text-anchor="end" font-size="17" font-weight="650" fill="#166b56">30</text>
+<text x="323" y="120" text-anchor="start" font-size="19" font-weight="650" fill="#235d9e">Within 1% of reference</text>
+<text x="323" y="160" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v12</text>
+<rect x="363" y="145" width="181" height="18" fill="#eaf0ee"/>
+<rect x="363" y="145" width="25.86" height="18" fill="#235d9e"/>
+<text x="574" y="160" text-anchor="end" font-size="17" font-weight="650" fill="#235d9e">6</text>
+<text x="323" y="199" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v13</text>
+<rect x="363" y="184" width="181" height="18" fill="#eaf0ee"/>
+<rect x="363" y="184" width="34.48" height="18" fill="#235d9e"/>
+<text x="574" y="199" text-anchor="end" font-size="17" font-weight="650" fill="#235d9e">8</text>
+<text x="323" y="238" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v14</text>
+<rect x="363" y="223" width="181" height="18" fill="#eaf0ee"/>
+<rect x="363" y="223" width="38.79" height="18" fill="#235d9e"/>
+<text x="574" y="238" text-anchor="end" font-size="17" font-weight="650" fill="#235d9e">9</text>
+<text x="623" y="120" text-anchor="start" font-size="19" font-weight="650" fill="#9d4d1c">Certified gap ≤ 1%</text>
+<text x="623" y="160" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v12</text>
+<rect x="663" y="145" width="181" height="18" fill="#eaf0ee"/>
+<rect x="663" y="145" width="8.62" height="18" fill="#9d4d1c"/>
+<text x="874" y="160" text-anchor="end" font-size="17" font-weight="650" fill="#9d4d1c">2</text>
+<text x="623" y="199" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v13</text>
+<rect x="663" y="184" width="181" height="18" fill="#eaf0ee"/>
+<rect x="663" y="184" width="8.62" height="18" fill="#9d4d1c"/>
+<text x="874" y="199" text-anchor="end" font-size="17" font-weight="650" fill="#9d4d1c">2</text>
+<text x="623" y="238" text-anchor="start" font-size="16" font-weight="400" fill="#143831">v14</text>
+<rect x="663" y="223" width="181" height="18" fill="#eaf0ee"/>
+<rect x="663" y="223" width="8.62" height="18" fill="#9d4d1c"/>
+<text x="874" y="238" text-anchor="end" font-size="17" font-weight="650" fill="#9d4d1c">2</text>
+<text x="23" y="277" text-anchor="start" font-size="19" font-weight="600" fill="#143831">Median cumulative time by model size</text>
+<rect x="0" y="293" width="900" height="35" fill="#e3f1ec"/>
+<text x="23" y="316" text-anchor="start" font-size="16" font-weight="600" fill="#143831">Variables</text>
+<text x="235" y="316" text-anchor="start" font-size="16" font-weight="600" fill="#143831">Models</text>
+<text x="408" y="316" text-anchor="start" font-size="16" font-weight="600" fill="#143831">v12</text>
+<text x="596" y="316" text-anchor="start" font-size="16" font-weight="600" fill="#143831">v13</text>
+<text x="786" y="316" text-anchor="start" font-size="16" font-weight="600" fill="#143831">v14</text>
+<text x="23" y="353" text-anchor="start" font-size="16" font-weight="400" fill="#143831">1–256</text>
+<text x="235" y="353" text-anchor="start" font-size="16" font-weight="400" fill="#143831">14</text>
+<text x="408" y="353" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">360.3 ms</text>
+<text x="597" y="353" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">398.3 ms</text>
+<text x="786" y="353" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">551.5 ms</text>
+<path d="M23 363H877" stroke="#dce8e4"/>
+<text x="23" y="389" text-anchor="start" font-size="16" font-weight="400" fill="#143831">257–512</text>
+<text x="235" y="389" text-anchor="start" font-size="16" font-weight="400" fill="#143831">6</text>
+<text x="408" y="389" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">339.7 ms</text>
+<text x="597" y="389" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">349.8 ms</text>
+<text x="786" y="389" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">544.1 ms</text>
+<path d="M23 399H877" stroke="#dce8e4"/>
+<text x="23" y="425" text-anchor="start" font-size="16" font-weight="400" fill="#143831">513–1024</text>
+<text x="235" y="425" text-anchor="start" font-size="16" font-weight="400" fill="#143831">8</text>
+<text x="408" y="425" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">372.3 ms</text>
+<text x="597" y="425" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">412.8 ms</text>
+<text x="786" y="425" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">708.9 ms</text>
+<path d="M23 435H877" stroke="#dce8e4"/>
+<text x="23" y="461" text-anchor="start" font-size="16" font-weight="400" fill="#143831">1025–2048</text>
+<text x="235" y="461" text-anchor="start" font-size="16" font-weight="400" fill="#143831">14</text>
+<text x="408" y="461" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">743.0 ms</text>
+<text x="597" y="461" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">784.9 ms</text>
+<text x="786" y="461" text-anchor="start" font-size="16" font-weight="600" fill="#20544a">1,560.8 ms</text>
+<path d="M23 471H877" stroke="#dce8e4"/>
+<text x="23" y="507" text-anchor="start" font-size="15" font-weight="400" fill="#143831">All three runs must qualify. Reference distance uses v38. The certified gap uses verified bounds.</text>
+<text x="23" y="535" text-anchor="start" font-size="15" font-weight="400" fill="#143831">Times include earlier stages and unsuccessful attempts. Independent replay is excluded.</text>
+</svg>

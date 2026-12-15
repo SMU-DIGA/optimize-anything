@@ -27,6 +27,7 @@ PAIRS = [
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/rsi-v14/README.md', 'docs/rsi-v14/README.zh-CN.md'),
     ('docs/rsi-v12/README.md', 'docs/rsi-v12/README.zh-CN.md'),
     ('docs/rsi-v10/README.md', 'docs/rsi-v10/README.zh-CN.md'),
     ('docs/rsi-v9/README.md', 'docs/rsi-v9/README.zh-CN.md'),
@@ -137,12 +138,14 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in (11, 12):
+                    for version in (11, 12, 13, 14):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
                                   'trials.jsonl.gz', 'proofs.jsonl.gz',
                                   'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
                         self.assertIn(f'rsi-v12/{asset}', content)
+                        self.assertIn(f'rsi-v14/{asset}', content)
+                    self.assertIn('rsi-v14/feedback.json', content)
                     for version, proof in [(8, 'project/PackingV8.lean'), (9, 'rsi-v9/example.lean'),
                                            (10, 'project/MixedV10.lean')]:
                         marker = f'id="round-{version}"'
@@ -188,7 +191,7 @@ class PublicDocs(unittest.TestCase):
         for asset in [*(ROOT / 'docs/rsi-v5').iterdir(), *(ROOT / 'docs/rsi-v6').iterdir(),
                       *(ROOT / 'docs/rsi-v7').iterdir(), *(ROOT / 'docs/rsi-v8').iterdir(),
                       *(ROOT / 'docs/rsi-v9').iterdir(), ROOT / 'docs/project/PackingV8.lean',
-                      *(ROOT / 'docs/rsi-v12').iterdir(),
+                      *(ROOT / 'docs/rsi-v12').iterdir(), *(ROOT / 'docs/rsi-v14').iterdir(),
                       *(ROOT / 'docs/rsi-v10').rglob('*'), ROOT / 'docs/project/MixedV10.lean',
                       ROOT / 'docs/project/IntegerV7.lean',
                       ROOT / 'docs/project/NetlibV6.lean']:
@@ -269,6 +272,18 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(states.count(state), card[key])
         self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
         self.assertIn('docs/scorecard/scorecard.json', Page(content).links)
+        mip = card['families']['mip']
+        self.assertEqual(mip['version'], 'v14')
+        self.assertEqual(mip['cells']['panel']['done'], 42)
+        self.assertEqual(mip['cells']['unseen']['total'], 9)
+        self.assertEqual(mip['cells']['time']['state'], 'part')
+        self.assertEqual(mip['cells']['diagnosis']['state'], 'part')
+        with (ROOT / 'docs/rsi-v14/results.csv').open(newline='') as stream:
+            latest = [r for r in csv.DictReader(stream) if r['engine'] == 'v14']
+        self.assertEqual(mip['cells']['quality']['done'], sum(int(r['within_1pct']) for r in latest))
+        self.assertEqual(mip['cells']['proof']['done'], sum(int(r['optimal']) for r in latest))
+        self.assertEqual(mip['cells']['unseen']['done'],
+                         sum(int(r['feasible']) for r in latest if r['split'] == 'held_out'))
         overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
         groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
         self.assertEqual([key for key, _ in groups],
@@ -433,6 +448,17 @@ class PublicDocs(unittest.TestCase):
                 return sum(int(r[key]) for r in sample)
             changes.append((f'{held_out(a)}→{held_out(b)}/11',))
 
+        # Quality trends have a fixed denominator. Acceptance uses a separate held-out group.
+        current = results(14)
+        gates = json.loads((ROOT / 'docs/rsi-v14/summary.json').read_text())
+        near = {}
+        for engine in ('v12', 'v13', 'v14'):
+            sample = [r for r in current if r['engine'] == engine and r['split'] == 'regression']
+            self.assertEqual({r['name'] for r in sample}, {r['name'] for r in results(12)})
+            near[engine] = sum(int(r['within_1pct']) for r in sample)
+        for a, b in [('v12', 'v13'), ('v13', 'v14')]:
+            changes.append((f'{near[a]}→{near[b]}/28', f'{len(gates[b]["gains"])}/9'))
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -497,7 +523,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 13))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 15))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):
