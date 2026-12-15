@@ -1,17 +1,25 @@
 """Evaluation scorecard: what the archived public results can tell the next RSI round.
 
-Six problem families by seven feedback dimensions. A cell is `full` when the latest research
-version has the measurement for every timed public model of that family, `part` when only a
-subset, an earlier method or a proxy was measured, and `none` otherwise.
+Six problem families by ten feedback dimensions. A cell's state says how complete the measurement
+is: `full` when the latest research version has it for every timed public model of that family,
+`part` when only a subset, an earlier method or a proxy was measured, and `none` otherwise. The
+figure inside a cell is the result on that measurement, so a complete cell can still hold a low score.
 """
 import csv
+from fractions import Fraction as F
+import gzip
 import json
 from pathlib import Path
 
 DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OUTPUT = DOCS / 'scorecard/scorecard.json'
 FAMILIES = ('lp', 'mip', 'convex', 'nonconvex', 'combinatorial', 'blackbox')
-DIMENSIONS = ('panel', 'quality', 'proof', 'time', 'peers', 'unseen', 'diagnosis')
+DIMENSIONS = ('panel', 'quality', 'proof', 'time', 'peers', 'unseen', 'diagnosis',
+              'stability', 'soundness', 'scale')
+# These two figures count how much was measured. Every other figure is a result.
+COVERAGE = ('panel', 'diagnosis')
+ENGINES = ('highs', 'copt')
+SAME = 1e-6
 # Proposed milestone: both measured families complete, plus a frozen public panel with
 # solution quality for each of the other four.
 TARGET = 2 * len(DIMENSIONS) + 2 * 4
@@ -26,6 +34,11 @@ def table(path):
         return list(csv.DictReader(stream))
 
 
+def journal(path):
+    with gzip.open(DOCS / path, 'rb') as stream:
+        return [json.loads(line) for line in stream]
+
+
 def require(ok, message):
     if not ok:
         raise ValueError(message + '. Review tools/project/scorecard.py and both plans')
@@ -35,10 +48,45 @@ def cell(state, done=None, total=None):
     return {'state': state, 'done': done, 'total': total}
 
 
+def items(counts):
+    return [{'key': key, 'models': models} for key, models in counts]
+
+
+def sizes(rows, limits, score):
+    """Results by number of variables. The last group has no upper limit when `limits` ends with None."""
+    groups, low = [], 0
+    for high in limits:
+        group = [r for r in rows if low < int(r['variables']) and (high is None or int(r['variables']) <= high)]
+        groups.append({'variables': f'{low + 1}–{high}' if high else f'{low + 1}+', 'models': len(group),
+                       **{key: sum(test(r) for r in group) for key, test in score.items()}})
+        low = high
+    require(sum(g['models'] for g in groups) == len(rows), 'A model fell outside the size groups')
+    return groups
+
+
+def peers(family, names):
+    """Peer rows by model, from the separate peer run under the same limits."""
+    report = load('peers/summary.json')['families'][family]
+    by = {}
+    for row in table('peers/results.csv'):
+        if row['family'] == family:
+            by.setdefault(row['name'], {})[row['engine']] = row
+    require(set(by) == set(names) and all(set(v) == set(ENGINES) for v in by.values()),
+            'Peer panel differs from the timed models')
+    covered = sum(any(r['ran'] == '1' for r in by[name].values()) for name in names)
+    require(covered == report['covered'], 'Peer coverage disagrees')
+    block = {'covered': covered,
+             'engines': {e: {k: report['engines'][e][k] for k in
+                             ('ran', 'license_limit', 'solved', 'optimal', 'within_1pct', 'below_reference')}
+                         for e in ENGINES}}
+    return by, block
+
+
 def linear():
     catalog = table('benchmarks/lp.csv')
     rows = [r for r in table('rsi-v16/results.csv') if r['engine'] == 'v16']
-    totals = load('rsi-v16/summary.json')['total']['v16']
+    report = load('rsi-v16/summary.json')
+    totals = report['total']['v16']
     require(len(rows) == len(catalog) == totals['n']
             and {r['name'] for r in rows} == {r['name'] for r in catalog}, 'Netlib population changed')
     counts = {k: sum(int(r[k]) for r in rows) for k in ('fresh', 'under_1s', 'proved', 'archived_only')}
@@ -54,8 +102,25 @@ def linear():
     diagnosed = len(set().union(*reasons.values()))
     require(diagnosed == failed, 'Netlib failures and reasons disagree')
     historical = load('benchmarks/summary.json')['families']['lp']['fresh']
-    matched = load('rsi-v9/summary.json')['panels']['netlib27']['n']
-    timing = {r['engine']: r for r in table('rsi-history/quality-time.csv') if r['panel'] == 'v9-netlib'}
+
+    # Peers count as solving a model when the solver reports an optimum on both repeats.
+    by, block = peers('lp', [r['name'] for r in rows])
+    solved = {name: any(r['optimal'] == '1' for r in group.values()) for name, group in by.items()}
+    behind = [r['name'] for r in rows if r['fresh'] == '0' and solved[r['name']]]
+    ahead = [r['name'] for r in rows if r['fresh'] == '1' and not solved[r['name']]]
+    block['proof_time'] = load('peers/summary.json')['families']['lp']['versus']['highs']['proof_time']
+
+    # Stable means both cold runs ended in the same state with the same exact objective.
+    runs = {}
+    for trial in journal('rsi-v16/trials.jsonl.gz'):
+        result = trial['result']
+        runs.setdefault(trial['name'], set()).add((result['v16']['status'], result.get('objective')))
+    require(set(runs) == set(solved), 'Netlib journal differs from the results')
+    stable = sum(len(outcomes) == 1 for outcomes in runs.values())
+    rejected = sum('certificate_failed' in r['status'].split('|') for r in rows)
+
+    groups = sizes(rows, (512, 2048, None), {'proved': lambda r: r['fresh'] == '1',
+                                             'under_1s': lambda r: r['under_1s'] == '1'})
     return {
         'version': 'v16', 'library': 'Netlib', 'catalog': len(catalog),
         'cells': {
@@ -64,14 +129,24 @@ def linear():
             'proof': cell('full', proved, len(rows)),
             # Checkpoints show proof times but no earlier feasible solutions.
             'time': cell('part', counts['under_1s'], len(rows)),
-            'peers': cell('part', matched, len(rows)),
+            'peers': cell('full' if block['covered'] == len(rows) else 'part', len(rows) - len(behind), len(rows)),
             'unseen': cell('part', historical['engines']['v9']['proved'], historical['total']),
             'diagnosis': cell('full', diagnosed, failed),
+            'stability': cell('full', stable, len(rows)),
+            'soundness': cell('full', proved - rejected, proved),
+            # One wall limit with a one-second checkpoint. Memory is not recorded.
+            'scale': cell('part', groups[-1]['proved'], groups[-1]['models']),
         },
-        'feedback': [{'key': key, 'models': len(names)} for key, names in sorted(reasons.items())],
+        'feedback': items((key, len(names)) for key, names in sorted(reasons.items())),
+        'versus': items([('peer_optimal_no_proof', len(behind)), ('proof_peer_failed', len(ahead))]),
+        'peers': block, 'by_size': groups,
+        'stages': [{'stage': v, 'median_ms': report['total'][v]['median_ms'],
+                    'proved': report['total'][v]['fresh']} for v in ('v9', 'v15', 'v16')],
+        'worklist': [{'name': r['name'], 'variables': int(r['variables']), 'constraints': int(r['constraints']),
+                      'issues': sorted(set(r['status'].split('|')) - {'proved', ''}),
+                      'peer_optimal': solved[r['name']]} for r in rows if r['fresh'] == '0'],
         'fresh': proved, 'archived_only': counts['archived_only'], 'archive_total': counts['proved'],
-        'unseen_version': 'v9', 'peer_version': 'v9',
-        'peer_median_ms': {engine: float(row['solve_ms']) for engine, row in timing.items()},
+        'unseen_version': 'v9', 'peer_version': 'v16',
     }
 
 
@@ -86,14 +161,97 @@ def integer():
     near = sum(r['within_1pct'] == '1' for r in compared)
     optimal = sum(r['optimal'] == '1' for r in rows)
     held_out = [r for r in rows if r['split'] == 'held_out']
-    matched = {r['name'] for r in table('rsi-v10/bounds.csv') if r['engine'] == 'copt'}
-    require(matched <= {r['name'] for r in rows}, 'A peer model left the MIPLIB panel')
     unsolved = [r for r in rows if r['feasible'] == '0']
     stops = sum(bool(r['stop']) for r in unsolved)
     bounded = sum(r['bounded'] == '1' for r in rows)
-    require((len(solved), near, optimal, bounded) ==
-            (totals['feasible'], totals['within_1pct'], totals['optimal'], totals['bounded']),
-            'MIPLIB rows and summary disagree')
+    certified = sum(bool(r['target_ms']) for r in rows)
+    require((len(solved), near, optimal, bounded, certified) ==
+            (totals['feasible'], totals['within_1pct'], totals['optimal'], totals['bounded'],
+             totals['certified_1pct']), 'MIPLIB rows and summary disagree')
+
+    # The best peer answer is the lower worst-case objective of the two solvers.
+    by, block = peers('mip', [r['name'] for r in rows])
+    standing, versus = {}, dict.fromkeys(('peer_solution_ours_none', 'peer_better_solution',
+                                           'peer_within_1pct_ours_not', 'peer_optimal_ours_unproved',
+                                           'peer_infeasible_ours_none', 'ours_better_solution',
+                                           'ours_solution_peer_none'), 0)
+    for r in rows:
+        group = by[r['name']].values()
+        answers = [float(p['objective']) for p in group if p['solved'] == '1']
+        mine = float(F(r['cost'])) if r['feasible'] == '1' else None
+        # v19 has no infeasibility proof, so a peer that reports infeasible on every run concludes more.
+        refuted = any(set(p['status'].split('|')) == {'infeasible'} for p in group)
+        if answers and mine is None:
+            state, key = 'behind', 'peer_solution_ours_none'
+        elif refuted and mine is None:
+            state, key = 'behind', 'peer_infeasible_ours_none'
+        elif mine is not None and not answers:
+            state, key = 'ahead', 'ours_solution_peer_none'
+        elif mine is None:
+            state, key = 'level', None
+        else:
+            best = min(answers)
+            margin = SAME * max(1.0, abs(best))
+            state, key = (('behind', 'peer_better_solution') if mine > best + margin else
+                          ('ahead', 'ours_better_solution') if mine < best - margin else ('level', None))
+        standing[r['name']] = state
+        if key:
+            versus[key] += 1
+        versus['peer_within_1pct_ours_not'] += (r['within_1pct'] == '0' and any(p['within_1pct'] == '1' for p in group))
+        versus['peer_optimal_ours_unproved'] += (r['optimal'] == '0' and any(p['optimal'] == '1' for p in group))
+    behind = sum(state == 'behind' for state in standing.values())
+    block['first_solution_time'] = load('peers/summary.json')['families']['mip']['versus']['highs']['first_solution_time']
+
+    # Stable means all three cold runs kept the same verified objective, or none found a solution.
+    runs, offered, rejected = {}, {}, 0
+    for trial in journal('rsi-v19/trials.jsonl.gz'):
+        result = trial['result']
+        require(result['status'] == 'ok', 'A MIPLIB process failed')
+        cost = result['v12']['record'].get('objective')
+        for stage in ('v13', 'v14', 'v18', 'v19'):
+            rejected += result[stage]['rejected']
+            offered[trial['name']] = offered.get(trial['name'], 0) + result[stage]['offered']
+            for event in result[stage]['events']:
+                cost = event['objective']
+        runs.setdefault(trial['name'], []).append(cost)
+    for r in rows:
+        worst = max(map(F, runs[r['name']])) if None not in runs[r['name']] else None
+        require(worst == (F(r['cost']) if r['cost'] else None), 'MIPLIB journal and results disagree')
+    stable = sum(len(set(costs)) == 1 for costs in runs.values())
+    # A model with no solution either never produced a candidate point or had every candidate rejected.
+    silent = sum(not offered[r['name']] for r in unsolved)
+
+    def issues(r):
+        found = [] if r['optimal'] == '1' else ['no_proof']
+        if r['feasible'] == '0':
+            found.append('no_solution')
+        elif r['v38_status'] == 'opt' and r['within_1pct'] == '0':
+            found.append('far_from_reference')
+        if r['bounded'] == '0':
+            found.append('no_bound')
+        if r['box_only'] == '1':
+            found.append('box_bound_only')
+        return found
+
+    counts = {key: sum(key in issues(r) for r in rows) for key in
+              ('no_proof', 'far_from_reference', 'no_solution', 'no_bound', 'box_bound_only')}
+    require(counts['far_from_reference'] == len(compared) - near and counts['no_solution'] == len(unsolved),
+            'MIPLIB issue counts disagree')
+    errors = [float(r['scaled_error']) for r in compared]
+    edges = (('matched', SAME), ('within_1pct', 0.01), ('within_10pct', 0.1), ('within_100pct', 1.0))
+    gaps, low = [], -1.0
+    for key, high in edges:
+        gaps.append((key, sum(low < e <= high for e in errors)))
+        low = high
+    gaps += [('over_100pct', sum(e > 1.0 for e in errors)), ('no_solution', len(unsolved)),
+             ('no_reference_optimum', len(solved) - len(compared))]
+    require(sum(n for _, n in gaps) == len(rows) and gaps[0][1] + gaps[1][1] == near, 'Gap groups disagree')
+    groups = sizes(rows, (512, 1024, 2048, 3072), {'solutions': lambda r: r['feasible'] == '1',
+                                                   'within_1pct': lambda r: r['within_1pct'] == '1',
+                                                   'optimal': lambda r: r['optimal'] == '1'})
+    require(all(g['models'] == report['by_size'][g['variables'].replace('–', '-')]['v19']['n'] for g in groups),
+            'Size groups differ from the round summary')
+    known = [r for r in rows if r['split'] != 'held_out']
     return {
         'version': 'v19', 'library': 'MIPLIB 2017', 'catalog': len(catalog),
         'cells': {
@@ -101,23 +259,32 @@ def integer():
             'quality': cell('full' if len(compared) == len(solved) else 'part', near, len(rows)),
             'proof': cell('full' if bounded == len(rows) else 'part', optimal, len(rows)),
             # Events inside v12 are hidden. The first visible observation is its return.
-            'time': cell('part'),
-            # These matches are against v10.
-            'peers': cell('part', len(matched), len(rows)),
+            'time': cell('part', certified, len(rows)),
+            'peers': cell('full' if block['covered'] == len(rows) else 'part', len(rows) - behind, len(rows)),
             'unseen': cell('full', sum(r['feasible'] == '1' for r in held_out), len(held_out)),
             'diagnosis': cell('part' if stops else 'none', stops, len(unsolved)),
+            'stability': cell('full', stable, len(rows)),
+            'soundness': cell('full', len(solved) + bounded, len(solved) + bounded),
+            # One wall limit. Memory is not recorded.
+            'scale': cell('part', groups[-1]['within_1pct'], groups[-1]['models']),
         },
-        'feedback': [
-            {'key': 'no_proof', 'models': len(rows) - optimal},
-            {'key': 'far_from_reference', 'models': len(compared) - near},
-            {'key': 'no_solution', 'models': len(unsolved)},
-            {'key': 'no_bound', 'models': len(rows) - bounded},
-            {'key': 'box_bound_only', 'models': sum(r['box_only'] == '1' for r in rows)},
-        ],
-        'peer_version': 'v10',
+        'feedback': items(counts.items()),
+        'versus': items(versus.items()), 'reference_gap': items(gaps),
+        'unsolved': items([('no_candidate_offered', silent), ('every_candidate_rejected', len(unsolved) - silent)]),
+        'peers': block, 'by_size': groups,
+        'stages': [{'stage': v, 'median_ms': report['total'][v]['median_ms'],
+                    'solutions': report['total'][v]['feasible'],
+                    'within_1pct': report['total'][v]['within_1pct']} for v in ('v14', 'v17', 'v18', 'v19')],
+        # Held-out models appear only in the counts above.
+        'worklist': [{'name': r['name'], 'variables': int(r['variables']), 'constraints': int(r['constraints']),
+                      'issues': issues(r), 'peers': standing[r['name']]} for r in known if issues(r)],
+        'held_out': {'models': len(held_out), 'behind_peers': sum(standing[r['name']] == 'behind' for r in held_out),
+                     **{key: sum(key in issues(r) for r in held_out) for key in counts}},
+        'peer_version': 'v19',
         'acceptance': {v: report[v]['passed'] for v in ('v17', 'v18', 'v19')},
         'solutions': len(solved),
         'finite_bounds': bounded,
+        'rejected_candidates': rejected,
         'reference_infeasible': sum(r['v38_status'] == 'inf' for r in unsolved),
     }
 
@@ -134,22 +301,22 @@ def exploratory():
     blackbox = load('rsi-validation/bbob-summary.json')
     require(len(scheduling) == 1, 'Scheduling panel changed')
     half, empty = cell('part'), cell('none')
-    sizes = {key: sum(group['total'] for group in screen[key].values()) for key in ('convex', 'nonconvex')}
+    # Those experiments ran each method twice and replayed stored witnesses, on other problems.
+    common = dict(peers=empty, diagnosis=empty, stability=half, soundness=half, scale=empty)
+    count = {key: sum(group['total'] for group in screen[key].values()) for key in ('convex', 'nonconvex')}
     return {
-        'convex': {'library': 'Maros–Mészáros', 'catalog': sizes['convex'], 'measured': len(quadratic),
-                   'cells': dict(panel=cell('part', len(quadratic), sizes['convex']), quality=half, proof=half,
-                                 time=empty, peers=empty, unseen=empty, diagnosis=empty)},
-        'nonconvex': {'library': 'QPLIB', 'catalog': sizes['nonconvex'], 'measured': len(polynomial),
-                      'cells': dict(panel=cell('none', 0, sizes['nonconvex']), quality=half, proof=half,
-                                    time=empty, peers=empty, unseen=empty, diagnosis=empty)},
+        'convex': {'library': 'Maros–Mészáros', 'catalog': count['convex'], 'measured': len(quadratic),
+                   'cells': dict(panel=cell('part', len(quadratic), count['convex']), quality=half, proof=half,
+                                 time=empty, unseen=empty, **common)},
+        'nonconvex': {'library': 'QPLIB', 'catalog': count['nonconvex'], 'measured': len(polynomial),
+                      'cells': dict(panel=cell('none', 0, count['nonconvex']), quality=half, proof=half,
+                                    time=empty, unseen=empty, **common)},
         # Heuristics were compared at equal construction counts on held-back PSPLIB instances.
         'combinatorial': {'library': 'PSPLIB J30', 'measured': scheduling.pop(),
-                          'cells': dict(panel=half, quality=half, proof=half, time=half, peers=empty,
-                                        unseen=half, diagnosis=empty)},
+                          'cells': dict(panel=half, quality=half, proof=half, time=half, unseen=half, **common)},
         # Black-box search carries no optimality proof, so that cell does not apply.
         'blackbox': {'library': 'COCO BBOB', 'measured': sum(row['problems'] for row in blackbox['dimensions']),
-                     'cells': dict(panel=half, quality=half, proof=cell('n/a'), time=empty, peers=empty,
-                                   unseen=half, diagnosis=empty)},
+                     'cells': dict(panel=half, quality=half, proof=cell('n/a'), time=empty, unseen=half, **common)},
     }
 
 
@@ -164,13 +331,15 @@ def measure():
 
 
 def document():
-    """Machine-readable copy for the next round's proposer. It names counts, never single answers."""
+    """Machine-readable copy for the next round's proposer. It names models and counts, never answers."""
     data = measure()
     return json.dumps({
         'purpose': 'Feedback for the next RSI round, rebuilt from archived public results by tools/project_page.py.',
         'states': {'full': 'latest research version, every timed public model of the family',
                    'part': 'a subset, an earlier method or a proxy', 'none': 'not measured',
                    'n/a': 'does not apply'},
+        'figures': {'coverage': list(COVERAGE), 'result': [d for d in DIMENSIONS if d not in COVERAGE],
+                    'note': 'A state says how complete a measurement is. done/total is the result on it.'},
         'dimensions': list(DIMENSIONS), **data}, indent=2, ensure_ascii=False) + '\n'
 
 
@@ -181,6 +350,7 @@ def render(lang, plan):
     data = measure()
     families = data['families']
     lp, mip = families['lp'], families['mip']
+    silent = mip['unsolved'][0]['models']
     names = {
         'lp': t('Linear programming', '线性规划'), 'mip': t('Mixed-integer programming', '混合整数规划'),
         'convex': t('Convex optimization', '凸优化'), 'nonconvex': t('Nonconvex optimization', '非凸优化'),
@@ -203,30 +373,37 @@ def render(lang, plan):
         ('panel', t('Public test set', '公开题库'), t('timed / in library', '已测 / 题库')),
         ('quality', t('Solution quality', '解的质量'), t('within 1% of best known', '距已知最优 1% 以内')),
         ('proof', t('Bounds and proofs', '界与证明'), t('proved optimal', '证明最优')),
-        ('time', t('Time to target', '达标时间'), t('first solution, 1% gap, proof', '首个解、1% 差距、证明')),
-        ('peers', t('Peer solvers', '同场对照'), t('also run by COPT and HiGHS', 'COPT、HiGHS 同场')),
-        ('unseen', t('Unseen models', '未见过的题'), t('solved among held-out models', '留出题中解出')),
-        ('diagnosis', t('Failure reasons', '失败原因'), t('failures with a recorded reason', '有记录原因的失败')),
+        ('time', t('Time to target', '达标时间'), t('target reached in time', '在时限内达标')),
+        ('peers', t('Peer solvers', '同场对照'), t('not behind COPT or HiGHS', '不落后于 COPT、HiGHS')),
+        ('unseen', t('Unseen models', '未见过的题'), t('solved among held-out', '留出题中解出')),
+        ('diagnosis', t('Failure reasons', '失败原因'), t('failures with a reason', '有记录原因的失败')),
+        ('stability', t('Stability', '稳定性'), t('same result every run', '每次运行结果相同')),
+        ('soundness', t('Soundness', '可靠性'), t('claims passing replay', '通过独立复验的声明')),
+        ('scale', t('Scale', '规模'), t('result on largest models', '最大一档题的成绩')),
     ]
+    titles = {key: title for key, title, _ in columns}
     words = {'full': t('complete', '完整'), 'part': t('partial', '部分'), 'none': t('not measured', '未测'),
              'n/a': t('does not apply', '不适用')}
-    notes = {('mip', 'time'): t('visible results', '仅可见结果')}
+    notes = {('lp', 'time'): '≤ 1 s', ('mip', 'time'): t('1% gap', '1% 差距'),
+             ('lp', 'unseen'): lp['unseen_version'],
+             ('lp', 'scale'): t(f'{lp["by_size"][-1]["variables"]} vars', f'{lp["by_size"][-1]["variables"]} 变量'),
+             ('mip', 'scale'): t(f'{mip["by_size"][-1]["variables"]} vars', f'{mip["by_size"][-1]["variables"]} 变量')}
 
     def figure(key, dimension):
         entry = families[key]['cells'][dimension]
         state = entry['state']
-        text = notes.get((key, dimension)) or (f'{entry["done"]} / {entry["total"]}' if entry['total'] else
-                                               words[state] if state != 'full' else '')
-        note = '≤ 1 s' if key == 'lp' and dimension == 'time' else ''
-        if dimension in ('peers', 'unseen') and key in ('lp', 'mip'):
-            note = families[key].get('peer_version' if dimension == 'peers' else 'unseen_version', '')
-        label = f'{names[key]} · {dict((k, title) for k, title, _ in columns)[dimension]} · {words[state]}'
+        text = f'{entry["done"]} / {entry["total"]}' if entry['total'] else words[state] if state != 'full' else ''
+        note = notes.get((key, dimension), '')
+        label = f'{names[key]} · {titles[dimension]} · {words[state]}'
         if text != words[state]:
             label += f' · {text} {note}'.rstrip()
         if note:
             text += f'<small>{note}</small>'
+        meter = ''
+        if entry['total'] and dimension not in COVERAGE:
+            meter = f'<u aria-hidden="true"><u style="width:{100 * entry["done"] / entry["total"]:.1f}%"></u></u>'
         return (f'<td class="oa-{state.replace("/", "")}" aria-label="{label}">'
-                f'<i aria-hidden="true"></i><span>{text}</span></td>')
+                f'<i aria-hidden="true"></i><span>{text}</span>{meter}</td>')
 
     head = ''.join(f'<th scope="col">{title}<small>{caption}</small></th>' for _, title, caption in columns)
     body = ''.join(f'<tr><th scope="row">{names[key]}<small>{scope[key]}</small></th>'
@@ -241,55 +418,98 @@ def render(lang, plan):
         'no_bound': t('have no verified finite lower bound', '没有可核验的有限下界'),
         'no_proof': t('have no optimality proof', '没有最优性证明'),
         'far_from_reference': t('have a solution more than 1% from the reference', '解距参考值超过 1%'),
-        'no_solution': t(f'have no verified solution. MIPLIB lists {mip["reference_infeasible"]} of them as infeasible',
-                         f'没有可核验的解，其中 {mip["reference_infeasible"]} 题官方标为不可行'),
+        'no_solution': t(f'have no verified solution. MIPLIB lists {mip["reference_infeasible"]} of them as infeasible. '
+                         f'On {silent} no stage ever proposed a candidate point',
+                         f'没有可核验的解，其中 {mip["reference_infeasible"]} 题官方标为不可行。{silent} 题没有任何阶段提出过候选解'),
         'box_bound_only': t('have a bound no better than the variable ranges', '下界不比变量取值范围更强'),
+        'peer_optimal_no_proof': t('LPs a peer solves where we have no proof', '道线性规划题对照求解器解出，我们没有证明'),
+        'peer_solution_ours_none': t('integer programs where a peer has a solution and we have none', '道整数规划题对照有解，我们没有'),
+        'peer_better_solution': t('integer programs where a peer has a better solution', '道整数规划题对照的解更好'),
+        'peer_optimal_ours_unproved': t('integer programs a peer reports optimal where we have no proof', '道整数规划题对照报告最优，我们没有证明'),
+        'peer_infeasible_ours_none': t('integer programs a peer reports infeasible where we conclude nothing', '道整数规划题对照报告不可行，我们没有结论'),
+        'ours_better_solution': t('integer programs where our solution is better', '道整数规划题我们的解更好'),
+        'matched': t('match the reference optimum', '命中参考最优值'),
+        'within_1pct': t('within 1%', '差距在 1% 以内'),
+        'within_10pct': t('between 1% and 10%', '差距 1%–10%'),
+        'within_100pct': t('between 10% and 100%', '差距 10%–100%'),
+        'over_100pct': t('more than 100% away', '差距超过 100%'),
     }
+    labels['gap_no_solution'] = t('no verified solution', '没有可核验的解')
 
-    def findings(key, title):
-        family = families[key]
-        total = family['cells']['quality']['total']
-        rows = ''.join(f'''<div class="oa-finding"><b>{item["models"]}</b><span><i style="width:{100*item["models"]/total:.1f}%"></i></span>
-            <em>{labels[item["key"]]}</em></div>''' for item in family['feedback'] if item['models'])
+    def findings(title, entries, total, good=()):
+        rows = ''.join(f'''<div class="oa-finding{' oa-good' if key in good else ''}"><b>{models}</b><span><i style="width:{100*models/total:.1f}%"></i></span>
+            <em>{labels[key]}</em></div>''' for key, models in entries if models)
         return f'<div><h3>{title}</h3>{rows}</div>'
 
-    lists = (findings('lp', t(f'Linear programs · {lp["version"]} on {lp["catalog"]} models',
-                              f'线性规划 · {lp["version"]}，{lp["catalog"]} 道题'))
-             + findings('mip', t(f'Mixed-integer programs · {mip["version"]} on {mip["cells"]["quality"]["total"]} models',
-                                 f'混合整数规划 · {mip["version"]}，{mip["cells"]["quality"]["total"]} 道题')))
+    def counts(family, field, keys=None):
+        found = {item['key']: item['models'] for item in families[family][field]}
+        return [(key, found[key]) for key in (keys or found)]
+
+    lp_n, mip_n = lp['cells']['quality']['total'], mip['cells']['quality']['total']
+    gaps = [('gap_no_solution' if key == 'no_solution' else key, models)
+            for key, models in counts('mip', 'reference_gap') if key != 'no_reference_optimum']
+    lists = (findings(t(f'Linear programs · {lp["version"]} on {lp["catalog"]} models',
+                        f'线性规划 · {lp["version"]}，{lp["catalog"]} 道题'), counts('lp', 'feedback'), lp_n)
+             + findings(t(f'Mixed-integer programs · {mip["version"]} on {mip_n} models',
+                          f'混合整数规划 · {mip["version"]}，{mip_n} 道题'), counts('mip', 'feedback'), mip_n)
+             + findings(t('Against COPT and HiGHS · same limits', '与 COPT、HiGHS 相比 · 同一时限'),
+                        counts('lp', 'versus', ['peer_optimal_no_proof'])
+                        + counts('mip', 'versus', ['peer_solution_ours_none', 'peer_better_solution',
+                                                   'peer_optimal_ours_unproved', 'peer_infeasible_ours_none',
+                                                   'ours_better_solution']),
+                        mip_n, good=('ours_better_solution',))
+             + findings(t(f'{mip["version"]} solutions against the reference optimum',
+                          f'{mip["version"]} 的解离参考最优值多远'), gaps, mip_n, good=('matched', 'within_1pct')))
     archive = '../scorecard/scorecard.json'
     missed = [v for v, passed in mip['acceptance'].items() if not passed]
     decision = (t(f'The full pipeline includes {", ".join(missed)}, which missed acceptance.',
                   f'全流程保留了未通过验收的 {"、".join(missed)}。') if missed else
                 t('All three integer stages passed their held-out tests.', '三个整数规划阶段都通过了留出题验收。'))
+    quality = mip['cells']['quality']
+    ran = {e: lp['peers']['engines'][e]['ran'] + mip['peers']['engines'][e]['ran'] for e in ENGINES}
+    refused = {e: lp['peers']['engines'][e]['license_limit'] + mip['peers']['engines'][e]['license_limit'] for e in ENGINES}
+    timed = lp_n + mip_n
+    require(ran['highs'] == timed and quality['state'] == 'full', 'Review the scorecard introduction')
     return f'''<section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">{t('02 / Evaluation', '02 / 评测')}</span>
       <h2 id="scorecard-title">{t('How complete is the feedback RSI gets?', 'RSI 得到的反馈有多全面？')}</h2>
-      <p>{t(f'Rounds 15–19 revisited LP proofs, integer bounds and solutions. We measure six problem families across seven dimensions. Of {data["applicable"]} cells, '
-            f'<strong>{data["full"]} are complete</strong> for the latest version and {data["part"]} are partial.',
-            f'第 15–19 轮改进线性规划证明、整数规划下界和可行解。记分卡覆盖六类问题、七个维度。'
-            f'{data["applicable"]} 格中，最新版本只有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据。')}</p>
-      <p>{t('Two previously complete cells are now partial. The LP runs reused familiar models, and one model in the expanded integer panel lacks a finite bound.',
-            '原有两格从完整变为部分。线性规划这次只测了旧题，整数规划扩充题组后有 1 道题缺少有限下界。')}</p>
+      <p>{t(f'RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of {data["applicable"]} cells, '
+            f'<strong>{data["full"]} are complete</strong> for the latest version, {data["part"]} are partial and {data["none"]} are not measured.',
+            f'RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。'
+            f'{data["applicable"]} 格中，最新版本有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据，{data["none"]} 格未测。')}</p>
+      <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
+            f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',
+            f'粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，'
+            f'{quality["total"]} 题中只有 {quality["done"]} 题距参考值 1% 以内。')}</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
-          <caption>{t('Latest research version on public test sets, by feedback dimension', '最新实验版本在公开题库上的评测覆盖')}</caption>
+          <caption>{t('Latest research version on public test sets, by feedback dimension', '最新实验版本在公开题库上的评测覆盖与成绩')}</caption>
           <thead><tr><td></td>{head}</tr></thead>
           <tbody>{body}</tbody>
         </table>
       </div>
       <p class="oa-key"><span class="oa-full"><i></i>{t('Complete: every timed public model, latest version', '完整：最新版本测了该类全部计时公开题')}</span>
         <span class="oa-part"><i></i>{t('Partial: a subset, an earlier method or a proxy', '部分：只测了一部分，或用的是早期方法、替代指标')}</span>
-        <span class="oa-none"><i></i>{t('Not measured', '未测')}</span></p>
-      <p class="oa-foot">{t('Netlib counts only proofs obtained in both v16 runs. The one-second count also requires both runs. Peer and unseen results are from v9. All v16 models were regressions.',
-          'Netlib 仅统计 v16 两次都证明最优的题。1 秒内证明也要求两次都达标。对照与未见题成绩来自 v9，v16 只测了旧题。')}</p>
-      <p class="oa-foot">{decision} {t(f'MIPLIB has {mip["solutions"]} verified solutions and {mip["finite_bounds"]} finite lower bounds. Timing starts at launch, with results first visible when v12 returns. Stage stops give a partial diagnosis. The six peer comparisons used v10.',
-          f'MIPLIB 有 {mip["solutions"]} 个核验过的解和 {mip["finite_bounds"]} 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。6 道同场对照题使用的是 v10。')}</p>
+        <span class="oa-none"><i></i>{t('Not measured', '未测')}</span>
+        <span class="oa-meter"><u><u style="width:60%"></u></u>{t('Thin bar: the result, as a share of models', '细条：成绩，达标题数占比')}</span></p>
+      <p class="oa-foot">{t(f'HiGHS ran all {timed} timed models under the limits of v16 and v19. COPT ran {ran["copt"]} in its size-limited mode and refused {refused["copt"]}. '
+          'The peers ran in a later session, so compare outcomes within the limit and treat times as indicative. Their answers are reported floating-point values with no exact replay.',
+          f'HiGHS 按 v16、v19 的限制跑完了全部 {timed} 道计时题。COPT 未授权版有规模上限，跑了 {ran["copt"]} 道，拒绝了 {refused["copt"]} 道。'
+          '对照求解器在另一个时段单独运行，只比较时限内的结果，耗时仅供参考。它们的结果是求解器自报的浮点值，没有经过精确复验。')}
+          <a href="../peers/results.csv">{t('Peer results', '对照结果')}</a> · <a href="../peers/protocol.json">{t('protocol', '协议')}</a></p>
+      <p class="oa-foot">{t(f'Netlib counts only proofs obtained in both v16 runs. The one-second count also requires both runs. Unseen results are from v9, because v16 ran only familiar models. '
+          f'Stability compares cold runs of the same model. Soundness counts published claims that pass an exact replay on the original model. The checker rejected {mip["rejected_candidates"]} integer candidates before publication.',
+          f'Netlib 仅统计 v16 两次都证明最优的题，1 秒内证明也要求两次都达标。未见题成绩来自 v9，v16 只测了旧题。'
+          f'稳定性比较同一道题多次冷启动的结果。可靠性统计在原始模型上通过精确复验的已发布声明，核验器在发布前拒绝了 {mip["rejected_candidates"]} 个整数规划候选解。')}</p>
+      <p class="oa-foot">{decision} {t(f'MIPLIB has {mip["solutions"]} verified solutions and {mip["finite_bounds"]} finite lower bounds. Timing starts at launch, with results first visible when v12 returns. Stage stops give a partial diagnosis.',
+          f'MIPLIB 有 {mip["solutions"]} 个核验过的解和 {mip["finite_bounds"]} 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。')}</p>
       <div class="oa-feedback">
         <div class="oa-feedback-intro">
           <h3>{t('What the evaluation tells the next round', '评测给下一轮的反馈')}</h3>
-          <p>{t('Counting failures by cause shows where a change would help most. A model can appear under more than one cause.',
-                '按原因统计失败题数，就能看出改哪里收益最大。同一道题可能计入多个原因。')}</p>
+          <p>{t('Failures by cause, the gap to peer solvers and the distance from the reference show where a change would help most. A model can appear under more than one heading.',
+                '按原因统计的失败、与对照求解器的差距、离参考值的距离，合起来能看出改哪里收益最大。同一道题可能计入多项。')}</p>
+          <p>{t('The proposer receives the same data, with sizes, stage times and a model-by-model list for development models.',
+                '提议程序收到的是同一份数据，另含按规模的分组、各阶段耗时和开发题的逐题清单。')}</p>
           <a href="{archive}">{t('Scorecard data', '记分卡数据')} ↓</a>
           <a href="{plan}{t('#evaluation-scorecard', '#评测记分卡')}">{t('How each cell is defined', '每一格的定义')} ↗</a>
         </div>

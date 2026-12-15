@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """No real provider calls: exercise Codex proposal isolation/audits with fixtures."""
+import csv
 import hashlib
 import json
 import os
@@ -149,6 +150,22 @@ if args[0] == 'build':
         self.assertEqual(proposal['command'][1:], ['--rule', 'dantzig'])
         output = subprocess.run(proposal['command'], capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(output.stdout), {'fixture': True})
+
+    def test_agent_receives_the_published_scorecard(self):
+        card = self.manifest(self.propose())['feedback']['scorecard']
+        published = (ROOT / 'docs/scorecard/scorecard.json').read_bytes()
+        self.assertEqual(card['sha256'], hashlib.sha256(published).hexdigest())
+        self.assertEqual({key: value for key, value in card.items() if key != 'sha256'}, json.loads(published))
+        # Held-out models reach the agent only as counts.
+        with (ROOT / 'docs/rsi-v19/results.csv').open(newline='') as stream:
+            hidden = {r['name'] for r in csv.DictReader(stream) if r['split'] == 'held_out'}
+        self.assertTrue(hidden)
+        self.assertFalse(hidden & {item['name'] for item in card['families']['mip']['worklist']})
+        result = subprocess.run([sys.executable, str(ADAPTER), '--repo', str(ROOT), '--scorecard', os.devnull],
+                                cwd=self.experiment, input=json.dumps(self.context(2)), env=self.env,
+                                capture_output=True, text=True, timeout=15, start_new_session=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('error', json.loads(result.stdout))
 
     def test_explicit_build_and_test_concurrency_is_preserved(self):
         self.env['CARGO_BUILD_JOBS'] = '2'

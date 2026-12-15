@@ -32,9 +32,13 @@ def baselines():
     if previous != repeated or mip['n'] != len(previous):
         raise ValueError('MIPLIB milestone denominator changed')
 
-    matched_lp = load('rsi-v9/summary.json')['panels']['netlib27']
-    matched_mip = {r['name'] for r in table('rsi-v10/bounds.csv') if r['engine'] == 'copt'}
-    peers = {'matched': matched_lp['n'] + len(matched_mip), 'public': lp['n'] + study['total']['v19']['n']}
+    run = load('peers/summary.json')['families']
+    peers = {engine: sum(run[family]['engines'][engine]['ran'] for family in run) for engine in ('highs', 'copt')}
+    peers['public'] = lp['n'] + study['total']['v19']['n']
+    # Proof times on the LPs that both v16 and COPT finish.
+    peers['pace'] = run['lp']['versus']['copt']['proof_time']
+    if peers['highs'] != peers['public'] or not peers['pace']['models']:
+        raise ValueError('The peer run no longer covers every timed public model')
     with (DOCS / 'scaling/commercial/milp-limits.csv').open(newline='') as stream:
         product_columns = int(list(csv.reader(stream))[1][0])
 
@@ -46,6 +50,7 @@ def render(lang, plan):
         return en if lang == 'en' else zh
 
     lp, mip, peers, columns = baselines()
+    pace = peers['pace']
     card = scorecard.measure()
     goals = TARGETS
     def progress(actual, target, total):
@@ -56,10 +61,11 @@ def render(lang, plan):
     lp_met = lp['fresh'] >= goals['lp_proved'] and lp['under_1s'] >= goals['lp_fast']
     items = [
         (t('Complete the evaluation', '把评测做全'),
-         t(f'Only {peers["matched"]} of {peers["public"]} timed public models have peer results, from v9 and v10. '
-           'Rerun the latest LP and integer methods beside COPT and HiGHS. Track the first solution, a certified 1% gap and an exact proof. Freeze public test sets for the other four families.',
-           f'{peers["public"]} 道计时公开题中，只有 {peers["matched"]} 道有同场对照，且来自 v9、v10。'
-           '下一步用最新的线性规划和整数规划算法与 COPT、HiGHS 同场测试，分别记录首个解、核验差距缩到 1% 和精确证明的时间。为另外四类问题冻结公开题库。'),
+         t(f'HiGHS now runs all {peers["public"]} timed public models under the same limits, and COPT runs {peers["copt"]} in its size-limited mode. '
+           'The scorecard grew to ten dimensions and goes to the proposer. Still missing: first-solution and 1%-gap times inside each solver, unseen LPs, '
+           'larger integer models, a second time limit and frozen public test sets for the other four families.',
+           f'{peers["public"]} 道计时公开题都有了 HiGHS 的同限制结果，COPT 未授权版受规模限制跑了 {peers["copt"]} 道。'
+           '记分卡扩到十个维度，并已交给提议程序。还缺：求解过程内部的首个解和 1% 差距时刻、线性规划的未见题、更大的整数规划题、第二档时限，以及另外四类问题的冻结题库。'),
          progress(card['full'], card['target'], card['applicable']),
          t('scorecard cells with complete data', '记分卡中数据完整的格数')),
         (t('Improve mixed-integer solutions', '改善整数规划解'),
@@ -74,9 +80,12 @@ def render(lang, plan):
         (t('Extend linear programming coverage', '扩大线性规划证明覆盖')
          + (t(' · coverage targets met', ' · 覆盖目标已达标') if lp_met else ''),
          t(f'Using HiGHS simplex and exact recovery, v16 proved {lp["fresh"]} Netlib optima within 10 seconds and {lp["under_1s"]} within one second. '
-           f'The targets were {goals["lp_proved"]} and {goals["lp_fast"]}. Both runs must qualify. We still need unseen models and a matched test of whether the 90th percentile is within twice COPT’s.',
+           f'The targets were {goals["lp_proved"]} and {goals["lp_fast"]}. Both runs must qualify. '
+           f'On the {pace["models"]} LPs that COPT also solves, the 90th-percentile time is {pace["ours_p90_ms"]/1000:.2f} s for v16 and {pace["peer_p90_ms"]/1000:.2f} s for COPT, '
+           f'against a target of twice COPT’s. Unseen models are still untested.',
            f'借助 HiGHS 单纯形法与精确还原，v16 在 10 秒内证明了 {lp["fresh"]} 道 Netlib 题最优，1 秒内证明了 {lp["under_1s"]} 题。'
-           f'原定目标分别是 {goals["lp_proved"]} 和 {goals["lp_fast"]} 题。每题须两次都达标。还需测试未见题，并同场验证第 90 百分位耗时能否控制在 COPT 的两倍以内。'),
+           f'原定目标分别是 {goals["lp_proved"]} 和 {goals["lp_fast"]} 题。每题须两次都达标。'
+           f'在 COPT 也解出的 {pace["models"]} 题上，第 90 百分位耗时 v16 为 {pace["ours_p90_ms"]/1000:.2f} 秒，COPT 为 {pace["peer_p90_ms"]/1000:.2f} 秒，目标是不超过 COPT 的两倍。未见题仍未测试。'),
          progress(lp['fresh'], goals['lp_proved'], lp['n']),
          t('Netlib optima proved within 10 seconds', 'Netlib 题 10 秒内证明最优')),
         (t('Ship the gains in the product', '把成果交付到产品'),

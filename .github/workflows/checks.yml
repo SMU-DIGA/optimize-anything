@@ -64,6 +64,8 @@ jobs:
           python3 -S tools/benchmarks/mip_relaxation.py --check
           python3 -S tools/benchmarks/coverage.py --check
           python3 -S tools/benchmarks/deadlines.py --check
+          python3 -S tools/benchmarks/peers.py --check
+          python3 -S tools/benchmarks/peers_report.py --check
           python3 -S -m unittest discover -s tests/benchmarks -p 'test_*.py'
       - name: Check MIPLIB certificate rules and v11–v14 archives
         run: |

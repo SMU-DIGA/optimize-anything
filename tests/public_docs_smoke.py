@@ -1,5 +1,6 @@
 """Offline checks for the bilingual documentation, static site and CLI quickstart."""
 import csv
+from fractions import Fraction
 from functools import cache
 from html import unescape
 from html.parser import HTMLParser
@@ -27,6 +28,7 @@ PAIRS = [
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/peers/README.md', 'docs/peers/README.zh-CN.md'),
     ('docs/rsi-v19/README.md', 'docs/rsi-v19/README.zh-CN.md'),
     ('docs/rsi-v16/README.md', 'docs/rsi-v16/README.zh-CN.md'),
     ('docs/rsi-v14/README.md', 'docs/rsi-v14/README.zh-CN.md'),
@@ -271,7 +273,14 @@ class PublicDocs(unittest.TestCase):
                          (ROOT / 'docs/scorecard/scorecard.json').read_bytes())
         grid = content.split('id="scorecard"', 1)[1].split('</table>', 1)[0]
         states = re.findall(r'<td class="oa-(full|part|none|na)"', grid)
-        self.assertEqual(len(states), 6 * 7)
+        self.assertEqual(card['dimensions'], ['panel', 'quality', 'proof', 'time', 'peers', 'unseen', 'diagnosis',
+                                              'stability', 'soundness', 'scale'])
+        self.assertEqual(len(states), 6 * len(card['dimensions']))
+        # A thin bar shows the result wherever a cell reports one. Coverage figures have none.
+        meters = sum(bool(c['total']) for f in card['families'].values()
+                     for key, c in f['cells'].items() if key not in card['figures']['coverage'])
+        self.assertEqual(grid.count('<u aria-hidden="true">'), meters)
+        self.assertEqual(card['target'], 2 * len(card['dimensions']) + 8)
         for state, key in (('full', 'full'), ('part', 'part'), ('none', 'none')):
             self.assertEqual(states.count(state), card[key])
         self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
@@ -289,9 +298,36 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual({r['key']: r['models'] for r in lp['feedback']},
                          {key: sum(key in r['status'].split('|') for r in linear)
                           for key in ('factor_limit_or_singular', 'no_basis', 'time_limit')})
-        for cell in ('peers', 'unseen'):
-            self.assertEqual(lp['cells'][cell]['state'], 'part')
-            self.assertEqual(lp['peer_version' if cell == 'peers' else 'unseen_version'], 'v9')
+        self.assertEqual((lp['cells']['unseen']['state'], lp['unseen_version']), ('part', 'v9'))
+        # Peer results come from a separate run on the same models and limits.
+        for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json', 'trials.jsonl.gz'):
+            self.assertEqual((self.site / 'docs/peers' / asset).read_bytes(), (ROOT / 'docs/peers' / asset).read_bytes())
+        for asset in ('results.csv', 'protocol.json'):
+            self.assertIn(f'docs/peers/{asset}', Page(content).links)
+        with (ROOT / 'docs/peers/results.csv').open(newline='') as stream:
+            rivals = list(csv.DictReader(stream))
+        self.assertEqual(len(rivals), 2 * (98 + 64))
+        best = {}
+        for r in rivals:
+            entry = best.setdefault((r['family'], r['name']),
+                                    dict(ran=False, optimal=False, infeasible=False, objective=None))
+            entry['ran'] |= r['ran'] == '1'
+            entry['optimal'] |= r['optimal'] == '1'
+            entry['infeasible'] |= set(r['status'].split('|')) == {'infeasible'}
+            if r['solved'] == '1':
+                value = float(r['objective'])
+                entry['objective'] = value if entry['objective'] is None else min(value, entry['objective'])
+        self.assertTrue(all(entry['ran'] for entry in best.values()))
+        self.assertEqual((lp['cells']['peers']['state'], lp['peer_version']), ('full', 'v16'))
+        behind = sum(r['fresh'] == '0' and best['lp', r['name']]['optimal'] for r in linear)
+        self.assertEqual(lp['cells']['peers'], {'state': 'full', 'done': 98 - behind, 'total': 98})
+        self.assertEqual({r['key']: r['models'] for r in lp['versus']}['peer_optimal_no_proof'], behind)
+        self.assertEqual(lp['cells']['stability']['total'], 98)
+        self.assertEqual(lp['cells']['soundness'], {'state': 'full', 'done': lp['fresh'], 'total': lp['fresh']})
+        self.assertEqual(sum(g['models'] for g in lp['by_size']), 98)
+        self.assertEqual(sum(g['proved'] for g in lp['by_size']), lp['fresh'])
+        self.assertEqual(lp['cells']['scale']['done'], lp['by_size'][-1]['proved'])
+        self.assertEqual({r['name'] for r in lp['worklist']}, {r['name'] for r in linear if r['fresh'] == '0'})
         self.assertIn(f'{lp["fresh"]} / 98 ✓', content)
         self.assertIn(f'{lp["cells"]["time"]["done"]} / 98<small>≤ 1 s</small>', grid)
         mip = card['families']['mip']
@@ -311,6 +347,28 @@ class PublicDocs(unittest.TestCase):
                          sum(int(r['feasible']) for r in latest if r['split'] == 'held_out'))
         self.assertEqual(mip['finite_bounds'], sum(int(r['bounded']) for r in latest))
         self.assertEqual(mip['solutions'], sum(int(r['feasible']) for r in latest))
+        self.assertEqual(mip['cells']['time']['done'], sum(bool(r['target_ms']) for r in latest))
+        self.assertEqual(mip['cells']['soundness']['done'], mip['solutions'] + mip['finite_bounds'])
+        self.assertEqual((mip['cells']['peers']['state'], mip['peer_version']), ('full', 'v19'))
+        behind = refuted = 0
+        for r in latest:
+            peer = best['mip', r['name']]['objective']
+            cost = float(Fraction(r['cost'])) if r['feasible'] == '1' else None
+            behind += peer is not None and (cost is None or cost > peer + 1e-6 * max(1.0, abs(peer)))
+            # A peer that reports infeasible on every run concludes more than a round with no answer.
+            refuted += peer is None and cost is None and best['mip', r['name']]['infeasible']
+        self.assertEqual(mip['cells']['peers']['done'], 64 - behind - refuted)
+        self.assertEqual({r['key']: r['models'] for r in mip['versus']}['peer_infeasible_ours_none'], refuted)
+        self.assertEqual(sum(r['models'] for r in mip['reference_gap']), 64)
+        self.assertEqual([g['models'] for g in mip['by_size']],
+                         [gates['by_size'][k]['v19']['n'] for k in ('1-512', '513-1024', '1025-2048', '2049-3072')])
+        self.assertEqual(sum(g['within_1pct'] for g in mip['by_size']), mip['cells']['quality']['done'])
+        # The proposer sees held-out models only as counts.
+        hidden = {r['name'] for r in latest if r['split'] == 'held_out'}
+        self.assertFalse(hidden & {r['name'] for r in mip['worklist']})
+        self.assertEqual(mip['held_out']['models'], len(hidden))
+        self.assertEqual(mip['held_out']['no_solution'],
+                         sum(r['feasible'] == '0' for r in latest if r['split'] == 'held_out'))
         with (ROOT / 'docs/rsi-v12/reference.csv').open(newline='') as stream:
             previous = {r['name'] for r in csv.DictReader(stream)}
         old = [r for r in latest if r['name'] in previous]

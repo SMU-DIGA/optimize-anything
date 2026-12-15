@@ -6,12 +6,12 @@ def render(lang, card):
         return en if lang == 'en' else zh
 
     lp, mip = card['families']['lp'], card['families']['mip']
-    times = lp['peer_median_ms']
-    slower = 100 * (times['v9'] / times['copt'] - 1)
     measured = sum(any(c['state'] == 'full' for c in family['cells'].values()) for family in card['families'].values())
-    if slower <= 0 or measured != 2:
+    solved = lp['peers']['engines']['highs']['optimal']
+    versus = mip['cells']['peers']
+    behind = versus['total'] - versus['done']
+    if measured != 2 or solved <= lp['fresh'] or not behind:
         raise ValueError('Review the standing quoted beside each goal')
-    matched, proof = lp['cells']['peers']['done'], mip['cells']['proof']
     goals = [
         (t('AI improves the solver', '由 AI 改进求解器'),
          t('AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.',
@@ -24,8 +24,10 @@ def render(lang, card):
         (t('Better than expert-built solvers, and checkable', '超越专家开发的求解器，结果人人可验'),
          t('We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.',
            '与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。'),
-         t(f'The v9 median was {slower:.1f}% above COPT on {matched} LPs. v19 proved optimality on {proof["done"]} of {proof["total"]} integer programs.',
-           f'v9 在 {matched} 道线性规划题上的耗时中位数比 COPT 多 {slower:.1f}%。v19 在 {proof["total"]} 道整数规划题中证明了 {proof["done"]} 题最优。')),
+         t(f'Within 10 seconds v16 proves {lp["fresh"]} of {lp["catalog"]} LPs optimal. HiGHS reports {solved} solved, with no proof. '
+           f'On {behind} of {versus["total"]} integer programs a peer does better than v19.',
+           f'10 秒内，v16 证明了 {lp["catalog"]} 道线性规划题中的 {lp["fresh"]} 道最优，HiGHS 报告解出 {solved} 道，但不带证明。'
+           f'{versus["total"]} 道整数规划题中，有 {behind} 道对照求解器的结果比 v19 好。')),
     ]
     cards = ''.join(f'''<article><b aria-hidden="true">{i}</b><h3>{title}</h3><p>{body}</p>
           <p class="oa-now"><span>{t('Today', '现状')}</span>{today}</p></article>''' for i, (title, body, today) in enumerate(goals, 1))

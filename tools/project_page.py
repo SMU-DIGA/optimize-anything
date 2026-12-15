@@ -93,6 +93,8 @@ def publish_tree(dest, pages):
                   'scaling/commercial/matched.jsonl',
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
                   'project/tracks.css', 'project/progress.css', 'scorecard/scorecard.json',
+                  *('peers/'+item for item in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
+                                                'trials.jsonl.gz')),
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',

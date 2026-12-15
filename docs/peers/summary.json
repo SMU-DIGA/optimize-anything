@@ -1,0 +1,187 @@
+{
+  "attempts": 776,
+  "families": {
+    "lp": {
+      "covered": 98,
+      "engines": {
+        "copt": {
+          "below_reference": 0,
+          "infeasible": 0,
+          "license_limit": 5,
+          "matched": 83,
+          "median_ms": 133.972,
+          "optimal": 93,
+          "optimal_under_1s": 92,
+          "ran": 93,
+          "solved": 93,
+          "target_reached": 93,
+          "within_1pct": 83
+        },
+        "highs": {
+          "below_reference": 0,
+          "infeasible": 0,
+          "license_limit": 0,
+          "matched": 86,
+          "median_ms": 133.017,
+          "optimal": 96,
+          "optimal_under_1s": 93,
+          "ran": 98,
+          "solved": 96,
+          "target_reached": 96,
+          "within_1pct": 86
+        }
+      },
+      "models": 98,
+      "repeats": 2,
+      "version": "v16",
+      "versus": {
+        "copt": {
+          "models": 93,
+          "proof": {
+            "both": 83,
+            "neither": 0,
+            "ours_only": 0,
+            "peer_only": 10
+          },
+          "proof_time": {
+            "median_ratio": 1.319,
+            "models": 83,
+            "ours_median_ms": 120.49,
+            "ours_p90_ms": 462.171,
+            "peer_median_ms": 93.986,
+            "peer_p90_ms": 146.285
+          }
+        },
+        "highs": {
+          "models": 98,
+          "proof": {
+            "both": 86,
+            "neither": 2,
+            "ours_only": 0,
+            "peer_only": 10
+          },
+          "proof_time": {
+            "median_ratio": 1.4,
+            "models": 86,
+            "ours_median_ms": 122.354,
+            "ours_p90_ms": 624.728,
+            "peer_median_ms": 90.403,
+            "peer_p90_ms": 217.827
+          }
+        }
+      }
+    },
+    "mip": {
+      "covered": 64,
+      "engines": {
+        "copt": {
+          "below_reference": 0,
+          "infeasible": 1,
+          "license_limit": 26,
+          "matched": 11,
+          "median_ms": 9538.861,
+          "optimal": 6,
+          "optimal_under_1s": 3,
+          "ran": 38,
+          "solved": 33,
+          "target_reached": 9,
+          "within_1pct": 16
+        },
+        "highs": {
+          "below_reference": 0,
+          "infeasible": 1,
+          "license_limit": 0,
+          "matched": 15,
+          "median_ms": 9540.501,
+          "optimal": 8,
+          "optimal_under_1s": 3,
+          "ran": 64,
+          "solved": 57,
+          "target_reached": 15,
+          "within_1pct": 27
+        }
+      },
+      "models": 64,
+      "repeats": 3,
+      "version": "v19",
+      "versus": {
+        "copt": {
+          "first_solution_time": {
+            "median_ratio": 3.733,
+            "models": 28,
+            "ours_median_ms": 452.738,
+            "ours_p90_ms": 1955.357,
+            "peer_median_ms": 118.102,
+            "peer_p90_ms": 493.002
+          },
+          "models": 38,
+          "objective": {
+            "ours_better": 5,
+            "peer_better": 17,
+            "tie": 6
+          },
+          "proof": {
+            "both": 1,
+            "neither": 31,
+            "ours_only": 1,
+            "peer_only": 5
+          },
+          "solution": {
+            "both": 28,
+            "neither": 5,
+            "ours_only": 0,
+            "peer_only": 5
+          },
+          "within_1pct": {
+            "both": 8,
+            "models": 36,
+            "neither": 18,
+            "ours_only": 2,
+            "peer_only": 8
+          }
+        },
+        "highs": {
+          "first_solution_time": {
+            "median_ratio": 5.201,
+            "models": 45,
+            "ours_median_ms": 734.707,
+            "ours_p90_ms": 1932.042,
+            "peer_median_ms": 107.004,
+            "peer_p90_ms": 608.373
+          },
+          "models": 64,
+          "objective": {
+            "ours_better": 10,
+            "peer_better": 31,
+            "tie": 4
+          },
+          "proof": {
+            "both": 0,
+            "neither": 54,
+            "ours_only": 2,
+            "peer_only": 8
+          },
+          "solution": {
+            "both": 45,
+            "neither": 5,
+            "ours_only": 2,
+            "peer_only": 12
+          },
+          "within_1pct": {
+            "both": 9,
+            "models": 62,
+            "neither": 31,
+            "ours_only": 4,
+            "peer_only": 18
+          }
+        }
+      }
+    }
+  },
+  "files": {
+    "protocol.json": "f56c82ec24c0adf8d355b124c2c9b2b8a3c5018f8c27403455c734384f43e41c",
+    "results.csv": "ca898b6ec35943b89d51ced8247fe7fb1a151acd0b3481216646c48112fa146d",
+    "run.json": "0b9c4cad28460f95e3b70672e28bdc957bf7bd645ec1c25bd968d38d14edaaa8",
+    "trials.jsonl.gz": "7d14056fdec17704751caca8e2de8b02d21bbd46a41818dc7a08ac14c7e4549a"
+  }
+}

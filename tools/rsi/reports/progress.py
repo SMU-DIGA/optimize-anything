@@ -387,8 +387,10 @@ def comparison(lang, homepage, panels, measurements):
                 f'在 gen-ip054 上，v10 的成本比 COPT 高 {shortfall:.2f}。求解耗时中位数从 v8 的 {v8:.1f} 毫秒增至 v10 的 {v10:.1f} 毫秒。各家停止条件不同，无法判断谁先达到同样的解质量。')}</p>
         </div>
       </div>
-      <p class="oa-foot">{t('Same machine, one thread, four runs of up to 10 seconds on known models. We have no matched results for the other 234 MIPLIB models or for Gurobi, CPLEX or BARON.',
-          '同机单线程，每题运行四次，每次限时 10 秒，均为已用题。其余 234 道 MIPLIB 题以及 Gurobi、CPLEX、BARON 尚无同场对照。')}
+      <p class="oa-foot">{t('Same machine, one thread, four runs of up to 10 seconds on known models. We have no matched results for the other 234 MIPLIB models or for Gurobi, CPLEX or BARON. '
+          'A separate peer run under the same limits covers all 162 timed models and feeds the scorecard above.',
+          '同机单线程，每题运行四次，每次限时 10 秒，均为已用题。其余 234 道 MIPLIB 题以及 Gurobi、CPLEX、BARON 尚无同场对照。'
+          '另有一次对照实验按同样限制补测了全部 162 道计时题，结果见上方记分卡。')}
         <a href="{report}#gap">{t('Full comparison and timings', '完整对照与计时')} →</a></p>
     </section>'''
 

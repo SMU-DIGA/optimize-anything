@@ -6,6 +6,23 @@
     "none": "not measured",
     "n/a": "does not apply"
   },
+  "figures": {
+    "coverage": [
+      "panel",
+      "diagnosis"
+    ],
+    "result": [
+      "quality",
+      "proof",
+      "time",
+      "peers",
+      "unseen",
+      "stability",
+      "soundness",
+      "scale"
+    ],
+    "note": "A state says how complete a measurement is. done/total is the result on it."
+  },
   "dimensions": [
     "panel",
     "quality",
@@ -13,7 +30,10 @@
     "time",
     "peers",
     "unseen",
-    "diagnosis"
+    "diagnosis",
+    "stability",
+    "soundness",
+    "scale"
   ],
   "families": {
     "lp": {
@@ -42,8 +62,8 @@
           "total": 98
         },
         "peers": {
-          "state": "part",
-          "done": 27,
+          "state": "full",
+          "done": 87,
           "total": 98
         },
         "unseen": {
@@ -55,6 +75,21 @@
           "state": "full",
           "done": 12,
           "total": 12
+        },
+        "stability": {
+          "state": "full",
+          "done": 98,
+          "total": 98
+        },
+        "soundness": {
+          "state": "full",
+          "done": 86,
+          "total": 86
+        },
+        "scale": {
+          "state": "part",
+          "done": 21,
+          "total": 30
         }
       },
       "feedback": [
@@ -71,16 +106,197 @@
           "models": 2
         }
       ],
+      "versus": [
+        {
+          "key": "peer_optimal_no_proof",
+          "models": 11
+        },
+        {
+          "key": "proof_peer_failed",
+          "models": 0
+        }
+      ],
+      "peers": {
+        "covered": 98,
+        "engines": {
+          "highs": {
+            "ran": 98,
+            "license_limit": 0,
+            "solved": 96,
+            "optimal": 96,
+            "within_1pct": 86,
+            "below_reference": 0
+          },
+          "copt": {
+            "ran": 93,
+            "license_limit": 5,
+            "solved": 93,
+            "optimal": 93,
+            "within_1pct": 83,
+            "below_reference": 0
+          }
+        },
+        "proof_time": {
+          "median_ratio": 1.4,
+          "models": 86,
+          "ours_median_ms": 122.354,
+          "ours_p90_ms": 624.728,
+          "peer_median_ms": 90.403,
+          "peer_p90_ms": 217.827
+        }
+      },
+      "by_size": [
+        {
+          "variables": "1–512",
+          "models": 34,
+          "proved": 34,
+          "under_1s": 34
+        },
+        {
+          "variables": "513–2048",
+          "models": 34,
+          "proved": 31,
+          "under_1s": 31
+        },
+        {
+          "variables": "2049+",
+          "models": 30,
+          "proved": 21,
+          "under_1s": 16
+        }
+      ],
+      "stages": [
+        {
+          "stage": "v9",
+          "median_ms": 158.14,
+          "proved": 50
+        },
+        {
+          "stage": "v15",
+          "median_ms": 100.523,
+          "proved": 16
+        },
+        {
+          "stage": "v16",
+          "median_ms": 144.723,
+          "proved": 86
+        }
+      ],
+      "worklist": [
+        {
+          "name": "d2q06c",
+          "variables": 5167,
+          "constraints": 2171,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "dfl001",
+          "variables": 12230,
+          "constraints": 6071,
+          "issues": [
+            "no_basis"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "maros-r7",
+          "variables": 9408,
+          "constraints": 3136,
+          "issues": [
+            "time_limit"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "perold",
+          "variables": 1376,
+          "constraints": 625,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "pilot",
+          "variables": 3652,
+          "constraints": 1441,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "pilot.ja",
+          "variables": 1988,
+          "constraints": 940,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "pilot.we",
+          "variables": 2789,
+          "constraints": 722,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "pilot4",
+          "variables": 1000,
+          "constraints": 410,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "pilot87",
+          "variables": 4883,
+          "constraints": 2030,
+          "issues": [
+            "time_limit"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "pilotnov",
+          "variables": 2172,
+          "constraints": 975,
+          "issues": [
+            "factor_limit_or_singular"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "qap12",
+          "variables": 8856,
+          "constraints": 3192,
+          "issues": [
+            "no_basis"
+          ],
+          "peer_optimal": true
+        },
+        {
+          "name": "qap15",
+          "variables": 22275,
+          "constraints": 6330,
+          "issues": [
+            "no_basis"
+          ],
+          "peer_optimal": false
+        }
+      ],
       "fresh": 86,
       "archived_only": 0,
       "archive_total": 86,
       "unseen_version": "v9",
-      "peer_version": "v9",
-      "peer_median_ms": {
-        "v9": 98.233,
-        "copt": 77.031,
-        "highs": 66.438
-      }
+      "peer_version": "v16"
     },
     "mip": {
       "version": "v19",
@@ -104,12 +320,12 @@
         },
         "time": {
           "state": "part",
-          "done": null,
-          "total": null
+          "done": 3,
+          "total": 64
         },
         "peers": {
-          "state": "part",
-          "done": 6,
+          "state": "full",
+          "done": 19,
           "total": 64
         },
         "unseen": {
@@ -120,6 +336,21 @@
         "diagnosis": {
           "state": "part",
           "done": 17,
+          "total": 17
+        },
+        "stability": {
+          "state": "full",
+          "done": 63,
+          "total": 64
+        },
+        "soundness": {
+          "state": "full",
+          "done": 110,
+          "total": 110
+        },
+        "scale": {
+          "state": "part",
+          "done": 3,
           "total": 17
         }
       },
@@ -145,7 +376,629 @@
           "models": 6
         }
       ],
-      "peer_version": "v10",
+      "versus": [
+        {
+          "key": "peer_solution_ours_none",
+          "models": 12
+        },
+        {
+          "key": "peer_better_solution",
+          "models": 32
+        },
+        {
+          "key": "peer_within_1pct_ours_not",
+          "models": 20
+        },
+        {
+          "key": "peer_optimal_ours_unproved",
+          "models": 10
+        },
+        {
+          "key": "peer_infeasible_ours_none",
+          "models": 1
+        },
+        {
+          "key": "ours_better_solution",
+          "models": 8
+        },
+        {
+          "key": "ours_solution_peer_none",
+          "models": 0
+        }
+      ],
+      "reference_gap": [
+        {
+          "key": "matched",
+          "models": 9
+        },
+        {
+          "key": "within_1pct",
+          "models": 4
+        },
+        {
+          "key": "within_10pct",
+          "models": 15
+        },
+        {
+          "key": "within_100pct",
+          "models": 17
+        },
+        {
+          "key": "over_100pct",
+          "models": 2
+        },
+        {
+          "key": "no_solution",
+          "models": 17
+        },
+        {
+          "key": "no_reference_optimum",
+          "models": 0
+        }
+      ],
+      "unsolved": [
+        {
+          "key": "no_candidate_offered",
+          "models": 17
+        },
+        {
+          "key": "every_candidate_rejected",
+          "models": 0
+        }
+      ],
+      "peers": {
+        "covered": 64,
+        "engines": {
+          "highs": {
+            "ran": 64,
+            "license_limit": 0,
+            "solved": 57,
+            "optimal": 8,
+            "within_1pct": 27,
+            "below_reference": 0
+          },
+          "copt": {
+            "ran": 38,
+            "license_limit": 26,
+            "solved": 33,
+            "optimal": 6,
+            "within_1pct": 16,
+            "below_reference": 0
+          }
+        },
+        "first_solution_time": {
+          "median_ratio": 5.201,
+          "models": 45,
+          "ours_median_ms": 734.707,
+          "ours_p90_ms": 1932.042,
+          "peer_median_ms": 107.004,
+          "peer_p90_ms": 608.373
+        }
+      },
+      "by_size": [
+        {
+          "variables": "1–512",
+          "models": 21,
+          "solutions": 18,
+          "within_1pct": 8,
+          "optimal": 2
+        },
+        {
+          "variables": "513–1024",
+          "models": 9,
+          "solutions": 6,
+          "within_1pct": 2,
+          "optimal": 0
+        },
+        {
+          "variables": "1025–2048",
+          "models": 17,
+          "solutions": 11,
+          "within_1pct": 0,
+          "optimal": 0
+        },
+        {
+          "variables": "2049–3072",
+          "models": 17,
+          "solutions": 12,
+          "within_1pct": 3,
+          "optimal": 0
+        }
+      ],
+      "stages": [
+        {
+          "stage": "v14",
+          "median_ms": 1294.965,
+          "solutions": 45,
+          "within_1pct": 10
+        },
+        {
+          "stage": "v17",
+          "median_ms": 1464.348,
+          "solutions": 45,
+          "within_1pct": 10
+        },
+        {
+          "stage": "v18",
+          "median_ms": 1785.334,
+          "solutions": 47,
+          "within_1pct": 13
+        },
+        {
+          "stage": "v19",
+          "median_ms": 1989.692,
+          "solutions": 47,
+          "within_1pct": 13
+        }
+      ],
+      "worklist": [
+        {
+          "name": "50v-10",
+          "variables": 2013,
+          "constraints": 233,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "assign1-5-8",
+          "variables": 156,
+          "constraints": 161,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "bppc4-08",
+          "variables": 1456,
+          "constraints": 111,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "cod105",
+          "variables": 1024,
+          "constraints": 1024,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "csched007",
+          "variables": 1758,
+          "constraints": 351,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "csched008",
+          "variables": 1536,
+          "constraints": 351,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "exp-1-500-5-5",
+          "variables": 990,
+          "constraints": 550,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "fhnw-binpack4-4",
+          "variables": 520,
+          "constraints": 620,
+          "issues": [
+            "no_proof",
+            "no_solution",
+            "box_bound_only"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "gen-ip002",
+          "variables": 41,
+          "constraints": 24,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "ahead"
+        },
+        {
+          "name": "gen-ip054",
+          "variables": 30,
+          "constraints": 27,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "glass-sc",
+          "variables": 214,
+          "constraints": 6119,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "glass4",
+          "variables": 322,
+          "constraints": 396,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "gmu-35-40",
+          "variables": 1205,
+          "constraints": 424,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "gmu-35-50",
+          "variables": 1919,
+          "constraints": 435,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "graph20-20-1rand",
+          "variables": 2183,
+          "constraints": 5587,
+          "issues": [
+            "no_proof",
+            "far_from_reference",
+            "box_bound_only"
+          ],
+          "peers": "ahead"
+        },
+        {
+          "name": "graphdraw-domain",
+          "variables": 254,
+          "constraints": 865,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "ic97_potential",
+          "variables": 728,
+          "constraints": 1046,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "icir97_tension",
+          "variables": 2494,
+          "constraints": 1203,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "mad",
+          "variables": 220,
+          "constraints": 51,
+          "issues": [
+            "no_proof",
+            "far_from_reference",
+            "box_bound_only"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "markshare2",
+          "variables": 74,
+          "constraints": 7,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "ahead"
+        },
+        {
+          "name": "mas74",
+          "variables": 151,
+          "constraints": 13,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "mas76",
+          "variables": 151,
+          "constraints": 12,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "mcsched",
+          "variables": 1747,
+          "constraints": 2107,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "mik-250-20-75-4",
+          "variables": 270,
+          "constraints": 195,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-1171737",
+          "variables": 2340,
+          "constraints": 4179,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-2657525-crna",
+          "variables": 524,
+          "constraints": 342,
+          "issues": [
+            "no_proof",
+            "no_solution",
+            "box_bound_only"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "neos-3046615-murg",
+          "variables": 274,
+          "constraints": 498,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-3381206-awhea",
+          "variables": 2375,
+          "constraints": 479,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-3627168-kasai",
+          "variables": 1462,
+          "constraints": 1655,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-3754480-nidda",
+          "variables": 253,
+          "constraints": 402,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-4338804-snowy",
+          "variables": 1344,
+          "constraints": 1701,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-4954672-berkel",
+          "variables": 1533,
+          "constraints": 1848,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-860300",
+          "variables": 1385,
+          "constraints": 850,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos-911970",
+          "variables": 888,
+          "constraints": 107,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos17",
+          "variables": 535,
+          "constraints": 486,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "neos5",
+          "variables": 63,
+          "constraints": 63,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "neos859080",
+          "variables": 160,
+          "constraints": 164,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "ns1208400",
+          "variables": 2883,
+          "constraints": 4289,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "ns1830653",
+          "variables": 1629,
+          "constraints": 2932,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "pk1",
+          "variables": 86,
+          "constraints": 45,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "ahead"
+        },
+        {
+          "name": "ran14x18-disj-8",
+          "variables": 504,
+          "constraints": 447,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "roll3000",
+          "variables": 1166,
+          "constraints": 2295,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "sp150x300d",
+          "variables": 600,
+          "constraints": 450,
+          "issues": [
+            "no_proof"
+          ],
+          "peers": "level"
+        },
+        {
+          "name": "supportcase26",
+          "variables": 436,
+          "constraints": 870,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "timtab1",
+          "variables": 397,
+          "constraints": 171,
+          "issues": [
+            "no_proof",
+            "no_solution"
+          ],
+          "peers": "behind"
+        },
+        {
+          "name": "tr12-30",
+          "variables": 1080,
+          "constraints": 750,
+          "issues": [
+            "no_proof",
+            "far_from_reference"
+          ],
+          "peers": "behind"
+        }
+      ],
+      "held_out": {
+        "models": 16,
+        "behind_peers": 11,
+        "no_proof": 16,
+        "far_from_reference": 10,
+        "no_solution": 3,
+        "no_bound": 1,
+        "box_bound_only": 2
+      },
+      "peer_version": "v19",
       "acceptance": {
         "v17": true,
         "v18": true,
@@ -153,6 +1006,7 @@
       },
       "solutions": 47,
       "finite_bounds": 63,
+      "rejected_candidates": 51,
       "reference_infeasible": 2
     },
     "convex": {
@@ -180,17 +1034,32 @@
           "done": null,
           "total": null
         },
-        "peers": {
-          "state": "none",
-          "done": null,
-          "total": null
-        },
         "unseen": {
           "state": "none",
           "done": null,
           "total": null
         },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
         "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "stability": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "soundness": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "scale": {
           "state": "none",
           "done": null,
           "total": null
@@ -222,17 +1091,32 @@
           "done": null,
           "total": null
         },
-        "peers": {
-          "state": "none",
-          "done": null,
-          "total": null
-        },
         "unseen": {
           "state": "none",
           "done": null,
           "total": null
         },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
         "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "stability": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "soundness": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "scale": {
           "state": "none",
           "done": null,
           "total": null
@@ -263,17 +1147,32 @@
           "done": null,
           "total": null
         },
-        "peers": {
-          "state": "none",
-          "done": null,
-          "total": null
-        },
         "unseen": {
           "state": "part",
           "done": null,
           "total": null
         },
+        "peers": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
         "diagnosis": {
+          "state": "none",
+          "done": null,
+          "total": null
+        },
+        "stability": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "soundness": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "scale": {
           "state": "none",
           "done": null,
           "total": null
@@ -304,13 +1203,13 @@
           "done": null,
           "total": null
         },
-        "peers": {
-          "state": "none",
+        "unseen": {
+          "state": "part",
           "done": null,
           "total": null
         },
-        "unseen": {
-          "state": "part",
+        "peers": {
+          "state": "none",
           "done": null,
           "total": null
         },
@@ -318,13 +1217,28 @@
           "state": "none",
           "done": null,
           "total": null
+        },
+        "stability": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "soundness": {
+          "state": "part",
+          "done": null,
+          "total": null
+        },
+        "scale": {
+          "state": "none",
+          "done": null,
+          "total": null
         }
       }
     }
   },
-  "full": 6,
-  "part": 21,
-  "none": 14,
-  "applicable": 41,
-  "target": 22
+  "full": 12,
+  "part": 29,
+  "none": 18,
+  "applicable": 59,
+  "target": 28
 }
