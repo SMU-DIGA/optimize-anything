@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Project overview](../README.md) · [Roadmap](plan.md)
 
+The project develops algorithms for classic optimization problems and ways to verify their results. Start with a decision you need to make, then check which model the CLI accepts and what evidence it can return.
+
 | File | Purpose |
 | --- | --- |
 | [Project overview](../README.md) | Try the solver and verify a first result |
@@ -12,12 +14,22 @@
 
 Start with the [user guide](guide.md) and [example models](../examples/). The [guarantees](optimization-guarantees.en.md) explain how to read a result. [Formal verification](formal-verification.en.md) describes the scope of the Lean proofs and how to replay them.
 
+| Decision | CLI model and example |
+| --- | --- |
+| How much should we produce and ship? | Linear programming for [production](../examples/production.json) and [transport](../examples/transport.json) |
+| Which projects or sites should we choose? | Mixed-integer linear programming for [project selection](../examples/projects.json) and [facility location](../examples/facility.json) |
+| How should we split a resource with quadratic costs? | [Convex quadratic programming](../examples/quadratic.json) |
+| Can we bound the best value across several local minima? | [Bounded nonconvex polynomial](../examples/nonconvex.json) |
+| What fits, who does each job or which stop comes next? | [Knapsack](../examples/knapsack.json), [assignment](../examples/assignment.json) and [traveling salesperson](../examples/tsp.json) |
+
 ## Find an experiment
+
+The research tools test additional algorithms and problem sizes. The [roadmap](plan.md) distinguishes experiments from planned changes to the CLI.
 
 | Question | Report and evidence |
 | --- | --- |
 | What changed in each RSI round? | [Experiment log](rsi.en.md) · [Interactive report](rsi.en.html) · [Rounds 1–4 data and plots](rsi-history/) |
-| How close are our vehicle routes to the best known? | [CVRPLIB X, all 100 cases](benchmarks/cvrp/README.md) · [Heuristic quality and time](benchmarks/cvrp/coverage.svg) · [Routes and bounds](benchmarks/cvrp/results.csv) |
+| How fast do we get a verified answer? | [Proofs by deadline](benchmarks/deadlines.svg) · [Solve and check times](rsi-history/quality-time.csv) · [Peer comparisons](rsi.en.html#peer-times) |
 | Do earlier gains hold on new public benchmarks? | [Four collections and replay](benchmarks/README.md) · [Full results](benchmarks/results.csv) · [MIPLIB reader diagnostics](benchmarks/mip-diagnostics.csv) |
 | Can a better MILP solution still have a large gap? | [Round 10](rsi-v10/README.md) · [MIPLIB comparisons](rsi-v10/results.csv) · [Scaling](rsi-v10/curves.svg) · [Split theorem](project/MixedV10.lean) |
 | Which LP bounds can we verify? | [Round 9](rsi-v9/README.md) · [Netlib and new bounded LPs](rsi-v9/results.csv) · [Scaling](rsi-v9/curves.svg) · [Lean example](rsi-v9/example.lean) |
@@ -25,6 +37,8 @@ Start with the [user guide](guide.md) and [example models](../examples/). The [g
 | How much can an integer solution improve? | [Round 7](rsi-v7/README.md) · [Bounds](rsi-v7/results.csv) · [Scaling](rsi-v7/curves.svg) · [Lean interval](rsi-v7/example.lean) |
 | Which LPs now have an exact proof? | [Round 6](rsi-v6/README.md) · [Matched results](rsi-v6/results.csv) · [Scaling curves](rsi-v6/curves.svg) · [Lean example](rsi-v6/example.lean) |
 | Which knapsack results have a proof? | [Round 5](rsi-v5/README.md) · [Individual runs](rsi-v5/paired.csv) · [Lean example](rsi-v5/example.lean) |
+| How do we compare combinatorial methods? | [TSP, assignment and knapsack](rsi-tracks/README.md) · [Project scheduling](rsi-validation/schedule-summary.csv) · [Vehicle routing](benchmarks/cvrp/README.md) with [timings](benchmarks/cvrp/coverage.svg) and [bounds](benchmarks/cvrp/results.csv) |
+| How well can we tune parameters with a fixed number of trials? | [Black-box optimization on COCO / BBOB](project/index.html#sweep-bbob) · [Measured results](rsi-validation/bbob-summary.json) |
 | How do results vary by problem type and size? | [Five solver tracks](rsi-tracks/README.md) · [Validation on 1,500 problems](rsi-validation/README.md) · [Scaling curves](rsi-validation/curves.svg) |
 | How do the solvers compare on public problems? | [Scaling](scaling/README.en.md) · [Expanded tests](scaling/expanded/README.en.md) · [Commercial baselines](scaling/commercial/README.md) |
 

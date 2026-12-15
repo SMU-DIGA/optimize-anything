@@ -303,7 +303,7 @@ class PublicDocs(unittest.TestCase):
         population = {'lp': (98, 27, 71, 0), 'mip': (240, 6, 7, 227),
                       'convex': (138, 12, 0, 126), 'nonconvex': (102, 0, 0, 102)}
         files = [*(k+'.csv' for k in population), 'protocol.json', 'summary.json', 'results.csv', 'mip-diagnostics.csv',
-                 'mip-relaxations.csv', 'reference-check.json']
+                 'mip-relaxations.csv', 'reference-check.json', 'deadlines.csv']
         for name in files:
             self.assertEqual((self.site / folder / name).read_bytes(), (ROOT / folder / name).read_bytes())
         with (ROOT / folder / 'results.csv').open(newline='') as stream:
@@ -314,6 +314,7 @@ class PublicDocs(unittest.TestCase):
             self.assertLess(content.index('id="benchmarks"'), content.index('id="progress"'))
             self.assertGreaterEqual(content.count('href="#benchmarks"'), 2)
             block = content.split('id="benchmarks"', 1)[1].split('</section>', 1)[0]
+            self.check_proof_deadlines(page, block)
             chart = folder / ('coverage.svg' if page=='index.html' else 'coverage.zh-CN.svg')
             self.assertEqual((self.site/chart).read_bytes(), (ROOT/chart).read_bytes())
             self.assertIn(str(chart), Page(block).links)
@@ -343,6 +344,66 @@ class PublicDocs(unittest.TestCase):
                         if split == 'fresh' and metric == 'proved':
                             self.assertIn(result, row)
 
+    def check_proof_deadlines(self, page, block):
+        folder = Path('docs/benchmarks')
+        en = page == 'index.html'
+        chart = folder / ('deadlines.svg' if en else 'deadlines.zh-CN.svg')
+        self.assertEqual((self.site / chart).read_bytes(), (ROOT / chart).read_bytes())
+        lang = 'en' if en else 'zh-CN'
+        self.assertRegex((self.site / chart).read_text(), rf'<svg\b[^>]*\blang="{lang}"')
+        self.assertEqual(block.count('id="deadlines"'), 1)
+        self.assertIn(f'href="{chart}"', block)
+        self.assertIn(f'src="{chart}"', block)
+        self.assertIn('Time per run' if en else '单次求解时限', block)
+        with (self.site / folder / 'deadlines.csv').open(newline='') as stream:
+            counts = {(r['budget_s'], r['split']): r for r in csv.DictReader(stream)}
+        budgets = ['0.1', '0.25', '0.5', '1', '2', '5', '10']
+        self.assertEqual(set(counts), {(b, s) for b in budgets for s in ('all', 'fresh', 'prior')})
+        choices = re.findall(r'<input [^>]*name="deadline"[^>]*>', block)
+        self.assertEqual(len(choices), len(budgets))
+        self.assertIn('104.8 to 104.7 ms' if en else '104.8 到 104.7 毫秒', block)
+        cells = re.findall(r'<div class="oa-counts" data-budget="([^"]+)" id="[^"]+">(.*?)</div></div>',
+                           block, re.S)
+        self.assertEqual([budget for budget, _ in cells], budgets)
+        for choice, (budget, cell) in zip(choices, cells, strict=True):
+            key = 'oa-budget-' + str(int(float(budget) * 1000))
+            self.assertIn(f'id="{key}"', choice)
+            self.assertIn(f'aria-describedby="{key}-counts"', choice)
+            self.assertIn(f'data-budget="{budget}" id="{key}-counts"', block)
+            self.assertIn(f'value="{budget}"', choice)
+            self.assertEqual('checked' in choice, budget == '1')
+            unit = 's' if en else '秒'
+            self.assertIn(f'<label for="{key}">{budget} {unit}</label>', block)
+            expected = [counts[budget, split] for split in ('all', 'fresh')]
+            self.assertEqual(re.findall(r'<b>(.*?)</b>', cell), [
+                f"{r['v6_proved']} → {r['v9_proved']} / {r['models']}" for r in expected])
+
+    def test_quality_time(self):
+        published = self.site / 'docs/quality-time.csv'
+        self.assertEqual(published.read_bytes(), (ROOT / 'docs/rsi-history/quality-time.csv').read_bytes())
+        with published.open(newline='') as stream:
+            rows = list(csv.DictReader(stream))
+        expected = {f"{r['panel']}/{r['engine']}": r for r in rows}
+        self.assertEqual((len(rows), len(expected)), (21, 21))
+        for name in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
+            with self.subTest(page=name):
+                path = self.site / name
+                link = 'quality-time.csv' if name.startswith('docs/') else 'docs/quality-time.csv'
+                self.assertIn(link, document(path).links)
+                content = path.read_text()
+                anchors = re.findall(r'<a\b[^>]*\bdata-round="(\d+)"[^>]*>(.*?)</a>', content, re.S)
+                for version, baseline in enumerate(('v4', 'v5', 'v6', 'v7', 'v6', 'v8'), 5):
+                    panel = f'v{version}'
+                    before, after = (float(expected[f'{panel}/{e}']['total_ms']) for e in (baseline, panel))
+                    row = dict(anchors)[str(version)]
+                    self.assertIn(f'<span class="oa-cost">{before:.1f} → {after:.1f} ms<small>', row)
+                table = re.findall(r'<tr data-timing="([^"]+)">(.*?)</tr>', content, re.S)
+                self.assertCountEqual([key for key, _ in table], list(expected))
+                fields = ('solve_ms', 'check_ms', 'total_ms', 'total_p90_ms')
+                for key, row in table:
+                    values = re.findall(r'<td\b[^>]*>\s*(\d+\.\d)\s*</td>', row)
+                    self.assertEqual(values, [f'{float(expected[key][k]):.1f}' for k in fields], key)
+
     def check_routing_benchmark(self):
         folder = Path('docs/benchmarks/cvrp')
         files = ['instances.csv', 'protocol.json', 'summary.json', 'results.csv', 'routes.jsonl.gz',
@@ -357,10 +418,28 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual((study['models'], study['attempts']), (100, 600))
         for page, report, locale in [('index.html', 'docs/rsi.html', ''), ('zh.html', 'docs/rsi.zh.html', '.zh-CN')]:
             content = (self.site / page).read_text()
-            self.assertLess(content.index('id="benchmarks"'), content.index('id="cvrp"'))
-            self.assertLess(content.index('id="cvrp"'), content.index('id="progress"'))
-            self.assertIn('#cvrp', document(self.site / page).links)
-            self.assertIn(f'../{page}#cvrp', document(self.site / report).links)
+            nav = content.split('<nav id="sections"', 1)[1].split('</nav>', 1)[0]
+            self.assertIn('#problems', Page(nav).links)
+            self.assertNotIn('#cvrp', Page(nav).links)
+            self.assertIn(f'../{page}#problems', document(self.site / report).links)
+            self.assertNotIn(f'../{page}#cvrp', document(self.site / report).links)
+            before_evidence, evidence = content.split('id="evidence"', 1)
+            self.assertNotIn('cvrp', before_evidence.lower())
+            self.assertLess(content.index('id="problems"'), content.index('id="benchmarks"'))
+            self.assertLess(content.index('id="progress"'), content.index('id="trajectory"'))
+            overview = before_evidence.split('id="problems"', 1)[1].split('</section>', 1)[0]
+            families = re.findall(r'<details id="family-(\w+)" class="problem">(.*?)</details>',
+                                  overview, re.S)
+            self.assertEqual([slug for slug,_ in families], [
+                'linear','integer','convex','nonconvex','combinatorial','blackbox'])
+            for slug, body in families:
+                self.assertIn('<small>', body, slug)
+                self.assertTrue(Page(body).links, slug)
+            self.assertIn('#discrete', Page(dict(families)['combinatorial']).links)
+            discrete = evidence.split('<details class="oa-chapter" id="discrete">', 1)[1]
+            self.assertTrue({'#round-5', '#round-8', '#tracks', '#sweep-schedule', '#cvrp'}
+                            <= Page(discrete.split('<details class="route-evidence">', 1)[0]).links)
+            self.assertIn('id="cvrp"', discrete.split('<details class="route-evidence">', 1)[1])
             block = content.split('id="cvrp"', 1)[1].split('</section>', 1)[0]
             links = Page(block).links
             self.assertIn('https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances', links)

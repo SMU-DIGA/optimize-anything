@@ -4,7 +4,16 @@
 
 > **Discover new algorithms. Prove their correctness. Let anyone verify the results. Make the product usable by everyone.**
 
-We want anyone to be able to start with a rough idea, review a mathematical model and get a plan they can use. They should know how far the plan is from optimal. Other people should be able to check that conclusion on their own machines without repeating the search.
+We want to bring the classic families of optimization to anyone making a decision. A factory choosing production quantities may need a linear program. Add a fixed cost to open each production line and the decision can become a mixed-integer program. A user should be able to describe either problem, confirm the model and see what the solution guarantees. Anyone should be able to check that guarantee without repeating the search.
+
+| Problem family | Example decisions | Research goal |
+| --- | --- | --- |
+| Linear programming | How much should we produce or ship? | Solve larger sparse models and certify optimality or infeasibility. |
+| Integer and mixed-integer programming | Which facilities should open and which projects fit the budget? | Improve feasible plans and tighten bounds even when search stops early. |
+| Convex optimization | How should we allocate resources with quadratic costs? | Scale convex quadratic optimization and test conic models separately. |
+| Nonconvex optimization | Which settings minimize a nonlinear cost when several local minima exist? | Prove global bounds for progressively larger models, starting with bounded polynomials. |
+| Combinatorial optimization | Which items, assignments, schedules or tours should we choose? | Compare exact and heuristic methods by application, with separate measures of quality and proof strength. |
+| Black-box optimization | Which settings work best when every experiment or simulation is expensive? | Measure the best observed result and how often we reach a target within a fixed number of evaluations. |
 
 | Component | What we want it to do |
 | --- | --- |
@@ -26,14 +35,14 @@ Updated 2026-12-15. Commit `325ac2b` is the baseline from before the LP expansio
 | [Clarifying requirements and building models](../crates/prototype-server/src/planning.rs) | Codex, Claude CLI or a compatible API can ask follow-up questions about objectives, hard constraints, preferences and missing data. | Offline users can record requirements and use the production planning template, examples and JSON. General natural language modeling still requires a provider. Users need to review what the model means. |
 | [Voice input](guide.md#dictation) | Press F8 or enter `/voice` to record. Confirm before sending audio to Codex for transcription, then edit the draft before submitting it. | Requires a signed-in Codex account with audio support. Automated tests use synthetic audio and simulated transcription. |
 | [Solving and verification](optimization-guarantees.en.md) | Rust selects an algorithm for linear, mixed-integer linear, convex quadratic and bounded polynomial problems, as well as knapsack, assignment and traveling salesperson problems. Users can export certificates and check them again with `oa verify`. | Variables need finite lower and upper bounds. Results distinguish proven optimality, a certified gap, proven infeasibility, feasibility alone and no conclusion. The checker verifies the mathematics. Users still need to confirm that the model captures their requirements. |
-| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from saved code. | The Rust patches from v1–v5 and the Python LP and integer methods from v6–v9 remain research candidates. The product CLI has yet to adopt these changes. |
+| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from saved code. | The Rust patches from v1–v5 and the Python LP and integer methods from v6–v10 remain research candidates. The product CLI has yet to adopt these changes. |
 | [Installation and releases](releasing.en.md) | Scripts build, package, verify and install binaries for two architectures each on macOS and Linux. | The release guide still lists the first binary release as pending. The actual distribution archives need testing. |
 
 ## 2. What the measurements show
 
 ### How large a problem can the product solve?
 
-Continuous LPs now accept up to 1,024 variables and 2,048 explicit constraints. The CLI still limits each file to 8 MiB. Mixed-integer LPs still allow up to 64 variables and 128 explicit constraints. Convex quadratic and bounded polynomial problems allow up to 8 variables. Problem structure also affects whether the solver can prove optimality.
+The CLI accepts files up to 8 MiB. Continuous LPs allow 1,024 variables and 2,048 explicit constraints, MILPs 64 variables and 128 explicit constraints, and convex quadratic and bounded polynomial models eight variables. The current combinatorial formats accept up to 64 knapsack items, an 8 × 8 assignment or a seven-city tour. These are input limits. Problem structure and the search budget affect whether the solver can prove optimality.
 
 The [expanded benchmarks and charts](scaling/expanded/README.en.md) cover 1,170 end-to-end calls. Across two holdout sets, the number of cases that returned within two seconds and passed exact verification on all five runs rose from 22/78 to 56/78. All 34 additional cases exceeded the old input limits. Timings were similar on the 22 cases both versions solved. The new version passed all 48 structured cases and 8 of 24 random LPs with resource constraints. The denominator includes all 6 cases that probed the input limits.
 
@@ -119,22 +128,33 @@ The [public benchmark retrospective](benchmarks/README.md) fixed 578 entries bef
 
 The six prior MIPLIB models still have six certified intervals and one optimum. Of 234 additional models, only seven met the reader size limits. Neither version produced a verified point on them. The [input diagnostic](benchmarks/mip-diagnostics.csv) found that the newer reader accepts six of the seven. In a separate [root LP check](benchmarks/mip-relaxations.csv), five had exact relaxation bounds but all five solutions were fractional. All new convex and nonconvex quadratic entries exceeded current limits. We measured dimensions only.
 
-### How much do routing heuristics improve feasible routes?
+### What do the combinatorial experiments establish?
 
-The [CVRPLIB X comparison](benchmarks/cvrp/README.md) evaluates 100 public instances with 100–1,000 customers separately from LP and MILP. All 600 routes passed independent checks across three methods and two repetitions. From Clarke–Wright plus 2-opt to iterated search, median reference excess fell from 5.40% to 4.13%. Median runtime rose from 5.71 to 21.68 ms. Our independent bounds still leave a median 26.69% upper bound on relative suboptimality. [Compare quality with runtime](benchmarks/cvrp/coverage.svg).
+The lab tests larger discrete models and specialized heuristics separately from the CLI. Each application has its own benchmark and budget.
+
+| Application | Evidence |
+| --- | --- |
+| [Knapsack](rsi-v5/README.md) | All 180 new synthetic cases matched the reference. The checker proved 145 optima. |
+| [Assignment and traveling salesperson (TSP)](rsi-tracks/README.md) | The lab proved an optimum of 305 on `assign100`. The tours for `gr17` and `fri26` matched published values, with gaps still open in our checker. |
+| [Project scheduling](rsi-validation/README.md) | On 432 schedules, large neighborhood search matched 282 published optima and proved 264 with independent bounds. |
+| [Vehicle routing](benchmarks/cvrp/README.md) | On 100 CVRPLIB X cases, the median gap to the reference fell from 5.40% to 4.13% with [more search time](benchmarks/cvrp/coverage.svg). No optimum was proved. |
 
 ## 3. Next steps
 
+### How will we judge a faster method?
+
+For each problem family, fix the public test set, hardware, threads, seeds, deadlines, quality targets and acceptable performance variation before selection. Compare **quality at equal time** and **time to equal quality**. Retain a speed improvement only if it preserves the required evidence and coverage. If stronger guarantees cost more time, publish both results and judge the trade-off against the agreed budget. Keep timeouts and failures in the totals.
+
 ### Which problems need attention first?
 
-**Prioritize integer proof quality while expanding the underlying LP coverage.** An LP failure can block a whole branch-and-bound tree. We rank work by failures on public models, missing proofs and how many solver paths could benefit. Each benchmark has its own budget and success criterion.
+**Prioritize better integer solutions and tighter bounds within the same time, while expanding LP coverage.** An LP failure can block a whole branch-and-bound tree. We rank work by failures on public models, missing proofs and how many solver paths could benefit. Each benchmark has its own budget and success criterion.
 
 | Priority | Evidence behind the decision | Next test |
 | --- | --- | --- |
 | 1 · General MILP | Both versions returned no verified solution on seven additional MIPLIB models. Only 13/240 fit the reader limits. All seven new attempts exceed the v10 tree limit. | Record reader, relaxation, incumbent and tree outcomes separately. Expand sparse input support, certify infeasibility where applicable and improve bounds without losing any prior interval. |
 | 2 · Continuous LP | v9 proved 50/98 Netlib optima. It had 43 import errors and five timeouts. | Retain the 50 proofs, diagnose the 48 failures and time search and replay separately. Use a fresh public collection to test generalization. |
 | 3 · Nonconvex optimization | The smallest of [102 continuous nonconvex QPLIB models](benchmarks/nonconvex.csv) has 17 variables. Our current limit is eight. | Read quadratic constraints and certify global bounds at larger sizes. Retain the four known regressions from the [polynomial study](rsi-validation/README.md). |
-| 4 · Scheduling and routing | Iterated search shortened 79 of 100 routes over cross-route search, tying 21. No optimum was proved. Scheduling still has [29 losses in 432 trials](rsi-validation/schedule-summary.csv). | Compare routing heuristics at common deadlines on unused public instances. Strengthen capacity bounds and test schedule improvements under equal budgets. |
+| 4 · Combinatorial optimization | The larger TSP cases show that matching a reference can leave a proof gap. Scheduling still has [29 losses in 432 trials](rsi-validation/schedule-summary.csv). | Test larger assignments, knapsacks and tours. Compare scheduling and routing heuristics at equal budgets and tighten independent bounds. |
 | 5 · Convex QP | Both methods proved the [11 earlier cases](rsi-tracks/README.md). All 126 additional Maros–Mészáros QPs exceed current limits. | Expand sparse matrix and bound handling. Verify KKT certificates on the original variables and report numerical failures. |
 | 6 · Black-box search | [Diagonal CMA-ES](rsi-validation/README.md) beat differential evolution in 1,464 of 1,800 trials but lost more often on F11 and F23. | Retest those functions with new seeds and equal evaluation budgets. Report target attainment separately from optimality proofs. |
 
@@ -158,8 +178,6 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 
 ### Phase 3 · Solve larger problems within the same budget
 
-- [x] **Add a routing benchmark.** [CVRPLIB X](benchmarks/cvrp/README.md) supplies 100 cases with original inputs, checked routes, independent bounds and a separate score for solution quality.
-- [ ] **Test heuristic quality over time.** Keep X for regression. Reserve additional public CVRP families and compare against established routing solvers such as PyVRP under common time limits. Freeze seeds, distance rounding and fleet rules. Publish time to first feasible route, gap over time and failure counts. Keep TSP, knapsack, assignment and project scheduling scores separate.
 - [x] **Establish public benchmarks.** [Four public catalogs](benchmarks/README.md) include prior use, input hashes, all exclusions and 444 archived trials. Generated benchmarks serve as separate diagnostics and scaling tests.
 - [ ] **Freeze the next public comparison before development.** Group related models by application, reserve unseen families and publish the resource and proof criteria. Keep the 111 timed cases as regressions. Report every family separately.
 
@@ -172,6 +190,9 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 - [x] **Prove more 0–1 knapsack optima.** On 180 fresh synthetic problems, [round 5](rsi-v5/README.md) raised the number of verified optima from 133 to 145. Lean verifies a [49-node proof](rsi-v5/example.lean) for one of the 60 separate regression cases.
 - [x] **Evaluate five solver tracks independently.** The [211-entry experiment](rsi-tracks/README.md) includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the [proof counts](project/index.html#tracks).
 - [x] **Match scheduling budgets.** At 64 constructions each on [48 J30 instances](rsi-tracks/schedule.csv), LNS won 18 and lost 4 against random restarts. Constraint propagation closed 7 more LNS bounds.
+- [x] **Report combinatorial studies by application.** Publish separate evidence for [knapsack, assignment and TSP](rsi-tracks/README.md), [project scheduling](rsi-validation/README.md) and [vehicle routing](benchmarks/cvrp/README.md). Keep heuristic quality and independent bounds separate.
+- [x] **Reconstruct historical timing.** The [Netlib curve](benchmarks/deadlines.svg) shows 11 proofs each at 100 ms and 25 versus 42 at one second for v6 and v9. [Paired timings](rsi-history/quality-time.csv) split solve time from external checks and show the median and P90.
+- [ ] **Record when each target is reached.** On unused public problems, compare time to the first feasible solution, a specified gap, a proof and independent verification. Publish quality curves by size and failure counts. Compare heuristics at fixed deadlines and include evaluation counts for black-box methods. Keep previously used cases for regression.
 - [ ] **Test harder nonconvex and discrete cases.** Narrow the HS71 bound and extend the search to mixed-integer polynomial models. Investigate the four losses to random restarts on the initial 48 schedules and the 29 losses on the [432 additional schedules](rsi-validation/schedule.csv). Test longer tours on fresh inputs. Keep exact proofs separate from reference matches.
 - [ ] **Validate black-box generalization.** Extend the [600-problem study](rsi-validation/bbob-summary.json) to new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.
 - [x] **Expand continuous LP support.** The [exact sparse revised simplex implementation](../crates/solver-core/src/sparse.rs) reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.

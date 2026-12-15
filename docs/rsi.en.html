@@ -454,7 +454,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   display:block; color:var(--accent); font:650 13px/1.5 ui-monospace,monospace;
   text-transform:uppercase; letter-spacing:.095em;
 }
-.progress-story>section>h2 {font-size:clamp(1.65rem,2.9vw,2.4rem); letter-spacing:-.035em; line-height:1.2; margin:10px 0 15px; color:var(--dark)}
+.progress-story>section>h2, .progress-intro #progress-title {font-size:clamp(1.65rem,2.9vw,2.4rem); letter-spacing:-.035em; line-height:1.2; margin:10px 0 15px; color:var(--dark)}
 .progress-story h3 {font-size:18px; margin:0; letter-spacing:-.01em; line-height:1.35; color:var(--dark)}
 .progress-story p {margin:0; color:var(--soft); max-width:87ch; line-height:1.6; text-wrap:pretty}
 .progress-story a {color:var(--accent); font-weight:600; text-underline-offset:4px}
@@ -470,8 +470,10 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-row strong {font-size:19px; color:var(--accent)}
 .progress-story .oa-repeat {color:var(--soft)}
 .progress-story a.oa-row>:last-child {font-size:17px; color:var(--accent)}
-.progress-story .oa-proof {grid-template-columns:36px minmax(0,1fr) 220px 64px 20px; padding:16px 0}
+.progress-story .oa-proof {grid-template-columns:36px minmax(0,1fr) minmax(125px,18%) 50px 178px 20px; padding:16px 0}
+.progress-story .oa-cost {font-size:17px; font-weight:650; color:var(--dark)}
 .progress-story .oa-proof small {display:block; color:var(--soft); font-size:14px; font-weight:400; line-height:1.5; margin-top:3px}
+.progress-story .oa-proof .oa-compact-note {display:none}
 .progress-story a.oa-row .oa-bar {text-align:left; font-weight:600}
 .progress-story .oa-bar>span,.progress-story .oa-lp>span:nth-child(2) {display:flex; margin-top:5px; height:9px; border-radius:2px; background:#e4ece9; overflow:hidden}
 .progress-story .oa-bar i:first-child {background:#87afa6}
@@ -512,8 +514,18 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-scroll :is(th,td) {padding:10px; border-bottom:1px solid var(--rule); font-variant-numeric:tabular-nums; text-align:right}
 .progress-story .oa-scroll tr th:first-child {text-align:left; position:sticky; left:0; background:#eff5f3}
 .progress-story .oa-scroll td:nth-of-type(2) {color:var(--accent); font-weight:650}
+.progress-story .oa-statistics caption {text-align:left; padding:8px 0; color:var(--soft); font-size:14px}
+.progress-story .oa-statistics td:nth-of-type(2) {color:inherit; font-weight:400}
+.progress-story .oa-statistics td:nth-of-type(5) {color:var(--accent); font-weight:650}
+.progress-story .oa-statistics tbody tr:nth-child(even) {background:var(--light)}
 .progress-story .oa-back {margin-top:8px; font-size:15px}
 .progress-story .oa-history {max-width:580px}
+.progress-intro {display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:5%; margin-bottom:26px}
+.progress-intro .stakes {margin-top:18px}
+@media (max-width:760px) {
+  .progress-intro {display:block}
+  .progress-intro .oa-history {margin-top:20px}
+}
 .progress-story ol {list-style:none; padding:0; margin:24px 0; counter-reset:priority}
 .progress-story li {display:grid; grid-template-columns:36px 210px 1fr; gap:12px; padding:17px 0; border-block-start:1px solid var(--rule); counter-increment:priority; margin:0}
 .progress-story li::before {content:counter(priority,decimal-leading-zero); font:600 15px/1.6 ui-monospace,monospace; color:var(--accent)}
@@ -553,7 +565,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 @media (max-width:920px) {
   .progress-story .oa-pair {grid-template-columns:1fr; gap:16px}
   .progress-story .oa-row {column-gap:10px}
-  .progress-story .oa-proof {grid-template-columns:28px minmax(0,1fr) 158px 56px 18px}
+  .progress-story .oa-proof {grid-template-columns:28px minmax(0,1fr) 130px 38px 158px 18px}
   .progress-story .oa-time {grid-template-columns:28px minmax(0,1fr) 86px 86px 18px}
   .progress-story li {grid-template-columns:26px 172px 1fr}
 }
@@ -575,6 +587,18 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   .progress-story .oa-record {font-size:14px}
   .progress-story li {grid-template-columns:26px 1fr; row-gap:4px}
   .progress-story li span {grid-column:2}
+}
+@media (max-width:760px) {
+  .progress-story .oa-row.oa-proof {grid-template-columns:30px minmax(0,1fr) auto 16px; gap:9px 8px; align-items:start}
+  .progress-story .oa-proof.oa-labels h3 {grid-column:1/-1}
+  .progress-story .oa-proof.oa-labels span {display:none}
+  .progress-story .oa-proof .oa-compact-note {display:block}
+  .progress-story a.oa-proof>:nth-child(2) {grid-column:2/4}
+  .progress-story a.oa-proof>:last-child {grid-column:4; grid-row:1}
+  .progress-story a.oa-proof .oa-bar {grid-column:2; grid-row:2}
+  .progress-story a.oa-proof strong {grid-column:3; grid-row:2}
+  .progress-story a.oa-proof .oa-cost {grid-column:2/4; text-align:left; white-space:normal; font-size:16px}
+  .progress-story .oa-cost small {display:inline-block; margin:0 0 0 6px}
 }
 @media (max-width:360px) {
   .oa-history {padding:16px}
@@ -647,7 +671,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <div class="hero">
     <div class="eyebrow">Recursive self-improvement · 15 Dec 2026</div>
     <h1>RSI experiment report</h1>
-    <p class="note">Separate from these ten rounds, the <a href="project/index.html#cvrp">CVRPLIB X experiment</a> compares three heuristics on 100 routing problems. A shorter feasible route improves cost. Proving optimality also requires a matching lower bound.</p>
+    <p class="note">Explore the <a href="project/index.html#problems">classic optimization problems we aim to cover</a>, from production planning and scheduling to engineering design. Each problem family has its own tests and limits.</p>
   </div>
 
   <div class="progress-story">
@@ -675,40 +699,64 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <p class="oa-foot">Each percentage compares the sum of per-problem median times with that round’s baseline. In a separate direct test, v4 took <b>55.62% less time</b> than the product. Four problems accounted for about 96% of the saving.
         <a href="#timing-chart">Timing chart →</a> · <a href="#defaults-v4">Direct comparison →</a></p>
       <div class="oa-row oa-proof oa-labels">
-        <h3>Proven optima · different test sets</h3>
-        <span>Before → after / total</span><span>Change</span>
+        <h3>Quality and time by round
+          <small class="oa-compact-note">Optima proved · Median solve + check time on shared problems</small></h3>
+        <span>Proven optima</span><span>Gain</span>
+        <span>Median solve + check</span>
       </div>
       <a class="oa-row oa-proof" data-round="5" href="#round-5">
           <span class="oa-version">v5</span><span><b>Binary knapsack</b><small>Dynamic programming found all 180 reference values. 35 still lack a proof.</small></span>
           <span class="oa-bar">133 → 145 / 180
             <span aria-hidden="true"><i style="width:73.889%"></i><i style="width:6.667%"></i></span>
-          </span><strong>+12</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
+          </span><strong>+12</strong>
+          <span class="oa-cost">10.5 → 6.5 ms<small>133 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
           <span class="oa-version">v6</span><span><b>Netlib linear programs</b><small>Exact arithmetic verified the LP solutions. Eight of 17 additional models passed.</small></span>
           <span class="oa-bar">4 → 18 / 27
             <span aria-hidden="true"><i style="width:14.815%"></i><i style="width:51.852%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
+          </span><strong>+14</strong>
+          <span class="oa-cost">46.0 → 67.3 ms<small>4 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
           <span class="oa-version">v7</span><span><b>Generated integer programs</b><small>All 14 new proofs came from residual minimization. Packing stayed at 6/20.</small></span>
           <span class="oa-bar">32 → 46 / 60
             <span aria-hidden="true"><i style="width:53.333%"></i><i style="width:23.333%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
-          <span class="oa-version">v8</span><span><b>New integer packing problems</b><small>One solution improved. Median time rose from 202 to 295 ms. All 20 earlier cases now have proofs.</small></span>
+          </span><strong>+14</strong>
+          <span class="oa-cost">40.7 → 85.5 ms<small>32 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
+          <span class="oa-version">v8</span><span><b>New integer packing problems</b><small>One solution improved. All 20 earlier cases now have proofs.</small></span>
           <span class="oa-bar">8 → 19 / 20
             <span aria-hidden="true"><i style="width:40.000%"></i><i style="width:55.000%"></i></span>
-          </span><strong>+11</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
+          </span><strong>+11</strong>
+          <span class="oa-cost">152.7 → 155.2 ms<small>8 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
           <span class="oa-version">v9</span><span><b>New LPs with explicit bounds</b><small>Compared with the previous LP method, v6. On Netlib, v9 proved 27/27.</small></span>
           <span class="oa-bar">12 → 60 / 60
             <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
-          </span><strong>+48</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
+          </span><strong>+48</strong>
+          <span class="oa-cost">42.5 → 68.0 ms<small>12 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
           <span class="oa-version">v10</span><span><b>New mixed-integer covering problems</b><small>Missed the target of four more proofs. On a separate set of 12 residual problems, v10 cut costs on 12.</small></span>
           <span class="oa-bar">20 → 20 / 20
             <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
-          </span><strong>0</strong><span aria-hidden="true">↗</span></a>
-      <p class="oa-foot">Compare counts within each row. In v7 we proved a lower bound on all 60 cases but optimality on only 46. In v8 through v10 the main score uses new problems. Earlier cases are separate checks for regressions.</p>
+          </span><strong>0</strong>
+          <span class="oa-cost">90.0 → 90.8 ms<small>20 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">Read each row from baseline to candidate. Counts include every problem. Times compare only problems both versions proved optimal in all four runs. The test sets differ across rounds. In v7, 14 more proofs came with longer waits on the 32 shared problems.</p>
+      <details id="round-times">
+        <summary>Solve time, verification and slower cases · v5–v10</summary>
+        <p class="oa-foot">Time covers only the problems both versions proved optimal in all four attempts. The proof count covers the whole set. The separate v10 follow-up shares only two proven cases.</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="Solve time, verification and slower cases · v5–v10">
+          <table><caption>Milliseconds · median unless marked P90</caption>
+          <thead><tr><th scope="col">Test · solver</th><th scope="col">Optima</th><th scope="col">Timed</th><th scope="col">Solve</th><th scope="col">Check</th><th scope="col">Total</th><th scope="col">Total P90</th></tr></thead><tbody><tr data-timing="v5/v4"><th scope="row">v5 · v4</th><td>133/180</td><td>133</td><td>7.0</td><td>3.6</td><td>10.5</td><td>70.4</td></tr><tr data-timing="v5/v5"><th scope="row">v5 · v5</th><td>145/180</td><td>133</td><td>3.6</td><td>2.9</td><td>6.5</td><td>21.3</td></tr><tr data-timing="v6/v5"><th scope="row">v6 · v5</th><td>4/27</td><td>4</td><td>39.5</td><td>6.4</td><td>46.0</td><td>125.4</td></tr><tr data-timing="v6/v6"><th scope="row">v6 · v6</th><td>18/27</td><td>4</td><td>64.3</td><td>2.9</td><td>67.3</td><td>76.0</td></tr><tr data-timing="v7/v6"><th scope="row">v7 · v6</th><td>32/60</td><td>32</td><td>34.9</td><td>5.4</td><td>40.7</td><td>143.0</td></tr><tr data-timing="v7/v7"><th scope="row">v7 · v7</th><td>46/60</td><td>32</td><td>81.0</td><td>3.3</td><td>85.5</td><td>184.2</td></tr><tr data-timing="v8/v7"><th scope="row">v8 · v7</th><td>8/20</td><td>8</td><td>142.3</td><td>8.8</td><td>152.7</td><td>361.1</td></tr><tr data-timing="v8/v8"><th scope="row">v8 · v8</th><td>19/20</td><td>8</td><td>145.5</td><td>8.8</td><td>155.2</td><td>361.0</td></tr><tr data-timing="v9/v6"><th scope="row">v9 · v6</th><td>12/60</td><td>12</td><td>36.1</td><td>5.6</td><td>42.5</td><td>51.3</td></tr><tr data-timing="v9/v9"><th scope="row">v9 · v9</th><td>60/60</td><td>12</td><td>65.7</td><td>2.4</td><td>68.0</td><td>69.9</td></tr><tr data-timing="v10/v8"><th scope="row">v10 · v8</th><td>20/20</td><td>20</td><td>84.4</td><td>5.8</td><td>90.0</td><td>110.5</td></tr><tr data-timing="v10/v10"><th scope="row">v10 · v10</th><td>20/20</td><td>20</td><td>85.1</td><td>6.2</td><td>90.8</td><td>110.5</td></tr><tr data-timing="v10-stress/v8"><th scope="row">v10 follow-up · v8</th><td>2/20</td><td>2</td><td>170.8</td><td>12.2</td><td>184.2</td><td>243.9</td></tr><tr data-timing="v10-stress/v10"><th scope="row">v10 follow-up · v10</th><td>18/20</td><td>2</td><td>171.9</td><td>12.1</td><td>183.9</td><td>242.6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">We add solve and external check time per attempt, then take the median of four attempts per model. Across models we show the median and the 90th percentile. With fewer than ten models, P90 is the slowest model. Checks include evidence handling where applicable.
+          <a href="rsi-history/quality-time.csv" download>All timings · CSV ↓</a></p>
+      </details>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Commercial comparison</span>
       <h2 id="gap-title">How far are we from COPT?</h2>
-      <p>We compared v9 on linear programs and v10 on mixed-integer programs. The LP comparison measures coverage and speed. The integer comparison measures the quality of solutions within the time limit.</p>
+      <p>On 27 linear programs, v9 matched COPT on coverage and took longer. On six mixed-integer programs we compare costs and bounds under a common 10-second limit.</p>
       <div class="oa-pair">
         <div>
           <h3>Linear programs · v9</h3>
@@ -723,7 +771,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <b>27/27</b></div><div class="oa-lp"><span>HiGHS</span>
           <span aria-hidden="true"><i style="width:100.000%"></i></span>
           <b>27/27</b></div>
-          <p>v9 proved 27 optima. Both peers reported numerical optimality on all 27. Median time before external checks was 98.23 ms for v9, 77.03 for COPT and 66.44 for HiGHS.</p>
+          <p>v9 proved 27 optima. Both peers reported numerical optimality on all 27. Before external checks, median times were 98.23 ms for v9, 77.03 for COPT and 66.44 for HiGHS. At the 90th percentile, v9 took <b>300.0 ms</b> and COPT <b>79.9 ms</b>.</p>
           <a href="#round-9">Inspect the LP results →</a>
         </div>
         <div>
@@ -734,10 +782,21 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <b>vs COPT</b><span>3 better</span><span>2 tied</span><span>1 worse</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
           <b>vs HiGHS</b><span>4 better</span><span>1 tied</span><span>1 worse</span></div>
           <p>Compared with v8, v10 found better solutions on 4 models and stronger lower bounds on 3. Both peers beat v10 on gen-ip054, where our cost exceeded COPT’s by 48.05.</p>
+          <p>Median solve time rose from <b>307.6 to 970.7 ms</b>. Our search can stop at a work limit. Peers often used the full time budget. These completion times cannot tell us who reached the same quality first.</p>
           <a href="#round-10">Inspect the matched integer results →</a>
         </div>
       </div>
       <p class="oa-foot"><b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases have no matched comparison with these peers. We have no matched runs with Gurobi, CPLEX or BARON.</p>
+      <details id="peer-times">
+        <summary>Solve and verification times · Netlib and MIPLIB</summary>
+        <p class="oa-foot">All solvers returned checked feasible solutions in all four runs. The objective values and stopping rules differ. COPT and HiGHS report numerical optimality. Our counts require exact proofs.</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="Solve and verification times · Netlib and MIPLIB">
+          <table><caption>Milliseconds · median unless marked P90</caption>
+          <thead><tr><th scope="col">Test · solver</th><th scope="col">Optima</th><th scope="col">Timed</th><th scope="col">Solve</th><th scope="col">Check</th><th scope="col">Total</th><th scope="col">Total P90</th></tr></thead><tbody><tr data-timing="v9-netlib/v9"><th scope="row">Netlib · v9</th><td>27/27</td><td>27</td><td>98.2</td><td>18.1</td><td>113.9</td><td>344.1</td></tr><tr data-timing="v9-netlib/copt"><th scope="row">Netlib · COPT</th><td>27/27</td><td>27</td><td>77.0</td><td>8.0</td><td>84.7</td><td>113.5</td></tr><tr data-timing="v9-netlib/highs"><th scope="row">Netlib · HiGHS</th><td>27/27</td><td>27</td><td>66.4</td><td>8.1</td><td>75.4</td><td>98.5</td></tr><tr data-timing="v10-miplib/v8"><th scope="row">MIPLIB · v8</th><td>1/6</td><td>6</td><td>307.6</td><td>13.7</td><td>323.2</td><td>525.4</td></tr><tr data-timing="v10-miplib/v10"><th scope="row">MIPLIB · v10</th><td>1/6</td><td>6</td><td>970.7</td><td>30.6</td><td>1003.7</td><td>2393.9</td></tr><tr data-timing="v10-miplib/copt"><th scope="row">MIPLIB · COPT</th><td>1/6</td><td>6</td><td>9766.3</td><td>4.1</td><td>9769.5</td><td>9798.4</td></tr><tr data-timing="v10-miplib/highs"><th scope="row">MIPLIB · HiGHS</th><td>0/6</td><td>6</td><td>9761.1</td><td>4.0</td><td>9765.1</td><td>9769.0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">We add solve and external check time per attempt, then take the median of four attempts per model. Across models we show the median and the 90th percentile. With fewer than ten models, P90 is the slowest model. Checks include evidence handling where applicable.
+          <a href="rsi-history/quality-time.csv" download>All timings · CSV ↓</a></p>
+      </details>
       <p class="oa-foot">On <b>neos5</b>, both versions found a solution costing 15. The verified lower bound rose from 13 to 13.75. COPT reported a numerical lower bound of 14.
         <a href="rsi-v10/bounds.csv">Bounds and gaps · CSV</a>
       </p>
@@ -812,10 +871,14 @@ main.wrap .progress-story>section:first-child {padding-top:0}
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / Next experiments</span>
       <h2 id="next-title">What would count as progress?</h2>
+      <p>Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.</p>
       <ol>
-        <li><b>Integer programs</b><span>Tighten the bounds on the 5 open MIPLIB cases. Compare with COPT and HiGHS on larger public models held out from development.</span></li>
-        <li><b>Linear programs</b><span>Test larger public LPs under the same time limit and keep all 27 Netlib proofs. Report solve time and proof verification time separately.</span></li>
+        <li><b>Integer programs</b><span>Keep the six original MIPLIB solutions and tighten the 5 remaining gaps. Compare with COPT and HiGHS on larger public models held out from development.</span></li>
+        <li><b>Linear programs</b><span>Test larger public LPs under the same time limit and keep all 50 Netlib proofs. Report solve time and proof verification time separately.</span></li>
         <li><b>Nonconvex problems</b><span>We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.</span></li>
+        <li><b>Combinatorial optimization</b><span>Try larger knapsack and assignment problems. Compare scheduling and routing methods at equal time limits, measuring solution quality and certified bounds separately.</span></li>
+        <li><b>Convex optimization</b><span>Expand beyond eight variables and verify optimality certificates on larger public quadratic programs.</span></li>
+        <li><b>Black-box optimization</b><span>Compare tuning algorithms on unseen functions and seeds. Track how often each method reaches a target within the same evaluation budget.</span></li>
       </ol>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md">Full research plan on GitHub ↗</a>
     </section>

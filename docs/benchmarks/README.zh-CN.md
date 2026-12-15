@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [逐题结果](results.csv) · [汇总](summary.json) · [评测协议](protocol.json) · [路线图](../plan.zh-CN.md)
 
-**[组合优化 · CVRPLIB X](cvrp/README.zh-CN.md)** 在 100 道公开题上对照三种车辆路径启发式算法。查看[路线质量与耗时曲线](cvrp/coverage.zh-CN.svg)和[逐题独立下界](cvrp/results.csv)。车辆路径采用独立协议，下面的四类历史复测保持原有分母。另见 [TSP、指派与背包](../rsi-tracks/README.zh-CN.md)和[项目调度](../rsi-validation/README.zh-CN.md)。
+我们用公开基准检验算法改进能否推广到此前未测的模型。本次复测覆盖线性规划、混合整数线性规划、凸二次规划和连续非凸二次优化，按问题类型分别报告覆盖率、解质量和证明强度。
 
 **2026 年 12 月 15 日 · 历史版本复测。** 我们先固定四套公开题库，再用已经归档的 RSI 版本重跑符合评测条件的线性模型。LP 的进步在原评测之外仍然成立。新增 71 道 Netlib 题中，v6 证明了 9 道最优，v9 证明了 23 道。MIPLIB 新增的 7 道尺寸符合要求的题，两版都没给出通过核验的可行解。新增的二次规划题尚无求解成绩。
 
@@ -34,6 +34,21 @@
 - **MIP。** 最多 256 列、512 行的 13 题全部计时，另 227 题保留为 `not_run`。7 道新增计时题的两版、两次运行都返回了 `import_error`。[读取器诊断](mip-diagnostics.csv)单独检查了原始文件。旧适配器在 4 题上超出规模上限，在 2 题上拒绝了指数记法，还拒绝了 `mad` 的一条记录。新版读取器能解析其中 6 题。后续步骤拿不到有证书的解时，程序可能沿用旧的错误状态。现有日志无法确定失败的具体阶段。7 题都超过 v10 分支树的 96 列上限。
 - **已用 MIP。** v10 改善了 4 个可行解，抬高了 3 个下界。只有 `markshare_4_0` 证明了最优。在 `neos5` 上，已核验的成本保持 15，下界从 13 提高到 13.75，因此还能节省的成本最多从 2 降到 1.25。
 - **二次规划。** 本次只检查规模。126 道新增凸 QP 中，123 道超过 8 个变量，`DUALC2`、`DUALC5` 和 `DUALC8` 超过 64 条结构约束。变量边界还可能增加约束数。选中的所有非凸题均超过 8 个变量。空白成绩表示未测。这两套题只覆盖二次模型。
+
+### 一秒内能证明多少道 Netlib 题最优
+
+在全部 98 道题上，v6 有 **25 道**在一秒内证明最优，v9 增至 **42 道**。单看 71 道新增题，证明数从 **7 道增至 15 道**。
+
+| Netlib 题组 | 0.1 秒 · v6 → v9 | 1 秒 · v6 → v9 | 10 秒 · v6 → v9 |
+| --- | ---: | ---: | ---: |
+| 全部 98 题 | 11 → 11 | 25 → 42 | 27 → 50 |
+| 新增 71 题 | 0 → 0 | 7 → 15 | 9 → 23 |
+
+![从 0.1 秒到 10 秒，按七个时间点统计两次运行均能提交有效最优证明的 Netlib 题数](deadlines.zh-CN.svg)
+
+我们在实验结束后，按[七个时间点](deadlines.csv)重新统计原有的 10 秒运行日志。每题**两次运行**都须在相应时限内完成，且两份证明均通过独立核验。计时含进程启动和模型解析，外部核验另计。失败题保留在分母中。证明数增加也得益于能读入更多模型。
+
+按同题比较耗时，可以在[逐题结果](results.csv)中按 `sha256` 配对，选取两个版本都满足 `proved=1` 的 LP。对这 27 题的 `median_ms` 再取中位数，v6 为 104.8 毫秒，v9 为 104.7 毫秒。其中 9 道新题从 181.4 增至 204.5 毫秒。这里每题取两次运行的中位数，上方曲线则取较慢的一次。
 
 ### LP 的证明覆盖从多大规模开始下降
 
@@ -79,8 +94,11 @@ python3 -S tools/benchmarks/audit.py
 python3 -S tools/benchmarks/mip_diagnostics.py --check
 python3 -S tools/benchmarks/mip_relaxation.py --check
 python3 -S tools/benchmarks/coverage.py --check
+python3 -S tools/benchmarks/deadlines.py --check
 python3 -S -m unittest discover -s tests/benchmarks -p 'test_*.py'
 ```
+
+运行 `python3 -S tools/benchmarks/deadlines.py` 可从存档日志重新生成时间分组 CSV 和中英文曲线图。
 
 从上游下载缺失文件到 `artifacts/benchmarks`，本地缓存约需 1.2 GiB，另需临时空间。原始题库不放进 Git。若上游文件改变，哈希校验会报错。Python 环境需安装 NumPy，重建矩阵规模需 SciPy，独立复验需 `highspy==1.10.0`。这次存档的证书全部使用 Python 检查器。
 
@@ -103,6 +121,14 @@ python3 tools/rsi/build_search.py --version v5 --with-defaults --output artifact
 python3 tools/benchmarks/run.py --build artifacts/benchmarks/rebuild --output artifacts/benchmarks/replay-01
 python3 tools/benchmarks/audit.py --directory artifacts/benchmarks/replay-01 --full --checker artifacts/benchmarks/rebuild/oa-check-all --write
 ```
+
+## 按应用查阅相关实验
+
+组合优化研究采用独立的评测协议，算例与计时均单独统计，不计入上述 578 个条目。
+
+- [背包、指派和旅行商](../rsi-tracks/README.zh-CN.md)分别统计获得精确证明和达到公布值的题数。
+- [项目调度](../rsi-validation/README.zh-CN.md)在相同的日程构造次数下比较完工时间，独立核验下界。
+- [车辆路径](cvrp/README.zh-CN.md)在 CVRPLIB X 上比较启发式算法的[解质量与耗时](cvrp/coverage.zh-CN.svg)。[逐题结果](cvrp/results.csv)区分相对参考值的差距和可证明的改进空间上限。
 
 ## 下一轮 RSI 的比较规则
 

@@ -2,6 +2,7 @@
 import csv
 import json
 from pathlib import Path
+from statistics import median
 
 DATA = Path(__file__).resolve().parents[2] / 'docs/benchmarks'
 SUITES = {
@@ -14,6 +15,7 @@ ROUTING_FILES = ('instances.csv', 'protocol.json', 'summary.json', 'results.csv'
                  'routes.jsonl.gz', 'checks.json.gz', 'coverage.svg', 'coverage.zh-CN.svg')
 ASSETS = (*(key+'.csv' for key in SUITES), 'protocol.json', 'summary.json', 'results.csv', 'mip-diagnostics.csv',
           'mip-relaxations.csv', 'reference-check.json', 'coverage.svg', 'coverage.zh-CN.svg',
+          'deadlines.csv', 'deadlines.svg', 'deadlines.zh-CN.svg',
           *('cvrp/'+name for name in ROUTING_FILES))
 
 
@@ -41,6 +43,57 @@ def load_results():
     return families, protocol['engines']
 
 
+def proof_deadlines(lang, groups):
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    with (DATA/'deadlines.csv').open(newline='') as stream:
+        counts = {(r['budget_s'], r['split']): tuple(int(r[k]) for k in ('models', 'v6_proved', 'v9_proved'))
+                  for r in csv.DictReader(stream)}
+    for split, group in groups.items():
+        if counts['10', split] != (group['total'], *(group['engines'][v]['proved'] for v in ('v6', 'v9'))):
+            raise ValueError('Netlib time curve and coverage disagree')
+
+    # A cutoff counts reliable finishes. A latency comparison needs matched inputs.
+    paired = {'v6': {}, 'v9': {}}
+    with (DATA/'results.csv').open(newline='') as stream:
+        for row in csv.DictReader(stream):
+            if row['family'] == 'lp' and row['proved'] == '1':
+                paired[row['engine']][row['sha256']] = float(row['median_ms'])
+    shared = paired['v6'].keys() & paired['v9'].keys()
+    old, new = (median(times[k] for k in shared) for times in paired.values())
+    _, a, b = counts['1', 'all']
+    if counts['0.1', 'all'][1] != counts['0.1', 'all'][2] or a >= b:
+        raise ValueError('Revisit the Netlib timing description')
+
+    choices = []
+    for budget in ('0.1', '0.25', '0.5', '1', '2', '5', '10'):
+        key = 'oa-budget-' + str(int(float(budget)*1000))
+        label = budget + t(' s', ' 秒')
+        results = []
+        for split, title in [('all', t('All LPs', '全部题')), ('fresh', t('New LPs', '其中新题'))]:
+            n, before, after = counts[budget, split]
+            results.append(f'<div><small>{title} · v6 → v9</small><b>{before} → {after} / {n}</b></div>')
+        choices.append(f'''<input id="{key}" type="radio" name="deadline" value="{budget}" aria-describedby="{key}-counts"{" checked" if budget == "1" else ""}>
+            <label for="{key}">{label}</label>
+            <div class="oa-counts" data-budget="{budget}" id="{key}-counts">{''.join(results)}</div>''')
+    chart = '../benchmarks/deadlines' + t('', '.zh-CN') + '.svg'
+    alt = t('Share of Netlib models proved optimal by each deadline for v6 and v9. At 100 ms the versions tie. At 10 s v9 leads on both sets.',
+            'v6 和 v9 随时间证明最优的 Netlib 题目占比。100 毫秒时两版持平，10 秒时 v9 在两个题组都领先。')
+    return f'''<div id="deadlines" class="oa-deadlines">
+        <div>
+          <h3>{t('How many Netlib optima can we prove in time?', '限时内，能证明多少道 Netlib 题最优？')}</h3>
+          <div class="oa-budgets" role="group" aria-label="{t('Time per run', '单次求解时限')}">{''.join(choices)}</div>
+          <p class="oa-foot">{t(f'At 100 ms the versions tie. By one second v9 proves {b-a} more optima. On the {len(shared)} problems both versions proved, median solve time barely changed, from <b>{old:.1f} to {new:.1f} ms</b>.',
+              f'100 毫秒内两版打平，到 1 秒时 v9 多证明了 {b-a} 题。在两版都证明最优的 {len(shared)} 题上，求解中位耗时几乎不变，从 <b>{old:.1f} 到 {new:.1f} 毫秒</b>。')}</p>
+          <a href="../benchmarks/deadlines.csv" download>{t('Counts by deadline', '分时限统计')} · CSV ↓</a>
+        </div>
+        <a href="{chart}"><img src="{chart}" width="900" height="470" loading="lazy" alt="{alt}"></a>
+      </div>
+      <p class="oa-foot">{t('We applied these cutoffs to the original 10-second runs. Both runs had to return a proof by the cutoff and pass independent checks. The clock includes process startup, input and output. External checks run separately. Failures stay in the denominator.',
+          '各时点从原始 10 秒实验回看，未按短时限重新运行。两次都须在时限内返回证明，并通过后续独立核验。耗时包括进程启动、读入和输出，外部核验另计。失败题保留在分母中。')}</p>'''
+
+
 def render(lang, guide):
     def t(en, zh):
         return en if lang == 'en' else zh
@@ -60,10 +113,10 @@ def render(lang, guide):
     if any(refs[v]['checked'] != prior_mip['total'] or refs[v]['proved'] != 1 for v in pairs['mip']):
         raise ValueError('Review the prior MIPLIB reference comparison')
     old_proofs, new_proofs = (lp['engines'][v]['proved'] for v in pairs['lp'])
-    invite = t(f'<a href="#benchmarks">Public benchmarks ↓</a> On {lp["total"]} new Netlib LPs, v6 proved '
+    finding = t(f'On {lp["total"]} new Netlib LPs, v6 proved '
                f'<strong>{old_proofs}</strong> optima and v9 proved <strong>{new_proofs}</strong>. '
                f'Neither v8 nor v10 produced a verified feasible solution on the {mip["attempted"]} new MIPLIB cases attempted.',
-               f'<a href="#benchmarks">公开基准 ↓</a> {lp["total"]} 道 Netlib 线性规划新题中，'
+               f'{lp["total"]} 道 Netlib 线性规划新题中，'
                f'v6 证明了 <strong>{old_proofs} 题</strong>最优，v9 证明了 <strong>{new_proofs} 题</strong>。'
                f'在尝试的 {mip["attempted"]} 道 MIPLIB 新题上，v8 和 v10 均未给出通过核验的可行解。')
     labels = t(['Benchmark', 'Listed', 'Used before', 'New, timed', 'New, too large', 'Proven on new cases'],
@@ -106,17 +159,22 @@ def render(lang, guide):
             <a href="{url}">{suite} ↗</a> <a href="../benchmarks/{key}.csv" download>CSV ↓</a>
             <small>{subtitles[key]}</small></th>{cells}</tr>''')
 
-    return invite, f'''<div class="progress-story oa-benchmarks">
+    return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('Public benchmarks · Retrospective', '公开基准 · 历史版本复测')}</span>
       <h2 id="benchmarks-title">{t('How well do earlier versions solve new problems?', '旧版本遇到没用过的公开题，表现如何？')}</h2>
-      <p>{t(f'Of {prior+fresh} entries, we had used {prior} before. We timed <b>{tried} of the {fresh} new cases</b>. The other {fresh-tried} exceeded size limits. Every new case counts in its benchmark’s denominator, including timeouts and failed checks.',
-            f'共收录 {prior+fresh} 个条目，此前用过 {prior} 个。<b>{fresh} 道新题中有 {tried} 道进入计时</b>，其余 {fresh-tried} 道超过规模上限。每组新题全部计入分母，超时或核验失败也保留。')}</p>
+      <p>{finding}</p>
+      <p class="oa-foot">{t(f'This study covers four linear and quadratic benchmarks. Of {prior+fresh} entries, {prior} were already known. We timed {tried} of the {fresh} new cases and kept all {fresh-tried} oversized cases in the totals.',
+            f'这次复测覆盖四套线性与二次规划题库。{prior+fresh} 个条目中有 {prior} 个已用，新增 {fresh} 个。实际计时 {tried} 道新题，另 {fresh-tried} 道超限题保留在分母中。')}
+        <a href="#discrete">{t('Combinatorial experiments', '组合优化实验')} ↓</a> · <a href="#sweep-bbob">{t('Black-box tests', '黑盒优化实验')} ↓</a></p>
       <div class="oa-scroll oa-catalog">
         <table aria-labelledby="benchmarks-title"><thead><tr>{headers(labels)}</tr></thead>
         <tbody>{''.join(overview)}</tbody></table>
       </div>
-      <p class="oa-foot">{t(f'We timed the full Netlib set. MIPLIB attempts were limited to 256 columns and 512 rows. <b>Both versions reported <code>import_error</code> on all {mip["attempted"]} new cases they attempted.</b> The fallback status hides how far the solver got.',
+      {proof_deadlines(lang, families['lp'])}
+      <details>
+        <summary>{t('Which models ran and why others failed', '哪些题实际运行了，哪些环节遇到限制')}</summary>
+        <p class="oa-foot">{t(f'We timed the full Netlib set. MIPLIB attempts were limited to 256 columns and 512 rows. <b>Both versions reported <code>import_error</code> on all {mip["attempted"]} new cases they attempted.</b> The fallback status hides how far the solver got.',
          f'Netlib 全部计时。MIPLIB 限 256 列、512 行。<b>对进入计时的 {mip["attempted"]} 道 MIPLIB 新题，两个版本均报告 <code>import_error</code>。</b>备用流程返回的状态无法说明求解进行到了哪一步。')}
         <a href="../benchmarks/mip-diagnostics.csv" download>{t('MIPLIB diagnostics', 'MIPLIB 逐题诊断')} · CSV ↓</a></p>
       <p class="oa-foot">{t('In a separate follow-up, the newer reader accepted six of seven models. Five had exact LP bounds. All five solutions violated integer constraints.',
@@ -126,6 +184,7 @@ def render(lang, guide):
          '凸二次规划新题均超过 8 个变量或 64 行。连续非凸题最少有 17 个变量，超过 8 个变量的上限。')}</p>
       <p class="oa-foot">{t('One thread, 10 seconds per attempt. We reversed the version order on the second pass. To count, a result had to pass both times. We checked points against the original MPS at 10⁻⁶ absolute tolerance and replayed certificates exactly on the parsed model. Only archived RSI versions ran here. The peer comparisons below cover previously used cases.',
          '单线程，每次限时 10 秒，第二次交换版本顺序。两次均通过核验才计分。按原始 MPS 核对可行点，绝对容差为 10⁻⁶，在解析后的模型上精确复验证书。本次只复测 RSI 历史版本，下方与其他求解器的同场对照仅覆盖已用题。')}</p>
+      </details>
       <details>
         <summary>{t('Netlib by size · 8 more proofs at 1,025–2,048 variables', '按规模看 Netlib · 1,025 至 2,048 个变量的题新增 8 份证明')}</summary>
         <a href="../benchmarks/{t('coverage.svg', 'coverage.zh-CN.svg')}" class="oa-size-chart">

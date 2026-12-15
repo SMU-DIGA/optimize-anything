@@ -2,7 +2,23 @@
 
 [English](rsi.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [开发计划](plan.zh-CN.md)
 
-**[组合优化 · CVRP](benchmarks/cvrp/README.zh-CN.md)** · 独立实验覆盖 CVRPLIB X 全部 100 题。迭代搜索通过预设的质量验收，比跨路线搜索缩短了 79 题，21 题持平。600 次运行均通过可行性核验，尚无独立最优证明。[对照参考差距和可证明的差距](benchmarks/cvrp/results.csv)。
+我们用递归自我改进（RSI）研发和测试线性规划、整数规划、凸优化、非凸优化、组合优化和黑盒优化算法。评审每项改动时，我们关心三个问题。能否找到更好的可行解？能否证明更紧的界？获得这些证据需要多少时间？
+
+实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。v1 至 v5 的补丁和 v6 至 v10 的 Python 算法均为研发候选。正常运行 CLI 只使用产品求解器，不会启动实验、调用编码代理或加载研发候选。
+
+## 同时评估解质量与耗时
+
+**同样的时间，能解出多少题？** 用完整题集统计通过核验的可行解和证明。[98 道 Netlib 题](benchmarks/deadlines.zh-CN.svg)中，100 毫秒内 v6 和 v9 各证明 11 题最优，1 秒内分别是 25 和 42 题。这里从历史记录回看，每题取两次中较慢的一次，两份证明都要通过独立核验。外部核验另计。
+
+**同样的证明要求，哪版更快？** 这次复测中，两版都证明最优的 27 道 LP 上，求解中位耗时为 v6 的 104.8 毫秒和 v9 的 104.7 毫秒。其中 9 道新题从 181.4 增至 204.5 毫秒。这轮主要扩大了覆盖面。
+
+[逐轮报告](rsi.html#round-times)和[计时表](rsi-history/quality-time.csv)另用历轮每题四次的数据。第 5 至 10 轮中，`proved` 是全组的精确最优证明数。`common` 是两版每次都证明最优的共同题数，只用这些题对比耗时。[同场求解器对照](rsi.html#peer-times)要求所有求解器每次都交出通过核验的可行解，同行最优状态取自数值报告。仅凭运行结束时间，无法推断谁先达到同样的目标值或差距。
+
+- **同一次运行内**先加求解和外部核验时间。统计记录中的进程耗时，第 6 轮起核验还有可行点检查和相应的证据处理。未计时的准备与调度不计入合计。
+- 每题先取四次的中位数，再跨题取中位数和按最近秩计算的 P90。不足十题时 P90 为最慢一题的中位耗时。历史全组统计与前四轮固定题集的总耗时沿用原口径。
+- 后续对照在筛选前固定时限、容差、种子和目标。分别记录首次获得可行解、达到指定差距、给出证明和独立核验通过的时刻。未达标题保留在分母内，部分进展单列。启发式算法要区分与参考值的距离和可证明的差距。
+
+## 各轮改进与分领域证据
 
 **[公开基准复测](benchmarks/README.zh-CN.md)** · 先固定题库与协议，再重跑历史版本。新增 71 道 Netlib 上，v6 到 v9 的最优证明从 9 道增至 23 道。7 道进入计时的 MIPLIB 新题，两版都没有通过核验的解。[全部 578 个条目](benchmarks/results.csv)保留了超限题。后续比较以公开题为主要依据，自生成测试单独报告。
 
@@ -22,7 +38,7 @@
 
 **早期分领域实验。** [五条求解路线](rsi-tracks/README.zh-CN.md)分别比较可行解、全局界和最优证明。211 个条目包括原 45 道回归题。黑盒方法使用相同函数调用预算。查看[图表](rsi.html#tracks)与[逐题数据](rsi-tracks/results.csv)。
 
-递归自我改进（RSI）是维护者测试搜索算法的研发流程。先测基线，再在训练集比较候选，最后用冻结的检查器核验并对胜出方案做留出复测。v1 至 v5 补丁和 v6 至 v10 的 Python 算法均为研发候选。正常运行 CLI 不会触发实验、调用编码代理或加载实验目录中的程序。
+组合优化实验覆盖[旅行商、指派和背包](rsi-tracks/README.zh-CN.md)、[项目调度](rsi-validation/README.zh-CN.md)与[车辆路径](benchmarks/cvrp/README.zh-CN.md)。对启发式算法返回的方案，我们核验可行性和目标值。[与参考值的差距](benchmarks/cvrp/results.csv)能衡量实验进展。即使最优值未知，经过核验的界也能说明最多还有多少改进空间。
 
 [运行小型实验](#内部研发运行一次小规模实验) · [公开基准](#公开基准) · [第四轮实测](#第四轮精确乘加与整数可行解恢复) · [第三轮实测](#第三轮整数松弛复用与初解搜索) · [正确性门槛](#正确性门槛) · [发布验收](#内部发布清单与独立-ci-验收) · [离线回归](#回归验证)
 
@@ -537,6 +553,8 @@ python3 tests/rsi/rsi_direct_smoke.py
 python3 tests/rsi/rsi_sos_smoke.py
 python3 tests/scaling/miplib_residual_smoke.py
 python3 tools/rsi/sos_audit.py --verify docs/rsi-history/rsi-search-v2-sos.json
+python3 -S tools/rsi/reports/timing.py --check
+python3 -S tools/benchmarks/deadlines.py --check
 python3 tools/rsi/html_report.py --check
 python3 tools/rsi/html_report_en.py --check
 python3 tools/project_page.py --check

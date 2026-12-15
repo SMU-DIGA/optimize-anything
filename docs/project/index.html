@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="We aim to discover optimization algorithms with AI, outperform leading human-built solvers and give anyone the evidence to check how close a solution is to optimal.">
+  <meta name="description" content="Our goal is one open solver for classic optimization problems, from linear and integer programming to nonconvex design, scheduling and black-box search. Explore AI-discovered methods and verifiable results.">
   <meta name="color-scheme" content="light">
   <link rel="alternate" hreflang="en" href="index.html">
   <link rel="alternate" hreflang="zh-CN" href="index.zh-CN.html">
   <link rel="alternate" hreflang="x-default" href="index.html">
   <title>Optimize Anything · Can AI design a better solver?</title>
   <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
-  <meta property="og:description" content="We aim to discover optimization algorithms with AI, outperform leading human-built solvers and give anyone the evidence to check how close a solution is to optimal.">
+  <meta property="og:description" content="Our goal is one open solver for classic optimization problems, from linear and integer programming to nonconvex design, scheduling and black-box search. Explore AI-discovered methods and verifiable results.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#073e38">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
@@ -26,7 +26,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#benchmarks">Benchmarks</a><a href="#cvrp">Routing</a><a href="#progress">RSI rounds</a><a href="#gap">Solver gap</a><a href="#next">Next steps</a><a href="#evidence">Evidence</a><a href="#project">Try it</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#problems">Problems</a><a href="#benchmarks">Benchmarks</a><a href="#progress">RSI rounds</a><a href="#gap">Solver gap</a><a href="#next">Next steps</a><a href="#evidence">Evidence</a><a href="#project">Try it</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="index.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="Navigation" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -41,15 +41,150 @@
       <div class="pitch">
         <p class="kicker">Open solver research · RSI v10</p>
         <h1>Can AI design<br><em>a better solver?</em></h1>
-        <p class="deck">We use AI to discover new optimization algorithms. Our goal is to beat expert-built solvers and give anyone a way to verify how close a solution is to optimal.</p>
-        <p class="stakes"><a href="#benchmarks">Public benchmarks ↓</a> On 71 new Netlib LPs, v6 proved <strong>9</strong> optima and v9 proved <strong>23</strong>. Neither v8 nor v10 produced a verified feasible solution on the 7 new MIPLIB cases attempted.</p>
-        <p class="stakes"><a href="#round-10">Round 10</a> missed its proof target on generated mixed-integer problems. On a separate, <a href="#stress-10">harder follow-up</a>, v8 proved <strong>2/20</strong> optima and v10 proved <strong>18/20</strong>.</p>
+        <p class="deck">Our goal is one open solver for the full range of classic optimization problems. How much should a factory produce? Where should a warehouse go? Which jobs should run first?</p>
+        <p class="stakes">We use AI to discover new algorithms. Our goal is to beat expert-built solvers by finding better solutions in the same time or reaching the same quality sooner, with proof anyone can check.</p>
         <div class="actions">
           <a class="button primary" href="#progress">All ten rounds <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#gap">Compare with COPT <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#benchmarks">Public benchmarks <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <div class="oa-history" id="trajectory">
+      <section class="problem-list" id="problems" aria-labelledby="problems-title">
+      <h2 id="problems-title">Classic optimization problems</h2>
+      <p>Select a family to see current support and experiments.</p>
+      <details id="family-linear" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
+        <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
+        <circle cx="17" cy="22" r="2.5" class="dot"/></svg>
+          <span><strong>Linear programming</strong><small>Production planning and transport</small></span>
+        </summary>
+        <div class="problem-info"><p>How much should a factory produce with limited machine hours? The CLI can check a plan and its optimality certificate for supported linear models.</p><div><a href="#example">Try a production plan ↓</a><a href="#benchmarks">Netlib LP ↓</a></div></div>
+      </details><details id="family-integer" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M6 6l21 19"/>
+        <path d="M10 10v13h14" stroke-dasharray="2 3"/>
+        <path d="M10 10v.01M10 17v.01M10 24v.01M17 17v.01M17 24v.01M24 24v.01" stroke-width="3.8"/>
+        <circle cx="17" cy="17" r="2.5" class="dot"/></svg>
+          <span><strong>Mixed-integer programming</strong><small>Facility location and project selection</small></span>
+        </summary>
+        <div class="problem-info"><p>Which sites should open, and how much should each supply? The CLI supports small mixed-integer linear models. Our experiments test how tightly we can bound the cost when search stops early.</p><div><a href="#round-10">Integer bounds ↓</a><a href="#benchmarks">MIPLIB ↓</a></div></div>
+      </details><details id="family-convex" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g transform="rotate(-35 16 16)">
+        <ellipse cx="16" cy="16" rx="15" ry="10"/><ellipse cx="16" cy="16" rx="9" ry="6"/>
+        </g><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
+          <span><strong>Convex optimization</strong><small>Portfolio allocation and least squares</small></span>
+        </summary>
+        <div class="problem-info"><p>How can we minimize risk at a target return? Current support covers small convex quadratic programs. The CLI checks optimality conditions for up to eight variables.</p><div><a href="#sweep-qp">Quadratic tests ↓</a><a href="#benchmarks">Maros–Mészáros ↓</a></div></div>
+      </details><details id="family-nonconvex" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 6c2 22 7 23 12 10S24 33 30 5"/>
+        <circle cx="8.5" cy="23.2" r="2.5" class="dot"/></svg>
+          <span><strong>Nonconvex optimization</strong><small>Engineering design and process optimization</small></span>
+        </summary>
+        <div class="problem-info"><p>Could a different design beat the best one found so far? We test bounded polynomials. A feasible design may still lack a global optimality proof.</p><div><a href="#sweep-poly">Global bounds ↓</a><a href="#proof-example">A proof example ↓</a></div></div>
+      </details><details id="family-combinatorial" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M7 6l18 10M7 16 25 6M7 26h18"/>
+        <g fill="#103d36"><circle cx="7" cy="6" r="2.8"/><circle cx="7" cy="16" r="2.8"/>
+        <circle cx="7" cy="26" r="2.8"/><circle cx="25" cy="6" r="2.8"/>
+        <circle cx="25" cy="16" r="2.8" class="dot"/><circle cx="25" cy="26" r="2.8"/></g></svg>
+          <span><strong>Combinatorial optimization</strong><small>Packing, assignment, scheduling and routing</small></span>
+        </summary>
+        <div class="problem-info"><p>Which jobs go to which machines, and in what order? The CLI handles small knapsack, assignment and tour problems. Research also covers scheduling and routing heuristics.</p><div><a href="#discrete">Explore discrete problems ↓</a><a href="#tracks">Compare methods ↓</a></div></div>
+      </details><details id="family-blackbox" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M3 9q4 22 15 7t11-9" stroke-dasharray="2 3"/>
+        <circle cx="4" cy="12" r="2"/><circle cx="10" cy="20" r="2.5" class="dot"/>
+        <circle cx="19" cy="15" r="2"/><circle cx="26" cy="7" r="2"/></svg>
+          <span><strong>Black-box optimization</strong><small>Parameter tuning and simulation</small></span>
+        </summary>
+        <div class="problem-info"><p>Which settings work best when each simulation is expensive? We compare search methods using the same number of evaluations. These experiments measure solution quality without proving a global optimum.</p><div><a href="#sweep-bbob">COCO / BBOB results ↓</a></div></div>
+      </details>
+    </section>
+    </div>
+  </div>
+  <div class="content">
+    <div class="progress-story oa-benchmarks">
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">Public benchmarks · Retrospective</span>
+      <h2 id="benchmarks-title">How well do earlier versions solve new problems?</h2>
+      <p>On 71 new Netlib LPs, v6 proved <strong>9</strong> optima and v9 proved <strong>23</strong>. Neither v8 nor v10 produced a verified feasible solution on the 7 new MIPLIB cases attempted.</p>
+      <p class="oa-foot">This study covers four linear and quadratic benchmarks. Of 578 entries, 45 were already known. We timed 78 of the 533 new cases and kept all 455 oversized cases in the totals.
+        <a href="#discrete">Combinatorial experiments ↓</a> · <a href="#sweep-bbob">Black-box tests ↓</a></p>
+      <div class="oa-scroll oa-catalog">
+        <table aria-labelledby="benchmarks-title"><thead><tr><th scope="col">Benchmark</th><th scope="col">Listed</th><th scope="col">Used before</th><th scope="col">New, timed</th><th scope="col">New, too large</th><th scope="col">Proven on new cases</th></tr></thead>
+        <tbody><tr data-family="lp"><th scope="row">
+            <a href="https://netlib.org/lp/data/readme">Netlib LP ↗</a> <a href="../benchmarks/lp.csv" download>CSV ↓</a>
+            <small>Linear</small></th><td data-label="Listed">98</td><td data-label="Used before">27</td><td data-label="New, timed">71</td><td data-label="New, too large">0</td><td data-label="Proven on new cases"><b>9 → 23 / 71</b><small>v6 → v9</small></td></tr><tr data-family="mip"><th scope="row">
+            <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 ↗</a> <a href="../benchmarks/mip.csv" download>CSV ↓</a>
+            <small>Mixed integer · Benchmark v2</small></th><td data-label="Listed">240</td><td data-label="Used before">6</td><td data-label="New, timed">7</td><td data-label="New, too large">227</td><td data-label="Proven on new cases"><b>0 → 0 / 234</b><small>v8 → v10</small></td></tr><tr data-family="convex"><th scope="row">
+            <a href="https://www.doc.ic.ac.uk/research/technicalreports/1997/DTR97-6.pdf">Maros–Mészáros ↗</a> <a href="../benchmarks/convex.csv" download>CSV ↓</a>
+            <small>Convex quadratic · MAT</small></th><td data-label="Listed">138</td><td data-label="Used before">12</td><td data-label="New, timed">0</td><td data-label="New, too large">126</td><td data-label="Proven on new cases">Screened only</td></tr><tr data-family="nonconvex"><th scope="row">
+            <a href="https://qplib.zib.de/instances.html">QPLIB ↗</a> <a href="../benchmarks/nonconvex.csv" download>CSV ↓</a>
+            <small>Continuous nonconvex subset</small></th><td data-label="Listed">102</td><td data-label="Used before">0</td><td data-label="New, timed">0</td><td data-label="New, too large">102</td><td data-label="Proven on new cases">Screened only</td></tr></tbody></table>
+      </div>
+      <div id="deadlines" class="oa-deadlines">
+        <div>
+          <h3>How many Netlib optima can we prove in time?</h3>
+          <div class="oa-budgets" role="group" aria-label="Time per run"><input id="oa-budget-100" type="radio" name="deadline" value="0.1" aria-describedby="oa-budget-100-counts">
+            <label for="oa-budget-100">0.1 s</label>
+            <div class="oa-counts" data-budget="0.1" id="oa-budget-100-counts"><div><small>All LPs · v6 → v9</small><b>11 → 11 / 98</b></div><div><small>New LPs · v6 → v9</small><b>0 → 0 / 71</b></div></div><input id="oa-budget-250" type="radio" name="deadline" value="0.25" aria-describedby="oa-budget-250-counts">
+            <label for="oa-budget-250">0.25 s</label>
+            <div class="oa-counts" data-budget="0.25" id="oa-budget-250-counts"><div><small>All LPs · v6 → v9</small><b>22 → 30 / 98</b></div><div><small>New LPs · v6 → v9</small><b>5 → 6 / 71</b></div></div><input id="oa-budget-500" type="radio" name="deadline" value="0.5" aria-describedby="oa-budget-500-counts">
+            <label for="oa-budget-500">0.5 s</label>
+            <div class="oa-counts" data-budget="0.5" id="oa-budget-500-counts"><div><small>All LPs · v6 → v9</small><b>22 → 35 / 98</b></div><div><small>New LPs · v6 → v9</small><b>5 → 9 / 71</b></div></div><input id="oa-budget-1000" type="radio" name="deadline" value="1" aria-describedby="oa-budget-1000-counts" checked>
+            <label for="oa-budget-1000">1 s</label>
+            <div class="oa-counts" data-budget="1" id="oa-budget-1000-counts"><div><small>All LPs · v6 → v9</small><b>25 → 42 / 98</b></div><div><small>New LPs · v6 → v9</small><b>7 → 15 / 71</b></div></div><input id="oa-budget-2000" type="radio" name="deadline" value="2" aria-describedby="oa-budget-2000-counts">
+            <label for="oa-budget-2000">2 s</label>
+            <div class="oa-counts" data-budget="2" id="oa-budget-2000-counts"><div><small>All LPs · v6 → v9</small><b>27 → 46 / 98</b></div><div><small>New LPs · v6 → v9</small><b>9 → 19 / 71</b></div></div><input id="oa-budget-5000" type="radio" name="deadline" value="5" aria-describedby="oa-budget-5000-counts">
+            <label for="oa-budget-5000">5 s</label>
+            <div class="oa-counts" data-budget="5" id="oa-budget-5000-counts"><div><small>All LPs · v6 → v9</small><b>27 → 48 / 98</b></div><div><small>New LPs · v6 → v9</small><b>9 → 21 / 71</b></div></div><input id="oa-budget-10000" type="radio" name="deadline" value="10" aria-describedby="oa-budget-10000-counts">
+            <label for="oa-budget-10000">10 s</label>
+            <div class="oa-counts" data-budget="10" id="oa-budget-10000-counts"><div><small>All LPs · v6 → v9</small><b>27 → 50 / 98</b></div><div><small>New LPs · v6 → v9</small><b>9 → 23 / 71</b></div></div></div>
+          <p class="oa-foot">At 100 ms the versions tie. By one second v9 proves 17 more optima. On the 27 problems both versions proved, median solve time barely changed, from <b>104.8 to 104.7 ms</b>.</p>
+          <a href="../benchmarks/deadlines.csv" download>Counts by deadline · CSV ↓</a>
+        </div>
+        <a href="../benchmarks/deadlines.svg"><img src="../benchmarks/deadlines.svg" width="900" height="470" loading="lazy" alt="Share of Netlib models proved optimal by each deadline for v6 and v9. At 100 ms the versions tie. At 10 s v9 leads on both sets."></a>
+      </div>
+      <p class="oa-foot">We applied these cutoffs to the original 10-second runs. Both runs had to return a proof by the cutoff and pass independent checks. The clock includes process startup, input and output. External checks run separately. Failures stay in the denominator.</p>
+      <details>
+        <summary>Which models ran and why others failed</summary>
+        <p class="oa-foot">We timed the full Netlib set. MIPLIB attempts were limited to 256 columns and 512 rows. <b>Both versions reported <code>import_error</code> on all 7 new cases they attempted.</b> The fallback status hides how far the solver got.
+        <a href="../benchmarks/mip-diagnostics.csv" download>MIPLIB diagnostics · CSV ↓</a></p>
+      <p class="oa-foot">In a separate follow-up, the newer reader accepted six of seven models. Five had exact LP bounds. All five solutions violated integer constraints.
+        <a href="../benchmarks/mip-relaxations.csv" download>Root LP checks · CSV ↓</a></p>
+      <p class="oa-foot">All new convex QPs exceed 8 variables or 64 rows. The smallest continuous nonconvex case has 17 variables, above our limit of 8.</p>
+      <p class="oa-foot">One thread, 10 seconds per attempt. We reversed the version order on the second pass. To count, a result had to pass both times. We checked points against the original MPS at 10⁻⁶ absolute tolerance and replayed certificates exactly on the parsed model. Only archived RSI versions ran here. The peer comparisons below cover previously used cases.</p>
+      </details>
+      <details>
+        <summary>Netlib by size · 8 more proofs at 1,025–2,048 variables</summary>
+        <a href="../benchmarks/coverage.svg" class="oa-size-chart">
+          <img width="900" height="456" loading="lazy" src="../benchmarks/coverage.svg"
+            alt="New Netlib LPs, v6 to v9. 0 of 22 to 8 of 22 proofs at 1,025 to 2,048 variables. Neither proved any larger case.">
+        </a>
+        <p class="oa-foot">Neither version proved any of the 30 larger cases. These groups also differ in sparsity and application. Select the chart to view full size.</p>
+      </details>
+      <details>
+        <summary>Feasible solutions, bounds and proofs on new and prior cases</summary>
+        <div class="oa-scroll" tabindex="0" role="region" aria-label="Results by group">
+          <table><thead><tr><th scope="col">Group</th><th scope="col">Versions</th><th scope="col">Checked feasible</th><th scope="col">With a bound</th><th scope="col">Proven optimal</th></tr></thead><tbody><tr><th scope="row">Netlib LP · new</th><td>v6 → v9</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td></tr><tr><th scope="row">Netlib LP · prior</th><td>v6 → v9</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td></tr><tr><th scope="row">MIPLIB 2017 · new</th><td>v8 → v10</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td></tr><tr><th scope="row">MIPLIB 2017 · prior</th><td>v8 → v10</td><td>6 → 6 / 6</td><td>6 → 6 / 6</td><td>1 → 1 / 6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">On the 6 prior MIPLIB cases, objective matches rose from 2 to 4 at scaled tolerance 10⁻⁶. Both versions proved one optimum. For example, v10 reached the published cost of 11 on pk1, but could only prove a lower bound of 0.
+          <a href="../benchmarks/reference-check.json">Post-run comparison · JSON</a></p>
+        <p class="oa-foot">A feasible solution gives one end of the objective interval. A verified bound gives the other. Matching endpoints prove optimality. The earlier RSI charts below use their original experiments, including generated tests for specific algorithms.</p>
+      </details>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.md">Selection and reproduction ↗</a> ·
+        <a href="../benchmarks/protocol.json">Frozen protocol · JSON</a> ·
+        <a href="../benchmarks/summary.json">Summary · JSON</a> ·
+        <a href="../benchmarks/results.csv" download>Results by model · CSV ↓</a></p>
+    </section>
+  </div>
+    <div class="progress-story">
+    <section id="progress" aria-labelledby="progress-title">
+      <div class="progress-intro"><div><span class="oa-index">01 / RSI progress</span>
+      <h2 id="progress-title">What changed in each round?</h2>
+      <p>In recursive self-improvement (RSI), AI proposes changes to the solver. We test each candidate against the last version for its problem type and verify the results independently. These changes remain experimental. The released CLI is unchanged.</p><p class="stakes"><a href="#round-10">Round 10</a> missed its proof target on generated mixed-integer problems. On a separate, <a href="#stress-10">harder follow-up</a>, v8 proved <strong>2/20</strong> optima and v10 proved <strong>18/20</strong>.</p></div><div class="oa-history" id="trajectory">
       <h2>Optima proved in earlier RSI trials</h2>
       <div class="oa-switch" role="group" aria-label="Optima proved in earlier RSI trials"><input type="radio" id="oa-cover" name="trajectory" checked><label for="oa-cover">MILP</label><input type="radio" id="oa-stress" name="trajectory"><label for="oa-stress">Follow-up</label><input type="radio" id="oa-netlib" name="trajectory"><label for="oa-netlib">Netlib LP</label><input type="radio" id="oa-packing" name="trajectory"><label for="oa-packing">Packing</label><div class="oa-plot oa-cover">
       <svg viewBox="0 0 462 225" role="img" aria-label="v8 20/20, v10 20/20" font-size="16" text-anchor="middle">
@@ -81,95 +216,7 @@
       <p>v8 proved 20 of 20 packing optima, compared with 6 in v7.</p>
     </div></div>
       <small>These trials used generated problems and 27 known Netlib models. A proof had to pass independent checks in all four runs.</small>
-    </div>
-    </div>
-  </div>
-  <div class="content">
-    <div class="progress-story oa-benchmarks">
-    <section id="benchmarks" aria-labelledby="benchmarks-title">
-      <span class="oa-index">Public benchmarks · Retrospective</span>
-      <h2 id="benchmarks-title">How well do earlier versions solve new problems?</h2>
-      <p>Of 578 entries, we had used 45 before. We timed <b>78 of the 533 new cases</b>. The other 455 exceeded size limits. Every new case counts in its benchmark’s denominator, including timeouts and failed checks.</p>
-      <div class="oa-scroll oa-catalog">
-        <table aria-labelledby="benchmarks-title"><thead><tr><th scope="col">Benchmark</th><th scope="col">Listed</th><th scope="col">Used before</th><th scope="col">New, timed</th><th scope="col">New, too large</th><th scope="col">Proven on new cases</th></tr></thead>
-        <tbody><tr data-family="lp"><th scope="row">
-            <a href="https://netlib.org/lp/data/readme">Netlib LP ↗</a> <a href="../benchmarks/lp.csv" download>CSV ↓</a>
-            <small>Linear</small></th><td data-label="Listed">98</td><td data-label="Used before">27</td><td data-label="New, timed">71</td><td data-label="New, too large">0</td><td data-label="Proven on new cases"><b>9 → 23 / 71</b><small>v6 → v9</small></td></tr><tr data-family="mip"><th scope="row">
-            <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 ↗</a> <a href="../benchmarks/mip.csv" download>CSV ↓</a>
-            <small>Mixed integer · Benchmark v2</small></th><td data-label="Listed">240</td><td data-label="Used before">6</td><td data-label="New, timed">7</td><td data-label="New, too large">227</td><td data-label="Proven on new cases"><b>0 → 0 / 234</b><small>v8 → v10</small></td></tr><tr data-family="convex"><th scope="row">
-            <a href="https://www.doc.ic.ac.uk/research/technicalreports/1997/DTR97-6.pdf">Maros–Mészáros ↗</a> <a href="../benchmarks/convex.csv" download>CSV ↓</a>
-            <small>Convex quadratic · MAT</small></th><td data-label="Listed">138</td><td data-label="Used before">12</td><td data-label="New, timed">0</td><td data-label="New, too large">126</td><td data-label="Proven on new cases">Screened only</td></tr><tr data-family="nonconvex"><th scope="row">
-            <a href="https://qplib.zib.de/instances.html">QPLIB ↗</a> <a href="../benchmarks/nonconvex.csv" download>CSV ↓</a>
-            <small>Continuous nonconvex subset</small></th><td data-label="Listed">102</td><td data-label="Used before">0</td><td data-label="New, timed">0</td><td data-label="New, too large">102</td><td data-label="Proven on new cases">Screened only</td></tr></tbody></table>
-      </div>
-      <p class="oa-foot">We timed the full Netlib set. MIPLIB attempts were limited to 256 columns and 512 rows. <b>Both versions reported <code>import_error</code> on all 7 new cases they attempted.</b> The fallback status hides how far the solver got.
-        <a href="../benchmarks/mip-diagnostics.csv" download>MIPLIB diagnostics · CSV ↓</a></p>
-      <p class="oa-foot">In a separate follow-up, the newer reader accepted six of seven models. Five had exact LP bounds. All five solutions violated integer constraints.
-        <a href="../benchmarks/mip-relaxations.csv" download>Root LP checks · CSV ↓</a></p>
-      <p class="oa-foot">All new convex QPs exceed 8 variables or 64 rows. The smallest continuous nonconvex case has 17 variables, above our limit of 8.</p>
-      <p class="oa-foot">One thread, 10 seconds per attempt. We reversed the version order on the second pass. To count, a result had to pass both times. We checked points against the original MPS at 10⁻⁶ absolute tolerance and replayed certificates exactly on the parsed model. Only archived RSI versions ran here. The peer comparisons below cover previously used cases.</p>
-      <details>
-        <summary>Netlib by size · 8 more proofs at 1,025–2,048 variables</summary>
-        <a href="../benchmarks/coverage.svg" class="oa-size-chart">
-          <img width="900" height="456" loading="lazy" src="../benchmarks/coverage.svg"
-            alt="New Netlib LPs, v6 to v9. 0 of 22 to 8 of 22 proofs at 1,025 to 2,048 variables. Neither proved any larger case.">
-        </a>
-        <p class="oa-foot">Neither version proved any of the 30 larger cases. These groups also differ in sparsity and application. Select the chart to view full size.</p>
-      </details>
-      <details>
-        <summary>Feasible solutions, bounds and proofs on new and prior cases</summary>
-        <div class="oa-scroll" tabindex="0" role="region" aria-label="Results by group">
-          <table><thead><tr><th scope="col">Group</th><th scope="col">Versions</th><th scope="col">Checked feasible</th><th scope="col">With a bound</th><th scope="col">Proven optimal</th></tr></thead><tbody><tr><th scope="row">Netlib LP · new</th><td>v6 → v9</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td></tr><tr><th scope="row">Netlib LP · prior</th><td>v6 → v9</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td></tr><tr><th scope="row">MIPLIB 2017 · new</th><td>v8 → v10</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td></tr><tr><th scope="row">MIPLIB 2017 · prior</th><td>v8 → v10</td><td>6 → 6 / 6</td><td>6 → 6 / 6</td><td>1 → 1 / 6</td></tr></tbody></table>
-        </div>
-        <p class="oa-foot">On the 6 prior MIPLIB cases, objective matches rose from 2 to 4 at scaled tolerance 10⁻⁶. Both versions proved one optimum. For example, v10 reached the published cost of 11 on pk1, but could only prove a lower bound of 0.
-          <a href="../benchmarks/reference-check.json">Post-run comparison · JSON</a></p>
-        <p class="oa-foot">A feasible solution gives one end of the objective interval. A verified bound gives the other. Matching endpoints prove optimality. The earlier RSI charts below use their original experiments, including generated tests for specific algorithms.</p>
-      </details>
-      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.md">Selection and reproduction ↗</a> ·
-        <a href="../benchmarks/protocol.json">Frozen protocol · JSON</a> ·
-        <a href="../benchmarks/summary.json">Summary · JSON</a> ·
-        <a href="../benchmarks/results.csv" download>Results by model · CSV ↓</a></p>
-    </section>
-  </div>
-    <div class="progress-story oa-benchmarks">
-    <section id="cvrp" aria-labelledby="cvrp-title">
-      <span class="oa-index">Separate experiment · Vehicle routing heuristics</span>
-      <h2 id="cvrp-title">How close are our routes to the best known?</h2>
-      <p>We tested the full <a href="https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances">CVRPLIB X ↗</a> set, with 100 to 1,000 customers. Iterated local search shortened the Clarke–Wright and 2-opt baseline routes on <b>100/100</b> problems. The median gap to the best known distance fell from <b>5.40% to 4.13%</b>. Median time rose from <b>5.71 to 21.68 ms</b>.</p>
-      <div class="oa-route-study">
-        <a class="oa-size-chart" href="../benchmarks/cvrp/coverage.svg"><img width="900" height="470" loading="lazy" src="../benchmarks/cvrp/coverage.svg"
-          alt="Median gap to the reference and median runtime on a log scale, grouped by number of customers for three methods.">Open full-size chart ↗</a>
-        <div>
-          <h3>What can we verify?</h3>
-          <p class="oa-foot">All three methods passed both checks on all 100 problems. Each customer must be served once and each vehicle must stay within capacity. We also recompute total distance.</p>
-          <p class="oa-foot">Both extensions keep the best plan found so far. This guarantees that the baseline cost cannot get worse. A strict improvement depends on the instance.</p>
-          <p class="oa-foot">The best known distance is a reference. To prove optimality we need a matching, independently verified lower bound. Iterated search proved <b>0/100</b> optima.</p>
-        </div>
-      </div>
-      <details>
-        <summary>Compare all three methods, runtimes and proofs</summary>
-        <p class="oa-foot">The table compares both extensions with the Clarke–Wright and 2-opt baseline. Compared directly with cross-route search, iterated search shortened routes on <b>79 problems</b> and tied on 21.</p>
-        <div class="oa-scroll oa-catalog">
-          <table aria-label="Routing results"><thead><tr><th scope="col">Method</th><th scope="col">Checked</th><th scope="col">Median gap</th><th scope="col">Median time</th><th scope="col">Shorter / same / longer</th><th scope="col">Matched</th><th scope="col">Proven</th></tr></thead><tbody><tr data-method="savings"><th scope="row">Clarke–Wright + 2-opt</th><td data-label="Checked">100/100</td><td data-label="Median gap">5.40%</td><td data-label="Median time">5.71 ms</td><td data-label="Shorter / same / longer">Baseline</td><td data-label="Matched">0</td><td data-label="Proven">0</td></tr><tr data-method="descent"><th scope="row">Cross-route search</th><td data-label="Checked">100/100</td><td data-label="Median gap">4.68%</td><td data-label="Median time">7.15 ms</td><td data-label="Shorter / same / longer">100 / 0 / 0</td><td data-label="Matched">0</td><td data-label="Proven">0</td></tr><tr data-method="iterated"><th scope="row">Iterated local search</th><td data-label="Checked">100/100</td><td data-label="Median gap">4.13%</td><td data-label="Median time">21.68 ms</td><td data-label="Shorter / same / longer">100 / 0 / 0</td><td data-label="Matched">0</td><td data-label="Proven">0</td></tr></tbody></table>
-        </div>
-        <p class="oa-foot">The baseline merges routes using Clarke–Wright savings and shortens each with 2-opt. The second method also moves customers between routes. The third perturbs a plan and repeats local search.</p>
-        <p class="oa-foot">Six hundred deterministic runs. One thread and 5 seconds per run including startup and parsing, with separate checks. We reversed the order for the second pass and scored the longer verified distance per method and problem. Gap = 100 × (distance / best known distance − 1)%. A match means equal distance to the reference. We timed no other solver.
-           <a href="../benchmarks/cvrp/run.json">Run environment · JSON</a> ·
-           <a href="../benchmarks/cvrp/checks.json.gz" download>Lower bounds and checks · JSON.gz ↓</a></p>
-      </details>
-      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/README.md">Method and reproduction ↗</a> ·
-        <a href="../benchmarks/cvrp/instances.csv" download>Instances · CSV ↓</a> ·
-        <a href="../benchmarks/cvrp/protocol.json">Protocol · JSON</a> ·
-        <a href="../benchmarks/cvrp/summary.json">Summary · JSON</a> ·
-        <a href="../benchmarks/cvrp/results.csv" download>Results · CSV ↓</a> ·
-        <a href="../benchmarks/cvrp/routes.jsonl.gz" download>Routes · JSONL.gz ↓</a></p>
-    </section>
-  </div>
-    <div class="progress-story">
-    <section id="progress" aria-labelledby="progress-title">
-      <span class="oa-index">01 / RSI progress</span>
-      <h2 id="progress-title">What changed in each round?</h2>
-      <p>In recursive self-improvement (RSI), AI proposes changes to the solver. We test each candidate against the last version for its problem type and verify the results independently. These changes remain experimental. The released CLI is unchanged.</p>
+    </div></div>
       <div class="oa-row oa-time oa-labels">
         <h3>Runtime change · same 45 problems</h3>
         <span>First run</span><span>Rebuild</span>
@@ -190,40 +237,64 @@
       <p class="oa-foot">Each percentage compares the sum of per-problem median times with that round’s baseline. In a separate direct test, v4 took <b>55.62% less time</b> than the product. Four problems accounted for about 96% of the saving.
         <a href="#timing-chart">Timing chart →</a> · <a href="#defaults-v4">Direct comparison →</a></p>
       <div class="oa-row oa-proof oa-labels">
-        <h3>Proven optima · different test sets</h3>
-        <span>Before → after / total</span><span>Change</span>
+        <h3>Quality and time by round
+          <small class="oa-compact-note">Optima proved · Median solve + check time on shared problems</small></h3>
+        <span>Proven optima</span><span>Gain</span>
+        <span>Median solve + check</span>
       </div>
       <a class="oa-row oa-proof" data-round="5" href="#round-5">
           <span class="oa-version">v5</span><span><b>Binary knapsack</b><small>Dynamic programming found all 180 reference values. 35 still lack a proof.</small></span>
           <span class="oa-bar">133 → 145 / 180
             <span aria-hidden="true"><i style="width:73.889%"></i><i style="width:6.667%"></i></span>
-          </span><strong>+12</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
+          </span><strong>+12</strong>
+          <span class="oa-cost">10.5 → 6.5 ms<small>133 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
           <span class="oa-version">v6</span><span><b>Netlib linear programs</b><small>Exact arithmetic verified the LP solutions. Eight of 17 additional models passed.</small></span>
           <span class="oa-bar">4 → 18 / 27
             <span aria-hidden="true"><i style="width:14.815%"></i><i style="width:51.852%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
+          </span><strong>+14</strong>
+          <span class="oa-cost">46.0 → 67.3 ms<small>4 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
           <span class="oa-version">v7</span><span><b>Generated integer programs</b><small>All 14 new proofs came from residual minimization. Packing stayed at 6/20.</small></span>
           <span class="oa-bar">32 → 46 / 60
             <span aria-hidden="true"><i style="width:53.333%"></i><i style="width:23.333%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
-          <span class="oa-version">v8</span><span><b>New integer packing problems</b><small>One solution improved. Median time rose from 202 to 295 ms. All 20 earlier cases now have proofs.</small></span>
+          </span><strong>+14</strong>
+          <span class="oa-cost">40.7 → 85.5 ms<small>32 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
+          <span class="oa-version">v8</span><span><b>New integer packing problems</b><small>One solution improved. All 20 earlier cases now have proofs.</small></span>
           <span class="oa-bar">8 → 19 / 20
             <span aria-hidden="true"><i style="width:40.000%"></i><i style="width:55.000%"></i></span>
-          </span><strong>+11</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
+          </span><strong>+11</strong>
+          <span class="oa-cost">152.7 → 155.2 ms<small>8 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
           <span class="oa-version">v9</span><span><b>New LPs with explicit bounds</b><small>Compared with the previous LP method, v6. On Netlib, v9 proved 27/27.</small></span>
           <span class="oa-bar">12 → 60 / 60
             <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
-          </span><strong>+48</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
+          </span><strong>+48</strong>
+          <span class="oa-cost">42.5 → 68.0 ms<small>12 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
           <span class="oa-version">v10</span><span><b>New mixed-integer covering problems</b><small>Missed the target of four more proofs. On a separate set of 12 residual problems, v10 cut costs on 12.</small></span>
           <span class="oa-bar">20 → 20 / 20
             <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
-          </span><strong>0</strong><span aria-hidden="true">↗</span></a>
-      <p class="oa-foot">Compare counts within each row. In v7 we proved a lower bound on all 60 cases but optimality on only 46. In v8 through v10 the main score uses new problems. Earlier cases are separate checks for regressions.</p>
+          </span><strong>0</strong>
+          <span class="oa-cost">90.0 → 90.8 ms<small>20 shared proofs</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">Read each row from baseline to candidate. Counts include every problem. Times compare only problems both versions proved optimal in all four runs. The test sets differ across rounds. In v7, 14 more proofs came with longer waits on the 32 shared problems.</p>
+      <details id="round-times">
+        <summary>Solve time, verification and slower cases · v5–v10</summary>
+        <p class="oa-foot">Time covers only the problems both versions proved optimal in all four attempts. The proof count covers the whole set. The separate v10 follow-up shares only two proven cases.</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="Solve time, verification and slower cases · v5–v10">
+          <table><caption>Milliseconds · median unless marked P90</caption>
+          <thead><tr><th scope="col">Test · solver</th><th scope="col">Optima</th><th scope="col">Timed</th><th scope="col">Solve</th><th scope="col">Check</th><th scope="col">Total</th><th scope="col">Total P90</th></tr></thead><tbody><tr data-timing="v5/v4"><th scope="row">v5 · v4</th><td>133/180</td><td>133</td><td>7.0</td><td>3.6</td><td>10.5</td><td>70.4</td></tr><tr data-timing="v5/v5"><th scope="row">v5 · v5</th><td>145/180</td><td>133</td><td>3.6</td><td>2.9</td><td>6.5</td><td>21.3</td></tr><tr data-timing="v6/v5"><th scope="row">v6 · v5</th><td>4/27</td><td>4</td><td>39.5</td><td>6.4</td><td>46.0</td><td>125.4</td></tr><tr data-timing="v6/v6"><th scope="row">v6 · v6</th><td>18/27</td><td>4</td><td>64.3</td><td>2.9</td><td>67.3</td><td>76.0</td></tr><tr data-timing="v7/v6"><th scope="row">v7 · v6</th><td>32/60</td><td>32</td><td>34.9</td><td>5.4</td><td>40.7</td><td>143.0</td></tr><tr data-timing="v7/v7"><th scope="row">v7 · v7</th><td>46/60</td><td>32</td><td>81.0</td><td>3.3</td><td>85.5</td><td>184.2</td></tr><tr data-timing="v8/v7"><th scope="row">v8 · v7</th><td>8/20</td><td>8</td><td>142.3</td><td>8.8</td><td>152.7</td><td>361.1</td></tr><tr data-timing="v8/v8"><th scope="row">v8 · v8</th><td>19/20</td><td>8</td><td>145.5</td><td>8.8</td><td>155.2</td><td>361.0</td></tr><tr data-timing="v9/v6"><th scope="row">v9 · v6</th><td>12/60</td><td>12</td><td>36.1</td><td>5.6</td><td>42.5</td><td>51.3</td></tr><tr data-timing="v9/v9"><th scope="row">v9 · v9</th><td>60/60</td><td>12</td><td>65.7</td><td>2.4</td><td>68.0</td><td>69.9</td></tr><tr data-timing="v10/v8"><th scope="row">v10 · v8</th><td>20/20</td><td>20</td><td>84.4</td><td>5.8</td><td>90.0</td><td>110.5</td></tr><tr data-timing="v10/v10"><th scope="row">v10 · v10</th><td>20/20</td><td>20</td><td>85.1</td><td>6.2</td><td>90.8</td><td>110.5</td></tr><tr data-timing="v10-stress/v8"><th scope="row">v10 follow-up · v8</th><td>2/20</td><td>2</td><td>170.8</td><td>12.2</td><td>184.2</td><td>243.9</td></tr><tr data-timing="v10-stress/v10"><th scope="row">v10 follow-up · v10</th><td>18/20</td><td>2</td><td>171.9</td><td>12.1</td><td>183.9</td><td>242.6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">We add solve and external check time per attempt, then take the median of four attempts per model. Across models we show the median and the 90th percentile. With fewer than ten models, P90 is the slowest model. Checks include evidence handling where applicable.
+          <a href="../rsi-history/quality-time.csv" download>All timings · CSV ↓</a></p>
+      </details>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Commercial comparison</span>
       <h2 id="gap-title">How far are we from COPT?</h2>
-      <p>We compared v9 on linear programs and v10 on mixed-integer programs. The LP comparison measures coverage and speed. The integer comparison measures the quality of solutions within the time limit.</p>
+      <p>On 27 linear programs, v9 matched COPT on coverage and took longer. On six mixed-integer programs we compare costs and bounds under a common 10-second limit.</p>
       <div class="oa-pair">
         <div>
           <h3>Linear programs · v9</h3>
@@ -238,7 +309,7 @@
           <b>27/27</b></div><div class="oa-lp"><span>HiGHS</span>
           <span aria-hidden="true"><i style="width:100.000%"></i></span>
           <b>27/27</b></div>
-          <p>v9 proved 27 optima. Both peers reported numerical optimality on all 27. Median time before external checks was 98.23 ms for v9, 77.03 for COPT and 66.44 for HiGHS.</p>
+          <p>v9 proved 27 optima. Both peers reported numerical optimality on all 27. Before external checks, median times were 98.23 ms for v9, 77.03 for COPT and 66.44 for HiGHS. At the 90th percentile, v9 took <b>300.0 ms</b> and COPT <b>79.9 ms</b>.</p>
           <a href="#round-9">Inspect the LP results →</a>
         </div>
         <div>
@@ -249,10 +320,21 @@
           <b>vs COPT</b><span>3 better</span><span>2 tied</span><span>1 worse</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
           <b>vs HiGHS</b><span>4 better</span><span>1 tied</span><span>1 worse</span></div>
           <p>Compared with v8, v10 found better solutions on 4 models and stronger lower bounds on 3. Both peers beat v10 on gen-ip054, where our cost exceeded COPT’s by 48.05.</p>
+          <p>Median solve time rose from <b>307.6 to 970.7 ms</b>. Our search can stop at a work limit. Peers often used the full time budget. These completion times cannot tell us who reached the same quality first.</p>
           <a href="#round-10">Inspect the matched integer results →</a>
         </div>
       </div>
       <p class="oa-foot"><b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases have no matched comparison with these peers. We have no matched runs with Gurobi, CPLEX or BARON.</p>
+      <details id="peer-times">
+        <summary>Solve and verification times · Netlib and MIPLIB</summary>
+        <p class="oa-foot">All solvers returned checked feasible solutions in all four runs. The objective values and stopping rules differ. COPT and HiGHS report numerical optimality. Our counts require exact proofs.</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="Solve and verification times · Netlib and MIPLIB">
+          <table><caption>Milliseconds · median unless marked P90</caption>
+          <thead><tr><th scope="col">Test · solver</th><th scope="col">Optima</th><th scope="col">Timed</th><th scope="col">Solve</th><th scope="col">Check</th><th scope="col">Total</th><th scope="col">Total P90</th></tr></thead><tbody><tr data-timing="v9-netlib/v9"><th scope="row">Netlib · v9</th><td>27/27</td><td>27</td><td>98.2</td><td>18.1</td><td>113.9</td><td>344.1</td></tr><tr data-timing="v9-netlib/copt"><th scope="row">Netlib · COPT</th><td>27/27</td><td>27</td><td>77.0</td><td>8.0</td><td>84.7</td><td>113.5</td></tr><tr data-timing="v9-netlib/highs"><th scope="row">Netlib · HiGHS</th><td>27/27</td><td>27</td><td>66.4</td><td>8.1</td><td>75.4</td><td>98.5</td></tr><tr data-timing="v10-miplib/v8"><th scope="row">MIPLIB · v8</th><td>1/6</td><td>6</td><td>307.6</td><td>13.7</td><td>323.2</td><td>525.4</td></tr><tr data-timing="v10-miplib/v10"><th scope="row">MIPLIB · v10</th><td>1/6</td><td>6</td><td>970.7</td><td>30.6</td><td>1003.7</td><td>2393.9</td></tr><tr data-timing="v10-miplib/copt"><th scope="row">MIPLIB · COPT</th><td>1/6</td><td>6</td><td>9766.3</td><td>4.1</td><td>9769.5</td><td>9798.4</td></tr><tr data-timing="v10-miplib/highs"><th scope="row">MIPLIB · HiGHS</th><td>0/6</td><td>6</td><td>9761.1</td><td>4.0</td><td>9765.1</td><td>9769.0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">We add solve and external check time per attempt, then take the median of four attempts per model. Across models we show the median and the 90th percentile. With fewer than ten models, P90 is the slowest model. Checks include evidence handling where applicable.
+          <a href="../rsi-history/quality-time.csv" download>All timings · CSV ↓</a></p>
+      </details>
       <p class="oa-foot">On <b>neos5</b>, both versions found a solution costing 15. The verified lower bound rose from 13 to 13.75. COPT reported a numerical lower bound of 14.
         <a href="../rsi-v10/bounds.csv">Bounds and gaps · CSV</a>
       </p>
@@ -295,10 +377,14 @@
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / Next experiments</span>
       <h2 id="next-title">What would count as progress?</h2>
+      <p>Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.</p>
       <ol>
-        <li><b>Integer programs</b><span>Tighten the bounds on the 5 open MIPLIB cases. Compare with COPT and HiGHS on larger public models held out from development.</span></li>
-        <li><b>Linear programs</b><span>Test larger public LPs under the same time limit and keep all 27 Netlib proofs. Report solve time and proof verification time separately.</span></li>
+        <li><b>Integer programs</b><span>Keep the six original MIPLIB solutions and tighten the 5 remaining gaps. Compare with COPT and HiGHS on larger public models held out from development.</span></li>
+        <li><b>Linear programs</b><span>Test larger public LPs under the same time limit and keep all 50 Netlib proofs. Report solve time and proof verification time separately.</span></li>
         <li><b>Nonconvex problems</b><span>We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.</span></li>
+        <li><b>Combinatorial optimization</b><span>Try larger knapsack and assignment problems. Compare scheduling and routing methods at equal time limits, measuring solution quality and certified bounds separately.</span></li>
+        <li><b>Convex optimization</b><span>Expand beyond eight variables and verify optimality certificates on larger public quadratic programs.</span></li>
+        <li><b>Black-box optimization</b><span>Compare tuning algorithms on unseen functions and seeds. Track how often each method reaches a target within the same evaluation budget.</span></li>
       </ol>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md">Full research plan on GitHub ↗</a>
     </section>
@@ -502,6 +588,54 @@
   <div class="sweep-links"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v5/README.md">Methods and limitations ↗</a><a href="../rsi-v5/curves.svg">All four plots</a><a href="../rsi-v5/protocol.json">Protocol</a><a href="../rsi-v5/paired.csv">1,920 runs</a><a href="../rsi-v5/proofs.jsonl.gz">Proof archive</a></div>
 </section>
 </details>
+    <details class="oa-chapter" id="discrete">
+      <summary>Combinatorial optimization · Packing, assignment, scheduling and routing</summary>
+      <div class="discrete-studies">
+        <p>For each problem we check feasibility first. We report the quality of a heuristic solution separately from any proof that limits how much it can improve.</p>
+        <a href="#round-5">Knapsack ↗</a>
+        <a href="#round-8">Integer packing ↗</a>
+        <a href="#tracks">Assignment and traveling salesperson ↗</a>
+        <a href="#sweep-schedule">Project scheduling ↗</a>
+        <a href="#cvrp">Vehicle routing ↗</a>
+        <details class="route-evidence">
+          <summary>Vehicle routing · CVRPLIB X results and route checks</summary>
+          <div class="progress-story oa-benchmarks">
+    <section id="cvrp" aria-labelledby="cvrp-title">
+      <span class="oa-index">Separate experiment · Vehicle routing heuristics</span>
+      <h2 id="cvrp-title">How close are our routes to the best known?</h2>
+      <p>We tested the full <a href="https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances">CVRPLIB X ↗</a> set, with 100 to 1,000 customers. Iterated local search shortened the Clarke–Wright and 2-opt baseline routes on <b>100/100</b> problems. The median gap to the best known distance fell from <b>5.40% to 4.13%</b>. Median time rose from <b>5.71 to 21.68 ms</b>.</p>
+      <div class="oa-route-study">
+        <a class="oa-size-chart" href="../benchmarks/cvrp/coverage.svg"><img width="900" height="470" loading="lazy" src="../benchmarks/cvrp/coverage.svg"
+          alt="Median gap to the reference and median runtime on a log scale, grouped by number of customers for three methods.">Open full-size chart ↗</a>
+        <div>
+          <h3>What can we verify?</h3>
+          <p class="oa-foot">All three methods passed both checks on all 100 problems. Each customer must be served once and each vehicle must stay within capacity. We also recompute total distance.</p>
+          <p class="oa-foot">Both extensions keep the best plan found so far. This guarantees that the baseline cost cannot get worse. A strict improvement depends on the instance.</p>
+          <p class="oa-foot">The best known distance is a reference. To prove optimality we need a matching, independently verified lower bound. Iterated search proved <b>0/100</b> optima.</p>
+        </div>
+      </div>
+      <details>
+        <summary>Compare all three methods, runtimes and proofs</summary>
+        <p class="oa-foot">The table compares both extensions with the Clarke–Wright and 2-opt baseline. Compared directly with cross-route search, iterated search shortened routes on <b>79 problems</b> and tied on 21.</p>
+        <div class="oa-scroll oa-catalog">
+          <table aria-label="Routing results"><thead><tr><th scope="col">Method</th><th scope="col">Checked</th><th scope="col">Median gap</th><th scope="col">Median time</th><th scope="col">Shorter / same / longer</th><th scope="col">Matched</th><th scope="col">Proven</th></tr></thead><tbody><tr data-method="savings"><th scope="row">Clarke–Wright + 2-opt</th><td data-label="Checked">100/100</td><td data-label="Median gap">5.40%</td><td data-label="Median time">5.71 ms</td><td data-label="Shorter / same / longer">Baseline</td><td data-label="Matched">0</td><td data-label="Proven">0</td></tr><tr data-method="descent"><th scope="row">Cross-route search</th><td data-label="Checked">100/100</td><td data-label="Median gap">4.68%</td><td data-label="Median time">7.15 ms</td><td data-label="Shorter / same / longer">100 / 0 / 0</td><td data-label="Matched">0</td><td data-label="Proven">0</td></tr><tr data-method="iterated"><th scope="row">Iterated local search</th><td data-label="Checked">100/100</td><td data-label="Median gap">4.13%</td><td data-label="Median time">21.68 ms</td><td data-label="Shorter / same / longer">100 / 0 / 0</td><td data-label="Matched">0</td><td data-label="Proven">0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">The baseline merges routes using Clarke–Wright savings and shortens each with 2-opt. The second method also moves customers between routes. The third perturbs a plan and repeats local search.</p>
+        <p class="oa-foot">Six hundred deterministic runs. One thread and 5 seconds per run including startup and parsing, with separate checks. We reversed the order for the second pass and scored the longer verified distance per method and problem. Gap = 100 × (distance / best known distance − 1)%. A match means equal distance to the reference. We timed no other solver.
+           <a href="../benchmarks/cvrp/run.json">Run environment · JSON</a> ·
+           <a href="../benchmarks/cvrp/checks.json.gz" download>Lower bounds and checks · JSON.gz ↓</a></p>
+      </details>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/README.md">Method and reproduction ↗</a> ·
+        <a href="../benchmarks/cvrp/instances.csv" download>Instances · CSV ↓</a> ·
+        <a href="../benchmarks/cvrp/protocol.json">Protocol · JSON</a> ·
+        <a href="../benchmarks/cvrp/summary.json">Summary · JSON</a> ·
+        <a href="../benchmarks/cvrp/results.csv" download>Results · CSV ↓</a> ·
+        <a href="../benchmarks/cvrp/routes.jsonl.gz" download>Routes · JSONL.gz ↓</a></p>
+    </section>
+  </div>
+        </details>
+      </div>
+    </details>
     <details class="oa-chapter">
       <summary>v1–v4 · Where the time savings came from</summary>
     <section class="section" id="impact" aria-label="RSI results and commercial gap">
@@ -1305,8 +1439,6 @@ cargo build --locked -p optimize-cli --bin oa
 </div>
 <div class="task-group">
   <h3>Phase 3 · Solve larger problems within the same budget</h3>
-  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Add a routing benchmark</span></summary><p>CVRPLIB X supplies 100 cases with original inputs, checked routes, independent bounds and a separate score for solution quality.</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test heuristic quality over time</span></summary><p>Keep X for regression. Reserve additional public CVRP families and compare against established routing solvers such as PyVRP under common time limits. Freeze seeds, distance rounding and fleet rules. Publish time to first feasible route, gap over time and failure counts. Keep TSP, knapsack, assignment and project scheduling scores separate.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Establish public benchmarks</span></summary><p>Four public catalogs include prior use, input hashes, all exclusions and 444 archived trials. Generated benchmarks serve as separate diagnostics and scaling tests.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Freeze the next public comparison before development</span></summary><p>Group related models by application, reserve unseen families and publish the resource and proof criteria. Keep the 111 timed cases as regressions. Report every family separately.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Certify integer solution quality</span></summary><p>Round 7 checks LP prices and integrality-based rounding. On 60 generated models it added 28 certified intervals, including 14 new optima.</p></details>
@@ -1318,6 +1450,9 @@ cargo build --locked -p optimize-cli --bin oa
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Prove more 0–1 knapsack optima</span></summary><p>On 180 fresh synthetic problems, round 5 raised the number of verified optima from 133 to 145. Lean verifies a 49-node proof for one of the 60 separate regression cases.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Evaluate five solver tracks independently</span></summary><p>The 211-entry experiment includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the proof counts.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Match scheduling budgets</span></summary><p>At 64 constructions each on 48 J30 instances, LNS won 18 and lost 4 against random restarts. Constraint propagation closed 7 more LNS bounds.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Report combinatorial studies by application</span></summary><p>Publish separate evidence for knapsack, assignment and TSP, project scheduling and vehicle routing. Keep heuristic quality and independent bounds separate.</p></details>
+  <details class="task" data-status="done"><summary><span class="state">Done</span><span>Reconstruct historical timing</span></summary><p>The Netlib curve shows 11 proofs each at 100 ms and 25 versus 42 at one second for v6 and v9. Paired timings split solve time from external checks and show the median and P90.</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Record when each target is reached</span></summary><p>On unused public problems, compare time to the first feasible solution, a specified gap, a proof and independent verification. Publish quality curves by size and failure counts. Compare heuristics at fixed deadlines and include evaluation counts for black-box methods. Keep previously used cases for regression.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Test harder nonconvex and discrete cases</span></summary><p>Narrow the HS71 bound and extend the search to mixed-integer polynomial models. Investigate the four losses to random restarts on the initial 48 schedules and the 29 losses on the 432 additional schedules. Test longer tours on fresh inputs. Keep exact proofs separate from reference matches.</p></details>
   <details class="task" data-status="todo"><summary><span class="state">Open</span><span>Validate black-box generalization</span></summary><p>Extend the 600-problem study to new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.</p></details>
   <details class="task" data-status="done"><summary><span class="state">Done</span><span>Expand continuous LP support</span></summary><p>The exact sparse revised simplex implementation reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.</p></details>

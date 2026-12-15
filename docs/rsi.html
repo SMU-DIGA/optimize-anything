@@ -448,7 +448,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   display:block; color:var(--accent); font:650 13px/1.5 ui-monospace,monospace;
   text-transform:uppercase; letter-spacing:.095em;
 }
-.progress-story>section>h2 {font-size:clamp(1.65rem,2.9vw,2.4rem); letter-spacing:-.035em; line-height:1.2; margin:10px 0 15px; color:var(--dark)}
+.progress-story>section>h2, .progress-intro #progress-title {font-size:clamp(1.65rem,2.9vw,2.4rem); letter-spacing:-.035em; line-height:1.2; margin:10px 0 15px; color:var(--dark)}
 .progress-story h3 {font-size:18px; margin:0; letter-spacing:-.01em; line-height:1.35; color:var(--dark)}
 .progress-story p {margin:0; color:var(--soft); max-width:87ch; line-height:1.6; text-wrap:pretty}
 .progress-story a {color:var(--accent); font-weight:600; text-underline-offset:4px}
@@ -464,8 +464,10 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-row strong {font-size:19px; color:var(--accent)}
 .progress-story .oa-repeat {color:var(--soft)}
 .progress-story a.oa-row>:last-child {font-size:17px; color:var(--accent)}
-.progress-story .oa-proof {grid-template-columns:36px minmax(0,1fr) 220px 64px 20px; padding:16px 0}
+.progress-story .oa-proof {grid-template-columns:36px minmax(0,1fr) minmax(125px,18%) 50px 178px 20px; padding:16px 0}
+.progress-story .oa-cost {font-size:17px; font-weight:650; color:var(--dark)}
 .progress-story .oa-proof small {display:block; color:var(--soft); font-size:14px; font-weight:400; line-height:1.5; margin-top:3px}
+.progress-story .oa-proof .oa-compact-note {display:none}
 .progress-story a.oa-row .oa-bar {text-align:left; font-weight:600}
 .progress-story .oa-bar>span,.progress-story .oa-lp>span:nth-child(2) {display:flex; margin-top:5px; height:9px; border-radius:2px; background:#e4ece9; overflow:hidden}
 .progress-story .oa-bar i:first-child {background:#87afa6}
@@ -506,8 +508,18 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-scroll :is(th,td) {padding:10px; border-bottom:1px solid var(--rule); font-variant-numeric:tabular-nums; text-align:right}
 .progress-story .oa-scroll tr th:first-child {text-align:left; position:sticky; left:0; background:#eff5f3}
 .progress-story .oa-scroll td:nth-of-type(2) {color:var(--accent); font-weight:650}
+.progress-story .oa-statistics caption {text-align:left; padding:8px 0; color:var(--soft); font-size:14px}
+.progress-story .oa-statistics td:nth-of-type(2) {color:inherit; font-weight:400}
+.progress-story .oa-statistics td:nth-of-type(5) {color:var(--accent); font-weight:650}
+.progress-story .oa-statistics tbody tr:nth-child(even) {background:var(--light)}
 .progress-story .oa-back {margin-top:8px; font-size:15px}
 .progress-story .oa-history {max-width:580px}
+.progress-intro {display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:5%; margin-bottom:26px}
+.progress-intro .stakes {margin-top:18px}
+@media (max-width:760px) {
+  .progress-intro {display:block}
+  .progress-intro .oa-history {margin-top:20px}
+}
 .progress-story ol {list-style:none; padding:0; margin:24px 0; counter-reset:priority}
 .progress-story li {display:grid; grid-template-columns:36px 210px 1fr; gap:12px; padding:17px 0; border-block-start:1px solid var(--rule); counter-increment:priority; margin:0}
 .progress-story li::before {content:counter(priority,decimal-leading-zero); font:600 15px/1.6 ui-monospace,monospace; color:var(--accent)}
@@ -547,7 +559,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 @media (max-width:920px) {
   .progress-story .oa-pair {grid-template-columns:1fr; gap:16px}
   .progress-story .oa-row {column-gap:10px}
-  .progress-story .oa-proof {grid-template-columns:28px minmax(0,1fr) 158px 56px 18px}
+  .progress-story .oa-proof {grid-template-columns:28px minmax(0,1fr) 130px 38px 158px 18px}
   .progress-story .oa-time {grid-template-columns:28px minmax(0,1fr) 86px 86px 18px}
   .progress-story li {grid-template-columns:26px 172px 1fr}
 }
@@ -569,6 +581,18 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   .progress-story .oa-record {font-size:14px}
   .progress-story li {grid-template-columns:26px 1fr; row-gap:4px}
   .progress-story li span {grid-column:2}
+}
+@media (max-width:760px) {
+  .progress-story .oa-row.oa-proof {grid-template-columns:30px minmax(0,1fr) auto 16px; gap:9px 8px; align-items:start}
+  .progress-story .oa-proof.oa-labels h3 {grid-column:1/-1}
+  .progress-story .oa-proof.oa-labels span {display:none}
+  .progress-story .oa-proof .oa-compact-note {display:block}
+  .progress-story a.oa-proof>:nth-child(2) {grid-column:2/4}
+  .progress-story a.oa-proof>:last-child {grid-column:4; grid-row:1}
+  .progress-story a.oa-proof .oa-bar {grid-column:2; grid-row:2}
+  .progress-story a.oa-proof strong {grid-column:3; grid-row:2}
+  .progress-story a.oa-proof .oa-cost {grid-column:2/4; text-align:left; white-space:normal; font-size:16px}
+  .progress-story .oa-cost small {display:inline-block; margin:0 0 0 6px}
 }
 @media (max-width:360px) {
   .oa-history {padding:16px}
@@ -641,7 +665,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <div class="hero">
     <div class="eyebrow">递归自我改进实验 · 2026 年 12 月 15 日</div>
     <h1>RSI 逐轮实验报告</h1>
-    <p class="note">十轮 RSI 之外，<a href="project/index.zh-CN.html#cvrp">CVRPLIB X 车辆路径实验</a>在 100 道题上比较三种启发式方法。缩短可行路线能降低成本，证明最优还需要与成本相等的下界。</p>
+    <p class="note">从生产计划、任务调度到工程设计，查看我们<a href="project/index.zh-CN.html#problems">希望覆盖的经典优化场景</a>，了解每类问题的测试方式和当前限制。</p>
   </div>
 
   <div class="progress-story">
@@ -669,40 +693,64 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <p class="oa-foot">逐题取耗时中位数再加总，与各轮基线对比。另一次直接对照中，v4 比产品版<b>少用 55.62% 的时间</b>，约 96% 的节省来自 4 道题。
         <a href="#timing-chart">计时曲线 →</a> · <a href="#defaults-v4">查看直接对照 →</a></p>
       <div class="oa-row oa-proof oa-labels">
-        <h3>已证明最优 · 每轮题集不同</h3>
-        <span>之前 → 之后 / 总数</span><span>变化</span>
+        <h3>各轮解质量与耗时
+          <small class="oa-compact-note">证明最优题数 · 同题求解与核验合计耗时的中位数</small></h3>
+        <span>证明最优 / 总数</span><span>增量</span>
+        <span>求解与核验合计中位数</span>
       </div>
       <a class="oa-row oa-proof" data-round="5" href="#round-5">
           <span class="oa-version">v5</span><span><b>0–1 背包</b><small>动态规划找到全部 180 个参考值，其中 35 题仍缺最优证明。</small></span>
           <span class="oa-bar">133 → 145 / 180
             <span aria-hidden="true"><i style="width:73.889%"></i><i style="width:6.667%"></i></span>
-          </span><strong>+12</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
+          </span><strong>+12</strong>
+          <span class="oa-cost">10.5 → 6.5 ms<small>共同证明最优 133 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
           <span class="oa-version">v6</span><span><b>Netlib 线性规划</b><small>用有理数复核单纯形法的解，新增的 17 题中有 8 题通过。</small></span>
           <span class="oa-bar">4 → 18 / 27
             <span aria-hidden="true"><i style="width:14.815%"></i><i style="width:51.852%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
+          </span><strong>+14</strong>
+          <span class="oa-cost">46.0 → 67.3 ms<small>共同证明最优 4 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
           <span class="oa-version">v7</span><span><b>合成整数规划</b><small>14 个新证明全部来自残差最小化，装填问题仍只证明了 6/20。</small></span>
           <span class="oa-bar">32 → 46 / 60
             <span aria-hidden="true"><i style="width:53.333%"></i><i style="width:23.333%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
-          <span class="oa-version">v8</span><span><b>整数装填新题</b><small>1 题的解更好。中位耗时从 202 增至 295 毫秒。另测的 20 道旧题均已证明最优。</small></span>
+          </span><strong>+14</strong>
+          <span class="oa-cost">40.7 → 85.5 ms<small>共同证明最优 32 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
+          <span class="oa-version">v8</span><span><b>整数装填新题</b><small>1 题的解更好。另测的 20 道旧题均已证明最优。</small></span>
           <span class="oa-bar">8 → 19 / 20
             <span aria-hidden="true"><i style="width:40.000%"></i><i style="width:55.000%"></i></span>
-          </span><strong>+11</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
+          </span><strong>+11</strong>
+          <span class="oa-cost">152.7 → 155.2 ms<small>共同证明最优 8 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
           <span class="oa-version">v9</span><span><b>带显式边界的线性规划新题</b><small>对照上一版线性规划算法 v6。另测 27 道 Netlib 旧题，v9 证明了 27 题最优。</small></span>
           <span class="oa-bar">12 → 60 / 60
             <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
-          </span><strong>+48</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
+          </span><strong>+48</strong>
+          <span class="oa-cost">42.5 → 68.0 ms<small>共同证明最优 12 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
           <span class="oa-version">v10</span><span><b>混合整数覆盖新题</b><small>未达到新增 4 份证明的门槛。另测 12 道残差最小化新题，其中 12 题成本降低。</small></span>
           <span class="oa-bar">20 → 20 / 20
             <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
-          </span><strong>0</strong><span aria-hidden="true">↗</span></a>
-      <p class="oa-foot">每行只比较同一批题。在第 7 轮的 60 题中，全部都有可验证下界，只有 46 题证明最优。第 8 至 10 轮以新题计分，旧题单独检查是否退步。</p>
+          </span><strong>0</strong>
+          <span class="oa-cost">90.0 → 90.8 ms<small>共同证明最优 20 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。</p>
+      <details id="round-times">
+        <summary>分开看求解、核验与较慢题目的耗时 · v5–v10</summary>
+        <p class="oa-foot">耗时只统计两版各跑四次都证明最优的题，证明数统计整组。v10 单独补测的两版仅有两道题共同证明最优。</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="分开看求解、核验与较慢题目的耗时 · v5–v10">
+          <table><caption>单位为毫秒，除 P90 外均为中位数</caption>
+          <thead><tr><th scope="col">题组 · 求解器</th><th scope="col">最优数</th><th scope="col">计时题数</th><th scope="col">求解</th><th scope="col">核验</th><th scope="col">合计</th><th scope="col">合计 P90</th></tr></thead><tbody><tr data-timing="v5/v4"><th scope="row">v5 · v4</th><td>133/180</td><td>133</td><td>7.0</td><td>3.6</td><td>10.5</td><td>70.4</td></tr><tr data-timing="v5/v5"><th scope="row">v5 · v5</th><td>145/180</td><td>133</td><td>3.6</td><td>2.9</td><td>6.5</td><td>21.3</td></tr><tr data-timing="v6/v5"><th scope="row">v6 · v5</th><td>4/27</td><td>4</td><td>39.5</td><td>6.4</td><td>46.0</td><td>125.4</td></tr><tr data-timing="v6/v6"><th scope="row">v6 · v6</th><td>18/27</td><td>4</td><td>64.3</td><td>2.9</td><td>67.3</td><td>76.0</td></tr><tr data-timing="v7/v6"><th scope="row">v7 · v6</th><td>32/60</td><td>32</td><td>34.9</td><td>5.4</td><td>40.7</td><td>143.0</td></tr><tr data-timing="v7/v7"><th scope="row">v7 · v7</th><td>46/60</td><td>32</td><td>81.0</td><td>3.3</td><td>85.5</td><td>184.2</td></tr><tr data-timing="v8/v7"><th scope="row">v8 · v7</th><td>8/20</td><td>8</td><td>142.3</td><td>8.8</td><td>152.7</td><td>361.1</td></tr><tr data-timing="v8/v8"><th scope="row">v8 · v8</th><td>19/20</td><td>8</td><td>145.5</td><td>8.8</td><td>155.2</td><td>361.0</td></tr><tr data-timing="v9/v6"><th scope="row">v9 · v6</th><td>12/60</td><td>12</td><td>36.1</td><td>5.6</td><td>42.5</td><td>51.3</td></tr><tr data-timing="v9/v9"><th scope="row">v9 · v9</th><td>60/60</td><td>12</td><td>65.7</td><td>2.4</td><td>68.0</td><td>69.9</td></tr><tr data-timing="v10/v8"><th scope="row">v10 · v8</th><td>20/20</td><td>20</td><td>84.4</td><td>5.8</td><td>90.0</td><td>110.5</td></tr><tr data-timing="v10/v10"><th scope="row">v10 · v10</th><td>20/20</td><td>20</td><td>85.1</td><td>6.2</td><td>90.8</td><td>110.5</td></tr><tr data-timing="v10-stress/v8"><th scope="row">v10 补测 · v8</th><td>2/20</td><td>2</td><td>170.8</td><td>12.2</td><td>184.2</td><td>243.9</td></tr><tr data-timing="v10-stress/v10"><th scope="row">v10 补测 · v10</th><td>18/20</td><td>2</td><td>171.9</td><td>12.1</td><td>183.9</td><td>242.6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">每次先把求解和外部核验时间相加，每题取四次的中位数，再跨题取中位数和第 90 百分位数。少于 10 题时，P90 就是最慢一题的中位耗时。核验包含相应的证据处理。
+          <a href="rsi-history/quality-time.csv" download>完整计时表 · CSV ↓</a></p>
+      </details>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / 商业求解器对照</span>
       <h2 id="gap-title">我们离 COPT 还有多远？</h2>
-      <p>第 9 轮在线性规划上比较覆盖率和速度。第 10 轮在混合整数规划上比较相同时限内找到的解的质量。</p>
+      <p>27 道线性规划题上，v9 与 COPT 的覆盖率持平，耗时更长。6 道混合整数规划题上，我们对照 10 秒限制内取得的成本和界。</p>
       <div class="oa-pair">
         <div>
           <h3>线性规划 · v9</h3>
@@ -717,7 +765,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <b>27/27</b></div><div class="oa-lp"><span>HiGHS</span>
           <span aria-hidden="true"><i style="width:100.000%"></i></span>
           <b>27/27</b></div>
-          <p>v9 给出 27 份精确最优证明。两家对照都报告 27 题数值最优。不计外部核验，v9 中位耗时 98.23 毫秒，COPT 为 77.03 毫秒，HiGHS 为 66.44 毫秒。</p>
+          <p>v9 给出 27 份精确最优证明。两家对照都报告 27 题数值最优。不计外部核验，v9 中位耗时 98.23 毫秒，COPT 为 77.03 毫秒，HiGHS 为 66.44 毫秒。看较慢题目的第 90 百分位耗时，v9 为 <b>300.0 毫秒</b>，COPT 为 <b>79.9 毫秒</b>。</p>
           <a href="#round-9">查看 LP 实验 →</a>
         </div>
         <div>
@@ -728,10 +776,21 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <b>vs COPT</b><span>3 胜</span><span>2 平</span><span>1 负</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
           <b>vs HiGHS</b><span>4 胜</span><span>1 平</span><span>1 负</span></div>
           <p>与 v8 相比，v10 在 4 题上找到了更好的解，在 3 题上收紧了下界。两家对照都在 gen-ip054 上领先，v10 的成本比 COPT 高 48.05。</p>
+          <p>求解中位耗时从 <b>307.6 增至 970.7 毫秒</b>。我们的搜索可能达到工作量上限就停止，对照经常用尽时限。仅凭结束时间无法判断谁先达到同样的质量。</p>
           <a href="#round-10">查看整数规划同场实验 →</a>
         </div>
       </div>
       <p class="oa-foot"><b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题没有这组同场对照。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。</p>
+      <details id="peer-times">
+        <summary>求解与核验耗时 · Netlib 与 MIPLIB</summary>
+        <p class="oa-foot">各方在四次运行中都交出了通过核验的可行解，解的质量和停止条件各异。COPT 和 HiGHS 的最优数来自数值报告，我们的最优数要求精确证明。</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="求解与核验耗时 · Netlib 与 MIPLIB">
+          <table><caption>单位为毫秒，除 P90 外均为中位数</caption>
+          <thead><tr><th scope="col">题组 · 求解器</th><th scope="col">最优数</th><th scope="col">计时题数</th><th scope="col">求解</th><th scope="col">核验</th><th scope="col">合计</th><th scope="col">合计 P90</th></tr></thead><tbody><tr data-timing="v9-netlib/v9"><th scope="row">Netlib · v9</th><td>27/27</td><td>27</td><td>98.2</td><td>18.1</td><td>113.9</td><td>344.1</td></tr><tr data-timing="v9-netlib/copt"><th scope="row">Netlib · COPT</th><td>27/27</td><td>27</td><td>77.0</td><td>8.0</td><td>84.7</td><td>113.5</td></tr><tr data-timing="v9-netlib/highs"><th scope="row">Netlib · HiGHS</th><td>27/27</td><td>27</td><td>66.4</td><td>8.1</td><td>75.4</td><td>98.5</td></tr><tr data-timing="v10-miplib/v8"><th scope="row">MIPLIB · v8</th><td>1/6</td><td>6</td><td>307.6</td><td>13.7</td><td>323.2</td><td>525.4</td></tr><tr data-timing="v10-miplib/v10"><th scope="row">MIPLIB · v10</th><td>1/6</td><td>6</td><td>970.7</td><td>30.6</td><td>1003.7</td><td>2393.9</td></tr><tr data-timing="v10-miplib/copt"><th scope="row">MIPLIB · COPT</th><td>1/6</td><td>6</td><td>9766.3</td><td>4.1</td><td>9769.5</td><td>9798.4</td></tr><tr data-timing="v10-miplib/highs"><th scope="row">MIPLIB · HiGHS</th><td>0/6</td><td>6</td><td>9761.1</td><td>4.0</td><td>9765.1</td><td>9769.0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">每次先把求解和外部核验时间相加，每题取四次的中位数，再跨题取中位数和第 90 百分位数。少于 10 题时，P90 就是最慢一题的中位耗时。核验包含相应的证据处理。
+          <a href="rsi-history/quality-time.csv" download>完整计时表 · CSV ↓</a></p>
+      </details>
       <p class="oa-foot"><b>neos5</b> 上，两版的成本同为 15，可核验的下界从 13 提升到 13.75。COPT 自报的数值下界为 14。
         <a href="rsi-v10/bounds.csv">下界与差距 · CSV</a>
       </p>
@@ -806,10 +865,14 @@ main.wrap .progress-story>section:first-child {padding-top:0}
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / 下一轮实验</span>
       <h2 id="next-title">接下来，怎样才算有进展？</h2>
+      <p>测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。</p>
       <ol>
-        <li><b>整数规划</b><span>收紧 5 道尚未证明最优的 MIPLIB 题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。</span></li>
-        <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 27 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
+        <li><b>整数规划</b><span>保留原有 6 道 MIPLIB 题的可行解，收紧其中 5 道题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。</span></li>
+        <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 50 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
         <li><b>非凸优化</b><span>168 道多项式题全部达到参考值，但只有 91 题证明了最优。下一步收紧 42 道耦合问题的全局下界。</span></li>
+        <li><b>组合优化</b><span>测试更大规模的背包和指派问题。在相同时限下比较调度与路径规划算法，分别报告方案质量和已核验的界。</span></li>
+        <li><b>凸优化</b><span>突破 8 个变量的限制，在更大的公开二次规划题上核验最优性证书。</span></li>
+        <li><b>黑盒优化</b><span>用未测的函数和种子对照调参方法，固定评估次数，统计各算法达到目标的频率。</span></li>
       </ol>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看完整计划 ↗</a>
     </section>

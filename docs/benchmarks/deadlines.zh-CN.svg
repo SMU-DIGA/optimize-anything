@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" lang="zh-CN" width="900" height="470" viewBox="0 0 900 470" font-family="system-ui, sans-serif" font-size="15" fill="#123832" role="img" aria-labelledby="title description">
+<title id="title">各时间点已证明最优的题目占比</title>
+<desc id="description">NETLIB LP   /   单次运行上限 10 秒. 全部 98 道公开题. 其中 71 道新增公开题. 求解进程实际用时（秒，对数轴）. 两次运行均在所示时间内提交通过核验的证明才计入，取较慢一次的用时。 各时间点均从同一批历史记录统计，未按时限重跑。独立核验耗时不计入图中。</desc>
+<rect width="900" height="470" fill="#fff"/>
+<rect width="900" height="82" fill="#0d3934"/>
+<text x="26" y="28" font-size="15" fill="#a8eaca" letter-spacing="1.3">NETLIB LP   /   单次运行上限 10 秒</text>
+<text x="26" y="64" font-size="28" fill="#fff" font-weight="700">各时间点已证明最优的题目占比</text>
+<rect x="640" y="24" width="96" height="36" rx="8" fill="#fff"/>
+<path d="M650 42h32" stroke="#ae5819" stroke-width="2.6"/>
+<circle cx="666" cy="42" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/>
+<text x="694" y="49" font-size="19" font-weight="700">v6</text>
+<rect x="765" y="24" width="96" height="36" rx="8" fill="#fff"/>
+<path d="M775 42h32" stroke="#006950" stroke-width="2.6"/>
+<rect x="787.500" y="38.500" width="7" height="7" fill="#006950" stroke="white"/>
+<text x="819" y="49" font-size="19" font-weight="700">v9</text>
+<g data-split="all">
+<text x="22" y="118" font-size="19" font-weight="650">全部 98 道公开题</text>
+<path d="M62 340.0h316" stroke="#d8e3df"/>
+<text x="53" y="345.000" text-anchor="end" fill="#4c6561">0%</text>
+<path d="M62 273.333h316" stroke="#d8e3df"/>
+<text x="53" y="278.333" text-anchor="end" fill="#4c6561">20%</text>
+<path d="M62 206.667h316" stroke="#d8e3df"/>
+<text x="53" y="211.667" text-anchor="end" fill="#4c6561">40%</text>
+<path d="M62 140.0h316" stroke="#d8e3df"/>
+<text x="53" y="145.000" text-anchor="end" fill="#4c6561">60%</text>
+<path d="M62.0 140V340" stroke="#e3ece9"/>
+<text x="62.0" y="367" text-anchor="middle">0.05</text>
+<path d="M103.34 140V340" stroke="#e3ece9"/>
+<text x="103.34" y="367" text-anchor="middle">0.1</text>
+<path d="M157.989 140V340" stroke="#e3ece9"/>
+<text x="157.989" y="367" text-anchor="middle">0.25</text>
+<path d="M199.33 140V340" stroke="#e3ece9"/>
+<text x="199.33" y="367" text-anchor="middle">0.5</text>
+<path d="M240.67 140V340" stroke="#e3ece9"/>
+<text x="240.67" y="367" text-anchor="middle">1</text>
+<path d="M282.011 140V340" stroke="#e3ece9"/>
+<text x="282.011" y="367" text-anchor="middle">2</text>
+<path d="M336.66 140V340" stroke="#e3ece9"/>
+<text x="336.66" y="367" text-anchor="middle">5</text>
+<path d="M378.0 140V340" stroke="#e3ece9"/>
+<text x="378.0" y="367" text-anchor="middle">10</text>
+<g data-engine="v6" fill="#ae5819">
+<path d="M62 340H77.289V336.599H77.393V333.197H78.557V329.796H83.948V326.395H84.175V322.993H84.526V319.592H85.073V316.19H85.176V312.789H88.991V309.388H90.138V305.986H100.726V302.585H104.283V299.184H104.55V295.782H108.373V292.381H110.119V288.98H110.685V285.578H117.461V282.177H119.548V278.776H122.036V275.374H125.926V271.973H139.937V268.571H140.569V265.17H203.666V261.769H231.382V258.367H232.739V254.966H255.909V251.565H274.752V248.163H378.0" fill="none" stroke="#ae5819" stroke-width="2.6"/>
+<g><title>v6 · 0.1 s · 11/98</title><circle cx="103.34" cy="302.585" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 0.25 s · 22/98</title><circle cx="157.989" cy="265.17" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 0.5 s · 22/98</title><circle cx="199.33" cy="265.17" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 1 s · 25/98</title><circle cx="240.67" cy="254.966" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<text x="240.67" y="278.966" text-anchor="middle" stroke="white" stroke-width="4" paint-order="stroke" font-size="16" font-weight="700">25/98</text>
+<g><title>v6 · 2 s · 27/98</title><circle cx="282.011" cy="248.163" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 5 s · 27/98</title><circle cx="336.66" cy="248.163" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 10 s · 27/98</title><circle cx="378.0" cy="248.163" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<text x="388.0" y="253.163" font-size="16" font-weight="700">27/98</text>
+</g>
+<g data-engine="v9" fill="#006950">
+<path d="M62 340H79.267V336.599H79.483V333.197H80.769V329.796H84.229V326.395H84.563V322.993H84.963V319.592H85.586V316.19H89.523V312.789H92.624V309.388H92.627V305.986H101.369V302.585H104.159V299.184H105.556V295.782H106.359V292.381H106.857V288.98H107.473V285.578H109.708V282.177H110.815V278.776H111.075V275.374H112.289V271.973H115.944V268.571H118.122V265.17H118.762V261.769H125.589V258.367H134.949V254.966H140.102V251.565H140.438V248.163H149.495V244.762H150.82V241.361H154.032V237.959H169.426V234.558H169.496V231.156H182.156V227.755H191.715V224.354H197.163V220.952H202.982V217.551H216.638V214.15H225.968V210.748H226.191V207.347H228.913V203.946H230.53V200.544H233.427V197.143H257.204V193.741H260.015V190.34H266.517V186.939H275.326V183.537H284.043V180.136H300.8V176.735H337.886V173.333H342.186V169.932H378.0" fill="none" stroke="#006950" stroke-width="2.6"/>
+<g><title>v9 · 0.1 s · 11/98</title><rect x="99.840" y="299.085" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 0.25 s · 30/98</title><rect x="154.489" y="234.459" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 0.5 s · 35/98</title><rect x="195.830" y="217.452" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 1 s · 42/98</title><rect x="237.170" y="193.643" width="7" height="7" fill="#006950" stroke="white"/></g>
+<text x="240.67" y="181.143" text-anchor="middle" stroke="white" stroke-width="4" paint-order="stroke" font-size="16" font-weight="700">42/98</text>
+<g><title>v9 · 2 s · 46/98</title><rect x="278.511" y="180.037" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 5 s · 48/98</title><rect x="333.160" y="173.235" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 10 s · 50/98</title><rect x="374.500" y="166.432" width="7" height="7" fill="#006950" stroke="white"/></g>
+<text x="388.0" y="174.932" font-size="16" font-weight="700">50/98</text>
+</g>
+</g>
+<path d="M450 100V374" stroke="#d8e3df"/>
+<g data-split="fresh">
+<text x="471" y="118" font-size="19" font-weight="650">其中 71 道新增公开题</text>
+<path d="M511 340.0h316" stroke="#d8e3df"/>
+<text x="502" y="345.000" text-anchor="end" fill="#4c6561">0%</text>
+<path d="M511 273.333h316" stroke="#d8e3df"/>
+<text x="502" y="278.333" text-anchor="end" fill="#4c6561">20%</text>
+<path d="M511 206.667h316" stroke="#d8e3df"/>
+<text x="502" y="211.667" text-anchor="end" fill="#4c6561">40%</text>
+<path d="M511 140.0h316" stroke="#d8e3df"/>
+<text x="502" y="145.000" text-anchor="end" fill="#4c6561">60%</text>
+<path d="M511.0 140V340" stroke="#e3ece9"/>
+<text x="511.0" y="367" text-anchor="middle">0.05</text>
+<path d="M552.34 140V340" stroke="#e3ece9"/>
+<text x="552.34" y="367" text-anchor="middle">0.1</text>
+<path d="M606.989 140V340" stroke="#e3ece9"/>
+<text x="606.989" y="367" text-anchor="middle">0.25</text>
+<path d="M648.33 140V340" stroke="#e3ece9"/>
+<text x="648.33" y="367" text-anchor="middle">0.5</text>
+<path d="M689.67 140V340" stroke="#e3ece9"/>
+<text x="689.67" y="367" text-anchor="middle">1</text>
+<path d="M731.011 140V340" stroke="#e3ece9"/>
+<text x="731.011" y="367" text-anchor="middle">2</text>
+<path d="M785.66 140V340" stroke="#e3ece9"/>
+<text x="785.66" y="367" text-anchor="middle">5</text>
+<path d="M827.0 140V340" stroke="#e3ece9"/>
+<text x="827.0" y="367" text-anchor="middle">10</text>
+<g data-engine="v6" fill="#ae5819">
+<path d="M511 340H553.283V335.305H557.373V330.61H559.685V325.915H566.461V321.221H589.569V316.526H652.666V311.831H681.739V307.136H704.909V302.441H723.752V297.746H827.0" fill="none" stroke="#ae5819" stroke-width="2.6"/>
+<g><title>v6 · 0.1 s · 0/71</title><circle cx="552.34" cy="340.0" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 0.25 s · 5/71</title><circle cx="606.989" cy="316.526" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 0.5 s · 5/71</title><circle cx="648.33" cy="316.526" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 1 s · 7/71</title><circle cx="689.67" cy="307.136" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<text x="689.67" y="331.136" text-anchor="middle" stroke="white" stroke-width="4" paint-order="stroke" font-size="16" font-weight="700">7/71</text>
+<g><title>v6 · 2 s · 9/71</title><circle cx="731.011" cy="297.746" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 5 s · 9/71</title><circle cx="785.66" cy="297.746" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<g><title>v6 · 10 s · 9/71</title><circle cx="827.0" cy="297.746" r="4.5" fill="white" stroke="#ae5819" stroke-width="2.3"/></g>
+<text x="837.0" y="302.746" font-size="16" font-weight="700">9/71</text>
+</g>
+<g data-engine="v9" fill="#006950">
+<path d="M511 340H554.556V335.305H556.473V330.61H559.815V325.915H567.122V321.221H589.438V316.526H599.82V311.831H631.156V307.136H640.715V302.441H646.163V297.746H651.982V293.052H665.638V288.357H674.968V283.662H675.191V278.967H677.913V274.272H682.427V269.577H706.204V264.883H709.015V260.188H715.517V255.493H724.326V250.798H733.043V246.103H749.8V241.408H786.886V236.714H791.186V232.019H827.0" fill="none" stroke="#006950" stroke-width="2.6"/>
+<g><title>v9 · 0.1 s · 0/71</title><rect x="548.840" y="336.500" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 0.25 s · 6/71</title><rect x="603.489" y="308.331" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 0.5 s · 9/71</title><rect x="644.830" y="294.246" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 1 s · 15/71</title><rect x="686.170" y="266.077" width="7" height="7" fill="#006950" stroke="white"/></g>
+<text x="689.67" y="253.577" text-anchor="middle" stroke="white" stroke-width="4" paint-order="stroke" font-size="16" font-weight="700">15/71</text>
+<g><title>v9 · 2 s · 19/71</title><rect x="727.511" y="247.298" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 5 s · 21/71</title><rect x="782.160" y="237.908" width="7" height="7" fill="#006950" stroke="white"/></g>
+<g><title>v9 · 10 s · 23/71</title><rect x="823.500" y="228.519" width="7" height="7" fill="#006950" stroke="white"/></g>
+<text x="837.0" y="237.019" font-size="16" font-weight="700">23/71</text>
+</g>
+</g>
+<text x="450" y="396" text-anchor="middle" font-size="16" font-weight="600">求解进程实际用时（秒，对数轴）</text>
+<rect y="408" width="900" height="62" fill="#eff6f3"/>
+<text x="450" y="433" text-anchor="middle" fill="#34564f">两次运行均在所示时间内提交通过核验的证明才计入，取较慢一次的用时。</text>
+<text x="450" y="455" text-anchor="middle" fill="#34564f">各时间点均从同一批历史记录统计，未按时限重跑。独立核验耗时不计入图中。</text>
+</svg>

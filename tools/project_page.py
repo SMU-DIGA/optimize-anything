@@ -238,7 +238,7 @@ def render(source, plan, lang):
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
     opening, project = introduction(
-        lang, progress.trajectory(lang), progress.headline(lang), progress.render(lang, homepage=True),
+        lang, progress.render(lang, homepage=True),
         [proof_rounds.render(v, lang, homepage=True) for v in proof_rounds.DATA] +
         [report.render(lang, homepage=True) for report in (v7_report, v6_report, v5_report)],
         impact(ROOT / 'docs', board, lang), project_validation.render(lang))
@@ -303,7 +303,8 @@ def publish_tree(dest, pages):
     # Keep the original GitHub Pages download URLs independent of the archive layout.
     (dest / 'docs').mkdir()
     for filename in ('rsi-search-v1.csv', 'rsi-search-v2.csv', 'rsi-search-v3.csv', 'rsi-search-v4.csv',
-                     'rsi-defaults.csv', 'rsi-defaults-v4.csv', 'rsi-paired.csv', 'rsi-public-v1.csv'):
+                     'rsi-defaults.csv', 'rsi-defaults-v4.csv', 'rsi-paired.csv', 'rsi-public-v1.csv',
+                     'quality-time.csv'):
         source = history_path(ROOT / 'docs', filename)
         (dest / 'docs' / filename).write_bytes(source.read_bytes())
     for asset in ('project/mark.svg', 'project/landing.css', 'project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Results by model](results.csv) · [Summary](summary.json) · [Protocol](protocol.json) · [Roadmap](../plan.md)
 
-**[Combinatorial optimization · CVRPLIB X](cvrp/README.md)** compares three vehicle routing heuristics on 100 public models. Read the [route quality and runtime curves](cvrp/coverage.svg) and the [independent lower bounds](cvrp/results.csv). The routing study uses a separate protocol and adds no cases to the four-family retrospective below. See also [TSP, assignment, knapsack](../rsi-tracks/README.md) and [project scheduling](../rsi-validation/README.md).
+We use public benchmarks to test whether an improvement transfers to unfamiliar models. This review covers linear and mixed-integer programming, convex quadratic programming and continuous nonconvex quadratic optimization. We report coverage, solution quality and proof strength for each family separately.
 
 **15 December 2026 · Retrospective.** We froze four public collections, then reran archived RSI versions on the linear models in scope. The clearest gain holds outside the original LP evaluation. On 71 additional Netlib problems, v9 proved 23 optima and v6 proved 9. On seven additional MIPLIB problems within the reader limits, neither integer method produced a verified solution. We have no performance evidence on the new quadratic models.
 
@@ -34,6 +34,21 @@ The four catalogs contain 578 entries. We had used 45 before, including a duplic
 - **MIP.** We scheduled all 13 models with at most 256 columns and 512 rows. The other 227 remain visible as `not_run`. Both versions returned `import_error` on all seven new attempts per pass. The [parser diagnostic](mip-diagnostics.csv) checks the original inputs separately. The legacy adapter exceeded its size cap on four, rejected exponent notation on two and rejected a record on `mad`. The newer reader accepted six. The worker can return an old error when later stages find no certified point. The logs do not identify which later stage failed. All seven exceed the v10 tree's 96-column cap.
 - **Prior MIP.** v10 lowered four feasible costs and raised three lower bounds. Only `markshare_4_0` closed its gap. On `neos5` the checked cost stayed at 15 and the lower bound rose from 13 to 13.75. A better bound narrows the uncertainty even when the solution is unchanged.
 - **Quadratic models.** We checked dimensions only. Of the 126 new convex QPs, 123 exceed eight variables and `DUALC2`, `DUALC5` and `DUALC8` exceed 64 structural rows. Variable bounds can add more rows. Every selected nonconvex model exceeds eight variables. Blank outcome fields mean unmeasured. These two collections cover quadratic models only.
+
+### How many Netlib optima could each version prove within one second?
+
+At one second, v9 proved **42 of 98** optima, compared with **25** for v6. On the 71 new problems alone, coverage rose from **7 to 15**.
+
+| Netlib models | 0.1 s · v6 → v9 | 1 s · v6 → v9 | 10 s · v6 → v9 |
+| --- | ---: | ---: | ---: |
+| All 98 | 11 → 11 | 25 → 42 | 27 → 50 |
+| 71 new | 0 → 0 | 7 → 15 | 9 → 23 |
+
+![Netlib optima proved by both attempts at seven time cutoffs from 0.1 to 10 seconds](deadlines.svg)
+
+We applied [seven cutoffs](deadlines.csv) to the original 10-second runs after the experiment. **Both attempts** had to finish within the cutoff and pass independent proof checks. The clock includes process startup and model parsing. External verification runs separately. Failures stay in the denominator. Broader input support contributed to the gain.
+
+For a paired timing comparison, filter [the model results](results.csv) to LPs with `proved=1` for both engines, matching on `sha256`. On these 27 models the median of `median_ms` was 104.8 ms for v6 and 104.7 ms for v9. On the nine new ones it rose from 181.4 to 204.5 ms. These are medians of two runs per model. The curve above uses the slower run.
 
 ### Where does LP coverage drop?
 
@@ -79,8 +94,11 @@ python3 -S tools/benchmarks/audit.py
 python3 -S tools/benchmarks/mip_diagnostics.py --check
 python3 -S tools/benchmarks/mip_relaxation.py --check
 python3 -S tools/benchmarks/coverage.py --check
+python3 -S tools/benchmarks/deadlines.py --check
 python3 -S -m unittest discover -s tests/benchmarks -p 'test_*.py'
 ```
+
+Run `python3 -S tools/benchmarks/deadlines.py` to regenerate the time-cutoff CSV and both charts from the archived runs.
 
 Fetch missing inputs from their publishers into `artifacts/benchmarks`. Allow roughly 1.2 GiB of local cache plus temporary space. Original model collections stay out of Git. A changed upstream file fails the hash check. Use a Python environment with NumPy, SciPy for matrix dimensions and `highspy==1.10.0` for independent replay. All published certificates in this run use the Python checkers.
 
@@ -103,6 +121,14 @@ python3 tools/rsi/build_search.py --version v5 --with-defaults --output artifact
 python3 tools/benchmarks/run.py --build artifacts/benchmarks/rebuild --output artifacts/benchmarks/replay-01
 python3 tools/benchmarks/audit.py --directory artifacts/benchmarks/replay-01 --full --checker artifacts/benchmarks/rebuild/oa-check-all --write
 ```
+
+## Related experiments by application
+
+Combinatorial studies use separate protocols. Their cases and timings are outside the 578 entries above.
+
+- [Knapsack, assignment and traveling salesperson](../rsi-tracks/README.md) compare exact proofs with matches to published values.
+- [Project scheduling](../rsi-validation/README.md) compares completion times under equal construction budgets and checks independent lower bounds.
+- [Vehicle routing](cvrp/README.md) compares heuristic [quality and runtime](cvrp/coverage.svg) on CVRPLIB X. The [per-instance results](cvrp/results.csv) distinguish reference gaps from bounds on possible improvement.
 
 ## Rules for the next RSI comparison
 

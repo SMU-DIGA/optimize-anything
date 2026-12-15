@@ -41,6 +41,7 @@ jobs:
           python3 tests/scaling/matched_check_smoke.py
           python3 tests/scaling/round4_smoke.py
           python3 tools/scaling/expanded_report.py --check
+          python3 -S tools/rsi/reports/timing.py --check
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check
           python3 tools/project_page.py --check --site "$RUNNER_TEMP/project-pages"
@@ -62,6 +63,7 @@ jobs:
           python3 -S tools/benchmarks/mip_diagnostics.py --check
           python3 -S tools/benchmarks/mip_relaxation.py --check
           python3 -S tools/benchmarks/coverage.py --check
+          python3 -S tools/benchmarks/deadlines.py --check
           python3 -S -m unittest discover -s tests/benchmarks -p 'test_*.py'
       - name: Check the CVRPLIB X heuristic benchmark and route invariants
         run: |

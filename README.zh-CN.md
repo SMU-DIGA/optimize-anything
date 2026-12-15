@@ -2,7 +2,9 @@
 
 [English](README.md) · **简体中文** &nbsp; | &nbsp; [项目主页](https://smu-diga.github.io/optimize-anything/zh.html) · [使用指南](docs/guide.zh-CN.md) · [开发计划](docs/plan.zh-CN.md) · [文档导航](docs/README.zh-CN.md)
 
-**AI 能设计出更好的优化算法吗？** 我们希望借助 AI 发现新算法，超越专家开发的顶尖开源和商业求解器，并让任何人都能用数学证据验证答案离最优还有多远。查看[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
+**AI 能更快地解决经典优化问题，并证明解的质量吗？** 工厂每天生产多少，团队如何分配任务，预算有限时哪些项目值得做？我们希望任何人都能说清自己的决策需求，拿到可执行的方案，并独立核验还有多少改进空间。
+
+我们希望覆盖[各类经典优化场景](https://smu-diga.github.io/optimize-anything/zh.html#problems)，包括线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化。我们用递归自我改进（RSI）探索算法、检验数学保证，长期目标是在相同条件下超越领先的开源和商业求解器。查看[研究计划](https://smu-diga.github.io/optimize-anything/zh.html#research-plan)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
 
 目前的原型是用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
 
@@ -49,17 +51,17 @@ cargo build --locked -p optimize-cli --bin oa
 
 外部服务可能收到你的需求和模型信息。避免在外发内容中包含敏感数据。证书包也包含模型，分享前请检查。检查器验证的是数学模型上的结论，模型是否符合实际需求仍由你确认。
 
-## 求解器能验证什么
+## 当前命令行工具支持哪些问题
 
 所有变量都须有有限上下界。命令行的单个输入文件上限是 8 MiB。下表列出可尝试求解的范围。搜索预算或精确算术上限仍可能导致无结论。
 
 | 问题类型 | 当前输入限制 | 示例 |
 | --- | --- | --- |
-| 连续线性规划 | 1,024 个变量，2,048 条显式约束 | [运输](examples/transport.json) |
-| 混合整数线性规划 | 64 个变量，128 条显式约束 | [项目选择](examples/projects.json) |
-| 凸二次规划 | 8 个变量，KKT 路径最多 64 条标准化约束，含变量界 | [二次规划](examples/quadratic.json) |
-| 有界多项式优化 | 8 个变量，64 条约束，总次数 8 | [非凸优化](examples/nonconvex.json) |
-| 组合优化 | 背包 64 件物品，指派 8 × 8，旅行商 2–7 个城市 | [指派](examples/assignment.json) |
+| 线性规划（LP） | 1,024 个连续变量，2,048 条显式约束 | [生产计划](examples/production.json)、[运输](examples/transport.json) |
+| 混合整数线性规划（MILP） | 64 个变量，128 条显式约束 | [项目选择](examples/projects.json)、[设施选址](examples/facility.json) |
+| 凸二次规划 | 8 个变量，KKT 路径最多 64 条标准化约束，含变量界 | [资源分配](examples/quadratic.json) |
+| 有界多项式优化 | 8 个变量，64 条约束，总次数 8 | [非凸目标函数](examples/nonconvex.json)、[整数二次规划](examples/integer-quadratic.json) |
+| 组合优化 | 背包 64 件物品，指派 8 × 8，旅行商 2–7 个城市 | [背包](examples/knapsack.json)、[指派](examples/assignment.json)、[旅行商](examples/tsp.json) |
 
 在 `solve --json` 的结果中同时检查 `verification.accepted` 和 `verification.claim`。使用 `verify --json` 时，这两个字段位于顶层。可行证书可能没有最优界，已认证误差可以量化还剩多少不确定性。超时不能证明问题不可行。目前仍需信任 Rust 检查器的实现，完整代码尚未通过形式化验证。
 
@@ -73,15 +75,17 @@ cargo build --locked -p optimize-cli --bin oa
 
 ### RSI 实验进展
 
-**[车辆路径启发式算法](docs/benchmarks/cvrp/README.zh-CN.md)** · 在 CVRPLIB X 全部 100 题上，迭代搜索都缩短了基线路线。相对公布参考值的中位差距从 5.40% 降至 4.13%，中位耗时从 5.71 增至 21.68 毫秒。路线全部通过核验，尚无最优证明。[按规模对照质量和耗时](docs/benchmarks/cvrp/coverage.zh-CN.svg)。
+我们看两件事，**同样的时间能给出多好的解，达到同样的质量需要多久**。可行解、可核验的界和精确最优证明分开统计。以下为研究代码的实验结果，与正式 CLI 的能力分开报告。
 
 **[公开基准复测](docs/benchmarks/README.zh-CN.md)** · 收录 578 个条目，实际计时 111 题。新增 71 道 Netlib 线性规划题，v6 到 v9 的最优证明从 9 道增至 23 道。新增 234 道 MIPLIB 题中，7 道符合规模要求，v8 和 v10 均未给出通过核验的解。新增凸与非凸二次题均超出当前规模限制。[查看逐题结果](docs/benchmarks/results.csv)。
 
+**[给求解器一秒钟，会有什么不同？](https://smu-diga.github.io/optimize-anything/zh.html#deadlines)** 在全部 98 道 Netlib 题上，100 毫秒内 v6 和 v9 都给出 11 份证明。到 1 秒时，分别是 25 份和 42 份。两次运行都须按时返回，且通过后续核验。查看[时间曲线](docs/benchmarks/deadlines.zh-CN.svg)和[逐轮求解与核验耗时](docs/rsi-history/quality-time.csv)。
+
 下面保留历轮 RSI 记录。针对单项算法生成的测试题与公开基准分开计分。
 
-- **[第 10 轮](docs/rsi-v10/README.zh-CN.md)** 改善了 6 道 MIPLIB 题中的 4 个可行解，收紧了 3 个下界，仍只证明了 1 题最优。新旧算法都证明了全部 20 道新覆盖题，未达到新增 4 份证明的目标。[另行设计的压力补测](docs/rsi-v10/stress/results.csv)中，最优证明从 2/20 增至 18/20。可查看[与 COPT 和 HiGHS 的上下界对比](docs/rsi-v10/bounds.csv)。
+- **[第 10 轮](docs/rsi-v10/README.zh-CN.md)** 改善了 6 道 MIPLIB 题中的 4 个可行解，收紧了 3 个下界。这 6 题的求解中位耗时从 307.6 增至 970.7 毫秒，两版都只证明了 1 题最优。新旧算法都证明了全部 20 道新覆盖题，未达到新增 4 份证明的目标。[另行设计的压力补测](docs/rsi-v10/stress/results.csv)中，最优证明从 2/20 增至 18/20。可查看[与 COPT 和 HiGHS 的上下界对比](docs/rsi-v10/bounds.csv)。
 - **[第 9 轮](docs/rsi-v9/README.zh-CN.md)** 在 60 道带显式变量界的新线性规划题上将最优证明从 12 份增至 60 份，对照为上一版 LP 算法 v6。27 道小型 Netlib 题补齐了剩余 9 份证明。三方均解出这 27 题，[同场中位求解耗时](docs/rsi-v9/results.csv)为 v9 98.2 毫秒、COPT 77.0 毫秒、HiGHS 66.4 毫秒。
-- **[第 8 轮](docs/rsi-v8/README.zh-CN.md)** 在 20 道新整数装填题上将最优证明从 8 份提高到 19 份。只有 1 题同时改善了解。中位耗时从 202 增至 295 毫秒，6 道公开 MIPLIB 题仍只证明了 1 题最优。查看[规模曲线](docs/rsi-v8/curves.zh-CN.svg)。
+- **[第 8 轮](docs/rsi-v8/README.zh-CN.md)** 在 20 道新整数装填题上将最优证明从 8 份提高到 19 份。只有 1 题同时改善了解。全部尝试的求解中位耗时从 202 增至 295 毫秒，6 道公开 MIPLIB 题仍只证明了 1 题最优。查看[规模曲线](docs/rsi-v8/curves.zh-CN.svg)。
 - **[第 7 轮](docs/rsi-v7/README.zh-CN.md)** 实验版在 6 道 MIPLIB 2017 题上均给出可核验的解和下界，1 道证明最优。在 60 道合成整数规划上，证明最优的题数从 32 增至 46。可查看[同机对照](https://smu-diga.github.io/optimize-anything/zh.html#round-7)或用 Lean [复验一个尚有差距的解](docs/rsi-v7/example.lean)。
 - **[第 6 轮](docs/rsi-v6/README.zh-CN.md)** 在 27 道小型 Netlib 线性规划上将证明最优的题数从 4 增至 18。全部 31 道公开题中，v6 交出 22 个可核验的解，COPT 和 HiGHS 各 31 个。4 道 MIP 仍只证明了可行性。可查看[同机对照和规模曲线](https://smu-diga.github.io/optimize-anything/zh.html#round-6)或用 Lean [复验一道合成 LP](docs/rsi-v6/example.lean)。正式 CLI 未变。
 - **[第 5 轮](docs/rsi-v5/README.zh-CN.md)** 在 180 道新生成的 0–1 背包题上测试专用搜索，证明最优的题数从 133 增至 145。全部 180 题都达到了参考最优值，其中 35 题仍缺少最优性证明。可查看[规模曲线](https://smu-diga.github.io/optimize-anything/zh.html#round-5)或用 Lean [复验一道题](docs/rsi-v5/example.lean)。
@@ -92,8 +96,11 @@ cargo build --locked -p optimize-cli --bin oa
 - **第 4 轮**用上述 11 份 MPS 单独对比 v3 与 v4。[返回核验可行解的题数](docs/scaling/commercial/round4.csv)从 3 增至 5。两个新增整数解比公开最小值分别高 3.93% 和 7.68%。达到参考值的仍为 2/11，精确最优证书仍为 1/11。余下 6 道失败题都是线性规划。
 - [递归自我改进（RSI）](docs/rsi.md)仍处于实验阶段。与 v3 相比，v4 在 45 道回归题上的总耗时下降 29.44% 和 27.97%。按[默认 CLI 参数](docs/rsi-defaults-v4.csv)直接与产品版比较，耗时下降 55.62% 和 54.70%，约 96% 的净节省来自 4 道 MIPLIB 3 题。
 - [五条分领域实验路线](docs/rsi-tracks/README.zh-CN.md)共评测 211 个条目。29 道有界多项式题中，全局最优证明由 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，只有 3 道有最优证明。实验版还在 14 道超过命令行版本输入上限的组合题上给出了可核验解。
+- 组合优化实验包括[旅行商、指派与背包](docs/rsi-tracks/README.zh-CN.md)、[项目调度](docs/rsi-validation/README.zh-CN.md)和[车辆路径](docs/benchmarks/cvrp/README.zh-CN.md)。各自按问题特点衡量解质量与计算开销，参见车辆路径的[质量与耗时曲线](docs/benchmarks/cvrp/coverage.zh-CN.svg)。
 
 </details>
+
+[下一步](docs/plan.zh-CN.md)优先加强混合整数规划的证明能力，扩大线性规划的覆盖范围。更大规模的凸与非凸模型、在未用公开题上的求解器对照仍是待办。
 
 ## 文档与开发
 

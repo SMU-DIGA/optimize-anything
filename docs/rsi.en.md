@@ -2,7 +2,23 @@
 
 **English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](plan.md)
 
-**[Combinatorial optimization · CVRP](benchmarks/cvrp/README.md)** · A separate heuristic comparison covers all 100 CVRPLIB X models. Iterated search met the quality gate, improving 79 routes over cross-route search and tying 21. All 600 runs were feasible. No independent optimality proofs closed. [Distinguish reference gaps from certified gaps](benchmarks/cvrp/results.csv).
+Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
+
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v10 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
+
+## Measuring quality and time together
+
+**At a fixed deadline**, count verified solutions and proofs over the whole test set. On [98 Netlib LPs](benchmarks/deadlines.svg), v6 and v9 both proved 11 optima within 100 ms. By one second the counts were 25 and 42. We applied these cutoffs to the slower of two archived runs and required both proofs to pass. External verification is timed separately.
+
+**At the same proof standard**, compare the same models. On the 27 LPs both versions proved optimal in that experiment, median solve time was 104.8 ms for v6 and 104.7 ms for v9. On the nine shared new LPs it rose from 181.4 to 204.5 ms. The main gain was wider coverage.
+
+The [round report](rsi.en.html#round-times) and [timing data](rsi-history/quality-time.csv) use a separate four-attempt design. For rounds 5–10, `proved` counts exact optima across the entire panel. `common` counts models where both methods proved optimality on every attempt. Only these models contribute to paired timings. In [peer comparisons](rsi.en.html#peer-times), we require checked feasible points from every solver. Peers report numerical status. Completion times alone cannot establish who first reached a common objective or gap.
+
+- Add the solver and external check clocks **within each attempt**. The clocks cover the measured processes and, from v6, point checks and evidence handling where applicable. They exclude unmeasured preparation and scheduling.
+- Take the median of four attempts per model, then the median and nearest-rank P90 across models. For fewer than ten models P90 is the slowest model. Older full-panel statistics and the v1–v4 fixed-set totals retain their original definitions.
+- For new comparisons, fix time limits, tolerances, seeds and targets before selection. Record first feasibility, time to a specified gap, proof completion and independent acceptance. Keep missed targets in the denominator and report partial progress separately. For heuristics, distinguish distance to a reference from a certified gap.
+
+## Evidence by round and problem family
 
 **[Public benchmark retrospective](benchmarks/README.md)** · We froze the populations before rerunning the archived methods. On previously unused models, v6 → v9 increased exact Netlib proofs from 9/71 to 23/71. Neither v8 nor v10 returned a checked point on the seven additional MIPLIB models attempted. [All 578 entries](benchmarks/results.csv) include size exclusions. Future comparisons use public benchmarks as primary evidence and keep generated tests separate.
 
@@ -22,9 +38,7 @@
 
 **Earlier comparison.** [Five solver tracks](rsi-tracks/README.md) compare checked solutions, global bounds and optimality proofs separately. The 211 entries include the original 45 regression cases. Black-box methods use fixed evaluation budgets. See the [chart](rsi.en.html#tracks) and [per-case data](rsi-tracks/results.csv).
 
-Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
-
-**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v5 patches and the Python methods from v6 through v10 are research results. Retaining a candidate for further study is separate from integrating it into a product release.
+Combinatorial experiments span [TSP, assignment and knapsack](rsi-tracks/README.md), [project scheduling](rsi-validation/README.md) and [vehicle routing](benchmarks/cvrp/README.md). We check heuristic solutions for feasibility and cost. A [comparison with a reference](benchmarks/cvrp/results.csv) measures progress, while a verified bound can limit the remaining improvement even when the optimum is unknown.
 
 [Run a small experiment](#run-a-small-experiment) · [Benchmarks](#benchmark-design) · [Selection rules](#how-a-candidate-qualifies) · [Results](#results-by-round) · [Reproduce the builds](#reproduce-the-fixed-candidates) · [Coding agents](#propose-new-changes) · [Release checks](#independent-release-checks)
 
@@ -334,6 +348,8 @@ python3 tests/rsi/rsi_direct_smoke.py
 python3 tests/rsi/rsi_sos_smoke.py
 python3 tests/scaling/miplib_residual_smoke.py
 python3 tools/rsi/sos_audit.py --verify docs/rsi-history/rsi-search-v2-sos.json
+python3 -S tools/rsi/reports/timing.py --check
+python3 -S tools/benchmarks/deadlines.py --check
 python3 tools/rsi/html_report.py --check
 python3 tools/rsi/html_report_en.py --check
 python3 tools/project_page.py --check

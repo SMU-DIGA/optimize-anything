@@ -172,7 +172,7 @@
     const links = Array.from(document.querySelectorAll('.mast nav a'));
     const sections = links.map(link => document.querySelector(link.getAttribute('href')));
     const progress = document.getElementById('reading-progress');
-    const readingAnchors = [...document.querySelectorAll('.oa-chapter > .section[id], .oa-chapter > #idea, #stress-10, #prior-comparison, #objectives, #example, #first-loop, #proof-example, #proof-replay, #guarantee-levels, #candidate-review, #defaults-v4, #defaults, #earlier, #matched-netlib, #matched-method')];
+    const readingAnchors = [...document.querySelectorAll('#deadlines, #round-times, #peer-times, #trajectory, #discrete, #cvrp, [data-group="validation"][role="tabpanel"], .oa-chapter > .section[id], .oa-chapter > #idea, #stress-10, #prior-comparison, #objectives, #example, #first-loop, #proof-example, #proof-replay, #guarantee-levels, #candidate-review, #defaults-v4, #defaults, #earlier, #matched-netlib, #matched-method')];
     let readingPosition = '';
     let scheduled = false;
     const update = () => {
@@ -190,7 +190,7 @@
         const rect = node.getBoundingClientRect();
         if (rect.top <= 150 && rect.bottom > 80) readingPosition = node.id;
       }
-      if (window.scrollY < 120) readingPosition = '';
+      if (window.scrollY < 120) readingPosition = location.hash === '#problems' ? 'problems' : '';
       links.forEach(link => {
         const chosen = !!active && link.getAttribute('href') === '#' + active.id;
         link.classList.toggle('active', chosen);
@@ -204,6 +204,9 @@
     const params = new URLSearchParams(location.search);
     const validationTabs = [...document.querySelectorAll('[data-tab-group="validation"] [role="tab"]')];
     validationTabs.find(tab => tab.dataset.panel === params.get('sweep'))?.click();
+    const deadlines = [...document.querySelectorAll('input[name="deadline"]')];
+    const restored = deadlines.find(input => input.value === params.get('deadline'));
+    if (restored) restored.checked = true;
     const metrics = [...document.querySelectorAll('input[name="trajectory"]')];
     const chosenMetric = metrics.find(input => input.id === 'oa-' + params.get('metric'));
     if (chosenMetric) chosenMetric.checked = true;
@@ -245,6 +248,9 @@
       if (/^\d+$/.test(index) && tasks[index]) tasks[index].open = true;
     }
     showAction();
+    const families = [...document.querySelectorAll('#problems details')];
+    const expanded = new Set(params.getAll('family'));
+    families.forEach(item => { if (expanded.has(item.id)) item.open = true; });
     const selected = document.getElementById(params.get('view'));
     if (selected && selected.getAttribute('role') === 'tabpanel') {
       document.getElementById(selected.getAttribute('aria-labelledby')).click();
@@ -255,6 +261,8 @@
       const url = new URL(alt.getAttribute('href'), location.href);
       url.search = '';
       const filter = filters.querySelector('[aria-pressed=true]').dataset.filter;
+      const budget = deadlines.find(input => input.checked);
+      if (budget && !budget.defaultChecked) url.searchParams.set('deadline', budget.value);
       const metric = metrics.find(input => input.checked);
       if (metric !== metrics[0]) url.searchParams.set('metric', metric.id.slice(3));
       if (byId('prior-comparison').open && byId('oa-hits').checked) url.searchParams.set('archive', 'matches');
@@ -266,6 +274,7 @@
       if (workload !== 'cost-all') url.searchParams.set('workload', workload);
       const opened = tasks.flatMap((task, i) => task.open ? [i] : []);
       if (opened.length) url.searchParams.set('open', opened.join(','));
+      families.forEach(item => { if (item.open) url.searchParams.append('family', item.id); });
       if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
       if (trial.getAttribute('aria-selected') === 'true') url.searchParams.set('idea', 'trial');
       const witness = witnesses.find(input => input.checked);

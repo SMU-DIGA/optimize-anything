@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="我们希望用 AI 发现新算法，超越专家开发的开源与商业求解器，让任何人都能验证答案离最优还有多远。查看研究计划、实验数据与证明示例。">
+  <meta name="description" content="我们的目标是用一套开源求解器覆盖经典优化场景，从线性规划、整数规划到非凸设计、调度与黑盒优化。了解 AI 如何探索新算法，以及怎样独立核验结果。">
   <meta name="color-scheme" content="light">
   <link rel="alternate" hreflang="en" href="index.html">
   <link rel="alternate" hreflang="zh-CN" href="index.zh-CN.html">
   <link rel="alternate" hreflang="x-default" href="index.html">
   <title>Optimize Anything · AI 能设计出更好的优化算法吗？</title>
   <meta property="og:title" content="Optimize Anything · AI 能设计出更好的优化算法吗？">
-  <meta property="og:description" content="我们希望用 AI 发现新算法，超越专家开发的开源与商业求解器，让任何人都能验证答案离最优还有多远。查看研究计划、实验数据与证明示例。">
+  <meta property="og:description" content="我们的目标是用一套开源求解器覆盖经典优化场景，从线性规划、整数规划到非凸设计、调度与黑盒优化。了解 AI 如何探索新算法，以及怎样独立核验结果。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#073e38">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
@@ -26,7 +26,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="章节导航"><a href="#benchmarks">公开基准</a><a href="#cvrp">车辆路径</a><a href="#progress">逐轮进展</a><a href="#gap">商业对照</a><a href="#next">下一步</a><a href="#evidence">实验证据</a><a href="#project">试用</a></nav>
+    <nav id="sections" aria-label="章节导航"><a href="#problems">经典场景</a><a href="#benchmarks">公开基准</a><a href="#progress">逐轮进展</a><a href="#gap">商业对照</a><a href="#next">下一步</a><a href="#evidence">实验证据</a><a href="#project">试用</a></nav>
     <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="index.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html" aria-current="page">中文</a></div>
     <button id="menu" type="button" aria-controls="sections" aria-expanded="false" aria-label="导航菜单" hidden>
       <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
@@ -41,15 +41,150 @@
       <div class="pitch">
         <p class="kicker">开源求解器研究 · RSI v10</p>
         <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
-        <p class="deck">我们用 AI 探索新的优化算法，目标是超越专家手工设计的求解器，让任何人都能验证一个解离最优还有多远。</p>
-        <p class="stakes"><a href="#benchmarks">公开基准 ↓</a> 71 道 Netlib 线性规划新题中，v6 证明了 <strong>9 题</strong>最优，v9 证明了 <strong>23 题</strong>。在尝试的 7 道 MIPLIB 新题上，v8 和 v10 均未给出通过核验的可行解。</p>
-        <p class="stakes"><a href="#round-10">第 10 轮</a>在混合整数规划合成题上未达到预设证明目标。在随后单独设计的 <a href="#stress-10">20 道压力测试题</a>上，v8 证明了 <strong>2 题</strong>最优，v10 证明了 <strong>18 题</strong>最优。</p>
+        <p class="deck">我们希望用一套开源求解器覆盖各类经典优化场景。工厂每天生产多少？仓库建在哪里？哪些任务先做？</p>
+        <p class="stakes">我们希望用 AI 发现新算法，超越专家手工开发的求解器。在同样的时间里找到更好的方案，或更快达到同样的质量，并让任何人都能验证方案离最优还有多远。</p>
         <div class="actions">
           <a class="button primary" href="#progress">查看十轮进展 <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#gap">与 COPT 比较 <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#benchmarks">查看公开基准 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
-      <div class="oa-history" id="trajectory">
+      <section class="problem-list" id="problems" aria-labelledby="problems-title">
+      <h2 id="problems-title">经典优化场景</h2>
+      <p>展开每类问题，了解当前支持范围与实验进展。</p>
+      <details id="family-linear" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
+        <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
+        <circle cx="17" cy="22" r="2.5" class="dot"/></svg>
+          <span><strong>线性规划</strong><small>生产计划、运输分配</small></span>
+        </summary>
+        <div class="problem-info"><p>机器工时有限，工厂每天该生产多少产品？对支持的线性模型，命令行工具可以核验方案和最优性证书。</p><div><a href="#example">调整生产计划 ↓</a><a href="#benchmarks">Netlib LP ↓</a></div></div>
+      </details><details id="family-integer" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M6 6l21 19"/>
+        <path d="M10 10v13h14" stroke-dasharray="2 3"/>
+        <path d="M10 10v.01M10 17v.01M10 24v.01M17 17v.01M17 24v.01M24 24v.01" stroke-width="3.8"/>
+        <circle cx="17" cy="17" r="2.5" class="dot"/></svg>
+          <span><strong>混合整数规划</strong><small>设施选址、项目选择</small></span>
+        </summary>
+        <div class="problem-info"><p>哪些站点该启用，各供应多少货物？命令行工具支持小型混合整数线性模型。实验在检验搜索提前结束时，成本下界能有多紧。</p><div><a href="#round-10">整数规划下界 ↓</a><a href="#benchmarks">MIPLIB ↓</a></div></div>
+      </details><details id="family-convex" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g transform="rotate(-35 16 16)">
+        <ellipse cx="16" cy="16" rx="15" ry="10"/><ellipse cx="16" cy="16" rx="9" ry="6"/>
+        </g><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
+          <span><strong>凸优化</strong><small>投资组合、最小二乘拟合</small></span>
+        </summary>
+        <div class="problem-info"><p>给定目标收益，如何把风险降到最低？目前从小型凸二次规划做起，命令行工具可核验最多 8 个变量的最优性条件。</p><div><a href="#sweep-qp">二次规划实验 ↓</a><a href="#benchmarks">Maros–Mészáros ↓</a></div></div>
+      </details><details id="family-nonconvex" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 6c2 22 7 23 12 10S24 33 30 5"/>
+        <circle cx="8.5" cy="23.2" r="2.5" class="dot"/></svg>
+          <span><strong>非凸优化</strong><small>工程设计、工艺优化</small></span>
+        </summary>
+        <div class="problem-info"><p>还有其他设计能超越当前方案吗？我们在有界多项式模型上做实验。找到可行设计后，还需要全局界来说明改进空间。</p><div><a href="#sweep-poly">全局界实验 ↓</a><a href="#proof-example">证明示例 ↓</a></div></div>
+      </details><details id="family-combinatorial" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M7 6l18 10M7 16 25 6M7 26h18"/>
+        <g fill="#103d36"><circle cx="7" cy="6" r="2.8"/><circle cx="7" cy="16" r="2.8"/>
+        <circle cx="7" cy="26" r="2.8"/><circle cx="25" cy="6" r="2.8"/>
+        <circle cx="25" cy="16" r="2.8" class="dot"/><circle cx="25" cy="26" r="2.8"/></g></svg>
+          <span><strong>组合优化</strong><small>装填、指派、调度、路径规划</small></span>
+        </summary>
+        <div class="problem-info"><p>任务怎么分配给机器，按什么顺序执行？命令行工具能处理小型背包、指派和旅行商问题。研究还包括调度和路径规划的启发式算法。</p><div><a href="#discrete">查看组合优化实验 ↓</a><a href="#tracks">方法对比 ↓</a></div></div>
+      </details><details id="family-blackbox" class="problem">
+        <summary>
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M3 9q4 22 15 7t11-9" stroke-dasharray="2 3"/>
+        <circle cx="4" cy="12" r="2"/><circle cx="10" cy="20" r="2.5" class="dot"/>
+        <circle cx="19" cy="15" r="2"/><circle cx="26" cy="7" r="2"/></svg>
+          <span><strong>黑盒优化</strong><small>参数调优、仿真寻优</small></span>
+        </summary>
+        <div class="problem-info"><p>每次仿真都很昂贵，怎样找到表现更好的参数？实验给每种方法相同的评估次数，比较解的质量。结果不提供全局最优证明。</p><div><a href="#sweep-bbob">COCO / BBOB 实验 ↓</a></div></div>
+      </details>
+    </section>
+    </div>
+  </div>
+  <div class="content">
+    <div class="progress-story oa-benchmarks">
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">公开基准 · 历史版本复测</span>
+      <h2 id="benchmarks-title">旧版本遇到没用过的公开题，表现如何？</h2>
+      <p>71 道 Netlib 线性规划新题中，v6 证明了 <strong>9 题</strong>最优，v9 证明了 <strong>23 题</strong>。在尝试的 7 道 MIPLIB 新题上，v8 和 v10 均未给出通过核验的可行解。</p>
+      <p class="oa-foot">这次复测覆盖四套线性与二次规划题库。578 个条目中有 45 个已用，新增 533 个。实际计时 78 道新题，另 455 道超限题保留在分母中。
+        <a href="#discrete">组合优化实验 ↓</a> · <a href="#sweep-bbob">黑盒优化实验 ↓</a></p>
+      <div class="oa-scroll oa-catalog">
+        <table aria-labelledby="benchmarks-title"><thead><tr><th scope="col">公开题库</th><th scope="col">总数</th><th scope="col">已用</th><th scope="col">新题计时</th><th scope="col">新题超限</th><th scope="col">新题证明最优</th></tr></thead>
+        <tbody><tr data-family="lp"><th scope="row">
+            <a href="https://netlib.org/lp/data/readme">Netlib LP ↗</a> <a href="../benchmarks/lp.csv" download>CSV ↓</a>
+            <small>线性规划</small></th><td data-label="总数">98</td><td data-label="已用">27</td><td data-label="新题计时">71</td><td data-label="新题超限">0</td><td data-label="新题证明最优"><b>9 → 23 / 71</b><small>v6 → v9</small></td></tr><tr data-family="mip"><th scope="row">
+            <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 ↗</a> <a href="../benchmarks/mip.csv" download>CSV ↓</a>
+            <small>混合整数 · 基准集 v2</small></th><td data-label="总数">240</td><td data-label="已用">6</td><td data-label="新题计时">7</td><td data-label="新题超限">227</td><td data-label="新题证明最优"><b>0 → 0 / 234</b><small>v8 → v10</small></td></tr><tr data-family="convex"><th scope="row">
+            <a href="https://www.doc.ic.ac.uk/research/technicalreports/1997/DTR97-6.pdf">Maros–Mészáros ↗</a> <a href="../benchmarks/convex.csv" download>CSV ↓</a>
+            <small>凸二次规划 · MAT</small></th><td data-label="总数">138</td><td data-label="已用">12</td><td data-label="新题计时">0</td><td data-label="新题超限">126</td><td data-label="新题证明最优">仅查规模</td></tr><tr data-family="nonconvex"><th scope="row">
+            <a href="https://qplib.zib.de/instances.html">QPLIB ↗</a> <a href="../benchmarks/nonconvex.csv" download>CSV ↓</a>
+            <small>连续非凸子集</small></th><td data-label="总数">102</td><td data-label="已用">0</td><td data-label="新题计时">0</td><td data-label="新题超限">102</td><td data-label="新题证明最优">仅查规模</td></tr></tbody></table>
+      </div>
+      <div id="deadlines" class="oa-deadlines">
+        <div>
+          <h3>限时内，能证明多少道 Netlib 题最优？</h3>
+          <div class="oa-budgets" role="group" aria-label="单次求解时限"><input id="oa-budget-100" type="radio" name="deadline" value="0.1" aria-describedby="oa-budget-100-counts">
+            <label for="oa-budget-100">0.1 秒</label>
+            <div class="oa-counts" data-budget="0.1" id="oa-budget-100-counts"><div><small>全部题 · v6 → v9</small><b>11 → 11 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>0 → 0 / 71</b></div></div><input id="oa-budget-250" type="radio" name="deadline" value="0.25" aria-describedby="oa-budget-250-counts">
+            <label for="oa-budget-250">0.25 秒</label>
+            <div class="oa-counts" data-budget="0.25" id="oa-budget-250-counts"><div><small>全部题 · v6 → v9</small><b>22 → 30 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>5 → 6 / 71</b></div></div><input id="oa-budget-500" type="radio" name="deadline" value="0.5" aria-describedby="oa-budget-500-counts">
+            <label for="oa-budget-500">0.5 秒</label>
+            <div class="oa-counts" data-budget="0.5" id="oa-budget-500-counts"><div><small>全部题 · v6 → v9</small><b>22 → 35 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>5 → 9 / 71</b></div></div><input id="oa-budget-1000" type="radio" name="deadline" value="1" aria-describedby="oa-budget-1000-counts" checked>
+            <label for="oa-budget-1000">1 秒</label>
+            <div class="oa-counts" data-budget="1" id="oa-budget-1000-counts"><div><small>全部题 · v6 → v9</small><b>25 → 42 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>7 → 15 / 71</b></div></div><input id="oa-budget-2000" type="radio" name="deadline" value="2" aria-describedby="oa-budget-2000-counts">
+            <label for="oa-budget-2000">2 秒</label>
+            <div class="oa-counts" data-budget="2" id="oa-budget-2000-counts"><div><small>全部题 · v6 → v9</small><b>27 → 46 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>9 → 19 / 71</b></div></div><input id="oa-budget-5000" type="radio" name="deadline" value="5" aria-describedby="oa-budget-5000-counts">
+            <label for="oa-budget-5000">5 秒</label>
+            <div class="oa-counts" data-budget="5" id="oa-budget-5000-counts"><div><small>全部题 · v6 → v9</small><b>27 → 48 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>9 → 21 / 71</b></div></div><input id="oa-budget-10000" type="radio" name="deadline" value="10" aria-describedby="oa-budget-10000-counts">
+            <label for="oa-budget-10000">10 秒</label>
+            <div class="oa-counts" data-budget="10" id="oa-budget-10000-counts"><div><small>全部题 · v6 → v9</small><b>27 → 50 / 98</b></div><div><small>其中新题 · v6 → v9</small><b>9 → 23 / 71</b></div></div></div>
+          <p class="oa-foot">100 毫秒内两版打平，到 1 秒时 v9 多证明了 17 题。在两版都证明最优的 27 题上，求解中位耗时几乎不变，从 <b>104.8 到 104.7 毫秒</b>。</p>
+          <a href="../benchmarks/deadlines.csv" download>分时限统计 · CSV ↓</a>
+        </div>
+        <a href="../benchmarks/deadlines.zh-CN.svg"><img src="../benchmarks/deadlines.zh-CN.svg" width="900" height="470" loading="lazy" alt="v6 和 v9 随时间证明最优的 Netlib 题目占比。100 毫秒时两版持平，10 秒时 v9 在两个题组都领先。"></a>
+      </div>
+      <p class="oa-foot">各时点从原始 10 秒实验回看，未按短时限重新运行。两次都须在时限内返回证明，并通过后续独立核验。耗时包括进程启动、读入和输出，外部核验另计。失败题保留在分母中。</p>
+      <details>
+        <summary>哪些题实际运行了，哪些环节遇到限制</summary>
+        <p class="oa-foot">Netlib 全部计时。MIPLIB 限 256 列、512 行。<b>对进入计时的 7 道 MIPLIB 新题，两个版本均报告 <code>import_error</code>。</b>备用流程返回的状态无法说明求解进行到了哪一步。
+        <a href="../benchmarks/mip-diagnostics.csv" download>MIPLIB 逐题诊断 · CSV ↓</a></p>
+      <p class="oa-foot">事后单独诊断时，新版读取器能解析 7 题中的 6 题，其中 5 题有精确 LP 松弛下界，但 5 个解都违反了整数要求。
+        <a href="../benchmarks/mip-relaxations.csv" download>根节点松弛复验 · CSV ↓</a></p>
+      <p class="oa-foot">凸二次规划新题均超过 8 个变量或 64 行。连续非凸题最少有 17 个变量，超过 8 个变量的上限。</p>
+      <p class="oa-foot">单线程，每次限时 10 秒，第二次交换版本顺序。两次均通过核验才计分。按原始 MPS 核对可行点，绝对容差为 10⁻⁶，在解析后的模型上精确复验证书。本次只复测 RSI 历史版本，下方与其他求解器的同场对照仅覆盖已用题。</p>
+      </details>
+      <details>
+        <summary>按规模看 Netlib · 1,025 至 2,048 个变量的题新增 8 份证明</summary>
+        <a href="../benchmarks/coverage.zh-CN.svg" class="oa-size-chart">
+          <img width="900" height="456" loading="lazy" src="../benchmarks/coverage.zh-CN.svg"
+            alt="新增 Netlib 题中，1,025 至 2,048 个变量的最优证明从 0/22 增至 8/22。更大的题两版均未证明最优。">
+        </a>
+        <p class="oa-foot">规模更大的 30 题两版均未证明最优。各组稀疏度和应用来源也有差异。点击图表放大。</p>
+      </details>
+      <details>
+        <summary>展开对照新题和已用题的可行解、界与最优证明</summary>
+        <div class="oa-scroll" tabindex="0" role="region" aria-label="分组成绩">
+          <table><thead><tr><th scope="col">题组</th><th scope="col">版本</th><th scope="col">可行解通过核验</th><th scope="col">有可验证界</th><th scope="col">证明最优</th></tr></thead><tbody><tr><th scope="row">Netlib LP · 新题</th><td>v6 → v9</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td></tr><tr><th scope="row">Netlib LP · 已用题</th><td>v6 → v9</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td></tr><tr><th scope="row">MIPLIB 2017 · 新题</th><td>v8 → v10</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td></tr><tr><th scope="row">MIPLIB 2017 · 已用题</th><td>v8 → v10</td><td>6 → 6 / 6</td><td>6 → 6 / 6</td><td>1 → 1 / 6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">在已用的 6 道 MIPLIB 题上，按缩放误差 10⁻⁶ 统计，命中参考值的题从 2 道增至 4 道，但两版各只证明了 1 道最优。例如，v10 在 pk1 上达到了官方公布的成本 11，自己只能证明下界为 0。
+          <a href="../benchmarks/reference-check.json">事后数值对照 · JSON</a></p>
+        <p class="oa-foot">可行解给出目标值区间的一端，经核验的界给出另一端。两端相等才能证明最优。下方历轮 RSI 图表沿用当时的实验，其中包含为测试特定算法生成的题。</p>
+      </details>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.zh-CN.md">选题与复现 ↗</a> ·
+        <a href="../benchmarks/protocol.json">预先锁定的方案 · JSON</a> ·
+        <a href="../benchmarks/summary.json">汇总 · JSON</a> ·
+        <a href="../benchmarks/results.csv" download>逐题结果 · CSV ↓</a></p>
+    </section>
+  </div>
+    <div class="progress-story">
+    <section id="progress" aria-labelledby="progress-title">
+      <div class="progress-intro"><div><span class="oa-index">01 / RSI 进展</span>
+      <h2 id="progress-title">十轮 RSI，分别改进了什么？</h2>
+      <p>递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。</p><p class="stakes"><a href="#round-10">第 10 轮</a>在混合整数规划合成题上未达到预设证明目标。在随后单独设计的 <a href="#stress-10">20 道压力测试题</a>上，v8 证明了 <strong>2 题</strong>最优，v10 证明了 <strong>18 题</strong>最优。</p></div><div class="oa-history" id="trajectory">
       <h2>历轮 RSI 实验中证明最优的题数</h2>
       <div class="oa-switch" role="group" aria-label="历轮 RSI 实验中证明最优的题数"><input type="radio" id="oa-cover" name="trajectory" checked><label for="oa-cover">混合整数</label><input type="radio" id="oa-stress" name="trajectory"><label for="oa-stress">补测</label><input type="radio" id="oa-netlib" name="trajectory"><label for="oa-netlib">线性规划</label><input type="radio" id="oa-packing" name="trajectory"><label for="oa-packing">整数装填</label><div class="oa-plot oa-cover">
       <svg viewBox="0 0 462 225" role="img" aria-label="v8 20/20, v10 20/20" font-size="16" text-anchor="middle">
@@ -81,95 +216,7 @@
       <p>同一组 20 道装填题，v7 证明了 6 题最优，v8 证明了 20 题。</p>
     </div></div>
       <small>这些实验使用合成题和 27 道已用过的 Netlib 题。每题运行 4 次，证明必须全部通过独立核验才计入成绩。</small>
-    </div>
-    </div>
-  </div>
-  <div class="content">
-    <div class="progress-story oa-benchmarks">
-    <section id="benchmarks" aria-labelledby="benchmarks-title">
-      <span class="oa-index">公开基准 · 历史版本复测</span>
-      <h2 id="benchmarks-title">旧版本遇到没用过的公开题，表现如何？</h2>
-      <p>共收录 578 个条目，此前用过 45 个。<b>533 道新题中有 78 道进入计时</b>，其余 455 道超过规模上限。每组新题全部计入分母，超时或核验失败也保留。</p>
-      <div class="oa-scroll oa-catalog">
-        <table aria-labelledby="benchmarks-title"><thead><tr><th scope="col">公开题库</th><th scope="col">总数</th><th scope="col">已用</th><th scope="col">新题计时</th><th scope="col">新题超限</th><th scope="col">新题证明最优</th></tr></thead>
-        <tbody><tr data-family="lp"><th scope="row">
-            <a href="https://netlib.org/lp/data/readme">Netlib LP ↗</a> <a href="../benchmarks/lp.csv" download>CSV ↓</a>
-            <small>线性规划</small></th><td data-label="总数">98</td><td data-label="已用">27</td><td data-label="新题计时">71</td><td data-label="新题超限">0</td><td data-label="新题证明最优"><b>9 → 23 / 71</b><small>v6 → v9</small></td></tr><tr data-family="mip"><th scope="row">
-            <a href="https://miplib.zib.de/tag_benchmark.html">MIPLIB 2017 ↗</a> <a href="../benchmarks/mip.csv" download>CSV ↓</a>
-            <small>混合整数 · 基准集 v2</small></th><td data-label="总数">240</td><td data-label="已用">6</td><td data-label="新题计时">7</td><td data-label="新题超限">227</td><td data-label="新题证明最优"><b>0 → 0 / 234</b><small>v8 → v10</small></td></tr><tr data-family="convex"><th scope="row">
-            <a href="https://www.doc.ic.ac.uk/research/technicalreports/1997/DTR97-6.pdf">Maros–Mészáros ↗</a> <a href="../benchmarks/convex.csv" download>CSV ↓</a>
-            <small>凸二次规划 · MAT</small></th><td data-label="总数">138</td><td data-label="已用">12</td><td data-label="新题计时">0</td><td data-label="新题超限">126</td><td data-label="新题证明最优">仅查规模</td></tr><tr data-family="nonconvex"><th scope="row">
-            <a href="https://qplib.zib.de/instances.html">QPLIB ↗</a> <a href="../benchmarks/nonconvex.csv" download>CSV ↓</a>
-            <small>连续非凸子集</small></th><td data-label="总数">102</td><td data-label="已用">0</td><td data-label="新题计时">0</td><td data-label="新题超限">102</td><td data-label="新题证明最优">仅查规模</td></tr></tbody></table>
-      </div>
-      <p class="oa-foot">Netlib 全部计时。MIPLIB 限 256 列、512 行。<b>对进入计时的 7 道 MIPLIB 新题，两个版本均报告 <code>import_error</code>。</b>备用流程返回的状态无法说明求解进行到了哪一步。
-        <a href="../benchmarks/mip-diagnostics.csv" download>MIPLIB 逐题诊断 · CSV ↓</a></p>
-      <p class="oa-foot">事后单独诊断时，新版读取器能解析 7 题中的 6 题，其中 5 题有精确 LP 松弛下界，但 5 个解都违反了整数要求。
-        <a href="../benchmarks/mip-relaxations.csv" download>根节点松弛复验 · CSV ↓</a></p>
-      <p class="oa-foot">凸二次规划新题均超过 8 个变量或 64 行。连续非凸题最少有 17 个变量，超过 8 个变量的上限。</p>
-      <p class="oa-foot">单线程，每次限时 10 秒，第二次交换版本顺序。两次均通过核验才计分。按原始 MPS 核对可行点，绝对容差为 10⁻⁶，在解析后的模型上精确复验证书。本次只复测 RSI 历史版本，下方与其他求解器的同场对照仅覆盖已用题。</p>
-      <details>
-        <summary>按规模看 Netlib · 1,025 至 2,048 个变量的题新增 8 份证明</summary>
-        <a href="../benchmarks/coverage.zh-CN.svg" class="oa-size-chart">
-          <img width="900" height="456" loading="lazy" src="../benchmarks/coverage.zh-CN.svg"
-            alt="新增 Netlib 题中，1,025 至 2,048 个变量的最优证明从 0/22 增至 8/22。更大的题两版均未证明最优。">
-        </a>
-        <p class="oa-foot">规模更大的 30 题两版均未证明最优。各组稀疏度和应用来源也有差异。点击图表放大。</p>
-      </details>
-      <details>
-        <summary>展开对照新题和已用题的可行解、界与最优证明</summary>
-        <div class="oa-scroll" tabindex="0" role="region" aria-label="分组成绩">
-          <table><thead><tr><th scope="col">题组</th><th scope="col">版本</th><th scope="col">可行解通过核验</th><th scope="col">有可验证界</th><th scope="col">证明最优</th></tr></thead><tbody><tr><th scope="row">Netlib LP · 新题</th><td>v6 → v9</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td><td>9 → 23 / 71</td></tr><tr><th scope="row">Netlib LP · 已用题</th><td>v6 → v9</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td><td>18 → 27 / 27</td></tr><tr><th scope="row">MIPLIB 2017 · 新题</th><td>v8 → v10</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td><td>0 → 0 / 234</td></tr><tr><th scope="row">MIPLIB 2017 · 已用题</th><td>v8 → v10</td><td>6 → 6 / 6</td><td>6 → 6 / 6</td><td>1 → 1 / 6</td></tr></tbody></table>
-        </div>
-        <p class="oa-foot">在已用的 6 道 MIPLIB 题上，按缩放误差 10⁻⁶ 统计，命中参考值的题从 2 道增至 4 道，但两版各只证明了 1 道最优。例如，v10 在 pk1 上达到了官方公布的成本 11，自己只能证明下界为 0。
-          <a href="../benchmarks/reference-check.json">事后数值对照 · JSON</a></p>
-        <p class="oa-foot">可行解给出目标值区间的一端，经核验的界给出另一端。两端相等才能证明最优。下方历轮 RSI 图表沿用当时的实验，其中包含为测试特定算法生成的题。</p>
-      </details>
-      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.zh-CN.md">选题与复现 ↗</a> ·
-        <a href="../benchmarks/protocol.json">预先锁定的方案 · JSON</a> ·
-        <a href="../benchmarks/summary.json">汇总 · JSON</a> ·
-        <a href="../benchmarks/results.csv" download>逐题结果 · CSV ↓</a></p>
-    </section>
-  </div>
-    <div class="progress-story oa-benchmarks">
-    <section id="cvrp" aria-labelledby="cvrp-title">
-      <span class="oa-index">独立实验 · 车辆路径启发式算法</span>
-      <h2 id="cvrp-title">我们的配送路线比已知最好方案长多少？</h2>
-      <p>我们测试了 <a href="https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances">CVRPLIB X ↗</a> 全部 100 道题，每题有 100 至 1,000 位客户。与 Clarke–Wright 加 2-opt 基线相比，迭代局部搜索在 <b>100 道题</b>上缩短了总路程。与已知最好方案的差距中位数从 <b>5.40% 降至 4.13%</b>，耗时中位数从 <b>5.71 毫秒增至 21.68 毫秒</b>。</p>
-      <div class="oa-route-study">
-        <a class="oa-size-chart" href="../benchmarks/cvrp/coverage.zh-CN.svg"><img width="900" height="470" loading="lazy" src="../benchmarks/cvrp/coverage.zh-CN.svg"
-          alt="按客户数比较三种方法与参考路程的差距中位数，以及耗时中位数（对数轴）。">打开完整图表 ↗</a>
-        <div>
-          <h3>这些结果能证明什么？</h3>
-          <p class="oa-foot">三种方法在 100 道题上均通过两次核验。每个客户必须恰好服务一次，车辆不得超载。核验器还会重新计算总路程。</p>
-          <p class="oa-foot">两种改进都保留迄今最好的方案，保证总路程不超过基线。能否进一步缩短，取决于具体题目。</p>
-          <p class="oa-foot">已知最好路程用作参考。要证明最优，还需给出与路程相等、能独立核验的下界。迭代搜索证明最优的题数为 <b>0/100</b>。</p>
-        </div>
-      </div>
-      <details>
-        <summary>展开比较三种方法的路线质量、耗时与证明</summary>
-        <p class="oa-foot">表中两种改进均以 Clarke–Wright 加 2-opt 为基线。在跨路线局部搜索的基础上，迭代局部搜索又缩短了 <b>79 题</b>的总路程，其余 21 题持平。</p>
-        <div class="oa-scroll oa-catalog">
-          <table aria-label="车辆路径实验结果"><thead><tr><th scope="col">方法</th><th scope="col">核验通过</th><th scope="col">差距中位数</th><th scope="col">耗时中位数</th><th scope="col">更短 / 持平 / 更长</th><th scope="col">命中参考值</th><th scope="col">证明最优</th></tr></thead><tbody><tr data-method="savings"><th scope="row">Clarke–Wright + 2-opt</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">5.40%</td><td data-label="耗时中位数">5.71 ms</td><td data-label="更短 / 持平 / 更长">基线</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr><tr data-method="descent"><th scope="row">跨路线局部搜索</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">4.68%</td><td data-label="耗时中位数">7.15 ms</td><td data-label="更短 / 持平 / 更长">100 / 0 / 0</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr><tr data-method="iterated"><th scope="row">迭代局部搜索</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">4.13%</td><td data-label="耗时中位数">21.68 ms</td><td data-label="更短 / 持平 / 更长">100 / 0 / 0</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr></tbody></table>
-        </div>
-        <p class="oa-foot">基线用 Clarke–Wright 节约算法合并路线，再用 2-opt 缩短每条路线。第二种方法还在路线之间调整客户分配。第三种方法扰动方案后重复局部搜索。</p>
-        <p class="oa-foot">共 600 次确定性运行，单线程，每次限时 5 秒，含启动和解析，核验另计。第二遍交换运行顺序，每种方法逐题取两次核验中较长的总路程。差距 = 100 ×（总路程 / 已知最好路程 − 1）%。命中指总路程等于参考值。本次未计时对照其他求解器。
-           <a href="../benchmarks/cvrp/run.json">运行环境 · JSON</a> ·
-           <a href="../benchmarks/cvrp/checks.json.gz" download>下界与复验 · JSON.gz ↓</a></p>
-      </details>
-      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/README.zh-CN.md">方法与复现 ↗</a> ·
-        <a href="../benchmarks/cvrp/instances.csv" download>题目清单 · CSV ↓</a> ·
-        <a href="../benchmarks/cvrp/protocol.json">实验方案 · JSON</a> ·
-        <a href="../benchmarks/cvrp/summary.json">汇总 · JSON</a> ·
-        <a href="../benchmarks/cvrp/results.csv" download>结果 · CSV ↓</a> ·
-        <a href="../benchmarks/cvrp/routes.jsonl.gz" download>路线 · JSONL.gz ↓</a></p>
-    </section>
-  </div>
-    <div class="progress-story">
-    <section id="progress" aria-labelledby="progress-title">
-      <span class="oa-index">01 / RSI 进展</span>
-      <h2 id="progress-title">十轮 RSI，分别改进了什么？</h2>
-      <p>递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。</p>
+    </div></div>
       <div class="oa-row oa-time oa-labels">
         <h3>耗时变化 · 同一批 45 题</h3>
         <span>首测</span><span>重编复测</span>
@@ -190,40 +237,64 @@
       <p class="oa-foot">逐题取耗时中位数再加总，与各轮基线对比。另一次直接对照中，v4 比产品版<b>少用 55.62% 的时间</b>，约 96% 的节省来自 4 道题。
         <a href="#timing-chart">计时曲线 →</a> · <a href="#defaults-v4">查看直接对照 →</a></p>
       <div class="oa-row oa-proof oa-labels">
-        <h3>已证明最优 · 每轮题集不同</h3>
-        <span>之前 → 之后 / 总数</span><span>变化</span>
+        <h3>各轮解质量与耗时
+          <small class="oa-compact-note">证明最优题数 · 同题求解与核验合计耗时的中位数</small></h3>
+        <span>证明最优 / 总数</span><span>增量</span>
+        <span>求解与核验合计中位数</span>
       </div>
       <a class="oa-row oa-proof" data-round="5" href="#round-5">
           <span class="oa-version">v5</span><span><b>0–1 背包</b><small>动态规划找到全部 180 个参考值，其中 35 题仍缺最优证明。</small></span>
           <span class="oa-bar">133 → 145 / 180
             <span aria-hidden="true"><i style="width:73.889%"></i><i style="width:6.667%"></i></span>
-          </span><strong>+12</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
+          </span><strong>+12</strong>
+          <span class="oa-cost">10.5 → 6.5 ms<small>共同证明最优 133 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="#round-6">
           <span class="oa-version">v6</span><span><b>Netlib 线性规划</b><small>用有理数复核单纯形法的解，新增的 17 题中有 8 题通过。</small></span>
           <span class="oa-bar">4 → 18 / 27
             <span aria-hidden="true"><i style="width:14.815%"></i><i style="width:51.852%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
+          </span><strong>+14</strong>
+          <span class="oa-cost">46.0 → 67.3 ms<small>共同证明最优 4 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="#round-7">
           <span class="oa-version">v7</span><span><b>合成整数规划</b><small>14 个新证明全部来自残差最小化，装填问题仍只证明了 6/20。</small></span>
           <span class="oa-bar">32 → 46 / 60
             <span aria-hidden="true"><i style="width:53.333%"></i><i style="width:23.333%"></i></span>
-          </span><strong>+14</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
-          <span class="oa-version">v8</span><span><b>整数装填新题</b><small>1 题的解更好。中位耗时从 202 增至 295 毫秒。另测的 20 道旧题均已证明最优。</small></span>
+          </span><strong>+14</strong>
+          <span class="oa-cost">40.7 → 85.5 ms<small>共同证明最优 32 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="#round-8">
+          <span class="oa-version">v8</span><span><b>整数装填新题</b><small>1 题的解更好。另测的 20 道旧题均已证明最优。</small></span>
           <span class="oa-bar">8 → 19 / 20
             <span aria-hidden="true"><i style="width:40.000%"></i><i style="width:55.000%"></i></span>
-          </span><strong>+11</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
+          </span><strong>+11</strong>
+          <span class="oa-cost">152.7 → 155.2 ms<small>共同证明最优 8 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="#round-9">
           <span class="oa-version">v9</span><span><b>带显式边界的线性规划新题</b><small>对照上一版线性规划算法 v6。另测 27 道 Netlib 旧题，v9 证明了 27 题最优。</small></span>
           <span class="oa-bar">12 → 60 / 60
             <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
-          </span><strong>+48</strong><span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
+          </span><strong>+48</strong>
+          <span class="oa-cost">42.5 → 68.0 ms<small>共同证明最优 12 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="#round-10">
           <span class="oa-version">v10</span><span><b>混合整数覆盖新题</b><small>未达到新增 4 份证明的门槛。另测 12 道残差最小化新题，其中 12 题成本降低。</small></span>
           <span class="oa-bar">20 → 20 / 20
             <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
-          </span><strong>0</strong><span aria-hidden="true">↗</span></a>
-      <p class="oa-foot">每行只比较同一批题。在第 7 轮的 60 题中，全部都有可验证下界，只有 46 题证明最优。第 8 至 10 轮以新题计分，旧题单独检查是否退步。</p>
+          </span><strong>0</strong>
+          <span class="oa-cost">90.0 → 90.8 ms<small>共同证明最优 20 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。</p>
+      <details id="round-times">
+        <summary>分开看求解、核验与较慢题目的耗时 · v5–v10</summary>
+        <p class="oa-foot">耗时只统计两版各跑四次都证明最优的题，证明数统计整组。v10 单独补测的两版仅有两道题共同证明最优。</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="分开看求解、核验与较慢题目的耗时 · v5–v10">
+          <table><caption>单位为毫秒，除 P90 外均为中位数</caption>
+          <thead><tr><th scope="col">题组 · 求解器</th><th scope="col">最优数</th><th scope="col">计时题数</th><th scope="col">求解</th><th scope="col">核验</th><th scope="col">合计</th><th scope="col">合计 P90</th></tr></thead><tbody><tr data-timing="v5/v4"><th scope="row">v5 · v4</th><td>133/180</td><td>133</td><td>7.0</td><td>3.6</td><td>10.5</td><td>70.4</td></tr><tr data-timing="v5/v5"><th scope="row">v5 · v5</th><td>145/180</td><td>133</td><td>3.6</td><td>2.9</td><td>6.5</td><td>21.3</td></tr><tr data-timing="v6/v5"><th scope="row">v6 · v5</th><td>4/27</td><td>4</td><td>39.5</td><td>6.4</td><td>46.0</td><td>125.4</td></tr><tr data-timing="v6/v6"><th scope="row">v6 · v6</th><td>18/27</td><td>4</td><td>64.3</td><td>2.9</td><td>67.3</td><td>76.0</td></tr><tr data-timing="v7/v6"><th scope="row">v7 · v6</th><td>32/60</td><td>32</td><td>34.9</td><td>5.4</td><td>40.7</td><td>143.0</td></tr><tr data-timing="v7/v7"><th scope="row">v7 · v7</th><td>46/60</td><td>32</td><td>81.0</td><td>3.3</td><td>85.5</td><td>184.2</td></tr><tr data-timing="v8/v7"><th scope="row">v8 · v7</th><td>8/20</td><td>8</td><td>142.3</td><td>8.8</td><td>152.7</td><td>361.1</td></tr><tr data-timing="v8/v8"><th scope="row">v8 · v8</th><td>19/20</td><td>8</td><td>145.5</td><td>8.8</td><td>155.2</td><td>361.0</td></tr><tr data-timing="v9/v6"><th scope="row">v9 · v6</th><td>12/60</td><td>12</td><td>36.1</td><td>5.6</td><td>42.5</td><td>51.3</td></tr><tr data-timing="v9/v9"><th scope="row">v9 · v9</th><td>60/60</td><td>12</td><td>65.7</td><td>2.4</td><td>68.0</td><td>69.9</td></tr><tr data-timing="v10/v8"><th scope="row">v10 · v8</th><td>20/20</td><td>20</td><td>84.4</td><td>5.8</td><td>90.0</td><td>110.5</td></tr><tr data-timing="v10/v10"><th scope="row">v10 · v10</th><td>20/20</td><td>20</td><td>85.1</td><td>6.2</td><td>90.8</td><td>110.5</td></tr><tr data-timing="v10-stress/v8"><th scope="row">v10 补测 · v8</th><td>2/20</td><td>2</td><td>170.8</td><td>12.2</td><td>184.2</td><td>243.9</td></tr><tr data-timing="v10-stress/v10"><th scope="row">v10 补测 · v10</th><td>18/20</td><td>2</td><td>171.9</td><td>12.1</td><td>183.9</td><td>242.6</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">每次先把求解和外部核验时间相加，每题取四次的中位数，再跨题取中位数和第 90 百分位数。少于 10 题时，P90 就是最慢一题的中位耗时。核验包含相应的证据处理。
+          <a href="../rsi-history/quality-time.csv" download>完整计时表 · CSV ↓</a></p>
+      </details>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / 商业求解器对照</span>
       <h2 id="gap-title">我们离 COPT 还有多远？</h2>
-      <p>第 9 轮在线性规划上比较覆盖率和速度。第 10 轮在混合整数规划上比较相同时限内找到的解的质量。</p>
+      <p>27 道线性规划题上，v9 与 COPT 的覆盖率持平，耗时更长。6 道混合整数规划题上，我们对照 10 秒限制内取得的成本和界。</p>
       <div class="oa-pair">
         <div>
           <h3>线性规划 · v9</h3>
@@ -238,7 +309,7 @@
           <b>27/27</b></div><div class="oa-lp"><span>HiGHS</span>
           <span aria-hidden="true"><i style="width:100.000%"></i></span>
           <b>27/27</b></div>
-          <p>v9 给出 27 份精确最优证明。两家对照都报告 27 题数值最优。不计外部核验，v9 中位耗时 98.23 毫秒，COPT 为 77.03 毫秒，HiGHS 为 66.44 毫秒。</p>
+          <p>v9 给出 27 份精确最优证明。两家对照都报告 27 题数值最优。不计外部核验，v9 中位耗时 98.23 毫秒，COPT 为 77.03 毫秒，HiGHS 为 66.44 毫秒。看较慢题目的第 90 百分位耗时，v9 为 <b>300.0 毫秒</b>，COPT 为 <b>79.9 毫秒</b>。</p>
           <a href="#round-9">查看 LP 实验 →</a>
         </div>
         <div>
@@ -249,10 +320,21 @@
           <b>vs COPT</b><span>3 胜</span><span>2 平</span><span>1 负</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
           <b>vs HiGHS</b><span>4 胜</span><span>1 平</span><span>1 负</span></div>
           <p>与 v8 相比，v10 在 4 题上找到了更好的解，在 3 题上收紧了下界。两家对照都在 gen-ip054 上领先，v10 的成本比 COPT 高 48.05。</p>
+          <p>求解中位耗时从 <b>307.6 增至 970.7 毫秒</b>。我们的搜索可能达到工作量上限就停止，对照经常用尽时限。仅凭结束时间无法判断谁先达到同样的质量。</p>
           <a href="#round-10">查看整数规划同场实验 →</a>
         </div>
       </div>
       <p class="oa-foot"><b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题没有这组同场对照。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。</p>
+      <details id="peer-times">
+        <summary>求解与核验耗时 · Netlib 与 MIPLIB</summary>
+        <p class="oa-foot">各方在四次运行中都交出了通过核验的可行解，解的质量和停止条件各异。COPT 和 HiGHS 的最优数来自数值报告，我们的最优数要求精确证明。</p>
+        <div class="oa-scroll oa-statistics" tabindex="0" role="region" aria-label="求解与核验耗时 · Netlib 与 MIPLIB">
+          <table><caption>单位为毫秒，除 P90 外均为中位数</caption>
+          <thead><tr><th scope="col">题组 · 求解器</th><th scope="col">最优数</th><th scope="col">计时题数</th><th scope="col">求解</th><th scope="col">核验</th><th scope="col">合计</th><th scope="col">合计 P90</th></tr></thead><tbody><tr data-timing="v9-netlib/v9"><th scope="row">Netlib · v9</th><td>27/27</td><td>27</td><td>98.2</td><td>18.1</td><td>113.9</td><td>344.1</td></tr><tr data-timing="v9-netlib/copt"><th scope="row">Netlib · COPT</th><td>27/27</td><td>27</td><td>77.0</td><td>8.0</td><td>84.7</td><td>113.5</td></tr><tr data-timing="v9-netlib/highs"><th scope="row">Netlib · HiGHS</th><td>27/27</td><td>27</td><td>66.4</td><td>8.1</td><td>75.4</td><td>98.5</td></tr><tr data-timing="v10-miplib/v8"><th scope="row">MIPLIB · v8</th><td>1/6</td><td>6</td><td>307.6</td><td>13.7</td><td>323.2</td><td>525.4</td></tr><tr data-timing="v10-miplib/v10"><th scope="row">MIPLIB · v10</th><td>1/6</td><td>6</td><td>970.7</td><td>30.6</td><td>1003.7</td><td>2393.9</td></tr><tr data-timing="v10-miplib/copt"><th scope="row">MIPLIB · COPT</th><td>1/6</td><td>6</td><td>9766.3</td><td>4.1</td><td>9769.5</td><td>9798.4</td></tr><tr data-timing="v10-miplib/highs"><th scope="row">MIPLIB · HiGHS</th><td>0/6</td><td>6</td><td>9761.1</td><td>4.0</td><td>9765.1</td><td>9769.0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">每次先把求解和外部核验时间相加，每题取四次的中位数，再跨题取中位数和第 90 百分位数。少于 10 题时，P90 就是最慢一题的中位耗时。核验包含相应的证据处理。
+          <a href="../rsi-history/quality-time.csv" download>完整计时表 · CSV ↓</a></p>
+      </details>
       <p class="oa-foot"><b>neos5</b> 上，两版的成本同为 15，可核验的下界从 13 提升到 13.75。COPT 自报的数值下界为 14。
         <a href="../rsi-v10/bounds.csv">下界与差距 · CSV</a>
       </p>
@@ -295,10 +377,14 @@
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">03 / 下一轮实验</span>
       <h2 id="next-title">接下来，怎样才算有进展？</h2>
+      <p>测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。</p>
       <ol>
-        <li><b>整数规划</b><span>收紧 5 道尚未证明最优的 MIPLIB 题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。</span></li>
-        <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 27 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
+        <li><b>整数规划</b><span>保留原有 6 道 MIPLIB 题的可行解，收紧其中 5 道题的上下界。在未参与开发、更大规模的公开题上与 COPT 和 HiGHS 同场对照。</span></li>
+        <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 50 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
         <li><b>非凸优化</b><span>168 道多项式题全部达到参考值，但只有 91 题证明了最优。下一步收紧 42 道耦合问题的全局下界。</span></li>
+        <li><b>组合优化</b><span>测试更大规模的背包和指派问题。在相同时限下比较调度与路径规划算法，分别报告方案质量和已核验的界。</span></li>
+        <li><b>凸优化</b><span>突破 8 个变量的限制，在更大的公开二次规划题上核验最优性证书。</span></li>
+        <li><b>黑盒优化</b><span>用未测的函数和种子对照调参方法，固定评估次数，统计各算法达到目标的频率。</span></li>
       </ol>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看完整计划 ↗</a>
     </section>
@@ -502,6 +588,54 @@
   <div class="sweep-links"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v5/README.zh-CN.md">方法与局限 ↗</a><a href="../rsi-v5/curves.zh-CN.svg">四张曲线总览</a><a href="../rsi-v5/protocol.json">冻结规则</a><a href="../rsi-v5/paired.csv">1,920 次运行</a><a href="../rsi-v5/proofs.jsonl.gz">证据存档</a></div>
 </section>
 </details>
+    <details class="oa-chapter" id="discrete">
+      <summary>组合优化 · 装填、指派、调度与路径规划</summary>
+      <div class="discrete-studies">
+        <p>各类问题先检查方案能否执行，再分别报告启发式解的质量，以及能否证明最多还能改进多少。</p>
+        <a href="#round-5">背包选择 ↗</a>
+        <a href="#round-8">整数装填 ↗</a>
+        <a href="#tracks">指派与旅行商 ↗</a>
+        <a href="#sweep-schedule">项目调度 ↗</a>
+        <a href="#cvrp">车辆路径 ↗</a>
+        <details class="route-evidence">
+          <summary>车辆路径 · CVRPLIB X 结果与路线核验</summary>
+          <div class="progress-story oa-benchmarks">
+    <section id="cvrp" aria-labelledby="cvrp-title">
+      <span class="oa-index">独立实验 · 车辆路径启发式算法</span>
+      <h2 id="cvrp-title">我们的配送路线比已知最好方案长多少？</h2>
+      <p>我们测试了 <a href="https://galgos.inf.puc-rio.br/cvrplib/en/cvrp/instances">CVRPLIB X ↗</a> 全部 100 道题，每题有 100 至 1,000 位客户。与 Clarke–Wright 加 2-opt 基线相比，迭代局部搜索在 <b>100 道题</b>上缩短了总路程。与已知最好方案的差距中位数从 <b>5.40% 降至 4.13%</b>，耗时中位数从 <b>5.71 毫秒增至 21.68 毫秒</b>。</p>
+      <div class="oa-route-study">
+        <a class="oa-size-chart" href="../benchmarks/cvrp/coverage.zh-CN.svg"><img width="900" height="470" loading="lazy" src="../benchmarks/cvrp/coverage.zh-CN.svg"
+          alt="按客户数比较三种方法与参考路程的差距中位数，以及耗时中位数（对数轴）。">打开完整图表 ↗</a>
+        <div>
+          <h3>这些结果能证明什么？</h3>
+          <p class="oa-foot">三种方法在 100 道题上均通过两次核验。每个客户必须恰好服务一次，车辆不得超载。核验器还会重新计算总路程。</p>
+          <p class="oa-foot">两种改进都保留迄今最好的方案，保证总路程不超过基线。能否进一步缩短，取决于具体题目。</p>
+          <p class="oa-foot">已知最好路程用作参考。要证明最优，还需给出与路程相等、能独立核验的下界。迭代搜索证明最优的题数为 <b>0/100</b>。</p>
+        </div>
+      </div>
+      <details>
+        <summary>展开比较三种方法的路线质量、耗时与证明</summary>
+        <p class="oa-foot">表中两种改进均以 Clarke–Wright 加 2-opt 为基线。在跨路线局部搜索的基础上，迭代局部搜索又缩短了 <b>79 题</b>的总路程，其余 21 题持平。</p>
+        <div class="oa-scroll oa-catalog">
+          <table aria-label="车辆路径实验结果"><thead><tr><th scope="col">方法</th><th scope="col">核验通过</th><th scope="col">差距中位数</th><th scope="col">耗时中位数</th><th scope="col">更短 / 持平 / 更长</th><th scope="col">命中参考值</th><th scope="col">证明最优</th></tr></thead><tbody><tr data-method="savings"><th scope="row">Clarke–Wright + 2-opt</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">5.40%</td><td data-label="耗时中位数">5.71 ms</td><td data-label="更短 / 持平 / 更长">基线</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr><tr data-method="descent"><th scope="row">跨路线局部搜索</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">4.68%</td><td data-label="耗时中位数">7.15 ms</td><td data-label="更短 / 持平 / 更长">100 / 0 / 0</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr><tr data-method="iterated"><th scope="row">迭代局部搜索</th><td data-label="核验通过">100/100</td><td data-label="差距中位数">4.13%</td><td data-label="耗时中位数">21.68 ms</td><td data-label="更短 / 持平 / 更长">100 / 0 / 0</td><td data-label="命中参考值">0</td><td data-label="证明最优">0</td></tr></tbody></table>
+        </div>
+        <p class="oa-foot">基线用 Clarke–Wright 节约算法合并路线，再用 2-opt 缩短每条路线。第二种方法还在路线之间调整客户分配。第三种方法扰动方案后重复局部搜索。</p>
+        <p class="oa-foot">共 600 次确定性运行，单线程，每次限时 5 秒，含启动和解析，核验另计。第二遍交换运行顺序，每种方法逐题取两次核验中较长的总路程。差距 = 100 ×（总路程 / 已知最好路程 − 1）%。命中指总路程等于参考值。本次未计时对照其他求解器。
+           <a href="../benchmarks/cvrp/run.json">运行环境 · JSON</a> ·
+           <a href="../benchmarks/cvrp/checks.json.gz" download>下界与复验 · JSON.gz ↓</a></p>
+      </details>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/README.zh-CN.md">方法与复现 ↗</a> ·
+        <a href="../benchmarks/cvrp/instances.csv" download>题目清单 · CSV ↓</a> ·
+        <a href="../benchmarks/cvrp/protocol.json">实验方案 · JSON</a> ·
+        <a href="../benchmarks/cvrp/summary.json">汇总 · JSON</a> ·
+        <a href="../benchmarks/cvrp/results.csv" download>结果 · CSV ↓</a> ·
+        <a href="../benchmarks/cvrp/routes.jsonl.gz" download>路线 · JSONL.gz ↓</a></p>
+    </section>
+  </div>
+        </details>
+      </div>
+    </details>
     <details class="oa-chapter">
       <summary>v1–v4 · 哪些题带来了提速</summary>
     <section class="section" id="impact" aria-label="RSI 收益与商业差距">
@@ -1305,8 +1439,6 @@ cargo build --locked -p optimize-cli --bin oa
 </div>
 <div class="task-group">
   <h3>第三阶段 · 在相同预算下扩大可解规模</h3>
-  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>增加车辆路径基准</span></summary><p>CVRPLIB X的 100 个算例均提供原始输入来源、可复验路线、独立下界和单独的解质量成绩。</p></details>
-  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>测试启发式的解质量如何随时间变化</span></summary><p>X 组转为回归集。预留其他公开 CVRP 题族，与 PyVRP 等成熟路径求解器在相同时间限制下对照。固定种子、距离取整和车辆规则，公布首次得到可行路线的时间、差距曲线和失败次数。TSP、背包、指派、项目调度分别计分。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>建立公开题库</span></summary><p>四套公开清单记录使用历史、输入哈希、全部超限题和 444 次归档运行。自生成题单独用于诊断和规模测试。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>开发候选算法前冻结下一轮公开对照</span></summary><p>按应用家族分组，留出未用家族，公布资源和证明标准。本次计时的 111 题转入回归集，各类成绩分开报告。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>核验整数解质量</span></summary><p>第 7 轮核验线性松弛对偶乘子和整数舍入。60 道合成题新增 28 个有证明的有限区间，其中 14 道新获最优性证明。</p></details>
@@ -1318,6 +1450,9 @@ cargo build --locked -p optimize-cli --bin oa
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>证明更多 0–1 背包的最优性</span></summary><p>第 5 轮在 180 道合成新题上将证明最优的题数从 133 提高到 145。另有 60 道回归题，其中一题的 49 节点证明已通过 Lean 核验。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>分五条路线独立验收</span></summary><p>211 条实验记录覆盖原 45 道回归题，每种方法运行两次并保留证据。实验室保留线性与混合整数、有界多项式、组合与黑盒候选。凸二次候选在训练集未取得提升。详见最优证明数。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>统一调度构造预算</span></summary><p>48 道 J30 双方各构造 64 份日程，LNS 对随机重启 18 胜、4 负。约束传播额外闭合 7 道 LNS 的界。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>按应用报告组合优化实验</span></summary><p>分别公布背包、指派与旅行商、项目调度和车辆路径的证据。区分启发式解的质量和独立核验的界。</p></details>
+  <details class="task" data-status="done"><summary><span class="state">已完成</span><span>按原始记录复算耗时</span></summary><p>Netlib 时间曲线显示，100 毫秒内 v6 和 v9 都证明了 11 题，到 1 秒时分别为 25 题和 42 题。同题计时表区分求解与外部核验，列出中位数和 P90。</p></details>
+  <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>记录每个目标的达成时间</span></summary><p>在未用过的公开题上，比较首次得到可行解、达到指定差距、给出证明和完成独立核验的时间。分规模公布质量曲线和失败次数。启发式算法按相同时限比较，黑盒方法另报评估次数。已用题转入回归集。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>扩大非凸与组合优化难度</span></summary><p>收紧 HS71 的界，扩展至带整数变量的多项式模型。定位调度对随机重启的退步原因，包括原 48 题中的 4 道和新增 432 题中的 29 道。在新题上检验更大规模旅行商。分开记录最优证明和参考值命中。</p></details>
   <details class="task" data-status="todo"><summary><span class="state">待完成</span><span>验证黑盒算法的泛化</span></summary><p>在 600 题评测基础上更换 COCO 实例和种子，提高维度，比较多个调用预算，报告目标达成率和不同种子下的离散程度。</p></details>
   <details class="task" data-status="done"><summary><span class="state">已完成</span><span>扩展连续 LP</span></summary><p>加入精确稀疏修正单纯形法，复用原始模型上的原始/对偶与 Farkas 证书。用不同实现的有理数复验和 HiGHS 数值参考交叉核对。</p></details>
