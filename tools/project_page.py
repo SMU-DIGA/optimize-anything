@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlsplit
 
 from rsi.reports.direct_summary import render as direct_render, v4_defaults
-from rsi.reports import domain_report, history_path, round_chart, v5_report
+from rsi.reports import domain_report, history_path, round_chart, v5_report, v6_report, v7_report
 from scaling import round4
 from project.intro import introduction
 from project.mission import research_plan
@@ -236,7 +236,9 @@ def render(source, plan, lang):
     matched = project_matched.results(JOURNAL)
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
-    sections = {'introduction': introduction(lang, v5_report.render(lang, homepage=True),
+    sections = {'introduction': introduction(lang, v7_report.render(lang, homepage=True) +
+                                              v6_report.render(lang, homepage=True) +
+                                              v5_report.render(lang, homepage=True),
                                               impact(ROOT / 'docs', board, lang),
                                               project_validation.render(lang)),
                 'research-plan': research_plan(lang),
@@ -313,15 +315,18 @@ def publish_tree(dest, pages):
                   'scaling/commercial/round4.csv', 'scaling/commercial/round4.jsonl',
                   'project/tracks.css',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
-                  'project/StE01.lean', 'project/KnapsackV5.lean', 'project/validation.css',
+                  'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
+                  'project/IntegerV7.lean', 'project/validation.css',
                   *('rsi-v5/'+item for item in v5_report.ASSETS),
+                  *('rsi-v6/'+item for item in v6_report.ASSETS),
+                  *('rsi-v7/'+item for item in v7_report.ASSETS),
                   *('rsi-validation/'+item for item in project_validation.ASSETS)):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         (dest / path).write_bytes((ROOT / path).read_bytes())
     for lang, page in pages.items():
         english = lang == 'en'
-        # Keep source documents and full proof bundles out of the published tree.
+        # Keep plan sources and the older uncompressed SC105 bundle out of the published tree.
         page = re.sub(r'(?:\n[ \t]*)?<a href="\.\./(?:plan(?:\.zh-CN)?\.md|scaling/expanded/sc105-candidate\.json)" download>[^<]+</a>', '', page)
         homepage = PAGES[lang][0]
         (dest / PUBLISHED[homepage]).write_text(published_links(page, homepage))
@@ -384,6 +389,8 @@ def main():
         old = (ROOT / filename).read_text()
         for sheet, chart in (
                 (project_validation.DATA / project_validation.SHEETS[lang], project_validation.render(lang, sheet=True)),
+                (v7_report.DATA / v7_report.SHEETS[lang], v7_report.render(lang, svg=True)),
+                (v6_report.DATA / v6_report.SHEETS[lang], v6_report.render(lang, svg=True)),
                 (v5_report.DATA / v5_report.SHEETS[lang], v5_report.render(lang, svg=True))):
             if not sheet.exists() or sheet.read_text() != chart:
                 if args.check:

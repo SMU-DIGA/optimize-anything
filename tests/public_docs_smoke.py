@@ -24,6 +24,8 @@ PAIRS = [
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/rsi-v7/README.md', 'docs/rsi-v7/README.zh-CN.md'),
+    ('docs/rsi-v6/README.md', 'docs/rsi-v6/README.zh-CN.md'),
     ('docs/rsi-v5/README.md', 'docs/rsi-v5/README.zh-CN.md'),
     *((f'docs/{name}.en.md', f'docs/{name}.md') for name in (
         'optimization-guarantees', 'formal-verification', 'releasing', 'rsi',
@@ -125,12 +127,27 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn(Path(other).name, document(page).links)
                     self.check_links(page)
                     content = page.read_text()
+                    self.assertEqual(content.count('id="round-7"'), 1)
+                    integer = content.split('id="round-7"', 1)[1].split('</section>', 1)[0]
+                    self.assertEqual(integer.count('<svg role="img"'), 4)
+                    for link in ('IntegerV7.lean', 'rsi-v7/example.lean', 'trials.jsonl.gz',
+                                 'proofs.jsonl.gz', 'results.csv', 'markshare_4_0', 'neos5',
+                                 'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
+                        self.assertIn(link, integer)
+                    self.assertEqual(content.count('id="round-6"'), 1)
+                    current = content.split('id="round-6"', 1)[1].split('</section>', 1)[0]
+                    self.assertEqual(current.count('<svg role="img"'), 4)
+                    for link in ('NetlibV6.lean', 'rsi-v6/example.lean', 'trials.jsonl.gz', 'proofs.jsonl.gz', 'results.csv',
+                                 'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
+                        self.assertIn(link, current)
                     self.assertEqual(content.count('id="round-5"'), 1)
                     latest = content.split('id="round-5"', 1)[1].split('</section>', 1)[0]
                     self.assertEqual(latest.count('<svg role="img"'), 4)
                     self.assertIn('download="example.lean"', latest)
                     self.assertIn('curves.svg' if lang == 'en' else 'curves.zh-CN.svg', latest)
-        for asset in (ROOT / 'docs/rsi-v5').iterdir():
+        for asset in [*(ROOT / 'docs/rsi-v5').iterdir(), *(ROOT / 'docs/rsi-v6').iterdir(),
+                      *(ROOT / 'docs/rsi-v7').iterdir(), ROOT / 'docs/project/IntegerV7.lean',
+                      ROOT / 'docs/project/NetlibV6.lean']:
             if asset.suffix in {'.svg', '.csv', '.json', '.lean', '.gz'}:
                 self.assertEqual((self.site / asset.relative_to(ROOT)).read_bytes(), asset.read_bytes())
         self.assertEqual((self.site / 'examples/production.json').read_bytes(),
@@ -205,6 +222,8 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue({'idea', 'idea-loop', 'idea-trial', 'example'} <= document(page).ids)
             self.assertIn(str(trial_data), document(page).links)
             opening = content.split('id="mission"', 1)[0]
+            self.assertIn('class="lab-verdict" href="#round-7"', opening)
+            self.assertIn('32 to 46' if name == 'index.html' else '32 增至 46', opening)
             self.assertIn('<h1>Can AI design' if name == 'index.html' else '<h1>AI 能设计出', opening)
             for total in totals:
                 self.assertIn(f'{total:.3f} ms', opening)

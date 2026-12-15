@@ -2,6 +2,10 @@
 
 **English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](plan.md)
 
+**[Round 7 · Integer programming](rsi-v7/README.md)** tested six MIPLIB 2017 models and 60 generated cases. v7 proved one public optimum and 46 synthetic optima. [Compare the solution costs](rsi.en.html#round-7) or [check both ends of a nonzero gap](rsi-v7/example.lean).
+
+**[Round 6 · Continuous LP](rsi-v6/README.md)** raised exact optima from 4 to 18 across 27 Netlib problems. On 17 additional cases, v6 proved eight against zero for v5. [Compare COPT and HiGHS](rsi.en.html#round-6), [inspect 976 trials](rsi-v6/trials.jsonl.gz) or [replay an LP certificate in Lean](rsi-v6/example.lean).
+
 **[Round 5 · 0–1 knapsack](rsi-v5/README.md)** measures proof coverage on 180 new synthetic problems, separately from the 45 cases timed in rounds 1–4. On 36 new 64-item problems, v5 proved 23 optima against 17 for v4. [Compare scaling curves](rsi.en.html#round-5) or [replay a Lean proof](rsi-v5/example.lean).
 
 **[Validation on 1,500 new problems](rsi-validation/README.md)** covers size sweeps, proof quality and losses on fresh instances. [Explore all 14 curves](project/index.html#validation).
@@ -10,7 +14,7 @@
 
 Recursive self-improvement (RSI) is a development process for testing proposed search algorithms. A runner measures the baseline, evaluates each proposal on training cases, independently checks the evidence and compares the final training winner with the original baseline on held-out cases. The runner saves the decision and the artifacts needed to inspect it.
 
-**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v5 patches described here are research results. Retaining a candidate for further study is separate from integrating it into a product release.
+**The CLI ships its own solver.** A normal solve runs no experiment, calls no coding agent and loads no candidate from an experiment directory. The v1 through v5 patches and the v6 and v7 Python methods are research results. Retaining a candidate for further study is separate from integrating it into a product release.
 
 [Run a small experiment](#run-a-small-experiment) · [Benchmarks](#benchmark-design) · [Selection rules](#how-a-candidate-qualifies) · [Results](#results-by-round) · [Reproduce the builds](#reproduce-the-fixed-candidates) · [Coding agents](#propose-new-changes) · [Release checks](#independent-release-checks)
 

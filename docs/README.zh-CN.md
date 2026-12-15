@@ -17,6 +17,8 @@
 | 想了解什么 | 报告与证据 |
 | --- | --- |
 | 每轮 RSI 改进了什么 | [实验记录](rsi.md) · [交互报告](rsi.html) · [前四轮数据与图表](rsi-history/) |
+| 整数解最多还能改善多少 | [第 7 轮](rsi-v7/README.zh-CN.md) · [上下界](rsi-v7/results.csv) · [规模曲线](rsi-v7/curves.zh-CN.svg) · [Lean 区间证明](rsi-v7/example.lean) |
+| 哪些线性规划已经证明最优 | [第 6 轮](rsi-v6/README.zh-CN.md) · [同机对照](rsi-v6/results.csv) · [规模曲线](rsi-v6/curves.zh-CN.svg) · [Lean 示例](rsi-v6/example.lean) |
 | 哪些背包问题已经证明最优 | [第 5 轮](rsi-v5/README.zh-CN.md) · [逐次运行记录](rsi-v5/paired.csv) · [Lean 示例](rsi-v5/example.lean) |
 | 题型和规模如何影响结果 | [五条求解路线](rsi-tracks/README.zh-CN.md) · [1,500 题扩展验证](rsi-validation/README.zh-CN.md) · [规模曲线](rsi-validation/curves.zh-CN.svg) |
 | 与其他求解器在公开题上差距多大 | [规模测试](scaling/README.md) · [扩展评测](scaling/expanded/README.md) · [商业求解器对照](scaling/commercial/README.zh-CN.md) |

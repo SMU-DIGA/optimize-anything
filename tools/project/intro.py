@@ -31,7 +31,7 @@ def introduction(lang, latest, impact, validation):
             != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
         raise ValueError('Update the interactive example to match production.json')
     template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
-    nav = [('mission', 'Mission', '愿景'), ('round-5', 'Results', '实测结论'),
+    nav = [('mission', 'Mission', '愿景'), ('round-7', 'Results', '实测结论'),
            ('quickstart', 'Quickstart', '快速开始'), ('architecture', 'Product', '产品'),
            ('acceptance', 'Benchmarks', '评测'), ('commercial', 'Comparison', '商业对照'),
            ('evolution', 'RSI', 'RSI'), ('roadmap', 'Roadmap', '计划')]
@@ -69,7 +69,7 @@ def introduction(lang, latest, impact, validation):
         <p class="deck">{t('For decades, experts have designed optimization algorithms by hand. We’re using AI to discover new ones. We aim to beat leading open-source and commercial solvers and prove how close each answer is to optimal. Anyone should be able to check that proof.', '几十年来，优化算法主要靠专家手工设计。我们希望用 AI 发现新算法，超越顶尖的开源和商业求解器，并让任何人都能用数学证据验证一个解离最优还有多远。')}</p>
         <div class="actions">
           <a class="button primary" href="#research-plan">{t('Research plan', '研究计划')} <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#round-5">{t('RSI v5', '第 5 轮')} <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#round-7">{t('RSI v7', '第 7 轮')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#quickstart">{t('Try it', '试一试')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -85,7 +85,7 @@ def introduction(lang, latest, impact, validation):
             <li><strong>{t('Check the proof independently', '用独立程序核验证据')}</strong>{t('Can we prove the answer is optimal? If we stop early, can we prove a limit on further gains?', '能否证明这个解已经最优？如果提前停止，能否证明最多还有多少改进空间？')}</li>
             <li><strong>{t('Compete on equal terms', '在同样的条件下比较')}</strong>{t('Test against expert-built solvers on unseen problems with the same time and hardware limits.', '用未参与调优的题目，给新算法和专家开发的求解器相同的时间和硬件资源。')}</li>
           </ol>
-          <p class="lab-verdict"><span aria-hidden="true">↺</span> {t('Failed cases guide the next round.', '把失败的案例交给 AI，开始下一轮。')}</p>
+          <a class="lab-verdict" href="#round-7"><span aria-hidden="true">↓</span> {t('Round 7 · Proven optima rose from 32 to 46 on 60 generated integer programs.', '第 7 轮 · 60 道合成整数规划中，证明最优的题数从 32 增至 46。')}</a>
         </div>
         <div id="idea-trial" role="tabpanel" tabindex="0" data-group="idea" aria-labelledby="tab-idea-trial">
           <h2>{t('Why we kept the original code', '为什么这次提速没有被采纳')}</h2>

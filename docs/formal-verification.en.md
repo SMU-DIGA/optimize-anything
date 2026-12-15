@@ -4,6 +4,32 @@
 
 **The [research plan](project/index.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
 
+## Check an integer solution with an open gap
+
+In [round 7](rsi-v7/README.md), `packing-20-3104` returned profit 1,461 and a proven upper bound of 1,475. The minimization model encodes negative profit. The [Lean replay](rsi-v7/example.lean) proves the returned point is feasible and no feasible integer solution can cost less than −1,475. At most 14 profit units remain.
+
+The [theorem](project/IntegerV7.lean) accounts for negative reduced costs at explicit upper bounds. It permits rounding to a positive step only when all integer costs are multiples of it and all continuous costs vanish. The parser, exporter, heuristic and separate residual enumeration are outside the theorem.
+
+```sh
+python3 tools/rsi/v7/export_lean.py --check
+(cd proofs && lean ../docs/rsi-v7/example.lean)
+```
+
+## Replay a linear programming proof from round 6
+
+On the synthetic [round 6](rsi-v6/protocol.json) problem `dense-16-2403`, v5 hit its arithmetic limit in all four trials. v6 returned the same exact proof each time. The [standalone Lean file](rsi-v6/example.lean) proves that the minimum is **−42627/16** (−2664.1875). With elan installed, run these commands from the repository root.
+
+```sh
+python3 tools/rsi/v6/export_lean.py --check
+(cd proofs && lean ../docs/rsi-v6/example.lean)
+```
+
+To minimize `cᵀx`, assign each row a price `yᵢ`. A lower-bound row needs a nonnegative price, an upper-bound row needs a nonpositive price, and an equality allows either sign. If `Aᵀy ≤ c`, then `NetlibV6.weak_duality` gives `bᵀy ≤ cᵀx` for every feasible point. When a feasible point attains that lower bound, `NetlibV6.optimality_sound` proves it globally optimal.
+
+The [exporter](../tools/rsi/v6/export_lean.py) regenerates the MPS input, checks its digest and matches all four paired trials with the archived certificate. It runs the [independent Python checker](../tools/rsi/v6/verify.py) and compares the generated Lean source with the published file. Lean then checks `V6Replay.confirmed` for the 16 rows and 16 nonnegative rational variables encoded there. This theorem covers the mathematical model in that file. The MPS parser, exporter, Python and Rust implementations and other instances remain outside its scope.
+
+The [general theorem](project/NetlibV6.lean) also includes a small worked example. The minimum of `3a + b + z` with `a + b = 3`, `a − b ≥ 0`, `b ≤ 3/2` and nonnegative variables is 6 at `(3/2, 3/2, 0)`. The file rejects a wrong price sign and a negative reduced cost.
+
 ## Replay a knapsack proof from RSI
 
 On [round 5](rsi-v5/README.md) regression case 702, v4 found a feasible profit of 3,934. The [v5 certificate](rsi-v5/example.lean) proves that 3,941 is attainable and no feasible selection earns more. With elan installed, run this command from the repository root.

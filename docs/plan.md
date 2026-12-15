@@ -16,7 +16,7 @@ We want anyone to be able to start with a rough idea, review a mathematical mode
 
 Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share the algorithms, proofs, verification tools and reproducible experiments publicly. A substantial [coverage gap](project/index.html#commercial) remains. We plan to resume formal verification alongside work on exact arithmetic, import failures and preserving user intent as requirements change.
 
-Updated 2026-12-14. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
+Updated 2026-12-15. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 
 ## 1. What works today
 
@@ -26,7 +26,7 @@ Updated 2026-12-14. Commit `325ac2b` is the baseline from before the LP expansio
 | [Clarifying requirements and building models](../crates/prototype-server/src/planning.rs) | Codex, Claude CLI or a compatible API can ask follow-up questions about objectives, hard constraints, preferences and missing data. | Offline users can record requirements and use the production planning template, examples and JSON. General natural language modeling still requires a provider. Users need to review what the model means. |
 | [Voice input](guide.md#dictation) | Press F8 or enter `/voice` to record. Confirm before sending audio to Codex for transcription, then edit the draft before submitting it. | Requires a signed-in Codex account with audio support. Automated tests use synthetic audio and simulated transcription. |
 | [Solving and verification](optimization-guarantees.en.md) | Rust selects an algorithm for linear, mixed-integer linear, convex quadratic and bounded polynomial problems, as well as knapsack, assignment and traveling salesperson problems. Users can export certificates and check them again with `oa verify`. | Variables need finite lower and upper bounds. Results distinguish proven optimality, a certified gap, proven infeasibility, feasibility alone and no conclusion. The checker verifies the mathematics. Users still need to confirm that the model captures their requirements. |
-| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates in a copy of the source tree. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from a saved patch. | The project retained v1 through v5 as experimental candidates. The product solver has yet to adopt these changes. |
+| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from saved code. | The Rust patches from v1–v5 and the Python LP and integer methods from v6–v7 remain research candidates. The product CLI has yet to adopt these changes. |
 | [Installation and releases](releasing.en.md) | Scripts build, package, verify and install binaries for two architectures each on macOS and Linux. | The release guide still lists the first binary release as pending. The actual distribution archives need testing. |
 
 ## 2. What the measurements show
@@ -76,7 +76,41 @@ In [round four](rsi.en.html#round-4) the total fell by 29.44% and 27.97%. Exclud
 
 [Round 5](rsi-v5/README.md) evaluated proof coverage on a separate set of 180 fresh synthetic 0–1 knapsacks. Within 512 nodes, v4 proved 133 optima and v5 proved 145. All 180 v5 solutions matched the reference value. For 35 of them the checker could only verify feasibility. The [scaling curves](rsi-v5/curves.svg) track these outcomes separately.
 
+### Exact LP proofs in round 6
+
+**The experimental solver proved 18 of 27 Netlib optima, up from 4.** The v6 Python method uses floating-point simplex to select a basis and exact rational arithmetic to recover the primal and dual solutions. A separate checker reads the original MPS and verifies feasibility on both sides and equality of their objective values. Unsupported models fall back to v5. The [protocol](rsi-v6/protocol.json) required success in all four runs, each with one solver thread and a 10-second limit.
+
+| LP set | v5 exact proofs | v6 exact proofs |
+| --- | ---: | ---: |
+| Original seven Netlib models | 1/7 | 7/7 |
+| Three other previously tested Netlib models | 3/3 | 3/3 |
+| Additional Netlib models | 0/17 | 8/17 |
+| Separate sparse and dense synthetic LPs, 16–256 variables | 13/60 | 60/60 |
+
+Among the [Netlib models with proofs](rsi-v6/results.csv), SCSD1 had the most variables (760), and SCAGR25 had the most constraints (471, with 500 variables). On the original 11 public models, checked points rose from 5 to 11, reference matches from 2 to 7 and exact proofs from 1 to 7. All six additional proofs came from LPs.
+
+**The remaining gap is nine public models.** On [all 31 public models](rsi-v6/summary.json), v6 returned checked points on 22. COPT and HiGHS each returned 31 and reported numerical optimality on all 27 LPs. The four mixed-integer models still have no exact optimality proof from either v5 or v6.
+
+### Integer bounds in round 7
+
+[Round 7](rsi-v7/README.md) used all six MIPLIB 2017 benchmark instances with at most 128 columns and 256 rows. v7 improved three of the four earlier solutions and produced feasible points on two larger models. Only markshare_4_0 has an optimality proof from v7. On neos5 the value improved from 16 to 15 with a certified lower bound of 13. These six public development cases cannot establish parity across MIPLIB.
+
+On [60 new integer programs](rsi-v7/curves.svg), finite certified intervals rose from 32 to 60 and verified optima from 32 to 46. All 20 covering problems were already proved. Among 20 general integer packing problems, 12 solutions improved but the proof count stayed at six. [Lean](rsi-v7/example.lean) verifies a profit interval of 1,461 to 1,475 on one of them.
+
 ## 3. Next steps
+
+### Which problems need attention first?
+
+**Prioritize integer proof quality while expanding the underlying LP coverage.** An LP failure can block a whole branch-and-bound tree. We rank work by failures on public models, missing proofs and how many solver paths could benefit. Each benchmark has its own budget and success criterion.
+
+| Priority | Evidence behind the decision | Next test |
+| --- | --- | --- |
+| 1 · General MILP | [Round 7](rsi-v7/README.md) bounded six public models and proved one optimum. All 14 additional optima on new cases came from residual minimization. | Strengthen root bounds with independently replayable cuts. Retest the 14 open packing cases and separately score new models, retaining every earlier incumbent. |
+| 2 · Continuous LP | The [product CLI](scaling/commercial/README.md) returned a checked point on one of the original seven Netlib models. The v6 experiment proved all seven, yet [nine of the 17 additional LPs](rsi-v6/results.csv) remain unsolved. | Verify explicit bounds and fixed variables in the original model. Retest BORE3D, GROW7, KB2 and RECIPE without losing any earlier proofs. |
+| 3 · Nonconvex optimization | The [polynomial method](rsi-validation/README.md) matched 168/168 reference values but proved only 91 optima. All 42 coupled wells have open bounds. | Strengthen global lower bounds on coupled terms and retest the four cases that regressed. |
+| 4 · Scheduling and routing | [Large neighborhood search](rsi-validation/schedule-summary.csv) won 142 and lost 29 of 432 J30 comparisons against random restarts at 64 schedules per method. Two [TSPLIB tours](rsi-tracks/README.md) matched the reference without closing their bounds. | Compare schedule quality under equal budgets and test stronger lower bounds on fresh tours. |
+| 5 · Convex QP | Both methods proved optimality on all [11 public cases](rsi-tracks/README.md). The CLI accepts at most eight variables. | Test larger and more ill-conditioned problems before tuning speed. |
+| 6 · Black-box search | [Diagonal CMA-ES](rsi-validation/README.md) beat differential evolution in 1,464 of 1,800 trials but lost more often on F11 and F23. | Retest those functions with new seeds and equal evaluation budgets. Report target attainment separately from optimality proofs. |
 
 ### Phase 1 · Have RSI develop algorithms and proofs together
 
@@ -98,18 +132,20 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 
 ### Phase 3 · Solve larger problems within the same budget
 
+- [x] **Certify integer solution quality.** [Round 7](rsi-v7/README.md) checks LP prices and integrality-based rounding. On 60 generated models it added 28 certified intervals, including 14 new optima.
+- [x] **Prove more public LP optima.** In [round 6](rsi-v6/summary.json), the experimental solver retained all four earlier proofs and added 14 on 27 Netlib LPs. Eight came from 17 additional models, exceeding the target of four. The product CLI is unchanged.
+- [ ] **Verify explicit LP bounds first.** Support finite upper and lower bounds and fixed variables (`UP`, `LO`, `FX`). Recheck primal feasibility and the dual bound against the original MPS, including any objective contribution from fixed variables. Preserve infinite bounds exactly. Start with BORE3D, GROW7, KB2 and RECIPE, count additional proofs under the same limits and retain every existing proof. Freeze new cases separately to test generalization.
+- [ ] **Use checked LP bounds in general mixed-integer search.** Prioritize MIPLIB over additional easy knapsacks. Verify root relaxation bounds on the original inputs and measure the gap to the best feasible solution. Keep the 12 correlated knapsacks with 64 items and profit equal to weight plus 10 as regression tests for integer rounding and cover inequalities.
 - [x] **Prove more 0–1 knapsack optima.** On 180 fresh synthetic problems, [round 5](rsi-v5/README.md) raised the number of verified optima from 133 to 145. Lean verifies a [49-node proof](rsi-v5/example.lean) for one of the 60 separate regression cases.
-- [ ] **Tighten bounds for correlated knapsacks.** Both versions proved 0 of 12 fresh 64-item cases with profit equal to weight plus 10. Test integer rounding or cover inequalities with independently checkable proofs on fresh cases under the same budget.
 - [x] **Evaluate five solver tracks independently.** The [211-entry experiment](rsi-tracks/README.md) includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the [proof counts](project/index.html#tracks).
 - [x] **Match scheduling budgets.** At 64 constructions each on [48 J30 instances](rsi-tracks/schedule.csv), LNS won 18 and lost 4 against random restarts. Constraint propagation closed 7 more LNS bounds.
-- [ ] **Test harder nonconvex and discrete cases.** Narrow the HS71 bound and extend the search to mixed-integer polynomial models. Investigate the four losses to random restarts and test longer tours on fresh inputs. Keep exact proofs separate from reference matches.
-- [ ] **Validate black-box generalization.** Use new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.
+- [ ] **Test harder nonconvex and discrete cases.** Narrow the HS71 bound and extend the search to mixed-integer polynomial models. Investigate the four losses to random restarts on the initial 48 schedules and the 29 losses on the [432 additional schedules](rsi-validation/schedule.csv). Test longer tours on fresh inputs. Keep exact proofs separate from reference matches.
+- [ ] **Validate black-box generalization.** Extend the [600-problem study](rsi-validation/bbob-summary.json) to new COCO instances and seeds, larger dimensions and several evaluation budgets. Report target attainment and dispersion across seeds.
 - [x] **Expand continuous LP support.** The [exact sparse revised simplex implementation](../crates/solver-core/src/sparse.rs) reuses primal-dual and Farkas certificates for the original model. An independent rational arithmetic implementation rechecks the proofs, and HiGHS provides a numerical cross-check.
-- [ ] **Fix import and arithmetic limits on public models first.** The reader handles descriptive headers, unnamed right-hand sides and integer bounds. Support implicit infinite bounds next. Tighten bounds only when the change preserves the model and that equivalence can be proved. Never substitute arbitrary large constants. Resolve the five import failures in the fixed Netlib set and the arithmetic limit on SC205 while keeping SC105 passing. Freeze a separate set of new cases to test generalization.
 - [ ] **Expand comparisons with open-source and commercial solvers.** Extend the matched COPT and HiGHS run to fresh models and longer budgets. Where licenses permit, add Gurobi and CPLEX for linear and integer models and BARON for nonconvex problems. Fix versions, hardware, threads, memory, tolerances, seeds, presolve rules and time limits. Retain import failures, timeouts, errors and unknown outcomes. Report full-set coverage first, then runtime distributions on problems all solvers can solve.
 - [ ] **Measure time to verified optimality.** Separate solver-reported status, independently checked feasibility and bounds, exact certificate coverage and formal proof coverage. Time model loading, search, certificate generation and replay separately. Publish total time, certificate size and the number of invalid certificates accepted. Flag results without supporting evidence.
 - [ ] **Set aside independent evaluation cases before tuning.** Keep the existing 45 cases for regression tests. Before tuning again, freeze a separate set of unused instances along with their splits, sources, reference values, tolerances and content hashes. Break down results by model type, size and difficulty. Explain why each unsupported public problem falls outside the modeling scope. Never report results on a truncated model as scores for the original.
-- [ ] **Test solver changes one at a time.** Try fraction reduction, exact basis refactorization and rational reconstruction of candidate bases from floating-point solves separately to limit growth in intermediate fractions. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.
+- [ ] **Test solver changes one at a time.** Isolate the effects of wider input support, fraction reduction, exact basis refactorization and rational reconstruction from floating-point bases. Then compare integer branching orders and bound tightening. Replot the scaling curves with the same inputs, seeds and two-second budget. Check whether the 32-variable sparse LP group sees fewer than 9 arithmetic failures in 10 runs and whether the 48- and 64-variable binary groups improve on their current optimality proof counts of 1/10 and 0/10 respectively.
 - [ ] **Strengthen proofs for nonconvex problems.** Extend the successful 2–8 dimensional double-well trials to less structured problems. Record how many additional global bounds can be verified, the resulting gaps and the certificate sizes. Before adding sum-of-squares certificates to the product, separately review the verification protocol, tests for invalid certificates and compatibility. Keep the current RSI checker frozen.
 - [ ] **Decide which candidates to keep after each round.** Document the mathematical reasoning, conditions of use, budgets, measured changes and regressions for each candidate. Prioritize justified equivalence transformations and pruning rules. Heuristics can suggest better feasible points. Excluding any region of the search space still requires verifiable evidence.
 

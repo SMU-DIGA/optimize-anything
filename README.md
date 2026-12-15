@@ -73,6 +73,8 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 
 ### Experimental RSI results
 
+- **[Round 7](docs/rsi-v7/README.md)** produced checked solutions and lower bounds on six MIPLIB 2017 models, with one proven optimum. On 60 generated integer programs, verified optima rose from 32 to 46. [Compare the solvers](https://smu-diga.github.io/optimize-anything/#round-7) and [verify an open gap in Lean](docs/rsi-v7/example.lean). These changes remain experimental.
+- **[Round 6](docs/rsi-v6/README.md)** raised exact optima from 4 to 18 on 27 small Netlib LPs. On all 31 public models, v6 returned 22 checked solutions against 31 each for COPT and HiGHS. The four MIPs still have feasibility proofs only. [Compare results and scaling](https://smu-diga.github.io/optimize-anything/#round-6) or [replay a generated LP in Lean](docs/rsi-v6/example.lean). The product CLI is unchanged.
 - **[Round 5](docs/rsi-v5/README.md)** tested an experimental 0–1 knapsack search on 180 fresh synthetic problems. Verified optima rose from 133 to 145. All 180 solutions matched the reference value, leaving 35 without an optimality proof. See the [scaling curves](https://smu-diga.github.io/optimize-anything/#round-5) and [replay a proof in Lean](docs/rsi-v5/example.lean).
 
 <details>

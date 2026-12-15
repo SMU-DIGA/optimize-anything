@@ -1,0 +1,437 @@
+{
+  "additional": 8,
+  "attempts": 976,
+  "files": {
+    "proofs.jsonl.gz": "b26382bfc8bc44575b3c6e3a7a082c5577088a85ea64e7e0f79f3ad9155e66e2",
+    "run.json": "c81591f5ec086f472fc1a94fcd27e330ad8ee274f2e0251be524022c9eaebe34",
+    "trials.jsonl.gz": "774ff0967c9670ca7f93553ca3c92abdfdef2bc097823e530659597fdb68e5e0"
+  },
+  "lost_points": [],
+  "lost_proofs": [],
+  "models": 91,
+  "panels": {
+    "dense": {
+      "n": 30,
+      "references": 30,
+      "v5": {
+        "checked": 4,
+        "hit": 4,
+        "par2_ms": 17338.524,
+        "proved": 4
+      },
+      "v6": {
+        "checked": 30,
+        "hit": 30,
+        "par2_ms": 784.518,
+        "proved": 30
+      }
+    },
+    "matched11": {
+      "copt": {
+        "checked": 11,
+        "hit": 8,
+        "reported_optimal": 8
+      },
+      "highs": {
+        "checked": 11,
+        "hit": 7,
+        "reported_optimal": 7
+      },
+      "n": 11,
+      "references": 11,
+      "v5": {
+        "checked": 5,
+        "hit": 2,
+        "par2_ms": 18192.144,
+        "proved": 1
+      },
+      "v6": {
+        "checked": 11,
+        "hit": 7,
+        "par2_ms": 7320.55,
+        "proved": 7
+      }
+    },
+    "mip4": {
+      "copt": {
+        "checked": 4,
+        "hit": 2,
+        "reported_optimal": 1
+      },
+      "highs": {
+        "checked": 4,
+        "hit": 1,
+        "reported_optimal": 0
+      },
+      "n": 4,
+      "references": 4,
+      "v5": {
+        "checked": 4,
+        "hit": 1,
+        "par2_ms": 20000,
+        "proved": 0
+      },
+      "v6": {
+        "checked": 4,
+        "hit": 1,
+        "par2_ms": 20000,
+        "proved": 0
+      }
+    },
+    "netlib27": {
+      "copt": {
+        "checked": 27,
+        "hit": 6,
+        "reported_optimal": 27
+      },
+      "highs": {
+        "checked": 27,
+        "hit": 6,
+        "reported_optimal": 27
+      },
+      "n": 27,
+      "references": 7,
+      "v5": {
+        "checked": 4,
+        "hit": 1,
+        "par2_ms": 17045.409,
+        "proved": 4
+      },
+      "v6": {
+        "checked": 18,
+        "hit": 6,
+        "par2_ms": 6753.539,
+        "proved": 18
+      }
+    },
+    "netlib7": {
+      "copt": {
+        "checked": 7,
+        "hit": 6,
+        "reported_optimal": 7
+      },
+      "highs": {
+        "checked": 7,
+        "hit": 6,
+        "reported_optimal": 7
+      },
+      "n": 7,
+      "references": 7,
+      "v5": {
+        "checked": 1,
+        "hit": 1,
+        "par2_ms": 17159.083,
+        "proved": 1
+      },
+      "v6": {
+        "checked": 7,
+        "hit": 6,
+        "par2_ms": 75.15,
+        "proved": 7
+      }
+    },
+    "new17": {
+      "copt": {
+        "checked": 17,
+        "hit": 0,
+        "reported_optimal": 17
+      },
+      "highs": {
+        "checked": 17,
+        "hit": 0,
+        "reported_optimal": 17
+      },
+      "n": 17,
+      "references": 0,
+      "v5": {
+        "checked": 0,
+        "hit": 0,
+        "par2_ms": 20000,
+        "proved": 0
+      },
+      "v6": {
+        "checked": 8,
+        "hit": 0,
+        "par2_ms": 10684.095,
+        "proved": 8
+      }
+    },
+    "prior3": {
+      "copt": {
+        "checked": 3,
+        "hit": 0,
+        "reported_optimal": 3
+      },
+      "highs": {
+        "checked": 3,
+        "hit": 0,
+        "reported_optimal": 3
+      },
+      "n": 3,
+      "references": 0,
+      "v5": {
+        "checked": 3,
+        "hit": 0,
+        "par2_ms": 37.485,
+        "proved": 3
+      },
+      "v6": {
+        "checked": 3,
+        "hit": 0,
+        "par2_ms": 63.291,
+        "proved": 3
+      }
+    },
+    "public31": {
+      "copt": {
+        "checked": 31,
+        "hit": 8,
+        "reported_optimal": 28
+      },
+      "highs": {
+        "checked": 31,
+        "hit": 7,
+        "reported_optimal": 27
+      },
+      "n": 31,
+      "references": 11,
+      "v5": {
+        "checked": 8,
+        "hit": 2,
+        "par2_ms": 17426.646,
+        "proved": 4
+      },
+      "v6": {
+        "checked": 22,
+        "hit": 7,
+        "par2_ms": 8462.759,
+        "proved": 18
+      }
+    },
+    "sparse": {
+      "n": 30,
+      "references": 30,
+      "v5": {
+        "checked": 9,
+        "hit": 9,
+        "par2_ms": 14011.069,
+        "proved": 9
+      },
+      "v6": {
+        "checked": 30,
+        "hit": 30,
+        "par2_ms": 67.863,
+        "proved": 30
+      }
+    },
+    "synthetic60": {
+      "n": 60,
+      "references": 60,
+      "v5": {
+        "checked": 13,
+        "hit": 13,
+        "par2_ms": 15674.797,
+        "proved": 13
+      },
+      "v6": {
+        "checked": 60,
+        "hit": 60,
+        "par2_ms": 426.191,
+        "proved": 60
+      }
+    }
+  },
+  "scaling": {
+    "dense": [
+      {
+        "n": 6,
+        "references": 6,
+        "size": 16,
+        "v5": {
+          "checked": 4,
+          "hit": 4,
+          "par2_ms": 6692.622,
+          "proved": 4
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 62.566,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 32,
+        "v5": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 67.488,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 64,
+        "v5": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 96.406,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 128,
+        "v5": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 340.088,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 256,
+        "v5": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 3356.042,
+          "proved": 6
+        }
+      }
+    ],
+    "sparse": [
+      {
+        "n": 6,
+        "references": 6,
+        "size": 16,
+        "v5": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 32.017,
+          "proved": 6
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 60.671,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 32,
+        "v5": {
+          "checked": 1,
+          "hit": 1,
+          "par2_ms": 16672.911,
+          "proved": 1
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 62.11,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 64,
+        "v5": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 64.107,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 128,
+        "v5": {
+          "checked": 2,
+          "hit": 2,
+          "par2_ms": 13350.419,
+          "proved": 2
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 68.906,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 256,
+        "v5": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 83.521,
+          "proved": 6
+        }
+      }
+    ]
+  },
+  "score_gates_pass": true,
+  "shared_lp_ms": {
+    "copt": {
+      "check_s": 5.466,
+      "elapsed_s": 74.896
+    },
+    "highs": {
+      "check_s": 5.5,
+      "elapsed_s": 65.485
+    },
+    "n": 18,
+    "v6": {
+      "check_s": 11.505,
+      "elapsed_s": 75.84
+    }
+  },
+  "worse": []
+}

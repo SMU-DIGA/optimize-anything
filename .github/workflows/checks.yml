@@ -95,6 +95,16 @@ jobs:
           done
           python3 tools/rsi/v5_audit.py --checker artifacts/rsi/ci-v5/oa-check-all
           python3 tools/rsi/v5_lean.py --build artifacts/rsi/ci-v5 --check
+      - name: Audit v6 LP certificates and replay v5 fallback evidence
+        run: |
+          python3 -m unittest discover -s tests/rsi -p 'rsi_v6_*.py'
+          python3 tools/rsi/v6/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 tools/rsi/v6/export_lean.py --check
+      - name: Audit v7 integer bounds and replay the original solver evidence
+        run: |
+          python3 -m unittest discover -s tests/rsi -p 'rsi_v7_*.py'
+          python3 tools/rsi/v7/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 tools/rsi/v7/export_lean.py --check
       - name: Test installation without Rust
         run: |
           python3 tests/cli/binary_install_smoke.py

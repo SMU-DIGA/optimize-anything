@@ -17,6 +17,8 @@ Start with the [user guide](guide.md) and [example models](../examples/). The [g
 | Question | Report and evidence |
 | --- | --- |
 | What changed in each RSI round? | [Experiment log](rsi.en.md) · [Interactive report](rsi.en.html) · [Rounds 1–4 data and plots](rsi-history/) |
+| How much can an integer solution improve? | [Round 7](rsi-v7/README.md) · [Bounds](rsi-v7/results.csv) · [Scaling](rsi-v7/curves.svg) · [Lean interval](rsi-v7/example.lean) |
+| Which LPs now have an exact proof? | [Round 6](rsi-v6/README.md) · [Matched results](rsi-v6/results.csv) · [Scaling curves](rsi-v6/curves.svg) · [Lean example](rsi-v6/example.lean) |
 | Which knapsack results have a proof? | [Round 5](rsi-v5/README.md) · [Individual runs](rsi-v5/paired.csv) · [Lean example](rsi-v5/example.lean) |
 | How do results vary by problem type and size? | [Five solver tracks](rsi-tracks/README.md) · [Validation on 1,500 problems](rsi-validation/README.md) · [Scaling curves](rsi-validation/curves.svg) |
 | How do the solvers compare on public problems? | [Scaling](scaling/README.en.md) · [Expanded tests](scaling/expanded/README.en.md) · [Commercial baselines](scaling/commercial/README.md) |

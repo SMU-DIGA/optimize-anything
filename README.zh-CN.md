@@ -73,6 +73,8 @@ cargo build --locked -p optimize-cli --bin oa
 
 ### RSI 实验进展
 
+- **[第 7 轮](docs/rsi-v7/README.zh-CN.md)** 实验版在 6 道 MIPLIB 2017 题上均给出可核验的解和下界，1 道证明最优。在 60 道合成整数规划上，证明最优的题数从 32 增至 46。可查看[同机对照](https://smu-diga.github.io/optimize-anything/zh.html#round-7)或用 Lean [复验一个尚有差距的解](docs/rsi-v7/example.lean)。
+- **[第 6 轮](docs/rsi-v6/README.zh-CN.md)** 在 27 道小型 Netlib 线性规划上将证明最优的题数从 4 增至 18。全部 31 道公开题中，v6 交出 22 个可核验的解，COPT 和 HiGHS 各 31 个。4 道 MIP 仍只证明了可行性。可查看[同机对照和规模曲线](https://smu-diga.github.io/optimize-anything/zh.html#round-6)或用 Lean [复验一道合成 LP](docs/rsi-v6/example.lean)。正式 CLI 未变。
 - **[第 5 轮](docs/rsi-v5/README.zh-CN.md)** 在 180 道新生成的 0–1 背包题上测试专用搜索，证明最优的题数从 133 增至 145。全部 180 题都达到了参考最优值，其中 35 题仍缺少最优性证明。可查看[规模曲线](https://smu-diga.github.io/optimize-anything/zh.html#round-5)或用 Lean [复验一道题](docs/rsi-v5/example.lean)。
 
 <details>

@@ -4,6 +4,32 @@
 
 **[研究计划](project/index.zh-CN.html#mission)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
 
+## 核验一个仍有差距的整数解
+
+[第 7 轮](rsi-v7/README.zh-CN.md)的 `packing-20-3104` 中，求解器找到利润 1,461 的方案，已证明利润上界为 1,475。模型将利润取负后最小化。[Lean 复验](rsi-v7/example.lean)证明方案可行，任何可行整数解的成本都不会低于 −1,475，最多还能增加 14 单位利润。
+
+[下界定理](project/IntegerV7.lean)按显式上界计入负约化成本。仅当所有整数变量的成本都是某个正步长的整数倍、连续变量的成本均为零时，才允许按该步长向上舍入下界。解析器、导出程序、启发式搜索和单独的残差枚举均在证明范围之外。
+
+```sh
+python3 tools/rsi/v7/export_lean.py --check
+(cd proofs && lean ../docs/rsi-v7/example.lean)
+```
+
+## 复验第 6 轮的线性规划证明
+
+[第 6 轮实验](rsi-v6/protocol.json)的合成题 `dense-16-2403` 上，v5 四次都触及算术上限，v6 四次都返回同一份精确证书。[独立 Lean 文件](rsi-v6/example.lean)证明最小值为 **−42627/16**（−2664.1875）。安装 elan 后，在仓库根目录运行以下命令。
+
+```sh
+python3 tools/rsi/v6/export_lean.py --check
+(cd proofs && lean ../docs/rsi-v6/example.lean)
+```
+
+最小化 `cᵀx` 时，为每行约束指定乘子 `yᵢ`。下界行的乘子非负，上界行的乘子非正，等式行的乘子符号不限。若 `Aᵀy ≤ c`，则 `NetlibV6.weak_duality` 证明每个可行解都满足 `bᵀy ≤ cᵀx`。一旦某个可行解达到该下界，`NetlibV6.optimality_sound` 即可证明它全局最优。
+
+[导出程序](../tools/rsi/v6/export_lean.py)重新生成 MPS 输入，核对其摘要和四次配对运行对应的归档证书，调用[独立 Python 检查器](../tools/rsi/v6/verify.py)复验证书，再逐字节比对生成和发布的 Lean 文件。Lean 核验 `V6Replay.confirmed`，证明覆盖文件中 16 行约束、16 个非负有理变量的数学模型。MPS 解析、证书导出、Python 和 Rust 实现以及其他实例均在该证明的范围之外。
+
+[通用定理](project/NetlibV6.lean)还附有一道小例题。变量非负，满足 `a + b = 3`、`a − b ≥ 0` 和 `b ≤ 3/2` 时，`3a + b + z` 在 `(3/2, 3/2, 0)` 处取得最小值 6。文件另有两项反例检查，分别拒绝乘子符号错误和约化成本为负的证书。
+
 ## 复验 RSI 生成的背包证明
 
 [第 5 轮](rsi-v5/README.zh-CN.md)的回归题 702 上，v4 找到了收益为 3,934 的可行解。[v5 的证书](rsi-v5/example.lean)证明收益 3,941 可达，且不存在收益更高的可行方案。安装 elan 后，在仓库根目录运行以下命令。

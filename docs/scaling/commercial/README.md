@@ -2,7 +2,9 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Project overview](../../../README.md) · [Project comparison charts](../../project/index.html#commercial) · [Expanded LP evaluation](../expanded/README.en.md)
 
-**Latest experiment** · [v4 on the same 11 files](#round-4--paired-follow-up) returned checked points on 5 models. The earlier four-way comparison follows below.
+**Round 7 · Integer programming** · [Six-case matched comparison](../../rsi-v7/README.md). All models in the 128-column, 256-row screen are included. v7, COPT and HiGHS each returned six checked points, v6 returned four. The only public optimum independently proved by v7 was markshare_4_0. [Inspect the bounds](../../rsi-v7/results.csv).
+
+**Round 6 · 15 December 2026** · [Matched rerun on 31 public files](../../rsi-v6/README.md). The experimental v6 solver returned checked solutions on 22 files. COPT and HiGHS each returned 31. On the original 11 models all three returned checked points on all 11, with 7, 8 and 7 reference hits respectively. v6 proved 18 of 27 LP optima and no MIP optima. [Per-model data](../../rsi-v6/results.csv) · [Earlier v4 comparison](#round-4--paired-follow-up)
 
 ## Same-machine comparison · 14 December 2026
 

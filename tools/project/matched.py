@@ -108,7 +108,7 @@ def scoreboard(data, replay, lang):
     legend = ''.join(f'<span><i class="{key}"></i>{label}</span>' for key, label in labels.items())
     return f'''<article>
     <div class="eyebrow">{t('Commercial solver · Same machine', '商业求解器对照 · 同机实测')}</div>
-    <h2>{t('Checked solutions on 5 of 11 vs COPT’s 11', '核验可行解从 3 题增至 5 题，COPT 为 11 题')}</h2>
+    <h2>{t('Round 4 · Checked solutions on 5 of 11 vs COPT’s 11', '第 4 轮 · 核验可行解从 3 题增至 5 题，COPT 为 11 题')}</h2>
     <p>{t('Experimental v4 recovered two integer solutions. It still missed six linear models. We used the same 4 MIPLIB and 7 Netlib files, one solver thread and 10 seconds per attempt. Each metric requires four passes.', '实验版 v4 多找回 2 道整数题的可行解，仍有 6 道线性题没有结果。相同的 4 道 MIPLIB 题和 7 道 Netlib 题，每次单求解线程，限时 10 秒。每项指标均要求同一题 4 次都通过。')}</p>
     <div class="match-board">
       <div class="match-row"><span>{t('Solver', '求解器')}</span><div>{t('11 files', '11 个模型')}</div><span>{t('Feasible', '可行')}</span><span>{t('Matched', '达标')}</span></div>
@@ -117,7 +117,7 @@ def scoreboard(data, replay, lang):
     </div>
     <p class="takeaway">{t('<strong>Two reference matches for v4, eight for COPT.</strong> Both new points missed the minimum. Only SC105 has a Rust optimality proof on this panel.', '<strong>v4 有 2 题达到参考值，COPT 有 8 题。</strong>新增的两个可行解都没有达到最小值。这组题中仅 SC105 有 Rust 最优证书。')}</p>
     <p class="note">{t('Each square is one model. We retested v3 and v4 separately. COPT and HiGHS results come from the earlier four-way run. Only 4 of 240 MIPLIB models fit the size limits.', '每格一题。v3 与 v4 单独复测，COPT 和 HiGHS 沿用上轮四方结果。MIPLIB 2017 的 240 题仅 4 题符合尺寸上限。')}</p>
-    <div class="impact-links"><a href="#round-4">{t('88 new attempts', '本轮 88 次测试')} ↓</a><a href="#earlier">{t('Earlier 176 attempts', '上轮 176 次测试')} ↓</a></div>
+    <div class="impact-links"><a href="#round-6">{t('Round 6 comparison', '第 6 轮同机对照')} ↑</a><a href="#round-4">{t('88 new attempts', '本轮 88 次测试')} ↓</a><a href="#earlier">{t('Earlier 176 attempts', '上轮 176 次测试')} ↓</a></div>
   </article>'''
 
 

@@ -18,12 +18,16 @@ jobs:
           build: true
           leanchecker: true
           use-mathlib-cache: false
-      - name: Verify the bilinear example and the v5 knapsack proofs
+      - name: Verify bilinear, knapsack, linear and integer programming proofs
         working-directory: proofs
         run: |
           lean ../docs/project/StE01.lean
           lean ../docs/project/KnapsackV5.lean
           lean ../docs/rsi-v5/example.lean
+          lean ../docs/project/NetlibV6.lean
+          lean ../docs/rsi-v6/example.lean
+          lean ../docs/project/IntegerV7.lean
+          lean ../docs/rsi-v7/example.lean
       - name: Build solver for concrete certificate tests
         run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
       - name: Check general theorems, actual solver output and rejected mutations
