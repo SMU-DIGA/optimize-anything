@@ -25,6 +25,8 @@ PAIRS = [
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/rsi-v9/README.md', 'docs/rsi-v9/README.zh-CN.md'),
+    ('docs/rsi-v8/README.md', 'docs/rsi-v8/README.zh-CN.md'),
     ('docs/rsi-v7/README.md', 'docs/rsi-v7/README.zh-CN.md'),
     ('docs/rsi-v6/README.md', 'docs/rsi-v6/README.zh-CN.md'),
     ('docs/rsi-v5/README.md', 'docs/rsi-v5/README.zh-CN.md'),
@@ -128,6 +130,19 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn(Path(other).name, document(page).links)
                     self.check_links(page)
                     content = page.read_text()
+                    for version, proof in [(8, 'project/PackingV8.lean'), (9, 'rsi-v9/example.lean')]:
+                        marker = f'id="round-{version}"'
+                        self.assertEqual(content.count(marker), 1)
+                        detail = content.split(marker, 1)[1].split('</section>', 1)[0]
+                        self.assertEqual(detail.count('<svg role="img"'), 4)
+                        self.assertIn(proof, detail)
+                        if version == 8:
+                            self.assertIn('rsi-v8/postcheck.json', detail)
+                            self.assertIn('19/20', detail)
+                        for asset in ('results.csv', 'protocol.json', 'run.json', 'summary.json',
+                                      'trials.jsonl.gz', 'proofs.jsonl.gz',
+                                      'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
+                            self.assertIn(f'rsi-v{version}/{asset}', detail)
                     self.assertEqual(content.count('id="round-7"'), 1)
                     integer = content.split('id="round-7"', 1)[1].split('</section>', 1)[0]
                     self.assertEqual(integer.count('<svg role="img"'), 4)
@@ -147,7 +162,9 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn('download="example.lean"', latest)
                     self.assertIn('curves.svg' if lang == 'en' else 'curves.zh-CN.svg', latest)
         for asset in [*(ROOT / 'docs/rsi-v5').iterdir(), *(ROOT / 'docs/rsi-v6').iterdir(),
-                      *(ROOT / 'docs/rsi-v7').iterdir(), ROOT / 'docs/project/IntegerV7.lean',
+                      *(ROOT / 'docs/rsi-v7').iterdir(), *(ROOT / 'docs/rsi-v8').iterdir(),
+                      *(ROOT / 'docs/rsi-v9').iterdir(), ROOT / 'docs/project/PackingV8.lean',
+                      ROOT / 'docs/project/IntegerV7.lean',
                       ROOT / 'docs/project/NetlibV6.lean']:
             if asset.suffix in {'.svg', '.csv', '.json', '.lean', '.gz'}:
                 self.assertEqual((self.site / asset.relative_to(ROOT)).read_bytes(), asset.read_bytes())
@@ -271,6 +288,33 @@ class PublicDocs(unittest.TestCase):
                    ('−11.14%', '−9.61%'), ('−29.44%', '−27.97%'),
                    ('133→145/180', '+12'), ('4→18/27', '+14'), ('32→46/60', '+14')]
 
+        # Recompute new-case gains from the per-model records, excluding regression cases.
+        def results(version):
+            with (ROOT / f'docs/rsi-v{version}/results.csv').open(newline='') as stream:
+                return list(csv.DictReader(stream))
+
+        packing, lp = results(8), results(9)
+        for data, panels, before, after, n in [
+                (packing, {'fresh'}, 'v7', 'v8', 20),
+                (lp, {'sparse', 'dense'}, 'v6', 'v9', 60)]:
+            rows = [r for r in data if r['panel'] in panels]
+            counts = []
+            for engine in (before, after):
+                subset = [r for r in rows if r['engine'] == engine]
+                self.assertEqual(len(subset), n)
+                self.assertEqual(len({r['name'] for r in subset}), n)
+                counts.append(sum(int(r['proved']) for r in subset))
+            delta = counts[1] - counts[0]
+            changes.append((f'{counts[0]}→{counts[1]}/{n}', f'{delta:+d}'.replace('-', '−') if delta else '0'))
+
+        def verified(rows, engine):
+            return sum(int(r['proved']) for r in rows if r['engine'] == engine)
+
+        repeat_pack = [r for r in packing if r['panel'] == 'regression']
+        repeat_lp = [r for r in lp if r['name'].startswith('netlib-')]
+        self.assertEqual(verified(repeat_pack, 'v7'), 6)
+        self.assertEqual(verified(repeat_lp, 'v6'), 18)
+
         # Recompute wins, ties and losses from the worst checked objectives (minimization).
         with (ROOT / 'docs/rsi-v7/results.csv').open(newline='') as stream:
             objectives = {(r['name'], r['engine']): float(r['worst_objective'])
@@ -295,8 +339,11 @@ class PublicDocs(unittest.TestCase):
                 self.assertEqual(content.count('<div class="progress-story">'), 1)
                 self.assertEqual(content.count('id="trajectory"'), 1)
                 plots = re.findall(r'<div class="oa-plot [^"]+">\s*<svg[^>]+aria-label="([^"]+)"', content)
-                self.assertEqual(len(plots), 2)
-                self.assertEqual([re.findall(r'(\d+)/11', plot) for plot in plots],
+                self.assertEqual(len(plots), 4)
+                self.assertIn('id="prior-comparison"', content)
+                self.assertCountEqual([p.split(', ')[-1] for p in plots if '/11' not in p],
+                                      [f"v9 {verified(repeat_lp, 'v9')}/27", f"v8 {verified(repeat_pack, 'v8')}/20"])
+                self.assertEqual([re.findall(r'(\d+)/11', plot) for plot in plots if '/11' in plot],
                                  [list(map(str, values)) for values in ((3, 3, 5, 5, 11, 11),
                                                                         (1, 2, 2, 2, 7, 8))])
                 story = content.split('<div class="progress-story">', 1)[1]
@@ -304,15 +351,18 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list('1234567'))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list('123456789'))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):
                     self.assertRegex(row, rf'href="[^"]*#round-{i}"')
                     for value in values:
                         self.assertIn(value, visible_numbers(row), f'Round {i}')
-                self.assertIn('18/27', visible_numbers(gap))
-                self.assertIn('27/27', visible_numbers(gap))
+                self.assertIn('#round-9', Page(gap).links)
+                self.assertIn('#round-7', Page(gap).links)
+                for engine, label in [('v6', 'v6'), ('v9', 'v9'), ('copt', 'COPT'), ('highs', 'HiGHS')]:
+                    count = sum(int(r['checked']) for r in repeat_lp if r['engine'] == engine)
+                    self.assertIn(f'{label}{count}/27', visible_numbers(gap))
                 self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
                 table = re.findall(r'<tr data-model="([^"]+)">(.*?)</tr>', gap)
                 self.assertCountEqual([model for model, _ in table], models)

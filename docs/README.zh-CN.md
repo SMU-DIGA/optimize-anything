@@ -17,6 +17,8 @@
 | 想了解什么 | 报告与证据 |
 | --- | --- |
 | 每轮 RSI 改进了什么 | [实验记录](rsi.md) · [交互报告](rsi.html) · [前四轮数据与图表](rsi-history/) |
+| 能复核哪些线性规划边界 | [第 9 轮](rsi-v9/README.zh-CN.md) · [Netlib 与带变量界的新题](rsi-v9/results.csv) · [规模曲线](rsi-v9/curves.zh-CN.svg) · [Lean 示例](rsi-v9/example.lean) |
+| 新增整数证明是否也改善了解 | [第 8 轮](rsi-v8/README.zh-CN.md) · [装填结果](rsi-v8/results.csv) · [规模曲线](rsi-v8/curves.zh-CN.svg) · [剪枝定理](project/PackingV8.lean) |
 | 整数解最多还能改善多少 | [第 7 轮](rsi-v7/README.zh-CN.md) · [上下界](rsi-v7/results.csv) · [规模曲线](rsi-v7/curves.zh-CN.svg) · [Lean 区间证明](rsi-v7/example.lean) |
 | 哪些线性规划已经证明最优 | [第 6 轮](rsi-v6/README.zh-CN.md) · [同机对照](rsi-v6/results.csv) · [规模曲线](rsi-v6/curves.zh-CN.svg) · [Lean 示例](rsi-v6/example.lean) |
 | 哪些背包问题已经证明最优 | [第 5 轮](rsi-v5/README.zh-CN.md) · [逐次运行记录](rsi-v5/paired.csv) · [Lean 示例](rsi-v5/example.lean) |

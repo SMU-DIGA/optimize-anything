@@ -1,0 +1,342 @@
+{
+  "additional": 9,
+  "attempts": 912,
+  "files": {
+    "proofs.jsonl.gz": "550234165ef9f40cf09ece8d508f59bfabb34312e1cd6c2001c634cbc1d294fe",
+    "run.json": "27854961455f981148d4dbf026c4e34adef3062c879d3fec7f4a5d482619247d",
+    "trials.jsonl.gz": "cc87684ea598b44bdfe350e8049c4ff6470dc8486d17b679a15dbbe744284c79"
+  },
+  "fresh_gain": 48,
+  "gained_proofs": [
+    "box-dense-128-4901",
+    "box-dense-128-4902",
+    "box-dense-128-4903",
+    "box-dense-128-4904",
+    "box-dense-128-4905",
+    "box-dense-128-4906",
+    "box-dense-16-4901",
+    "box-dense-16-4902",
+    "box-dense-16-4903",
+    "box-dense-16-4904",
+    "box-dense-16-4905",
+    "box-dense-16-4906",
+    "box-dense-256-4901",
+    "box-dense-256-4902",
+    "box-dense-256-4903",
+    "box-dense-256-4904",
+    "box-dense-256-4905",
+    "box-dense-256-4906",
+    "box-dense-32-4901",
+    "box-dense-32-4902",
+    "box-dense-32-4903",
+    "box-dense-32-4904",
+    "box-dense-32-4905",
+    "box-dense-32-4906",
+    "box-dense-64-4901",
+    "box-dense-64-4902",
+    "box-dense-64-4903",
+    "box-dense-64-4904",
+    "box-dense-64-4905",
+    "box-dense-64-4906",
+    "box-sparse-128-4901",
+    "box-sparse-128-4902",
+    "box-sparse-128-4903",
+    "box-sparse-128-4904",
+    "box-sparse-128-4905",
+    "box-sparse-128-4906",
+    "box-sparse-256-4901",
+    "box-sparse-256-4902",
+    "box-sparse-256-4903",
+    "box-sparse-256-4904",
+    "box-sparse-256-4905",
+    "box-sparse-256-4906",
+    "box-sparse-64-4901",
+    "box-sparse-64-4902",
+    "box-sparse-64-4903",
+    "box-sparse-64-4904",
+    "box-sparse-64-4905",
+    "box-sparse-64-4906",
+    "netlib-boeing2",
+    "netlib-bore3d",
+    "netlib-capri",
+    "netlib-grow7",
+    "netlib-kb2",
+    "netlib-recipe",
+    "netlib-standata",
+    "netlib-standgub",
+    "netlib-vtpbase"
+  ],
+  "lost_history": [],
+  "lost_points": [],
+  "lost_proofs": [],
+  "models": 87,
+  "panels": {
+    "dense": {
+      "n": 30,
+      "references": 30,
+      "v6": {
+        "checked": 0,
+        "hit": 0,
+        "par2_ms": 20000,
+        "proved": 0
+      },
+      "v9": {
+        "checked": 30,
+        "hit": 30,
+        "par2_ms": 1070.833,
+        "proved": 30
+      }
+    },
+    "netlib27": {
+      "copt": {
+        "checked": 27,
+        "hit": 6,
+        "reported_optimal": 27
+      },
+      "highs": {
+        "checked": 27,
+        "hit": 6,
+        "reported_optimal": 27
+      },
+      "n": 27,
+      "references": 7,
+      "v6": {
+        "checked": 18,
+        "hit": 6,
+        "par2_ms": 6755.048,
+        "proved": 18
+      },
+      "v9": {
+        "checked": 27,
+        "hit": 6,
+        "par2_ms": 146.644,
+        "proved": 27
+      }
+    },
+    "sparse": {
+      "n": 30,
+      "references": 30,
+      "v6": {
+        "checked": 12,
+        "hit": 12,
+        "par2_ms": 12015.254,
+        "proved": 12
+      },
+      "v9": {
+        "checked": 30,
+        "hit": 30,
+        "par2_ms": 93.013,
+        "proved": 30
+      }
+    },
+    "synthetic60": {
+      "n": 60,
+      "references": 60,
+      "v6": {
+        "checked": 12,
+        "hit": 12,
+        "par2_ms": 16007.627,
+        "proved": 12
+      },
+      "v9": {
+        "checked": 60,
+        "hit": 60,
+        "par2_ms": 581.923,
+        "proved": 60
+      }
+    }
+  },
+  "scaling": {
+    "dense": [
+      {
+        "n": 6,
+        "references": 6,
+        "size": 16,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 68.494,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 32,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 74.465,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 64,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 114.434,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 128,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 443.395,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 256,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 4653.378,
+          "proved": 6
+        }
+      }
+    ],
+    "sparse": [
+      {
+        "n": 6,
+        "references": 6,
+        "size": 16,
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 34.296,
+          "proved": 6
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 64.658,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 32,
+        "v6": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 41.973,
+          "proved": 6
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 66.504,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 64,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 74.426,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 128,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 83.104,
+          "proved": 6
+        }
+      },
+      {
+        "n": 6,
+        "references": 6,
+        "size": 256,
+        "v6": {
+          "checked": 0,
+          "hit": 0,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v9": {
+          "checked": 6,
+          "hit": 6,
+          "par2_ms": 176.375,
+          "proved": 6
+        }
+      }
+    ]
+  },
+  "score_gates_pass": true,
+  "shared_lp_ms": {
+    "copt": {
+      "check_s": 8.008,
+      "elapsed_s": 77.031
+    },
+    "highs": {
+      "check_s": 8.113,
+      "elapsed_s": 66.438
+    },
+    "n": 27,
+    "v9": {
+      "check_s": 18.115,
+      "elapsed_s": 98.233
+    }
+  },
+  "worse": []
+}

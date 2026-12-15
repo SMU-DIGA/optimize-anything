@@ -4,6 +4,17 @@
 
 **[研究计划](project/index.zh-CN.html#mission)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
 
+## 第 8、9 轮新增的证明
+
+[第 8 轮](rsi-v8/README.zh-CN.md)复测了下文的 `packing-20-3104`，确认原方案的利润 1,461 已经最优。[装填定理](project/PackingV8.lean)给出了一条剪枝规则。将容量约束和严格改善成本的约束以非负权重加总，如果与剩余变量的取值范围矛盾，就能排除该分支的所有补全。[Python 核验器](../tools/rsi/v8/verify.py)应用这条规则，再枚举剩余组合。Lean 没有验证枚举过程和位索引。
+
+[第 9 轮](rsi-v9/README.zh-CN.md)在原始坐标中核验线性规划。对每个行乘子和约简成本，选取使对应贡献最小的区间端点。[Lean 实例证明](rsi-v9/example.lean)核验了一道导出的线性规划。解析是否正确、导出的模型是否与原始 MPS 一致，仍需单独检查。
+
+```sh
+python3 -S tools/rsi/v9/export_lean.py --check
+(cd proofs && lean ../docs/project/PackingV8.lean && lean ../docs/rsi-v9/example.lean)
+```
+
 ## 核验一个仍有差距的整数解
 
 [第 7 轮](rsi-v7/README.zh-CN.md)的 `packing-20-3104` 中，求解器找到利润 1,461 的方案，已证明利润上界为 1,475。模型将利润取负后最小化。[Lean 复验](rsi-v7/example.lean)证明方案可行，任何可行整数解的成本都不会低于 −1,475，最多还能增加 14 单位利润。

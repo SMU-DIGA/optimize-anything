@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 from string import Template
 
-from reports import (direct_summary, domain_report, history_path, progress, round_chart,
+from reports import (direct_summary, domain_report, history_path, progress, proof_rounds, round_chart,
                      v5_report, v6_report, v7_report)
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
@@ -309,6 +309,8 @@ def render(template='report_template.html', tr=str):
     values['progress_content'] = progress.render(lang, homepage=False)
     values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
+    for version in (9, 8):
+        values[f'v{version}_content'] = proof_rounds.render(version, lang)
     values['v7_content'] = v7_report.render(lang)
     values['v6_content'] = v6_report.render(lang)
     values['v5_content'] = v5_report.render(lang)

@@ -1,0 +1,509 @@
+{
+  "additional": {
+    "proved": 11
+  },
+  "attempts": 448,
+  "controls": {
+    "gained_points": [],
+    "gained_proofs": [],
+    "improved": [],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 10,
+    "stronger_bounds": [],
+    "v7": {
+      "bounded": 10,
+      "checked": 10,
+      "median_ms": 89.373,
+      "par2_ms": 128.733,
+      "proved": 10
+    },
+    "v8": {
+      "bounded": 10,
+      "checked": 10,
+      "median_ms": 94.298,
+      "par2_ms": 130.084,
+      "proved": 10
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "files": {
+    "proofs.jsonl.gz": "b91eb67a1489596e57c8903e62511bc5921bffbafeedb6c1e4a77b994230f763",
+    "run.json": "ccd02a442eff2667b7fb97dd39e11d0dc7a59cd25aaaf21c9ad8ddf77262423d",
+    "trials.jsonl.gz": "3360e2c7685fff984979bc1f20af700bcce73aaf997ceb94a4dba7ec891ab34f"
+  },
+  "fresh": {
+    "gained_points": [],
+    "gained_proofs": [
+      "packing-16-8101",
+      "packing-16-8104",
+      "packing-20-8102",
+      "packing-20-8103",
+      "packing-24-8101",
+      "packing-24-8102",
+      "packing-24-8103",
+      "packing-24-8104",
+      "packing-28-8101",
+      "packing-28-8102",
+      "packing-28-8104"
+    ],
+    "improved": [
+      "packing-24-8102"
+    ],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 20,
+    "stronger_bounds": [
+      "packing-16-8101",
+      "packing-16-8104",
+      "packing-20-8102",
+      "packing-20-8103",
+      "packing-24-8101",
+      "packing-24-8102",
+      "packing-24-8103",
+      "packing-24-8104",
+      "packing-28-8101",
+      "packing-28-8102",
+      "packing-28-8104"
+    ],
+    "v7": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 202.138,
+      "par2_ms": 12064.973,
+      "proved": 8
+    },
+    "v8": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 295.147,
+      "par2_ms": 1409.832,
+      "proved": 19
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "models": 56,
+  "public": {
+    "gained_points": [],
+    "gained_proofs": [],
+    "improved": [],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 6,
+    "stronger_bounds": [],
+    "v7": {
+      "bounded": 6,
+      "checked": 6,
+      "median_ms": 302.313,
+      "par2_ms": 16718.92,
+      "proved": 1
+    },
+    "v8": {
+      "bounded": 6,
+      "checked": 6,
+      "median_ms": 307.559,
+      "par2_ms": 16718.409,
+      "proved": 1
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "regression": {
+    "gained_points": [],
+    "gained_proofs": [
+      "packing-12-3101",
+      "packing-16-3102",
+      "packing-20-3101",
+      "packing-20-3102",
+      "packing-20-3103",
+      "packing-20-3104",
+      "packing-24-3101",
+      "packing-24-3102",
+      "packing-24-3103",
+      "packing-24-3104",
+      "packing-28-3101",
+      "packing-28-3102",
+      "packing-28-3103",
+      "packing-28-3104"
+    ],
+    "improved": [
+      "packing-28-3104"
+    ],
+    "lost_points": [],
+    "lost_proofs": [],
+    "n": 20,
+    "stronger_bounds": [
+      "packing-12-3101",
+      "packing-16-3102",
+      "packing-20-3101",
+      "packing-20-3102",
+      "packing-20-3103",
+      "packing-20-3104",
+      "packing-24-3101",
+      "packing-24-3102",
+      "packing-24-3103",
+      "packing-24-3104",
+      "packing-28-3101",
+      "packing-28-3102",
+      "packing-28-3103",
+      "packing-28-3104"
+    ],
+    "v7": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 321.687,
+      "par2_ms": 14054.362,
+      "proved": 6
+    },
+    "v8": {
+      "bounded": 20,
+      "checked": 20,
+      "median_ms": 336.351,
+      "par2_ms": 455.123,
+      "proved": 20
+    },
+    "weaker_bounds": [],
+    "worse": []
+  },
+  "scaling": {
+    "fresh": [
+      {
+        "gained_points": [],
+        "gained_proofs": [],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 12,
+        "stronger_bounds": [],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 131.754,
+          "par2_ms": 129.525,
+          "proved": 4
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 126.137,
+          "par2_ms": 130.056,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-16-8101",
+          "packing-16-8104"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 16,
+        "stronger_bounds": [
+          "packing-16-8101",
+          "packing-16-8104"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 180.561,
+          "par2_ms": 10072.463,
+          "proved": 2
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 181.793,
+          "par2_ms": 184.584,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-20-8102",
+          "packing-20-8103"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 20,
+        "stronger_bounds": [
+          "packing-20-8102",
+          "packing-20-8103"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 369.854,
+          "par2_ms": 10122.879,
+          "proved": 2
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 382.694,
+          "par2_ms": 363.571,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-24-8101",
+          "packing-24-8102",
+          "packing-24-8103",
+          "packing-24-8104"
+        ],
+        "improved": [
+          "packing-24-8102"
+        ],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 24,
+        "stronger_bounds": [
+          "packing-24-8101",
+          "packing-24-8102",
+          "packing-24-8103",
+          "packing-24-8104"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 550.143,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 568.874,
+          "par2_ms": 652.87,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-28-8101",
+          "packing-28-8102",
+          "packing-28-8104"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 28,
+        "stronger_bounds": [
+          "packing-28-8101",
+          "packing-28-8102",
+          "packing-28-8104"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 582.374,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 764.713,
+          "par2_ms": 5718.077,
+          "proved": 3
+        },
+        "weaker_bounds": [],
+        "worse": []
+      }
+    ],
+    "regression": [
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-12-3101"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 12,
+        "stronger_bounds": [
+          "packing-12-3101"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 131.677,
+          "par2_ms": 5092.008,
+          "proved": 3
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 128.826,
+          "par2_ms": 141.755,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-16-3102"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 16,
+        "stronger_bounds": [
+          "packing-16-3102"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 255.671,
+          "par2_ms": 5179.802,
+          "proved": 3
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 255.592,
+          "par2_ms": 258.495,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-20-3101",
+          "packing-20-3102",
+          "packing-20-3103",
+          "packing-20-3104"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 20,
+        "stronger_bounds": [
+          "packing-20-3101",
+          "packing-20-3102",
+          "packing-20-3103",
+          "packing-20-3104"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 309.328,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 331.235,
+          "par2_ms": 356.582,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-24-3101",
+          "packing-24-3102",
+          "packing-24-3103",
+          "packing-24-3104"
+        ],
+        "improved": [],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 24,
+        "stronger_bounds": [
+          "packing-24-3101",
+          "packing-24-3102",
+          "packing-24-3103",
+          "packing-24-3104"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 742.139,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 779.255,
+          "par2_ms": 725.913,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      },
+      {
+        "gained_points": [],
+        "gained_proofs": [
+          "packing-28-3101",
+          "packing-28-3102",
+          "packing-28-3103",
+          "packing-28-3104"
+        ],
+        "improved": [
+          "packing-28-3104"
+        ],
+        "lost_points": [],
+        "lost_proofs": [],
+        "n": 4,
+        "size": 28,
+        "stronger_bounds": [
+          "packing-28-3101",
+          "packing-28-3102",
+          "packing-28-3103",
+          "packing-28-3104"
+        ],
+        "v7": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 704.666,
+          "par2_ms": 20000,
+          "proved": 0
+        },
+        "v8": {
+          "bounded": 4,
+          "checked": 4,
+          "median_ms": 788.683,
+          "par2_ms": 792.868,
+          "proved": 4
+        },
+        "weaker_bounds": [],
+        "worse": []
+      }
+    ]
+  },
+  "score_gates_pass": true
+}

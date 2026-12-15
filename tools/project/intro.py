@@ -14,7 +14,7 @@ cargo build --locked -p optimize-cli --bin oa
 ./target/debug/oa verify production-proof.json --json"""
 
 
-def introduction(lang, chart, progress, latest, impact, validation):
+def introduction(lang, chart, headline, progress, latest, impact, validation):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -52,10 +52,12 @@ def introduction(lang, chart, progress, latest, impact, validation):
         return f'<details class="oa-chapter"><summary>{label}</summary>\n{content}\n</details>'
 
     experiments = ''.join(chapter(label, body) for label, body in zip([
+        t('v9 · Linear programs with explicit variable bounds', 'v9 · 带显式变量界的线性规划'),
+        t('v8 · Proving optimality in integer packing', 'v8 · 整数装填的最优性证明'),
         t('v7 · Integer programs and certified bounds', 'v7 · 整数规划与可验证下界'),
         t('v6 · Exact proofs on Netlib linear programs', 'v6 · Netlib 线性规划与精确证明'),
         t('v5 · Binary knapsack and proof coverage', 'v5 · 0–1 背包与证明覆盖率'),
-    ], latest))
+    ], latest, strict=True))
     story = f'''<div class="lab-story" id="idea">
         <div class="idea-select" hidden role="tablist" data-tab-group="idea" aria-label="{t('How we improve the solver', '如何改进求解器')}">
           <button type="button" role="tab" id="tab-idea-loop" aria-controls="idea-loop" data-panel="idea-loop" aria-selected="true">{t('Our RSI approach', 'RSI 研究思路')}</button>
@@ -68,7 +70,7 @@ def introduction(lang, chart, progress, latest, impact, validation):
             <li><strong>{t('Check the proof independently', '用独立程序核验证据')}</strong>{t('Can we prove the answer is optimal? If we stop early, can we prove a limit on further gains?', '能否证明这个解已经最优？如果提前停止，能否证明最多还有多少改进空间？')}</li>
             <li><strong>{t('Compete on equal terms', '在同样的条件下比较')}</strong>{t('Test against expert-built solvers on unseen problems with the same time and hardware limits.', '用未参与调优的题目，给新算法和专家开发的求解器相同的时间和硬件资源。')}</li>
           </ol>
-          <a class="lab-verdict" href="#round-7"><span aria-hidden="true">↓</span> {t('Round 7 · Proven optima rose from 32 to 46 on 60 generated integer programs.', '第 7 轮 · 60 道合成整数规划中，证明最优的题数从 32 增至 46。')}</a>
+          <a class="lab-verdict" href="#round-7"><span aria-hidden="true">↓</span> {t('A round 7 example · Proven optima rose from 32 to 46 on 60 generated integer programs.', '第 7 轮示例 · 60 道合成整数规划中，证明最优的题数从 32 增至 46。')}</a>
         </div>
         <div id="idea-trial" role="tabpanel" tabindex="0" data-group="idea" aria-labelledby="tab-idea-trial">
           <h2>{t('Why we kept the original code', '为什么这次提速没有被采纳')}</h2>
@@ -97,12 +99,12 @@ def introduction(lang, chart, progress, latest, impact, validation):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Open solver research · RSI v7', '开源求解器研究 · RSI v7')}</p>
+        <p class="kicker">{t('Open solver research · RSI v9', '开源求解器研究 · RSI v9')}</p>
         <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
         <p class="deck">{t('We use AI to discover new optimization algorithms. Our goal is to beat expert-built solvers and give anyone a way to verify how close a solution is to optimal.', '我们用 AI 探索新的优化算法，目标是超越专家手工设计的求解器，让任何人都能验证一个解离最优还有多远。')}</p>
-        <p class="stakes">{t('<strong>Round 7</strong> proved 14 more optima on 60 generated integer programs. On six public problems, we proved just one.', '<strong>第 7 轮</strong>在 60 道合成整数规划题上多证明了 14 个最优解。6 道公开题中，我们只证明了 1 题最优。')}</p>
+        <p class="stakes">{headline}</p>
         <div class="actions">
-          <a class="button primary" href="#progress">{t('All seven rounds', '查看七轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">{t('All nine rounds', '查看九轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#gap">{t('Compare with COPT', '与 COPT 比较')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>

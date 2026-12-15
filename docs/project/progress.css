@@ -14,6 +14,7 @@
 .oa-plot {flex-basis:100%; min-width:0; display:none}
 .oa-plot svg {width:100%; max-width:510px; display:block; margin:13px auto}
 .oa-history .oa-plot p {color:white; margin:0; font-weight:600; line-height:1.45; font-size:16px}
+#oa-netlib:checked ~ .oa-netlib, #oa-packing:checked ~ .oa-packing,
 #oa-points:checked ~ .oa-feasible, #oa-hits:checked ~ .oa-matches {display:block}
 
 .progress-story {
@@ -48,6 +49,8 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-bar>span,.progress-story .oa-lp>span:nth-child(2) {display:flex; margin-top:5px; height:9px; border-radius:2px; background:#e4ece9; overflow:hidden}
 .progress-story .oa-bar i:first-child {background:#87afa6}
 .progress-story .oa-bar i+i {background:var(--accent)}
+.progress-story .oa-row .oa-loss, .progress-story .oa-bar i.oa-loss {color:#994521}
+.progress-story .oa-bar i.oa-loss {background:#994521}
 .progress-story .oa-row.oa-labels {font-size:14px; font-weight:550; text-align:right; color:var(--soft); padding:0 0 12px; margin-top:32px; border-color:#93ada7}
 .progress-story .oa-labels h3 {grid-column:1/3; text-align:left; white-space:normal}
 .progress-story .oa-proof.oa-labels span:first-of-type {text-align:left}

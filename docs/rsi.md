@@ -2,6 +2,10 @@
 
 [English](rsi.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [命令行指南](guide.zh-CN.md) · [开发计划](plan.zh-CN.md)
 
+**[第 9 轮 · 含显式变量界的线性规划](rsi-v9/README.zh-CN.md)** 与上一版 LP 算法 v6 对比，新题上的最优证明从 12/60 提高到 60/60，Netlib 旧题从 18/27 提高到 27/27。可[对比求解耗时](rsi.html#round-9)、[查看 912 次运行](rsi-v9/trials.jsonl.gz)或[用 Lean 复验](rsi-v9/example.lean)。
+
+**[第 8 轮 · 整数装填](rsi-v8/README.zh-CN.md)** 在 20 道新题上多证明了 11 题最优，新增证明中 10 题的利润与 v7 相同。可[检查剪枝定理](project/PackingV8.lean)或[查看 448 次运行](rsi-v8/trials.jsonl.gz)。
+
 **[第 7 轮 · 整数规划](rsi-v7/README.zh-CN.md)** 测试 6 道 MIPLIB 2017 和 60 道合成题。v7 在公开题上证明了 1 道最优，合成题上证明了 46 道。可[对比目标值和下界](rsi.html#round-7)，或[独立验证一个非零差距](rsi-v7/example.lean)。
 
 **[第 6 轮 · 连续 LP](rsi-v6/README.zh-CN.md)** 在 27 道 Netlib 题上将证明最优的题数从 4 增至 18。单看新增 17 题，v5 为 0 题，v6 为 8 题。查看[与 COPT 和 HiGHS 的同机对照](rsi.html#round-6)、[976 次记录](rsi-v6/trials.jsonl.gz)或用 Lean [复验 LP 证书](rsi-v6/example.lean)。

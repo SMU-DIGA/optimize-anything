@@ -17,6 +17,8 @@ Start with the [user guide](guide.md) and [example models](../examples/). The [g
 | Question | Report and evidence |
 | --- | --- |
 | What changed in each RSI round? | [Experiment log](rsi.en.md) · [Interactive report](rsi.en.html) · [Rounds 1–4 data and plots](rsi-history/) |
+| Which LP bounds can we verify? | [Round 9](rsi-v9/README.md) · [Netlib and new bounded LPs](rsi-v9/results.csv) · [Scaling](rsi-v9/curves.svg) · [Lean example](rsi-v9/example.lean) |
+| Did stronger integer proofs improve the actual solutions? | [Round 8](rsi-v8/README.md) · [Packing results](rsi-v8/results.csv) · [Scaling](rsi-v8/curves.svg) · [Pruning theorem](project/PackingV8.lean) |
 | How much can an integer solution improve? | [Round 7](rsi-v7/README.md) · [Bounds](rsi-v7/results.csv) · [Scaling](rsi-v7/curves.svg) · [Lean interval](rsi-v7/example.lean) |
 | Which LPs now have an exact proof? | [Round 6](rsi-v6/README.md) · [Matched results](rsi-v6/results.csv) · [Scaling curves](rsi-v6/curves.svg) · [Lean example](rsi-v6/example.lean) |
 | Which knapsack results have a proof? | [Round 5](rsi-v5/README.md) · [Individual runs](rsi-v5/paired.csv) · [Lean example](rsi-v5/example.lean) |

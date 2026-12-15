@@ -26,7 +26,7 @@ Updated 2026-12-15. Commit `325ac2b` is the baseline from before the LP expansio
 | [Clarifying requirements and building models](../crates/prototype-server/src/planning.rs) | Codex, Claude CLI or a compatible API can ask follow-up questions about objectives, hard constraints, preferences and missing data. | Offline users can record requirements and use the production planning template, examples and JSON. General natural language modeling still requires a provider. Users need to review what the model means. |
 | [Voice input](guide.md#dictation) | Press F8 or enter `/voice` to record. Confirm before sending audio to Codex for transcription, then edit the draft before submitting it. | Requires a signed-in Codex account with audio support. Automated tests use synthetic audio and simulated transcription. |
 | [Solving and verification](optimization-guarantees.en.md) | Rust selects an algorithm for linear, mixed-integer linear, convex quadratic and bounded polynomial problems, as well as knapsack, assignment and traveling salesperson problems. Users can export certificates and check them again with `oa verify`. | Variables need finite lower and upper bounds. Results distinguish proven optimality, a certified gap, proven infeasibility, feasibility alone and no conclusion. The checker verifies the mathematics. Users still need to confirm that the model captures their requirements. |
-| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from saved code. | The Rust patches from v1–v5 and the Python LP and integer methods from v6–v7 remain research candidates. The product CLI has yet to adopt these changes. |
+| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from saved code. | The Rust patches from v1–v5 and the Python LP and integer methods from v6–v9 remain research candidates. The product CLI has yet to adopt these changes. |
 | [Installation and releases](releasing.en.md) | Scripts build, package, verify and install binaries for two architectures each on macOS and Linux. | The release guide still lists the first binary release as pending. The actual distribution archives need testing. |
 
 ## 2. What the measurements show
@@ -89,13 +89,23 @@ In [round four](rsi.en.html#round-4) the total fell by 29.44% and 27.97%. Exclud
 
 Among the [Netlib models with proofs](rsi-v6/results.csv), SCSD1 had the most variables (760), and SCAGR25 had the most constraints (471, with 500 variables). On the original 11 public models, checked points rose from 5 to 11, reference matches from 2 to 7 and exact proofs from 1 to 7. All six additional proofs came from LPs.
 
-**The remaining gap is nine public models.** On [all 31 public models](rsi-v6/summary.json), v6 returned checked points on 22. COPT and HiGHS each returned 31 and reported numerical optimality on all 27 LPs. The four mixed-integer models still have no exact optimality proof from either v5 or v6.
+**The v6 comparison left nine public models open.** On [all 31 public models](rsi-v6/summary.json), v6 returned checked points on 22. COPT and HiGHS each returned 31 and reported numerical optimality on all 27 LPs. The four mixed-integer models still have no exact optimality proof from either v5 or v6.
 
 ### Integer bounds in round 7
 
 [Round 7](rsi-v7/README.md) used all six MIPLIB 2017 benchmark instances with at most 128 columns and 256 rows. v7 improved three of the four earlier solutions and produced feasible points on two larger models. Only markshare_4_0 has an optimality proof from v7. On neos5 the value improved from 16 to 15 with a certified lower bound of 13. These six public development cases cannot establish parity across MIPLIB.
 
 On [60 new integer programs](rsi-v7/curves.svg), finite certified intervals rose from 32 to 60 and verified optima from 32 to 46. All 20 covering problems were already proved. Among 20 general integer packing problems, 12 solutions improved but the proof count stayed at six. [Lean](rsi-v7/example.lean) verifies a profit interval of 1,461 to 1,475 on one of them.
+
+### Integer packing in round 8
+
+[The new rule](rsi-v8/README.md) uses resource prices and exact enumeration to exclude every cheaper assignment. It proved 19/20 new optima against 8/20 for v7 and 20/20 previous optima against 6/20. On the new set only one solution improved. Median solve time rose 46%. On `packing-28-8103` the timed interval was [2,103, 2,139]. A separate [post-run check](rsi-v8/postcheck.json) proved 2,103 optimal and earned no benchmark credit. The six MIPLIB models remained at one optimum and five open gaps.
+
+### Explicit LP bounds in round 9
+
+[Round 9](rsi-v9/README.md) tested the LP method against v6. Rounds 7 and 8 had changed integer search only. On 60 new problems, the number of exact optima rose from 12 to 60. Of the 48 additional proofs, 30 were dense models that v6 could not import and 18 were sparse models that reached its arithmetic limit. The gain includes expanded model support.
+
+On the [same 27 small Netlib models](rsi-v9/results.csv), v9 proved all 27 optima, up from 18. COPT and HiGHS returned solutions on all 27 and reported numerical optimality. Median solve time was 98.2 ms for v9, 77.0 ms for COPT and 66.4 ms for HiGHS, before external checks. Comparing per-model medians, v9 was faster on 10 of 27 against COPT and 1 of 27 against HiGHS. The previous test set is a regression check. Larger public LPs remain untested under this protocol.
 
 ## 3. Next steps
 
@@ -105,8 +115,8 @@ On [60 new integer programs](rsi-v7/curves.svg), finite certified intervals rose
 
 | Priority | Evidence behind the decision | Next test |
 | --- | --- | --- |
-| 1 · General MILP | [Round 7](rsi-v7/README.md) bounded six public models and proved one optimum. All 14 additional optima on new cases came from residual minimization. | Strengthen root bounds with independently replayable cuts. Retest the 14 open packing cases and separately score new models, retaining every earlier incumbent. |
-| 2 · Continuous LP | The [product CLI](scaling/commercial/README.md) returned a checked point on one of the original seven Netlib models. The v6 experiment proved all seven, yet [nine of the 17 additional LPs](rsi-v6/results.csv) remain unsolved. | Verify explicit bounds and fixed variables in the original model. Retest BORE3D, GROW7, KB2 and RECIPE without losing any earlier proofs. |
+| 1 · General MILP | [Round 8](rsi-v8/results.csv) proved 19/20 new packing optima but still only 1/6 on public models. | Test replayable cuts and tighter root bounds on the five open MIPLIB cases. Score new models separately and keep all earlier incumbents. |
+| 2 · Continuous LP | [Round 9](rsi-v9/results.csv) proved all 27 small public LPs. Its median solve time was 27.5% above COPT. | Freeze a larger public set, count import failures and timeouts, and measure solve and replay times separately. Retain the 27 existing proofs. |
 | 3 · Nonconvex optimization | The [polynomial method](rsi-validation/README.md) matched 168/168 reference values but proved only 91 optima. All 42 coupled wells have open bounds. | Strengthen global lower bounds on coupled terms and retest the four cases that regressed. |
 | 4 · Scheduling and routing | [Large neighborhood search](rsi-validation/schedule-summary.csv) won 142 and lost 29 of 432 J30 comparisons against random restarts at 64 schedules per method. Two [TSPLIB tours](rsi-tracks/README.md) matched the reference without closing their bounds. | Compare schedule quality under equal budgets and test stronger lower bounds on fresh tours. |
 | 5 · Convex QP | Both methods proved optimality on all [11 public cases](rsi-tracks/README.md). The CLI accepts at most eight variables. | Test larger and more ill-conditioned problems before tuning speed. |
@@ -134,7 +144,8 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 
 - [x] **Certify integer solution quality.** [Round 7](rsi-v7/README.md) checks LP prices and integrality-based rounding. On 60 generated models it added 28 certified intervals, including 14 new optima.
 - [x] **Prove more public LP optima.** In [round 6](rsi-v6/summary.json), the experimental solver retained all four earlier proofs and added 14 on 27 Netlib LPs. Eight came from 17 additional models, exceeding the target of four. The product CLI is unchanged.
-- [ ] **Verify explicit LP bounds first.** Support finite upper and lower bounds and fixed variables (`UP`, `LO`, `FX`). Recheck primal feasibility and the dual bound against the original MPS, including any objective contribution from fixed variables. Preserve infinite bounds exactly. Start with BORE3D, GROW7, KB2 and RECIPE, count additional proofs under the same limits and retain every existing proof. Freeze new cases separately to test generalization.
+- [x] **Verify explicit LP bounds.** [Round 9](rsi-v9/README.md) supports finite bounds, fixed and free columns, and ranged rows. It checks original coordinates, including the cost of fixed variables, and retains every v6 Netlib proof.
+- [x] **Close packing gaps.** [Round 8](rsi-v8/README.md) proved all 14 previously open packing optima and added 11 proofs on fresh cases. Public integer proof coverage did not improve.
 - [ ] **Use checked LP bounds in general mixed-integer search.** Prioritize MIPLIB over additional easy knapsacks. Verify root relaxation bounds on the original inputs and measure the gap to the best feasible solution. Keep the 12 correlated knapsacks with 64 items and profit equal to weight plus 10 as regression tests for integer rounding and cover inequalities.
 - [x] **Prove more 0–1 knapsack optima.** On 180 fresh synthetic problems, [round 5](rsi-v5/README.md) raised the number of verified optima from 133 to 145. Lean verifies a [49-node proof](rsi-v5/example.lean) for one of the 60 separate regression cases.
 - [x] **Evaluate five solver tracks independently.** The [211-entry experiment](rsi-tracks/README.md) includes all 45 historical regressions, two runs per method and replayable evidence. The lab retained the LP/MILP, polynomial, combinatorial and black-box candidates. The convex QP candidate had no gain on training cases. See the [proof counts](project/index.html#tracks).

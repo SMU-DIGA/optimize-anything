@@ -4,6 +4,17 @@
 
 **The [research plan](project/index.html#mission) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
 
+## What changed in rounds 8 and 9
+
+[Round 8](rsi-v8/README.md) revisited the open example below. For `packing-20-3104`, the original profit 1,461 is now proved optimal. The [packing theorem](project/PackingV8.lean) shows when a nonnegative weighted sum of capacity rows and a strict cost cutoff excludes all completions of a prefix. The [Python checker](../tools/rsi/v8/verify.py) applies the rule and enumerates the remaining assignments. Lean does not verify this enumeration or its indexing.
+
+In [round 9](rsi-v9/README.md) the LP checker works in the original coordinates. For each row price and reduced cost it chooses the interval endpoint giving the smallest contribution. The [concrete Lean proof](rsi-v9/example.lean) checks one exported LP. Parsing and agreement with the original MPS require separate checks.
+
+```sh
+python3 -S tools/rsi/v9/export_lean.py --check
+(cd proofs && lean ../docs/project/PackingV8.lean && lean ../docs/rsi-v9/example.lean)
+```
+
 ## Check an integer solution with an open gap
 
 In [round 7](rsi-v7/README.md), `packing-20-3104` returned profit 1,461 and a proven upper bound of 1,475. The minimization model encodes negative profit. The [Lean replay](rsi-v7/example.lean) proves the returned point is feasible and no feasible integer solution can cost less than −1,475. At most 14 profit units remain.

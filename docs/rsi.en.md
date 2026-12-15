@@ -2,6 +2,10 @@
 
 **English** · [简体中文](rsi.md) · [Overview](../README.md) · [Interactive report](rsi.en.html) · [Development plan](plan.md)
 
+**[Round 9 · Bounded linear programs](rsi-v9/README.md)** tested the LP path against v6. Exact proofs rose from 12 to 60 on 60 new models and from 18 to 27 on the 27 previous Netlib models. [Compare solver times](rsi.en.html#round-9), [inspect 912 trials](rsi-v9/trials.jsonl.gz) or [replay the bounded LP proof](rsi-v9/example.lean).
+
+**[Round 8 · Integer packing](rsi-v8/README.md)** closed 11 additional gaps on 20 new problems. Ten of the eleven returned the same profit as v7. [Check the pruning rule](project/PackingV8.lean) or [inspect 448 trials](rsi-v8/trials.jsonl.gz).
+
 **[Round 7 · Integer programming](rsi-v7/README.md)** tested six MIPLIB 2017 models and 60 generated cases. v7 proved one public optimum and 46 synthetic optima. [Compare the solution costs](rsi.en.html#round-7) or [check both ends of a nonzero gap](rsi-v7/example.lean).
 
 **[Round 6 · Continuous LP](rsi-v6/README.md)** raised exact optima from 4 to 18 across 27 Netlib problems. On 17 additional cases, v6 proved eight against zero for v5. [Compare COPT and HiGHS](rsi.en.html#round-6), [inspect 976 trials](rsi-v6/trials.jsonl.gz) or [replay an LP certificate in Lean](rsi-v6/example.lean).

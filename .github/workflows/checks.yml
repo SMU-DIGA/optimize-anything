@@ -105,6 +105,14 @@ jobs:
           python3 -m unittest discover -s tests/rsi -p 'rsi_v7_*.py'
           python3 tools/rsi/v7/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
           python3 tools/rsi/v7/export_lean.py --check
+      - name: Replay v8 packing proofs and v9 bounded LP certificates
+        run: |
+          python3 -S -m unittest discover -s tests/rsi -p 'rsi_v8_*.py'
+          python3 -S tools/rsi/v8/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 -S tools/rsi/v8/postcheck.py
+          python3 -m unittest discover -s tests/rsi -p 'rsi_v9_*.py'
+          python3 -S tools/rsi/v9/audit.py --checker artifacts/rsi/ci-v5/oa-check-all
+          python3 -S tools/rsi/v9/export_lean.py --check
       - name: Test installation without Rust
         run: |
           python3 tests/cli/binary_install_smoke.py

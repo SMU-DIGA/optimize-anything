@@ -10,7 +10,7 @@ import re
 from urllib.parse import urlsplit
 
 from rsi.reports.direct_summary import render as direct_render, v4_defaults
-from rsi.reports import domain_report, history_path, progress, round_chart, v5_report, v6_report, v7_report
+from rsi.reports import domain_report, history_path, progress, proof_rounds, round_chart, v5_report, v6_report, v7_report
 from scaling import round4
 from project.intro import introduction
 from project.mission import research_plan
@@ -237,7 +237,8 @@ def render(source, plan, lang):
     replay = project_matched.round4_results(REPLAY, matched)
     board = project_matched.scoreboard(matched, replay, lang)
     opening, project = introduction(
-        lang, progress.trajectory(lang), progress.render(lang, homepage=True),
+        lang, progress.trajectory(lang), progress.headline(lang), progress.render(lang, homepage=True),
+        [proof_rounds.render(v, lang, homepage=True) for v in (9, 8)] +
         [report.render(lang, homepage=True) for report in (v7_report, v6_report, v5_report)],
         impact(ROOT / 'docs', board, lang), project_validation.render(lang))
     sections = {'introduction': opening, 'project': project,
@@ -316,10 +317,11 @@ def publish_tree(dest, pages):
                   'project/tracks.css', 'project/progress.css',
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
-                  'project/IntegerV7.lean', 'project/validation.css',
+                  'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/validation.css',
                   *('rsi-v5/'+item for item in v5_report.ASSETS),
                   *('rsi-v6/'+item for item in v6_report.ASSETS),
                   *('rsi-v7/'+item for item in v7_report.ASSETS),
+                  *(f'rsi-v{v}/'+item for v in (8, 9) for item in proof_rounds.ASSETS[v]),
                   *('rsi-validation/'+item for item in project_validation.ASSETS)):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
@@ -389,6 +391,8 @@ def main():
         old = (ROOT / filename).read_text()
         for sheet, chart in (
                 (project_validation.DATA / project_validation.SHEETS[lang], project_validation.render(lang, sheet=True)),
+                *((proof_rounds.DATA[v] / proof_rounds.SHEETS[lang], proof_rounds.render(v, lang, svg=True))
+                  for v in (9, 8)),
                 (v7_report.DATA / v7_report.SHEETS[lang], v7_report.render(lang, svg=True)),
                 (v6_report.DATA / v6_report.SHEETS[lang], v6_report.render(lang, svg=True)),
                 (v5_report.DATA / v5_report.SHEETS[lang], v5_report.render(lang, svg=True))):
