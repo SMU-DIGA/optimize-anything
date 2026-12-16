@@ -71,6 +71,8 @@ All variables need finite bounds. The CLI accepts files up to 8 MiB. Input limit
 
 Read `verification.accepted` **and** `verification.claim` in `solve --json`, or `accepted` and `claim` in `verify --json`. A checked feasible point may have no certified bound. A certified gap quantifies remaining uncertainty. A timeout alone tells you nothing about infeasibility. The Rust checker is part of the trusted implementation. Its full implementation has not been formally verified.
 
+[Algorithm proofs in Lean](docs/formal-verification.en.md) cover an executable finite-domain branch-and-bound solver and selected v35–v38 rules. The audit runs without benchmark inputs via `bash scripts/check-proofs.sh`.
+
 ## Evidence and current limits
 
 ### Current CLI results

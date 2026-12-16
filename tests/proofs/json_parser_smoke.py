@@ -126,11 +126,15 @@ def run(args, directory, *, accepted=True):
 
 def main():
     valid, invalid = cases()
-    source = ['import OptimizeProofs.Json', 'open OptimizeProofs.Json',
+    source = ['import OptimizeProofs.JsonModel', 'open OptimizeProofs.Json',
               'set_option maxRecDepth 100000', 'set_option maxHeartbeats 20000000']
+    # Use the proved byte count and character projection for the exact same input.
+    # Avoid expanding a full UTF-8 array inside each of the parser reductions.
+    proof = ('by\n  unfold parse parseWithFuel\n  '
+             'rw [OptimizeProofs.JsonModel.byte_size, String.toList_ofList] <;> rfl')
     for index, text in enumerate(valid):
         expected = lean_value(oracle(text))
-        source.append(f'theorem accepted_{index} : parse {lean_string(text)} = some {expected} := by rfl')
+        source.append(f'theorem accepted_{index} : parse {lean_string(text)} = some {expected} := {proof}')
     for index, text in enumerate(invalid):
         try:
             oracle(text)
@@ -138,31 +142,38 @@ def main():
             pass
         else:
             raise AssertionError(f'Invalid fixture accepted by strict oracle: {text!r}')
-        source.append(f'theorem rejected_{index} : parse {lean_string(text)} = none := by rfl')
+        source.append(f'theorem rejected_{index} : parse {lean_string(text)} = none := {proof}')
     source.extend([
         'theorem no_fuel : parseWithFuel 0 "null" = none := by rfl',
         'theorem exhausted : parseWithFuel 2 "[[0]]" = none := by rfl',
-        '#print axioms accepted_0', '#print axioms no_fuel',
     ])
+    expected_names = {line.split()[1] for line in source if line.startswith('theorem ')}
+    source.extend(f'#print axioms {name}' for name in sorted(expected_names))
     with tempfile.TemporaryDirectory(prefix='oa-json-kernel-') as temporary:
         directory = Path(temporary)
         (directory / 'OptimizeProofs').mkdir()
         for name in ('lean-toolchain', 'lakefile.toml'):
             shutil.copy2(ROOT / 'proofs' / name, directory / name)
-        shutil.copy2(ROOT / 'proofs/OptimizeProofs/Json.lean', directory / 'OptimizeProofs/Json.lean')
-        (directory / 'OptimizeProofs.lean').write_text('import OptimizeProofs.Json\n')
+        for name in ('Json', 'JsonModel', 'Normalization', 'Mip', 'Certificate'):
+            shutil.copy2(ROOT / f'proofs/OptimizeProofs/{name}.lean', directory / 'OptimizeProofs')
+        (directory / 'OptimizeProofs.lean').write_text('import OptimizeProofs.JsonModel\n')
         (directory / 'Cases.lean').write_text('\n'.join(source) + '\n', encoding='utf-8')
         run(['lake', 'build'], directory)
-        checked = run(['lake', 'env', 'lean', 'Cases.lean'], directory)
-        assert 'does not depend on any axioms' in checked.stdout
-        assert not re.search(r'\b(sorryAx|native_decide)\b', checked.stdout)
+        checked = run(['lake', 'env', 'lean', '-j1', 'Cases.lean'], directory)
+        # Even the direct reduction of parseWithFuel uses Std's logical axioms.
+        # Require the same whitelist as the main audit for every generated case.
+        seen = set(re.findall(r"'(\w+)' does not depend on any axioms", checked.stdout))
+        for name, deps in re.findall(r"'(\w+)' depends on axioms: \[([^\]]*)\]", checked.stdout):
+            assert set(map(str.strip, deps.split(','))) <= {'propext', 'Classical.choice', 'Quot.sound'}
+            seen.add(name)
+        assert seen == expected_names, expected_names ^ seen
         # A translated AST with a changed objective must not follow from the
         # exact source text, even if the changed AST would be valid JSON itself.
         raw = '{"objective":["1"]}'
         changed = {'objective': ['2']}
         (directory / 'Tampered.lean').write_text(
-            'import OptimizeProofs.Json\nopen OptimizeProofs.Json\n'
-            f'example : parse {lean_string(raw)} = some {lean_value(changed)} := by rfl\n'
+            'import OptimizeProofs.JsonModel\nopen OptimizeProofs.Json\n'
+            f'example : parse {lean_string(raw)} = some {lean_value(changed)} := {proof}\n'
         )
         run(['lake', 'env', 'lean', 'Tampered.lean'], directory, accepted=False)
     print(f'PASS: {len(valid)} exact JSON ASTs, {len(invalid)} rejections, fuel bounds, and AST tampering checked by Lean kernel')

@@ -196,6 +196,11 @@ Never special-case benchmark names, dimensions, coefficients, or known answers.
 For public cases reference_error measures excess over a published minimum allowing
 for rounding. Do not worsen it. Zero error alone does not establish optimality.
 Report the baseline, target, expected breadth, mechanisms, tradeoffs and limitations.
+For every changed algorithm, state a claim for all admissible inputs. Give its
+preconditions, invariant, termination argument and proof of each pruning or bound
+rule in your report. For heuristics, show what remains valid after early stopping.
+Identify the implementation covered and any open proof obligations. Benchmark
+results and individual certificates do not establish algorithm correctness.
 Label predictions as unmeasured. The runner measures actual gains independently.
 If you have no justified improvement, leave the files unchanged and explain why.
 The feedback includes the evaluation scorecard of the research solvers on public

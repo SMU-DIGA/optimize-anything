@@ -2,3 +2,11 @@ import OptimizeProofs.Certificate
 import OptimizeProofs.Mip
 import OptimizeProofs.Normalization
 import OptimizeProofs.JsonModel
+import OptimizeProofs.BoundedSearch
+import OptimizeProofs.FiniteIP
+import OptimizeProofs.Inventory
+import OptimizeProofs.Propagation
+import OptimizeProofs.CutPacking
+import OptimizeProofs.Anytime
+import OptimizeProofs.IntegerKernel
+import OptimizeProofs.PackingCells

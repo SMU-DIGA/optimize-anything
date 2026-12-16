@@ -34,7 +34,8 @@ def render(lang, card):
          t('Test on familiar and held-out public problems. Compare with leading solvers for that application.',
            '分别测试公开题库中的回归题和留出题，与同领域的领先求解器比较。')),
         ('verify', t('Verify', '独立核验'),
-         t('A fixed checker replays every solution and proof. A candidate cannot change it.', '固定的检查器复验每个解和证明，候选算法无权修改它。')),
+         t('Prove the rules for all admissible inputs. A separate, fixed checker verifies individual results.',
+           '对所有满足前提的输入证明算法规则，再用独立且固定的检查器复验逐题结果。')),
         ('decide', t('Keep or reject', '保留或淘汰'),
          t('A candidate must meet its target and preserve earlier guarantees. We also publish rejected proposals.',
            '候选算法须达到预定目标，并保住已有的保证。落选的改动同样公开。')),
@@ -47,6 +48,9 @@ def render(lang, card):
       <p>{t('We use recursive self-improvement (RSI) to develop an optimization solver. Each round, AI designs a set of changes for one measurable goal. We test them together and use the results to choose the next goal.',
             '我们用递归自我改进（RSI）开发优化求解器。每轮由 AI 围绕一个可量化的目标设计一组算法改动，统一评测，再根据结果选择下一轮的目标。')}</p>
       <div class="oa-goals">{cards}</div>
+      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/{t('formal-verification.en.md', 'formal-verification.md')}">{t('Algorithm proofs in Lean', '算法正确性证明')} ↗</a>
+        {t('The finite-domain solver returns a global minimum whenever one exists. Lean also checks selected rules from v35–v38. The full CLI still needs an equivalence proof.',
+           '有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则。完整 CLI 与这些算法的等价性仍待证明。')}</p>
       <div class="oa-loop-frame">
         <h3 id="loop-title">{t('How one round of RSI should run', '一轮 RSI 应该怎么走')}</h3>
         <div class="oa-loop" role="list" aria-labelledby="loop-title">{loop}</div>

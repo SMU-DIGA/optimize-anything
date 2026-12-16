@@ -2,7 +2,43 @@
 
 [English](formal-verification.en.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [求解保证](optimization-guarantees.md) · [RSI 实验](rsi.md)
 
-**[研究计划](plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)已将重启形式化验证列为目标。** 我们希望 RSI 在提出算法时，一并给出适用条件和正确性证明。CLI 和常规 RSI 实验仍使用独立 Rust 检查器，无需安装 Lean。涵盖 JSON 解码、模型转换和 Rust 核验器的端到端证明仍待完成。
+## 算法正确性
+
+**算法证明覆盖所有满足前提的输入。** 例如，给分支定界求解器一个错误的初始解，算法会先检查它，无法通过时从空解开始。对任意有限取值域、整数系数和任意初始解，Lean 都证明了这套求解器有解时返回全局最优解，返回 `none` 当且仅当可行集为空。
+
+下表列的是可执行 Lean 函数及其定理。优化算法要证明能得到什么解，剪枝规则要证明不会错删解，核验算法则要证明每次接受的结论都成立。后两类定理允许算法放弃判断。单题证书和限时评测另行统计。
+
+| 算法与入口 | 对所有允许输入成立的结论 | 范围 |
+| --- | --- | --- |
+| [有限域分支定界](../proofs/OptimizeProofs/BoundedSearch.lean) · [整数规划求解器](../proofs/OptimizeProofs/FiniteIP.lean) | `search_spec` 证明分支合并和剪枝保留最优值。`solve_complete`、`solve_optimal`、`solve_none_iff` 证明有解必返回、返回即最优、无解判定双向成立。 | 通用搜索支持可分离整数成本与可判定约束。整数规划入口接受任意有限域和线性不等式。无时间上限，最坏需遍历整个笛卡尔积。 |
+| [v35 库存分段](../proofs/OptimizeProofs/Inventory.lean) | `table_correct` 证明每个末尾来源的最优前缀。`solve_value_iff` 刻画精确最小值，`root_lower_bound` 证明多条链与互斥分支合成的下界。 | 区间模型。最左最便宜来源连续的结论还需要 Monge 条件和来源位置唯一。原网络归约和周期库存尚未覆盖。 |
+| [v36 区间传播](../proofs/OptimizeProofs/Propagation.lean) | `same_feasible_set` 证明在保留原约束时，任意轮传播前后的可行集相同。`contradiction_sound` 证明报告矛盾时确实无解。 | 有理系数和赋值、整数标记、双边行及可缺失的上下界。传播结束后仍可能存在未识别的矛盾。 |
+| [v36 模消元](../proofs/OptimizeProofs/IntegerKernel.lean) | `refute_sound` 证明消元后逐项核验线性组合、穷尽自由差值，并用互斥条件推出全零矛盾时，原有符号差分系统无解。 | 给定成对的非负整数、互斥开关、齐次行和排除全零的行。模数为 65537，变量上界至多 255。 |
+| [v36 空间装填](../proofs/OptimizeProofs/PackingCells.lean) | `decideInfeasible_sound` 从两项约束收紧坐标范围，通过开关和分离条件证明不同物件必须占用不同格子，格子不足时无解。 | 给定有理数坐标范围、按物件和方向分组的行及二元开关。从原始文件识别这些结构仍待证明。 |
+| [v37 网络割](../proofs/OptimizeProofs/CutPacking.lean) | 对任意分组，`verify_sound` 证明接受的费用下界对每个可行解都有效，`verify_optimal` 证明达到该界的可行解全局最优。 | 从双边有理数矩阵检查等式、流量与整数开关联动、非负性和费用去重。此定理不保证能找到足够强的割。 |
+| [v38 随时停止](../proofs/OptimizeProofs/Anytime.lean) | 对任意候选次序、停止位置和超时事件，已核验的上下界只会改善或持平。缺少一端不能判最优。`linear_optimality_sound` 证明两端相等时全局最优。 | 通用汇总定理以检查器可靠为前提。另有一套基于弱对偶的有理混合线性规划检查器已证明可靠。启发式没有限时收敛保证。 |
+
+**分支定界的证明思路。** 在一个节点，把已选成本加上各剩余域的最小成本，得到所有补全的共同下界。对约束行做同样的计算，若某行的最小左端已超过右端，则该节点没有可行补全。若当前可行解的成本不高于目标下界，则该节点无法改善它。未剪掉的节点逐一枚举下一变量的取值，每个孩子少一个变量，递归必然终止。对域的个数归纳，证明返回值来自原候选或该分支的可行补全，且不劣于两者中的任何一个。根节点只接纳通过取值域和约束检查的初始解，所以这个不变量直接给出全局最优性和无解判定。
+
+**实现边界。** 这些定理直接约束上表中的 Lean 函数。v35–v38 的 [Python 实现](../tools/rsi/advance)与这些函数之间尚无完整等价证明。MPS 和 JSON 文件解析、模型提取、Rust 算术与整个 CLI 仍在信任边界内。`kernel_formally_verified` 保持为 `false`。
+
+### 复核证明和运行算法
+
+安装仓库固定的 Lean 工具链，在根目录运行下列命令。第一条命令核验通用定理，不读取任何题库。第二条仅做独立穷举对照。最后一个例子给出违反约束的初始解，返回 `[0,1]`，目标值为 `-5`。
+
+```sh
+bash scripts/check-proofs.sh
+python3 -S tests/proofs/finite_ip_smoke.py
+(cd proofs && lake env lean --run RunFiniteIP.lean) <<'EOF'
+{"domains":[[0,1],[0,1]],"objective":[-3,-5],"rows":[{"coeff":[1,1],"rhs":1}],"hint":[1,1]}
+EOF
+```
+
+[输入程序](../proofs/RunFiniteIP.lean)每行读取一个最小化问题。每行约束表示 `coeff · x ≤ rhs`，系数个数须和变量个数相同。`hint` 可省略。输入错误或运行中断不产生无解结论。若有本机 `sp150x300d.mps.gz` 基准缓存，可用 `python3 -S tests/proofs/cut_packing_replay.py` 重放 69 组割并检测重复计费。
+
+### 以后每轮 RSI 如何报告证明
+
+[提案程序](../tools/rsi/agent_propose.py)要求写明输入前提、不变量、终止理由、每条剪枝或下界规则的推导，以及仍欠缺的证明。启发式要说明提前终止仍保留什么。只有能指向对应函数、一般定理和通过的[公理审计](../proofs/Audit.lean)时，才将该部分列为经 Lean 证明。候选无权改动核验器或证明库。逐题证书数量只衡量评测覆盖率。
 
 ## 如何核验尚未搜完的分支树
 
@@ -76,7 +112,7 @@ Lean 会检查通用定理 `BilinearBox.cornerOptimal`、具体实例 `BilinearB
 
 项目把搜索方案与检查证书分开。即使搜索策略发生变化，关于证书有效性的数学定理仍然适用。定理本身不保证搜索能在预算内找到证书。
 
-历史检查使用[固定工具链 Lean 4.34.1](../proofs/lean-toolchain)。LP 和 MIP 定理依赖 Lean 自带的 `Std` 和任意精度有理数 `Rat`。连续变量在这些 Lean 定理中取**有理数**。向实数域扩展仍待完成。
+通用定理使用[固定工具链 Lean 4.34.1](../proofs/lean-toolchain)。LP 和 MIP 定理依赖 Lean 自带的 `Std` 和任意精度有理数 `Rat`。连续变量在这些 Lean 定理中取**有理数**。向实数域扩展仍待完成。
 
 `proofs/OptimizeProofs/Certificate.lean` 用有限求和定义有理数线性模型 `max cᵀx`、`Ax ≤ b`。连续坐标在此模型中可以取任意有理数；上下界表示为约束行。`Mip.lean` 在此基础上增加整数与二元坐标的域、完整证明树和归纳 soundness。
 
@@ -92,11 +128,11 @@ Lean 会检查通用定理 `BilinearBox.cornerOptimal`、具体实例 `BilinearB
 | `mip_optimality_sound` | 原模型中的可行、符合变量域的 incumbent，加上覆盖全域且每叶界不超过其目标的树，推出全局混合整数最优。 |
 | `mip_infeasibility_sound` | 没有 incumbent、全部叶节点都有不可行证据的完整树，推出原混合整数域为空。 |
 
-[审计脚本](../scripts/check-proofs.sh)检查源文件中是否使用禁止的证明捷径，编译通用定理，并根据 [Audit.lean](../proofs/Audit.lean) 核查公理依赖。允许的集合仅含 `propext`、`Classical.choice` 和 `Quot.sound`。当前审计还包含[模型规范化定理](../proofs/OptimizeProofs/Normalization.lean)。早期检查结果无法保证当前版本已通过全部审计。
+[审计脚本](../scripts/check-proofs.sh)检查源文件中是否使用禁止的证明捷径，编译通用定理，并根据 [Audit.lean](../proofs/Audit.lean) 核查公理依赖。允许的集合仅含 `propext`、`Classical.choice` 和 `Quot.sound`。当前审计还包含[模型规范化定理](../proofs/OptimizeProofs/Normalization.lean)。审计文件还会用明确的输入和结论调用各个算法定理，检查它们的适用范围。
 
 ## 对真实求解结果生成证明
 
-此流程仅供维护者实验。当前版本的桥接工作尚未完成，构建和核验可能失败。日常证书复验请使用 [`oa verify`](optimization-guarantees.md#从生产示例读懂结果)。安装匹配的 Lean 工具链后，在仓库根目录运行以下命令。
+此流程仅供维护者实验。逐题核验可能耗尽时间或内存预算。日常证书复验请使用 [`oa verify`](optimization-guarantees.md#从生产示例读懂结果)。安装匹配的 Lean 工具链后，在仓库根目录运行以下命令。
 
 ```sh
 cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
@@ -107,19 +143,20 @@ python3 scripts/export-lean-certificate.py "$work/production.json" \
   --output "$work/Production.lean" --check
 ```
 
-工具从证据包独立重建规范模型：`ge` 取反、`eq` 拆成两行，然后按变量顺序添加上界与下界。最小化目标取负，所得最大化定理对应原问题的最小化结论。输出头部记录原始 JSON 字节的 SHA-256。新版导出器还嵌入原始 JSON，尝试通过 [Lean 解码器](../proofs/OptimizeProofs/JsonModel.lean)和规范化定理将证据连接到原始模型。这部分工作仍需独立复核。
+工具从证据包独立重建规范模型：`ge` 取反、`eq` 拆成两行，然后按变量顺序添加上界与下界。最小化目标取负，所得最大化定理对应原问题的最小化结论。输出头部记录原始 JSON 字节的 SHA-256。[导出器](../scripts/export-lean-certificate.py)还嵌入原始 JSON 和一份用于加速计算的字符列表。Lean 检查列表与原文逐字符相等，应用通用定理 `JsonModel.byte_size` 计算字节数，再核验[解码结果](../proofs/OptimizeProofs/JsonModel.lean)和规范化结论。这里验证了每次给出的文本解析成什么模型。解析器是否满足所有 JSON 语义仍待证明。
 
 每次 `--check` 都将固定证明源码复制到新的临时工程，重新构建并审计，完全不复用工作区的 `.lake` 编译缓存。源码与新构建产物在检查前后均校验摘要，具体定理的公理依赖只允许上述标准集合。这样，候选不能仅替换 `.olean` 中的定义或加入一个隐藏公理来获得通过。
 
 生成的具体定理使用 `decide +kernel` 检查原始可行性、对偶条件和目标关系，并应用已证明的通用定理。LP 最优与不可行定理分别命名为 `checked_optimum` 和 `checked_infeasible`；有离散坐标的结论分别命名为 `checked_integer_optimum` 和 `checked_integer_infeasible`。它不会信任 Rust 返回的 `status`、`accepted` 或已有 checker 的结论。省略 `--check` 只会生成待检文件，不能视为证明成功。
 
-`tests/proofs/lean_smoke.py` 已检查生产示例的最优性、不可行模型的 Farkas 证书，以及包含有理数、负数、等式和最小化的模型；篡改原始解、对偶乘子或矛盾证书会被 Lean 拒绝。回归还构造了包含伪造公理和弱化定义的编译缓存：直接加载该缓存可以接受错误命题，但正式导出检查会忽略它并拒绝错误证书。运行：
+`tests/proofs/lean_smoke.py` 用于检查生产示例的最优性、不可行模型的 Farkas 证书，以及包含有理数、负数、等式和最小化的模型；篡改原始解、对偶乘子或矛盾证书会被 Lean 拒绝。回归还构造了包含伪造公理和弱化定义的编译缓存：直接加载该缓存可以接受错误命题，但正式导出检查会忽略它并拒绝错误证书。运行：
 
 ```sh
+python3 -S tests/proofs/json_parser_smoke.py
 python3 tests/proofs/lean_smoke.py
 ```
 
-[形式化验证工作流](../.github/workflows/formal-proofs.yml)仅支持手动触发，包含 Lean 构建、`leanchecker` 与回归测试。早期成功记录只适用于当时的代码和输入。
+证明源码、审计脚本或证明测试有变动时，[工作流](../.github/workflows/formal-proofs.yml)自动构建 Lean，运行 `leanchecker`、通用定理审计、JSON 解析和有限域求解器回归。手动触发另跑历史实例和证书导出测试。
 
 ## 完整 MIP 证明树
 

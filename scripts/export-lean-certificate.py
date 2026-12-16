@@ -216,6 +216,9 @@ def input_source(bundle, info, raw_text):
         '⟨' + values(vector(row['coefficients'], len(model['variables']))) + ', .' + row['relation'] + ', ' +
         scalar(rational(row['rhs'])) + '⟩' for row in model['constraints']) + ']'
     point = 'none' if info['x'] is None else 'some ' + values(info['x'])
+    # A reduction hint only. The kernel checks the entire list against the
+    # original string by definitional equality before the parser can use it.
+    codepoints = ', '.join(str(ord(c)) for c in raw_text)
     return f'''
 def inputJSON : String := {lean_string(raw_text)}
 def decoded : JsonModel.InputWitness := {{
@@ -224,7 +227,13 @@ def decoded : JsonModel.InputWitness := {{
              rows := {rows}, sense := .{'maximize' if model['sense'] == 'max' else 'minimize'} }},
   point := {point} }}
 
-theorem input_decoded : JsonModel.decode inputJSON = some decoded := by decide +kernel
+def inputChars : List Char := ([{codepoints}] : List Nat).map Char.ofNat
+theorem chars_eq : inputJSON.toList = inputChars := String.toList_ofList (l := inputChars)
+
+theorem input_decoded : JsonModel.decode inputJSON = some decoded := by
+  unfold JsonModel.decode Json.parse Json.parseWithFuel
+  rw [JsonModel.byte_size, chars_eq]
+  decide +kernel
 
 def rawModel : RawModel := decoded.model.toRaw
 def m : Nat := (normalizeRows rawModel).length

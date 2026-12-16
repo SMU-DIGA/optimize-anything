@@ -1,6 +1,19 @@
-name: Formal certificate proofs
+name: Algorithm and certificate proofs
 on:
-  # The experimental proof checks are opt-in while the end-to-end verification is incomplete.
+  push:
+    paths:
+      - 'proofs/**'
+      - 'scripts/check-proofs.sh'
+      - 'scripts/export-lean-certificate.py'
+      - 'tests/proofs/**'
+      - '.github/workflows/formal-proofs.yml'
+  pull_request:
+    paths:
+      - 'proofs/**'
+      - 'scripts/check-proofs.sh'
+      - 'scripts/export-lean-certificate.py'
+      - 'tests/proofs/**'
+      - '.github/workflows/formal-proofs.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +31,14 @@ jobs:
           build: true
           leanchecker: true
           use-mathlib-cache: false
+      - name: Audit universal theorems and their axiom dependencies
+        run: bash scripts/check-proofs.sh
+      - name: Compare the executable finite-domain solver with enumeration
+        run: python3 -S tests/proofs/finite_ip_smoke.py
+      - name: Check JSON reductions, rejection cases and altered input
+        run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs
+        if: github.event_name == 'workflow_dispatch'
         working-directory: proofs
         run: |
           lean ../docs/project/StE01.lean
@@ -33,8 +53,10 @@ jobs:
           lean ../docs/project/MixedV10.lean
           lean ../docs/rsi-v10/example.lean
       - name: Build solver for concrete certificate tests
+        if: github.event_name == 'workflow_dispatch'
         run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
       - name: Check general theorems, actual solver output and rejected mutations
+        if: github.event_name == 'workflow_dispatch'
         run: |
           python3 tests/proofs/lean_smoke.py
           python3 tests/proofs/mip_lean_smoke.py

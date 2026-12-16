@@ -71,6 +71,8 @@ cargo build --locked -p optimize-cli --bin oa
 
 在 `solve --json` 的结果中同时检查 `verification.accepted` 和 `verification.claim`。使用 `verify --json` 时，这两个字段位于顶层。可行证书可能没有最优界，已认证误差可以量化还剩多少不确定性。超时不能证明问题不可行。目前仍需信任 Rust 检查器的实现，完整代码尚未通过形式化验证。
 
+[Lean 算法证明](docs/formal-verification.md)覆盖可执行的有限域分支定界求解器及 v35–v38 的部分规则。运行 `bash scripts/check-proofs.sh` 即可核验这些通用定理，无需准备题库。
+
 ## 评测与局限
 
 ### 当前命令行实测

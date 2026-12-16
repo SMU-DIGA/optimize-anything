@@ -2,7 +2,43 @@
 
 **English** · [简体中文](formal-verification.md) · [Overview](../README.md) · [Solver guarantees](optimization-guarantees.en.md) · [RSI experiments](rsi.en.md)
 
-**The [research plan](plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) calls for resuming formal verification.** We want RSI to propose algorithms together with proofs of when their results are valid. The CLI and routine RSI runs still use the independent Rust checker without requiring Lean. An end-to-end proof covering JSON decoding, model translation and the Rust checker remains open.
+## Algorithm correctness
+
+**An algorithm theorem covers every input satisfying its hypotheses.** For example, the branch-and-bound solver checks a proposed initial assignment and discards it if invalid. For any finite domains, integer coefficients and initial hint, Lean proves that a feasible model returns a global minimizer and that the solver returns `none` exactly when the feasible set is empty.
+
+The table names executable Lean functions and their guarantees. An optimizer must account for the solution it returns. A pruning rule must preserve all relevant possibilities. A checker must justify every claim it accepts and may decline to conclude. Per-instance certificates and timed runs have separate counts.
+
+| Algorithm and source | Guarantee over the input class | Scope |
+| --- | --- | --- |
+| [Finite-domain branch and bound](../proofs/OptimizeProofs/BoundedSearch.lean) · [Integer solver](../proofs/OptimizeProofs/FiniteIP.lean) | `search_spec` proves the invariant for pruning and combining branches. `solve_complete`, `solve_optimal` and `solve_none_iff` establish existence of a returned solution whenever feasible, global optimality and both directions of infeasibility detection. | Separable integer costs and decidable constraints. The integer solver takes arbitrary finite domains and linear inequalities. There is no time limit and the worst case explores the full Cartesian product. |
+| [v35 inventory segmentation](../proofs/OptimizeProofs/Inventory.lean) | `table_correct` proves the optimal prefix for each last source. `solve_value_iff` characterizes the minimum. `root_lower_bound` combines chains and exclusive branches. | Interval model. Contiguous use of leftmost cheapest sources requires Monge prices and unique positions. Network reduction and cyclic inventory remain open. |
+| [v36 propagation](../proofs/OptimizeProofs/Propagation.lean) | `same_feasible_set` proves that any number of passes preserves the feasible set with the original rows retained. `contradiction_sound` proves that a reported contradiction implies infeasibility. | Rational coefficients and assignments, integrality flags, two-sided rows and optional bounds. Some contradictions may go undetected. |
+| [v36 modular elimination](../proofs/OptimizeProofs/IntegerKernel.lean) | `refute_sound` proves infeasibility when replay of row combinations and exhaustion of the free difference force all differences to zero, then exclusivity contradicts a required row. | Pairs of nonnegative integers capped at 255, exclusive switches, homogeneous equations and a row excluding zero. The modulus is 65537. |
+| [v36 spatial packing](../proofs/OptimizeProofs/PackingCells.lean) | `decideInfeasible_sound` tightens coordinate bounds with two-term rows and derives distinct cells from switch and separation constraints. Too few cells imply infeasibility. | Rational coordinate boxes, rows grouped by object and axis, and binary switches. Detecting this structure in a file remains open. |
+| [v37 network cuts](../proofs/OptimizeProofs/CutPacking.lean) | For arbitrary groups, `verify_sound` bounds every feasible cost from below when verification succeeds. `verify_optimal` proves global optimality upon attaining the bound. | Starting with a rational matrix with two-sided rows, the checker validates equalities, flows linked to integer switches, nonnegativity and disjoint charges. Finding sufficiently strong cuts remains open. |
+| [v38 anytime aggregation](../proofs/OptimizeProofs/Anytime.lean) | For any order, prefix and timeout, checked endpoints can only improve or stay fixed. Missing an endpoint precludes optimality. `linear_optimality_sound` proves global optimality when endpoints meet. | The general aggregation theorem assumes sound checks. The file also proves soundness of a specific rational mixed linear checker by weak duality. There is no deadline guarantee for heuristics. |
+
+**Why branch and bound works.** Adding the cheapest cost in each remaining domain to the prefix cost bounds every completion from below. The same computation on a constraint row rules out a branch when its minimum exceeds the right-hand side. If a feasible incumbent costs at most the objective bound, no completion can improve it. Otherwise each child fixes one variable, so recursion terminates. Induction on the number of domains proves that the result comes from the incumbent or a feasible completion and costs no more than any such candidate. The root validates the hint against both the domains and the constraints. This gives global optimality and the exact infeasibility test.
+
+**Implementation boundary.** These theorems apply directly to the linked Lean functions. Equivalence to the [Python implementations](../tools/rsi/advance) in v35–v38 remains open. Parsing MPS and JSON, extracting models, Rust arithmetic and the full CLI remain within the trust boundary. The flag `kernel_formally_verified` remains `false`.
+
+### Check the theorems and run the algorithm
+
+With the pinned Lean toolchain, run these commands from the repository root. The first audits universal theorems without reading a benchmark. The second compares executions with independent enumeration. The last uses an infeasible hint and returns `[0,1]` with value `-5`.
+
+```sh
+bash scripts/check-proofs.sh
+python3 -S tests/proofs/finite_ip_smoke.py
+(cd proofs && lake env lean --run RunFiniteIP.lean) <<'EOF'
+{"domains":[[0,1],[0,1]],"objective":[-3,-5],"rows":[{"coeff":[1,1],"rhs":1}],"hint":[1,1]}
+EOF
+```
+
+The [driver](../proofs/RunFiniteIP.lean) reads one minimization problem per line. Each row represents `coeff · x ≤ rhs`. Coefficient lists must match the number of variables. The hint is optional. An input error or interruption establishes no infeasibility claim. With the local `sp150x300d.mps.gz` benchmark cache, run `python3 -S tests/proofs/cut_packing_replay.py` to replay 69 cut groups and reject a duplicate charge.
+
+### Reporting proofs in future RSI rounds
+
+The [proposer](../tools/rsi/agent_propose.py) asks for the input assumptions, invariant, termination argument, derivation of each pruning or bound rule and open obligations. A heuristic must state what survives an early stop. List a component as proved in Lean only when it has a corresponding function, general theorem and passing [axiom audit](../proofs/Audit.lean). Candidates cannot edit the checker or the proof library. Individual certificate counts measure benchmark coverage.
 
 ## How to check a partially explored tree
 
@@ -76,7 +112,7 @@ Lean checks the general rule `BilinearBox.cornerOptimal` and its application `Bi
 
 The project separates the search for a solution from the mathematical argument for a certificate. A theorem about all valid certificates is useful even when search changes. It does not imply that the solver will find a certificate within its limits.
 
-The [pinned toolchain](../proofs/lean-toolchain) is Lean 4.34.1. The LP and MIP development uses `Std` and arbitrary-precision `Rat`. The earlier local checks covered the core theorems below. Continuous variables here range over **rational numbers**. Extending these Lean statements to real-valued coordinates is a separate task.
+The [pinned toolchain](../proofs/lean-toolchain) is Lean 4.34.1. The LP and MIP development uses `Std` and arbitrary-precision `Rat`. The audit covers the core theorems below. Continuous variables here range over **rational numbers**. Extending these Lean statements to real-valued coordinates is a separate task.
 
 [Certificate.lean](../proofs/OptimizeProofs/Certificate.lean) represents the normalized maximization problem `max cᵀx` with `Ax ≤ b`. Bounds are rows. [Mip.lean](../proofs/OptimizeProofs/Mip.lean) adds discrete domains and a proof tree.
 
@@ -92,7 +128,7 @@ The [pinned toolchain](../proofs/lean-toolchain) is Lean 4.34.1. The LP and MIP 
 | `mip_optimality_sound` | A root-feasible incumbent and a tree whose leaves cannot improve upon it prove mixed-integer optimality. |
 | `mip_infeasibility_sound` | Without an incumbent, a complete tree of infeasible leaves proves that the mixed-integer domain is empty. |
 
-The [proof audit](../scripts/check-proofs.sh) scans for unapproved proof shortcuts, runs the build and inspects the axiom dependencies listed by [Audit.lean](../proofs/Audit.lean). It permits only `propext`, `Classical.choice` and `Quot.sound`. The current audit also requests normalization theorems from [Normalization.lean](../proofs/OptimizeProofs/Normalization.lean). Historical runs do not establish that the current development passes every check.
+The [proof audit](../scripts/check-proofs.sh) scans for unapproved proof shortcuts, runs the build and inspects the axiom dependencies listed by [Audit.lean](../proofs/Audit.lean). It permits only `propext`, `Classical.choice` and `Quot.sound`. The current audit also requests normalization theorems from [Normalization.lean](../proofs/OptimizeProofs/Normalization.lean). The audit also applies the algorithm theorems to explicit input and result types to check their scope.
 
 ## How an integer tree works
 
@@ -104,7 +140,7 @@ The exporter checks tree structure starting from node zero. It rejects cycles, s
 
 ## Reproducing a concrete check
 
-This is an **experimental maintainer workflow**. A current checkout may fail while the unfinished bridge is under development. Use the pinned Lean toolchain and run from the repository root. For an ordinary solution check, use [`oa verify`](optimization-guarantees.en.md#read-a-result).
+This is an **experimental maintainer workflow**. A concrete check can exceed its time or memory budget. Use the pinned Lean toolchain and run from the repository root. For an ordinary solution check, use [`oa verify`](optimization-guarantees.en.md#read-a-result).
 
 ```sh
 cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
@@ -116,13 +152,14 @@ python3 scripts/export-lean-certificate.py "$work/production.json" \
   --output "$work/Production.lean" --check
 ```
 
-[The exporter](../scripts/export-lean-certificate.py) converts `ge` rows by negation, splits equalities into two inequalities and appends the upper and lower bounds of each variable. It negates minimization objectives. It records the SHA-256 digest of the input bundle's exact bytes. The newer code also embeds the input JSON and attempts to connect [its Lean decoder](../proofs/OptimizeProofs/JsonModel.lean) and the normalized proof to the original model.
+[The exporter](../scripts/export-lean-certificate.py) converts `ge` rows by negation, splits equalities into two inequalities and appends the upper and lower bounds of each variable. It negates minimization objectives. It records the SHA-256 digest of the input bundle's exact bytes. It embeds the input JSON and a list of characters to speed up reduction. Lean checks the list against the exact text, applies the general theorem `JsonModel.byte_size` for the byte count, then checks [decoding](../proofs/OptimizeProofs/JsonModel.lean) and normalization for this input. Proving that the parser implements all JSON semantics remains open.
 
 With `--check`, the exporter copies proof sources into a fresh temporary project, rebuilds the theory, checks file digests and audits the generated declaration. It avoids trusting precompiled files from the working directory. The expected theorem is one of `checked_optimum`, `checked_infeasible`, `checked_integer_optimum` and `checked_integer_infeasible`. A generated file alone is insufficient. Require a successful command exit and a checked theorem for the intended model. A timeout or a failed build establishes no claim about the model.
 
-The [manual workflow](../.github/workflows/formal-proofs.yml) includes a Lean build, `leanchecker` and regression suites. To run the certificate-specific tests after building the fixtures, use
+Changes to the proofs, audit or proof tests trigger the [workflow](../.github/workflows/formal-proofs.yml) to build Lean, run `leanchecker`, audit general theorems and test JSON parsing and the finite-domain solver. A manual run also checks historical instances and certificate export. To run the certificate-specific tests after building the fixtures, use
 
 ```sh
+python3 -S tests/proofs/json_parser_smoke.py
 python3 tests/proofs/lean_smoke.py
 python3 tests/proofs/mip_lean_smoke.py
 ```
@@ -132,7 +169,7 @@ The regressions exercise feasible and infeasible models, negative and rational c
 ## What remains trusted
 
 - The checked statement refers to its mathematical model. Inspect the objective, domains, rows, bounds and input digest. A matching digest identifies bytes but cannot establish that model translation is correct.
-- The current [JSON parser](../proofs/OptimizeProofs/Json.lean), model bridge and implementation work need fresh validation. File handling, the exporter, translation from flat node arrays and the Rust parser and arithmetic remain relevant to the trust boundary.
+- The [JSON parser](../proofs/OptimizeProofs/Json.lean) has kernel-checked regression cases. A complete parser specification and implementation equivalence proof remain open. File handling, the exporter, translation from flat node arrays and the Rust parser and arithmetic remain relevant to the trust boundary.
 - Rust uses checked `i128` arithmetic. The LP and MIP theorems in Lean use arbitrary-precision rationals. Resource exhaustion in either system can prevent a result.
 - The Rust checker continues to report `kernel_formally_verified: false`. The experimental `--require-lean` option covers specific LP and MIP proofs. It does not certify feasibility-only, quadratic, polynomial or combinatorial evidence in the extended protocol.
 - Only a human review of the model can establish whether it captures the intended decision. See the [CLI guide](guide.md) and the [development plan](plan.md).

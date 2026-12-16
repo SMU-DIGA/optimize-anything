@@ -68,14 +68,15 @@ private def signed (s : String) : Option Int := do
 def rational (value : String) : Option Rat := do
   let text := trim value
   if text.length > 160 then none else
-    match text.splitOn "/" with
+    -- Use the kernel-reducible list splitter for these single-character separators.
+    match (text.toList.splitOn '/').map String.ofList with
     | [num, den] =>
       let numerator ← signed num
       let denominator ← signed den
       if denominator == 0 then none else
         return (numerator : Rat) / (denominator : Rat)
     | [_] =>
-      match text.splitOn "." with
+      match (text.toList.splitOn '.').map String.ofList with
       | [whole, fraction] =>
         let frac ← digits fraction.toList
         let (negative, rest) := match whole.toList with
@@ -212,5 +213,20 @@ def witness (value : Json.Value) : Option InputWitness := do
 
 /-- Total raw-text entry point used by each generated kernel equality. -/
 def decode (text : String) : Option InputWitness := do witness (← Json.parse text)
+
+/-- Compute the original parser's byte limit from the same checked character
+list as the parser. This avoids reducing UTF-8 arrays for a long string literal. -/
+theorem byte_size (s : String) :
+    s.utf8ByteSize = (s.toList.map Char.utf8Size).sum := by
+  suffices h : ∀ cs, (String.ofList cs).utf8ByteSize = (cs.map Char.utf8Size).sum by
+    simpa using h s.toList
+  intro cs
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    rw [show c :: cs = [c] ++ cs from rfl, String.ofList_append,
+        String.utf8ByteSize_append, ih]
+    simp only [show String.ofList [c] = String.singleton c from rfl,
+      String.utf8ByteSize_singleton, List.singleton_append, List.map_cons, List.sum_cons]
 
 end OptimizeProofs.JsonModel

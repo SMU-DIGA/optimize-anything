@@ -89,6 +89,18 @@ def main():
         bundle = solve(production, directory, 'production')
         check(bundle, directory, 'production')
         print('PASS: actual production optimum checked by Lean')
+        # A different string can describe the identical model. Changing only
+        # whitespace must still invalidate the proposed character projection.
+        original = (directory / 'production.lean').read_text().splitlines()
+        projection = next(line for line in original if line.startswith('theorem chars_eq '))
+        changed = directory / 'mismatched-input.lean'
+        changed.write_text('import OptimizeProofs.JsonModel\n'
+                           'def inputJSON : String := " {}"\n'
+                           'def inputChars : List Char := ([123, 125] : List Nat).map Char.ofNat\n'
+                           + projection + '\n')
+        result = run(['lake', 'env', 'lean', str(changed)], cwd=ROOT / 'proofs', success=False)
+        assert 'inputChars' in result.stdout and 'inputJSON' in result.stdout, result.stdout
+        print('PASS: kernel rejected character list for a different raw string')
         altered = copy.deepcopy(bundle)
         altered['certificate']['primal'][0] = '999'
         check(altered, directory, 'bad-primal', accepted=False)

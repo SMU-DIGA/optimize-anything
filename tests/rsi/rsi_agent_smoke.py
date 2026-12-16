@@ -157,6 +157,9 @@ if args[0] == 'build':
         self.assertEqual(set(feedback['round_targets']), {'quality', 'coverage', 'speed', 'breadth'})
         prompt = self.read_calls()[0]['prompt']
         self.assertIn('minimum number of affected cases', prompt)
+        self.assertIn('claim for all admissible inputs', prompt)
+        self.assertIn('invariant, termination argument', prompt)
+        self.assertIn('open proof obligations', prompt)
         self.assertIn(json.dumps(feedback['round_targets']), prompt)
         self.assertNotIn('one small', prompt)
         published = (ROOT / 'docs/scorecard/scorecard.json').read_bytes()

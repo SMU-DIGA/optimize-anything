@@ -295,6 +295,8 @@ class PublicDocs(unittest.TestCase):
         self.assertNotRegex(content, r'<(?:details|summary)\b|role="tabpanel"')
         self.assertNotIn('RSH', content)
         self.assertIn('CVRPLIB', content)
+        scope = 'formal-verification.en.md' if name == 'index.html' else 'formal-verification.md'
+        self.assertIn(SOURCE + 'blob/main/docs/' + scope, Page(content).links)
         self.assertEqual(content.count('<h1>'), 1)
         self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', content),
                          ['problems', 'vision', 'scorecard', 'benchmarks', 'progress', 'gap', 'next', 'quickstart'])
