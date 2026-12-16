@@ -5,7 +5,7 @@ from html import escape
 import json
 from pathlib import Path
 
-from . import milp_rounds, public_rounds, round_chart, timing
+from . import milp_rounds, peer_comparison, public_rounds, round_chart, timing
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 
@@ -331,7 +331,12 @@ def comparison(lang, homepage, panels, measurements):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    prefix = '../' if homepage else ''
+    current = peer_comparison.render(lang, homepage)
+    if homepage:
+        return f'''<section id="gap" aria-labelledby="gap-title">
+      {current}
+    </section>'''
+
     public = summary(10)['public']
     models, records = public_mips(public)
     totals = []
@@ -356,43 +361,6 @@ def comparison(lang, homepage, panels, measurements):
         raise ValueError('Review where v10 still trails COPT or HiGHS')
     shortfall = models['gen-ip054']['v10'] - models['gen-ip054']['copt']
     v8, v10 = (measurements['v10-miplib', engine]['solve_ms'] for engine in ('v8', 'v10'))
-
-    if homepage:
-        if lp['v9']['proved'] != 27 or any(sum(records[p]) != 6 for p in ('copt', 'highs')):
-            raise ValueError('Review common LP and MIP coverage')
-        report = t('../rsi.en.html', '../rsi.html')
-        bars = []
-        for solver, ms in [('v9', ours), ('COPT', copt), ('HiGHS', highs)]:
-            bars.append(f'''<div class="oa-lp"><span>{solver}</span>
-              <span aria-hidden="true"><i style="width:{100*ms/max(ours,copt,highs):.3f}%"></i></span>
-              <b>{ms:.1f} ms</b></div>''')
-        return f'''<section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">{t('05 / Commercial comparison', '05 / 商业求解器对照')}</span>
-      <h2 id="gap-title">{t('How far are we from COPT?', '我们离 COPT 还有多远？')}</h2>
-      <div class="oa-pair">
-        <div>
-          <h3>{t('Linear programming · 27 Netlib models', '线性规划 · 27 道 Netlib 题')}</h3>
-          <h4>{t(f'v9 took {gap:.1%} longer than COPT', f'v9 比 COPT 多用 {gap:.1%} 的时间')}</h4>
-          <p>{t('Median solve time, before external checks', '求解耗时中位数，不含外部核验')}</p>
-          {''.join(bars)}
-          <p>{t(f'v9 proved all 27 optima. Both peers reported numerical optimality on all 27. At the 90th percentile, v9 took {our_tail:.1f} ms and COPT {peer_tail:.1f} ms.',
-                f'v9 证明了全部 27 题最优，两家对照均报告 27 题数值最优。求解耗时的第 90 百分位数为 v9 {our_tail:.1f} 毫秒、COPT {peer_tail:.1f} 毫秒。')}</p>
-        </div>
-        <div>
-          <h3>{t('Mixed-integer programming · 6 MIPLIB models', '混合整数规划 · 6 道 MIPLIB 题')}</h3>
-          <h4>{t(f"v10 · {mip['checked']}/6 feasible, {mip['proved']}/6 proven optimal", f"v10 · {mip['checked']}/6 有可行解，{mip['proved']}/6 证明最优")}</h4>
-          <p>{t('Compare the highest feasible cost in four runs. Lower wins.', '各取四次运行中成本最高的可行方案，成本较低者胜。')}</p>
-          {''.join(totals)}
-          <p>{t(f'On gen-ip054, our solution cost {shortfall:.2f} more than COPT’s. Median solve time rose from {v8:.1f} ms in v8 to {v10:.1f} ms in v10. Different stopping rules prevent a speed comparison at equal quality.',
-                f'在 gen-ip054 上，v10 的成本比 COPT 高 {shortfall:.2f}。求解耗时中位数从 v8 的 {v8:.1f} 毫秒增至 v10 的 {v10:.1f} 毫秒。各家停止条件不同，无法判断谁先达到同样的解质量。')}</p>
-        </div>
-      </div>
-      <p class="oa-foot">{t('Same machine, one thread, four runs of up to 10 seconds on known models. We have no matched results for the other 234 MIPLIB models or for Gurobi, CPLEX or BARON. '
-          'A separate peer run under the same limits covers all 162 timed LPs and MILPs and feeds the scorecard above.',
-          '同机单线程，每题运行四次，每次限时 10 秒，均为已用题。其余 234 道 MIPLIB 题以及 Gurobi、CPLEX、BARON 尚无同场对照。'
-          '另有一次对照实验按同样限制补测了全部 162 道计时的线性规划和整数规划题，结果见上方记分卡。')}
-        <a href="{report}#gap">{t('Full comparison and timings', '完整对照与计时')} →</a></p>
-    </section>'''
 
     def fmt(value, key=''):
         if value is None:
@@ -445,8 +413,9 @@ def comparison(lang, homepage, panels, measurements):
     improved = len(public['improved'])
     more = f'<details><summary>{t("Compare proof counts over time", "查看最优证明进展曲线")}</summary>{trajectory(lang)}</details>'
     return f'''<section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">{t('02 / Commercial comparison', '02 / 商业求解器对照')}</span>
-      <h2 id="gap-title">{t('How far are we from COPT?', '我们离 COPT 还有多远？')}</h2>
+      {current}
+      <details id="legacy-gap">
+      <summary>{t('Earlier v9 and v10 comparison · 27 LPs and 6 MILPs', '早期 v9、v10 对照 · 27 道线性规划和 6 道混合整数规划题')}</summary>
       <p>{t('On 27 linear programs, v9 matched COPT on coverage and took longer. On six mixed-integer programs we compare costs and bounds under a common 10-second limit.',
             '27 道线性规划题上，v9 与 COPT 的覆盖率持平，耗时更长。6 道混合整数规划题上，我们对照 10 秒限制内取得的成本和界。')}</p>
       <div class="oa-pair">
@@ -471,11 +440,11 @@ def comparison(lang, homepage, panels, measurements):
           <a href="#round-10">{t('Inspect the matched integer results', '查看整数规划同场实验')} →</a>
         </div>
       </div>
-      <p class="oa-foot">{t('<b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases have no matched comparison with these peers. We have no matched runs with Gurobi, CPLEX or BARON.',
-            '<b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题没有这组同场对照。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。')}</p>
+      <p class="oa-foot">{t('<b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. That experiment included no other MIPLIB cases.',
+            '<b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，这次早期实验只测试了这 6 道 MIPLIB 题。')}</p>
       {time_details(lang, homepage, measurements, peers=True)}
       <p class="oa-foot">{bound_note}
-        <a href="{prefix}rsi-v10/bounds.csv">{t('Bounds and gaps', '下界与差距')} · CSV</a>
+        <a href="rsi-v10/bounds.csv">{t('Bounds and gaps', '下界与差距')} · CSV</a>
       </p>
       <details id="objectives">
         <summary>{t('Compare all six objective values and our certified bounds', '逐题比较 6 个目标值和我们的可验证下界')}</summary>
@@ -488,8 +457,9 @@ def comparison(lang, homepage, panels, measurements):
         </div>
         <p>{t(f"COPT reported numerical optimality on {public['copt']['native_optimal']}/6 and HiGHS on {public['highs']['native_optimal']}/6. When a lower bound matches the feasible cost exactly, we have an optimality proof.",
               f"COPT 和 HiGHS 分别在 {public['copt']['native_optimal']}/6 和 {public['highs']['native_optimal']}/6 题上报告数值最优。如果经过核验的下界与可行解成本严格相等，就证明了最优。")}</p>
-        <a href="{prefix}rsi-v10/results.csv">{t('Per-model results', '完整数值')} · CSV</a> ·
+        <a href="rsi-v10/results.csv">{t('Per-model results', '完整数值')} · CSV</a> ·
         <a href="#round-7">{t('Earlier comparison in v7', '回看第 7 轮同场对照')} →</a>
+      </details>
       </details>
       <details id="prior-comparison">
         <summary>{t('Historical comparison on 11 public problems through v6', '截至 v6 的原始 11 题对照')}</summary>

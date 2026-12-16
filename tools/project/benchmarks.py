@@ -1,10 +1,11 @@
-"""Netlib proof counts by elapsed time and links to the archived benchmarks."""
-import csv
-import json
-from pathlib import Path
-from statistics import median
+"""Time to a checked result on the same panels as the homepage scorecard."""
+from collections import defaultdict
+from fractions import Fraction
+from hashlib import sha256
+from math import inf, log10
 
-DATA = Path(__file__).resolve().parents[2] / 'docs/benchmarks'
+from . import scorecard
+
 SUITES = ('lp', 'mip', 'convex', 'nonconvex')
 # Retain previously published evidence paths for links outside the landing page.
 ROUTING_FILES = ('instances.csv', 'protocol.json', 'summary.json', 'results.csv', 'run.json',
@@ -15,101 +16,164 @@ ASSETS = (*(key+'.csv' for key in SUITES), 'protocol.json', 'summary.json', 'res
           *('cvrp/'+name for name in ROUTING_FILES))
 
 
-def load_results():
-    families = json.loads((DATA/'summary.json').read_text())['families']
-    protocol = json.loads((DATA/'protocol.json').read_text())
-    if ((protocol['repetitions'], protocol['wall_s'], protocol['threads']) != (2, 10, 1)
-            or protocol['independent_point_tolerance'] != 1e-6):
-        raise ValueError('Review benchmark conditions')
-    for key in SUITES:
-        with (DATA/(key+'.csv')).open(newline='') as stream:
-            catalog = list(csv.DictReader(stream))
-        for group, prior in [('fresh', '0'), ('prior', '1')]:
-            rows = [r for r in catalog if r['prior'] == prior]
-            n = sum(key == 'lp' or (key == 'mip' and int(r['variables']) <= 256
-                                    and int(r['constraints']) <= 512) for r in rows)
-            sample = families[key][group]
-            if (sample['total'], sample['attempted']) != (len(rows), n):
-                raise ValueError(f'Review the {key} {group} denominator')
-            if set(sample['engines']) != set(protocol['engines'][key]):
-                raise ValueError(f'Review the {key} engine pair')
-            for stats in sample['engines'].values():
-                if not 0 <= stats['proved'] <= stats['bounded'] <= stats['checked'] <= n:
-                    raise ValueError(f'Inconsistent {key} {group} coverage')
-    return families
+BUDGETS = ('0.1', '0.25', '0.5', '1', '2', '5', '10')
+PANELS = ('lp', 'mip', 'combinatorial')
 
 
-def proof_deadlines(lang, groups):
+def integer_events(result):
+    """Replay visible improvements only. The v12 baseline has no internal timestamps."""
+    base = result['v12']
+    record = base['record']
+    cost = Fraction(record['objective']) if 'objective' in record else None
+    lower = Fraction(record['lower']) if 'lower' in record else None
+    if lower is None and record.get('claim') in ('exact_optimal', 'exact_integer_optimal'):
+        lower = cost
+    yield base['seconds'], cost, lower
+    stages = [key for key in result if key.startswith('v') and key != 'v12']
+    for stage in sorted(stages, key=lambda key: int(key[1:])):
+        part = result[stage]
+        if 'lower' in part:
+            lower = Fraction(part['lower'])
+            yield part['seconds'], cost, lower
+        for event in part.get('events', []):
+            cost = Fraction(event['objective'])
+            yield event['seconds'], cost, lower
+
+
+def first_times(family, version, row):
+    """Seconds since launch, including in-process checks. Never credit reference values."""
+    result = row.get('result', row)
+    if result['status'] != 'ok':
+        return {}
+    if family == 'lp':
+        # The final stage keeps the earlier proof time when the first method succeeds.
+        point = result[version]
+        return {'proof': point['seconds']} if point['status'] == 'proved' else {}
+    if family == 'mip':
+        events = integer_events(result)
+    else:
+        stages = result['stages']
+        events = ((s['seconds'], s['cost'], s['lower'])
+                  for s in sorted(stages.values(), key=lambda s: s['seconds']))
+    times = {}
+    for seconds, cost, lower in events:
+        if cost is None:
+            continue
+        times.setdefault('feasible', seconds)
+        if lower is not None:
+            if lower > cost:
+                raise ValueError('Contradictory bounds in timing archive')
+            if 100 * (cost - lower) <= max(1, abs(cost)):
+                times.setdefault('certified', seconds)
+            if cost == lower:
+                times.setdefault('proof', seconds)
+    return times
+
+
+def deadlines(family, panel):
+    version = panel['version']
+    summary = scorecard.load(f'rsi-{version}/summary.json')
+    journal = scorecard.DOCS / f'rsi-{version}/trials.jsonl.gz'
+    if sha256(journal.read_bytes()).hexdigest() != summary['archive'][journal.name]:
+        raise ValueError(f'{version} trial archive differs from the verified run')
+    runs = defaultdict(list)
+    for row in scorecard.journal(journal):
+        runs[row['name']].append((row['repeat'], first_times(family, version, row)))
+    repeats = [0, 1] if family == 'lp' else [0, 1, 2]
+    cells = panel['cells']
+    if len(runs) != cells['proof']['total'] or any(
+            sorted(i for i, _ in trials) != repeats for trials in runs.values()):
+        raise ValueError(f'Incomplete {version} timing panel')
+
+    # Each model must qualify on every run. Published median times cannot answer this.
+    metrics = ('proof',) if family == 'lp' else ('proof', 'feasible', 'certified')
+    counts = {}
+    for metric in metrics:
+        worst = [max(t.get(metric, inf) for _, t in trials) for trials in runs.values()]
+        counts[metric] = {b: sum(s <= float(b) for s in worst) for b in BUDGETS}
+    timing_cell = counts['proof']['1'] if family == 'lp' else counts['certified']['10']
+    if counts['proof']['10'] != cells['proof']['done'] or timing_cell != cells['time']['done']:
+        raise ValueError(f'{version} deadline counts disagree with the scorecard')
+    if family != 'lp' and counts['feasible']['10'] != summary['total'][version]['feasible']:
+        raise ValueError(f'{version} solution counts disagree with the archive')
+    return counts
+
+
+def budget_id(budget):
+    return 'oa-budget-' + str(int(float(budget) * 1000))
+
+
+def proof_chart(t, families, data):
+    """Use a log time axis and a separate denominator for each family."""
+    xs = {b: round(60 + 222 * (1 + log10(float(b))), 2) for b in BUDGETS}
+    grid = ''.join(f'<path d="M60 {236-2*p}H504"/><text x="48" y="{241-2*p}">{p}%</text>'
+                   for p in range(0, 101, 25))
+    ticks = ''.join(f'<text x="{x}" y="263">{b}</text>' for b, x in xs.items())
+    guides = ''.join(f'<path class="{budget_id(b)}" d="M{x} 36V236"/>' for b, x in xs.items())
+    lines = []
+    for family in PANELS:
+        n = families[family]['cells']['proof']['total']
+        points = [(x, round(236 - 200*data[family]['proof'][b]/n, 2)) for b, x in xs.items()]
+        path = ' '.join(f'{x},{y}' for x, y in points)
+        dots = ''.join(f'<circle cx="{x}" cy="{y}" r="4.5"/>' for x, y in points)
+        lines.append(f'<g class="oa-series-{family}"><polyline points="{path}"/>{dots}</g>')
+    title = t('Share proved optimal by each deadline', '各时限内证明最优的题目占比')
+    axis = t('Seconds per run · log scale', '单次时限（秒，对数刻度）')
+    return f'''<svg class="oa-curve" viewBox="0 0 530 308" role="img" aria-label="{title}">
+          <text class="oa-chart-title" x="60" y="17">{title}</text>
+          <g text-anchor="end">{grid}</g>
+          <g text-anchor="middle">{ticks}<text x="282" y="295">{axis}</text></g>
+          <g class="oa-guides">{guides}</g>
+          {''.join(lines)}
+        </svg>'''
+
+
+def render(lang, guide, report, families):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    with (DATA/'deadlines.csv').open(newline='') as stream:
-        counts = {(r['budget_s'], r['split']): tuple(int(r[k]) for k in ('models', 'v6_proved', 'v9_proved'))
-                  for r in csv.DictReader(stream)}
-    for split, group in groups.items():
-        if counts['10', split] != (group['total'], *(group['engines'][v]['proved'] for v in ('v6', 'v9'))):
-            raise ValueError('Netlib time curve and coverage disagree')
-
-    # A cutoff counts reliable finishes. A latency comparison needs matched inputs.
-    paired = {'v6': {}, 'v9': {}}
-    with (DATA/'results.csv').open(newline='') as stream:
-        for row in csv.DictReader(stream):
-            if row['family'] == 'lp' and row['proved'] == '1':
-                paired[row['engine']][row['sha256']] = float(row['median_ms'])
-    shared = paired['v6'].keys() & paired['v9'].keys()
-    old, new = (median(times[k] for k in shared) for times in paired.values())
-    _, a, b = counts['1', 'all']
-    if counts['0.1', 'all'][1] != counts['0.1', 'all'][2] or a >= b:
-        raise ValueError('Revisit the Netlib timing description')
-
+    labels = {'lp': 'Netlib · LP', 'mip': 'MIPLIB · MILP', 'combinatorial': 'TSPLIB · TSP'}
+    data = {key: deadlines(key, families[key]) for key in PANELS}
     choices = []
-    for budget in ('0.1', '0.25', '0.5', '1', '2', '5', '10'):
-        key = 'oa-budget-' + str(int(float(budget)*1000))
+    for budget in BUDGETS:
+        key = budget_id(budget)
         label = budget + t(' s', ' 秒')
-        results = []
-        for split, title in [('all', t('All LPs', '全部题')), ('fresh', t('New LPs', '其中新题'))]:
-            n, before, after = counts[budget, split]
-            results.append(f'<div><small>{title} · v6 → v9</small><b>{before} → {after} / {n}</b></div>')
+        rows = []
+        for family in PANELS:
+            stats, panel = data[family], families[family]
+            proof, total = stats['proof'][budget], panel['cells']['proof']['total']
+            detail = t('Only proof times recorded', '仅记录最优证明时间')
+            if family != 'lp':
+                feasible, certified = stats['feasible'][budget], stats['certified'][budget]
+                detail = t(f'{feasible} feasible · {certified} certified within 1%',
+                           f'{feasible} 题有解 · {certified} 题可证明差距 ≤ 1%')
+            rows.append(f'''<div class="oa-series-{family}"><span>{labels[family]} · {panel['version']}</span>
+              <b>{proof} / {total}</b><small>{detail}</small></div>''')
         choices.append(f'''<input id="{key}" type="radio" name="deadline" value="{budget}" aria-describedby="{key}-counts"{" checked" if budget == "1" else ""}>
             <label for="{key}">{label}</label>
-            <div class="oa-counts" data-budget="{budget}" id="{key}-counts">{''.join(results)}</div>''')
+            <div class="oa-counts" data-budget="{budget}" id="{key}-counts">{''.join(rows)}</div>''')
+    links = ' · '.join(f'<a href="{report}#round-{v[1:]}">{v}</a>'
+                       for v in (families[key]['version'] for key in PANELS))
     chart = '../benchmarks/deadlines' + t('', '.zh-CN') + '.svg'
-    alt = t('Netlib LPs proved optimal over time by v6 and v9, for all models and the new subset.',
-            'v6 与 v9 随时间证明最优的 Netlib 题目占比，分别统计全部题目和其中的新题。')
-    return f'''<div id="deadlines" class="oa-deadlines">
-        <div>
-          <p>{t(f'In the Netlib retest, v6 and v9 tied at 100 ms. By one second, v9 proved <strong>{b-a} more LPs</strong> optimal.',
-                f'复测 Netlib 线性规划时，v6 和 v9 在 100 毫秒内打平。到 1 秒时，v9 <strong>多证明了 {b-a} 题最优</strong>。')}</p>
-          <div class="oa-budgets" role="group" aria-label="{t('Time per run', '单次求解时限')}">{''.join(choices)}</div>
-          <p class="oa-foot">{t(f'On the {len(shared)} LPs both versions proved optimal, median time barely changed, from <b>{old:.1f} to {new:.1f} ms</b>.',
-              f'在两版都证明最优的 {len(shared)} 题上，耗时中位数从 <b>{old:.1f} 到 {new:.1f} 毫秒</b>，几乎不变。')}</p>
-        </div>
-        <a href="{chart}"><img src="{chart}" width="900" height="470" loading="lazy" alt="{alt}"></a>
-      </div>
-      <p class="oa-foot">{t('All cutoffs use the same two 10 s runs per LP and version. Both proofs must arrive in time and pass independent checks. Timing includes startup and I/O and excludes verification. Failures stay in the totals.',
-          '每版每题跑两次，每次限时 10 秒。各时点取自同一批记录，两次均按时提交证明并通过独立核验才计分。计时含启动和读写，核验另计，失败题保留在分母中。')}</p>'''
-
-
-def render(lang, guide, report):
-    def t(en, zh):
-        return en if lang == 'en' else zh
-
-    families = load_results()
-    mip = families['mip']['fresh']
-    if any(s['checked'] or s['statuses'] != {'import_error': 2*mip['attempted']}
-           for s in mip['engines'].values()):
-        raise ValueError('Revisit the reported MIPLIB statuses')
-    title = t('How many LPs did v6 and v9 prove in time?', 'v6 和 v9 在限时内证明了多少题最优？')
-    scope = t(f'Of {mip["total"]} additional MIPLIB models, {mip["attempted"]} fit the earlier size limits. v10 found no verified solution on those seven. v12 found six. Convex and nonconvex models were screened for size only.',
-              f'MIPLIB 的 {mip["total"]} 道新增题中，{mip["attempted"]} 道符合旧规模限制。这 7 题中，v10 没有可核验的解，v12 找到了 6 个。凸二次与连续非凸题只做了规模筛查。')
+    lp, mip, tsp = (data[k]['proof'] for k in PANELS)
+    solutions = data['mip']['feasible']
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
-      <h2 id="benchmarks-title">{title}</h2>
-      <p>{t('This historical comparison excludes checking time. The latest Netlib runs include it.',
-            '这组历史对照不计核验耗时。最新的 Netlib 实验将核验计入时限。')}
-         <a href="{report}#round-15">{t('See v15 and v16 results', '查看 v15 和 v16 的成绩')} →</a></p>
-      {proof_deadlines(lang, families['lp'])}
-      <p class="oa-foot">{scope} <a href="{guide}">{t('Benchmarks, results and reproduction', '查看题库、结果与复现步骤')} ↗</a></p>
+      <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <p>{t(f'Extending the deadline from 1 to 10 seconds adds {lp["10"]-lp["1"]} proofs for linear programs and {tsp["10"]-tsp["1"]} for traveling salesman problems. For mixed-integer programs, the number with solutions rises from {solutions["1"]} to {solutions["10"]}, with {mip["10"]} proofs at 10 seconds.',
+            f'把时限从 1 秒延长到 10 秒，线性规划多证明了 {lp["10"]-lp["1"]} 题最优，旅行商多证明了 {tsp["10"]-tsp["1"]} 题。混合整数规划中，有可行解的题目从 {solutions["1"]} 道增至 {solutions["10"]} 道，10 秒内证明最优的有 {mip["10"]} 道。')}</p>
+      <div id="deadlines" class="oa-deadlines">
+        <div>
+          <h3>{t('Proved optimal by the deadline', '按时证明最优的题数')}</h3>
+          <div class="oa-budgets" role="group" aria-label="{t('Time per run', '单次求解时限')}">{''.join(choices)}</div>
+        </div>
+        {proof_chart(t, families, data)}
+      </div>
+      <p class="oa-foot">{t('These are checkpoints from the same 10-second runs. Every run must meet the cutoff, twice for LPs and three times for the other problems. Times include startup and internal checks. External replay is separate. The 1% guarantee uses the solver’s own lower bound.',
+          '七档时限取自同一批 10 秒实验的记录。线性规划每题跑两次，其余每题三次，每次都按时达标才计数。计时含启动和内部核验，外部复验另计。这里的 1% 由求解器自己的下界证明。')}</p>
+      <p class="oa-foot">{t('Round reports', '逐轮报告')} · {links} ·
+        <a href="{chart}">{t('Historical v6 vs v9 curve', 'v6 与 v9 历史曲线')}</a> ·
+        <a href="{guide}">{t('Original benchmarks', '早期基准实验')} ↗</a></p>
     </section>
   </div>'''

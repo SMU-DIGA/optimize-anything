@@ -4,7 +4,7 @@
 
 **Can AI solve classic optimization problems faster and prove how good the answers are?** A factory has to plan production, a team has to assign work and a business has to choose projects within a budget. We want anyone to be able to describe such decisions, get a feasible plan and verify how much room for improvement remains.
 
-We aim to cover [the classic optimization problems](https://smu-diga.github.io/optimize-anything/#problems) across linear and mixed-integer programming, convex and nonconvex optimization, combinatorial optimization and black-box search. We use recursive self-improvement (RSI) to develop algorithms and test their guarantees. We aim to outperform leading open-source and commercial solvers under matched conditions. See the [research plan](docs/plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together), [progress by round](https://smu-diga.github.io/optimize-anything/#progress) and [measured gap to COPT](https://smu-diga.github.io/optimize-anything/#gap).
+We aim to cover [the classic optimization problems](https://smu-diga.github.io/optimize-anything/#problems) across linear and mixed-integer programming, convex and nonconvex optimization, combinatorial optimization and black-box search. We use recursive self-improvement (RSI) to develop algorithms and test their guarantees. We aim to outperform leading open-source and commercial solvers under matched conditions. See the [research plan](docs/plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together), [progress by round](https://smu-diga.github.io/optimize-anything/#progress) and [comparison with HiGHS and COPT](https://smu-diga.github.io/optimize-anything/#gap).
 
 Our current prototype is a Rust command-line tool for turning a decision into a mathematical model, solving it locally and checking what the result proves. You can bring a JSON model or use a modeling assistant to clarify requirements. Review the variables, constraints, units and assumptions before you solve.
 
@@ -89,7 +89,7 @@ We measure **quality at a fixed deadline** and **time to reach the same quality*
 
 **[Public benchmark review](docs/benchmarks/README.md)** · We cataloged 578 entries and timed 111 models. On 71 previously unused Netlib LPs, v9 proved 23 optima against 9 for v6. Of 234 additional MIPLIB models, seven met the size limits. Neither v8 nor v10 returned a verified solution on those seven. New convex and nonconvex quadratic models exceeded current limits. [See every outcome](docs/benchmarks/results.csv).
 
-**[How much difference does a second make?](https://smu-diga.github.io/optimize-anything/#deadlines)** On all 98 Netlib models, v6 and v9 each returned 11 proofs by 100 ms. By one second they returned 25 and 42. Both runs had to finish on time and pass later checks. See the [time curve](docs/benchmarks/deadlines.svg) and [solve and verification times by round](docs/rsi-history/quality-time.csv).
+**[How many problems can we prove optimal in time?](https://smu-diga.github.io/optimize-anything/#deadlines)** Within one second, v16 proved 81 of 98 linear programs optimal, v19 proved 2 of 64 mixed-integer programs optimal and v21 proved 25 of 40 traveling salesman problems optimal. At ten seconds the counts were 86, 2 and 36 respectively. Every run must meet the cutoff including internal checks. See the [historical v6 and v9 curve](docs/benchmarks/deadlines.svg) and [solve and verification times by round](docs/rsi-history/quality-time.csv).
 
 The rounds below include generated tests, scored separately from public benchmarks.
 

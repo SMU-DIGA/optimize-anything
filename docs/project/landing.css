@@ -60,34 +60,56 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-proof {padding:11px 0}
 .progress-story a.oa-row:hover {text-decoration:none}
 .progress-story a.oa-row:hover>:nth-child(2) {color:var(--accent)}
-.progress-story .oa-lp {grid-template-columns:55px 1fr 76px}
-.progress-story .oa-lp:nth-of-type(1) i {background:var(--accent)}
-.progress-story .oa-lp:nth-of-type(2) i {background:#617a83}
-.progress-story .oa-lp:nth-of-type(3) i {background:#87afa6}
 .progress-story #next>a {display:inline-block;margin-top:12px}
 .progress-story .oa-foot a {white-space:normal}
-/* Netlib cuts of the same two runs. Native radio controls also work offline. */
-.oa-deadlines {display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:3%; align-items:center; padding:12px 0 4px}
-.oa-deadlines img {display:block; width:100%; height:auto}
-.oa-deadlines a {display:block; font-size:14px; margin-top:6px}
-.oa-budgets {display:flex; flex-wrap:wrap; gap:6px; margin-top:16px}
+/* Cutoffs from the same archived runs. The radio controls work offline. */
+.oa-deadlines {display:grid; grid-template-columns:minmax(0,4fr) minmax(0,5fr); gap:5%; align-items:center; padding:24px 0 4px}
+.oa-budgets {display:flex; flex-wrap:wrap; gap:5px; margin-top:14px}
 .oa-budgets input {position:absolute; width:1px; height:1px; clip-path:inset(50%)}
-.oa-budgets label {padding:6px 9px; font:600 14px/1.5 var(--sans,system-ui); background:var(--light); color:var(--accent); border-radius:5px; cursor:pointer}
+.oa-budgets label {flex:auto; text-align:center; padding:7px 6px; font:600 14px/1.5 var(--sans,system-ui); background:var(--light); color:var(--accent); border-radius:5px; cursor:pointer}
 .oa-budgets label:hover {box-shadow:0 0 0 1px var(--accent)}
 .oa-budgets input:focus-visible+label {outline:2px solid var(--accent); outline-offset:2px}
 .oa-budgets input:checked+label {background:var(--accent); color:white}
-@media (max-width:500px) {
-  .oa-budgets {gap:4px}
-  .oa-budgets label {padding:8px 5px; font-size:13px}
-}
-.oa-counts {display:none; order:1; flex-basis:100%; grid-template-columns:1fr 1fr; margin-top:10px}
+.oa-counts {display:none; order:1; flex-basis:100%; margin-top:8px}
 .oa-budgets input:checked+label+.oa-counts {display:grid}
-.oa-counts small {display:block; font-size:14px; color:var(--soft)}
-.oa-counts b {font-size:clamp(17px,2vw,24px); color:var(--dark); white-space:nowrap}
+.oa-counts>div {display:grid; grid-template-columns:1fr auto; align-items:center; border-top:1px solid var(--rule); padding:10px 0; column-gap:5px}
+.oa-counts span {font-weight:600; font-size:15px}
+.oa-counts span::before {content:""; display:inline-block; width:24px; border-top:3px solid var(--series); vertical-align:middle; margin-right:9px}
+.oa-counts small {font-size:14px; color:var(--soft)}
+.oa-counts b {grid-area:1/2/3; font-size:clamp(18px,2vw,24px); white-space:nowrap}
+.oa-series-lp {--series:#006752}
+.oa-series-mip {--series:#9e4a1b}
+.oa-series-combinatorial {--series:#5354a4}
+.oa-series-combinatorial span::before {border-top-style:dashed}
+.oa-series-combinatorial polyline {stroke-dasharray:9 5}
+.oa-series-mip span::before {border-top-style:dotted}
+.oa-series-mip polyline {stroke-dasharray:3 4}
+.oa-curve {display:block; width:100%; height:auto; font-size:15px; fill:var(--soft)}
+.oa-chart-title {font-size:17px; font-weight:650; fill:var(--dark)}
+.oa-curve path {stroke:var(--rule)}
+.oa-curve polyline,.oa-curve circle {stroke:var(--series); stroke-width:3; fill:none}
+.oa-curve circle {fill:white}
+.oa-guides path {display:none; stroke:var(--soft); stroke-width:2; stroke-dasharray:4 4}
+.oa-deadlines:has(#oa-budget-100:checked) .oa-budget-100,
+.oa-deadlines:has(#oa-budget-250:checked) .oa-budget-250,
+.oa-deadlines:has(#oa-budget-500:checked) .oa-budget-500,
+.oa-deadlines:has(#oa-budget-1000:checked) .oa-budget-1000,
+.oa-deadlines:has(#oa-budget-2000:checked) .oa-budget-2000,
+.oa-deadlines:has(#oa-budget-5000:checked) .oa-budget-5000,
+.oa-deadlines:has(#oa-budget-10000:checked) .oa-budget-10000 {display:block}
 @media (max-width:980px) {
   .oa-deadlines {display:block}
-  .oa-deadlines img {margin:18px auto 0; max-width:720px}
-  .oa-counts {max-width:400px}
+  .oa-curve {margin:18px auto 0; max-width:640px}
+}
+@media (max-width:500px) {
+  .oa-budgets {gap:4px}
+  .oa-budgets label {padding:8px 4px; font-size:13px}
+  .oa-counts small {font-size:13px}
+  .oa-curve {font-size:20px}
+  .oa-chart-title {font-size:21px}
+}
+@media (max-width:360px) {
+  .oa-budgets label {flex-basis:21%}
 }
 
 .planner {

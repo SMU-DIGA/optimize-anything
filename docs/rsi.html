@@ -500,6 +500,25 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-record span {font-weight:600}
 .progress-story .oa-record span:first-of-type {color:var(--accent)}
 .progress-story .oa-record span:last-of-type {color:#994521}
+.progress-story .oa-current .oa-lp {grid-template-columns:55px 1fr 54px}
+.progress-story .oa-current .oa-lp:nth-of-type(1) i {background:var(--accent)}
+.progress-story .oa-current .oa-lp:nth-of-type(2) i {background:#617a83}
+.progress-story .oa-current .oa-lp:nth-of-type(3) i {background:#87afa6}
+.progress-story .oa-current h4 {margin-bottom:18px}
+.progress-story .oa-pair.oa-current p:last-of-type {margin:15px 0 20px}
+.progress-story .oa-match {
+  width:100%; margin:auto 0 0; border-collapse:collapse; white-space:normal;
+  font-size:14px; line-height:1.4; color:var(--dark)
+}
+.progress-story .oa-match caption {text-align:left; font-size:15px; font-weight:650; padding-bottom:5px}
+.progress-story .oa-match thead {background:none; font-size:13px; color:var(--soft)}
+.progress-story .oa-match :is(th, td) {padding:6px 2px; text-align:right; border:none; font-weight:500}
+.progress-story .oa-match th:first-child {text-align:left; padding-left:0}
+.progress-story .oa-match tr>:last-child {padding-right:0}
+.progress-story .oa-match tbody tr {border-top:1px solid #cfdfd9}
+.progress-story .oa-match tbody td {font-weight:650}
+.progress-story #gap>h3 {margin-top:24px}
+.progress-story #gap .oa-foot a {white-space:normal}
 .progress-story details {margin:15px 0 0; padding:0; border:0}
 .progress-story summary {color:var(--accent); font-size:15px; font-weight:600; padding:4px 0; cursor:pointer}
 .progress-story details[open] summary {margin-bottom:10px}
@@ -618,7 +637,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <div class="wrap">
     <a class="brand" href="#top"><span aria-hidden="true"><i></i><i></i><i></i></span>optimize-anything</a>
     <nav aria-label="报告目录">
-      <a href="#progress">逐轮进展</a><a href="#gap">商业求解器对照</a><a href="#next">下一步</a>
+      <a href="#progress">逐轮进展</a><a href="#gap">求解器对照</a><a href="#next">下一步</a>
       <a href="#rounds">实验明细</a><a href="rsi.en.html" hreflang="en">English</a>
       <button type="button" hidden id="print">打印报告</button>
     </nav>
@@ -813,8 +832,52 @@ main.wrap .progress-story>section:first-child {padding-top:0}
         <a href="#round-20">查看路线长度和最优证明 →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">02 / 商业求解器对照</span>
-      <h2 id="gap-title">我们离 COPT 还有多远？</h2>
+      <span class="oa-index">02 / 求解器对照</span>
+      <h2 id="gap-title">与 HiGHS 和 COPT 相比，差距有多大？</h2>
+      <p>本次对照只覆盖线性规划和混合整数规划。HiGHS 跑完全部 162 题。COPT 未授权版受规模限制，跑了 131 题，拒绝的 31 题仍计入分母。</p>
+      <div class="oa-pair oa-current">
+        <div>
+          <h3>线性规划 · 98 道 Netlib 题</h3>
+          <h4>10 秒内得出最优结果</h4>
+          <div class="oa-lp" data-metric="optimal" data-engine="v16">
+            <span>v16</span><span aria-hidden="true"><i style="width:87.755%"></i></span>
+            <b>86/98</b></div><div class="oa-lp" data-metric="optimal" data-engine="highs">
+            <span>HiGHS</span><span aria-hidden="true"><i style="width:97.959%"></i></span>
+            <b>96/98</b></div><div class="oa-lp" data-metric="optimal" data-engine="copt">
+            <span>COPT</span><span aria-hidden="true"><i style="width:94.898%"></i></span>
+            <b>93/98</b></div>
+          <p>v16 提供精确证明，HiGHS 和 COPT 报告数值最优。COPT 拒绝了 5 题。</p>
+          <table class="oa-match"><caption>双方均解出的题 · 中位耗时（毫秒）</caption>
+            <thead><tr><th scope="col">对照</th><th scope="col">题数</th><th scope="col">v16</th><th scope="col">对照耗时</th></tr></thead><tbody><tr><th scope="row">HiGHS</th><td>86</td>
+          <td>122.4</td><td>90.4</td></tr><tr><th scope="row">COPT</th><td>83</td>
+          <td>120.5</td><td>94.0</td></tr></tbody></table>
+        </div>
+        <div>
+          <h3>混合整数规划 · 64 道 MIPLIB 题</h3>
+          <h4>距参考最优值 1% 以内</h4>
+          <div class="oa-lp" data-metric="within_1pct" data-engine="v19">
+            <span>v19</span><span aria-hidden="true"><i style="width:20.312%"></i></span>
+            <b>13/64</b></div><div class="oa-lp" data-metric="within_1pct" data-engine="highs">
+            <span>HiGHS</span><span aria-hidden="true"><i style="width:42.188%"></i></span>
+            <b>27/64</b></div><div class="oa-lp" data-metric="within_1pct" data-engine="copt">
+            <span>COPT</span><span aria-hidden="true"><i style="width:25.000%"></i></span>
+            <b>16/64</b></div>
+          <p>v19、HiGHS、COPT 分别在 47、57、33 题上找到可行解。COPT 拒绝了 26 题。</p>
+          <table class="oa-match"><caption>双方都有解时，v19 的成本</caption>
+            <thead><tr><th scope="col">对照</th><th scope="col">更低</th><th scope="col">相同</th><th scope="col">更高</th></tr></thead><tbody><tr data-peer="highs" data-record="10/4/31">
+          <th scope="row">HiGHS</th><td>10</td><td>4</td><td>31</td></tr><tr data-peer="copt" data-record="5/6/17">
+          <th scope="row">COPT</th><td>5</td><td>6</td><td>17</td></tr></tbody></table>
+        </div>
+      </div>
+      <p class="oa-foot">同机单线程，每次限时 10 秒。线性规划每题两次、混合整数规划每题三次，每次均达标才计数。对照求解器另择时段运行，结果为求解器自报。v16 和 v19 的耗时包含精确核验，时间对比仅供参考。</p>
+      <p class="oa-foot"><a href="peers/results.csv">逐题对照 · CSV</a> ·
+        <a href="peers/protocol.json">实验协议</a> · <a href="#round-16">线性规划结果 →</a> ·
+          <a href="#round-19">混合整数规划结果 →</a></p>
+        <h3>相同题目上，多久得到结果？</h3>
+        <p class="oa-foot">在双方都得出最优结果的 86 道线性规划题上，第 90 百分位耗时为 v16 625 毫秒、HiGHS 218 毫秒。在双方都有解的 45 道混合整数规划题上，首次观察到可行解的耗时中位数为 v19 735 毫秒、HiGHS 107 毫秒。</p><p class="oa-foot">在双方都得出最优结果的 83 道线性规划题上，第 90 百分位耗时为 v16 462 毫秒、COPT 146 毫秒。在双方都有解的 28 道混合整数规划题上，首次观察到可行解的耗时中位数为 v19 453 毫秒、COPT 118 毫秒。</p>
+        <p class="oa-foot">v19 证明了 2 道混合整数规划题最优。HiGHS 和 COPT 分别报告 8 道和 6 道最优。比较成本时每题取三次中的最高值，差值不超过 10⁻⁶ × max(1, |对照成本|) 计平。</p>
+      <details id="legacy-gap">
+      <summary>早期 v9、v10 对照 · 27 道线性规划和 6 道混合整数规划题</summary>
       <p>27 道线性规划题上，v9 与 COPT 的覆盖率持平，耗时更长。6 道混合整数规划题上，我们对照 10 秒限制内取得的成本和界。</p>
       <div class="oa-pair">
         <div>
@@ -845,7 +908,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <a href="#round-10">查看整数规划同场实验 →</a>
         </div>
       </div>
-      <p class="oa-foot"><b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，其余 234 道 MIPLIB 题没有这组同场对照。尚无 Gurobi、CPLEX 或 BARON 的同场成绩。</p>
+      <p class="oa-foot"><b>同场条件。</b>商业求解器 COPT 9.0.1、开源求解器 HiGHS 1.10.0 与相应的实验版使用相同机器和输入，单线程，每次限时 10 秒，四次均通过核验才计入。27 道 LP 和 6 道 MIPLIB 题均为已知题，这次早期实验只测试了这 6 道 MIPLIB 题。</p>
       <details id="peer-times">
         <summary>求解与核验耗时 · Netlib 与 MIPLIB</summary>
         <p class="oa-foot">各方在四次运行中都交出了通过核验的可行解，解的质量和停止条件各异。COPT 和 HiGHS 的最优数来自数值报告，我们的最优数要求精确证明。</p>
@@ -870,6 +933,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
         <p>COPT 和 HiGHS 分别在 1/6 和 0/6 题上报告数值最优。如果经过核验的下界与可行解成本严格相等，就证明了最优。</p>
         <a href="rsi-v10/results.csv">完整数值 · CSV</a> ·
         <a href="#round-7">回看第 7 轮同场对照 →</a>
+      </details>
       </details>
       <details id="prior-comparison">
         <summary>截至 v6 的原始 11 题对照</summary>
@@ -1126,7 +1190,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <div class="section-heading">
     <div class="eyebrow">RSI · 第 9 轮 · 带显式边界的线性规划</div>
     <h2 id="v9-heading">新题中证明最优的题数 · 12 → 60 / 60</h2>
-    <p class="lede">以 v6 为线性规划基线，第 7、8 轮只改动整数搜索。27 道 Netlib 旧题与新生成的测试题分开计分。 只有 Netlib 部分包含 COPT 和 HiGHS。除了<a href="#gap">同场求解耗时</a>，v9、COPT 和 HiGHS 的外部复验中位耗时分别为 18.11 / 8.01 / 8.11 毫秒。</p>
+    <p class="lede">以 v6 为线性规划基线，第 7、8 轮只改动整数搜索。27 道 Netlib 旧题与新生成的测试题分开计分。 只有 Netlib 部分包含 COPT 和 HiGHS。除了<a href="#legacy-gap">同场求解耗时</a>，v9、COPT 和 HiGHS 的外部复验中位耗时分别为 18.11 / 8.01 / 8.11 毫秒。</p>
   </div>
   <div class="sweep-plots"><figure><figcaption>稀疏 · 证明最优题数，每档 6 题</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v6</span><span style="--series:#006950">● v9</span></div><svg role="img" viewBox="0 0 446 232" aria-label="稀疏 · 证明最优题数，每档 6 题"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 129.3h372" stroke="#dae4e1"/><text x="33" y="134.3" text-anchor="end">2</text><path d="M44 76.7h372" stroke="#dae4e1"/><text x="33" y="81.7" text-anchor="end">4</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">6</text><text x="44.0" y="205" text-anchor="middle">16</text><text x="137.0" y="205" text-anchor="middle">32</text><text x="230.0" y="205" text-anchor="middle">64</text><text x="323.0" y="205" text-anchor="middle">128</text><text x="416.0" y="205" text-anchor="middle">256</text><text x="230" y="229" text-anchor="middle">变量数</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,182.00 323.00,182.00 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v6 · 16 → 6</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 24.00)" color="#ae5819"><title>v6 · 32 → 6</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 182.00)" color="#ae5819"><title>v6 · 64 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 182.00)" color="#ae5819"><title>v6 · 128 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v6 · 256 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v9 · 16 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 24.00)" color="#006950"><title>v9 · 32 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 24.00)" color="#006950"><title>v9 · 64 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 24.00)" color="#006950"><title>v9 · 128 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v9 · 256 → 6</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>稠密 · 证明最优题数，每档 6 题</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v6</span><span style="--series:#006950">● v9</span></div><svg role="img" viewBox="0 0 446 232" aria-label="稠密 · 证明最优题数，每档 6 题"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 129.3h372" stroke="#dae4e1"/><text x="33" y="134.3" text-anchor="end">2</text><path d="M44 76.7h372" stroke="#dae4e1"/><text x="33" y="81.7" text-anchor="end">4</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">6</text><text x="44.0" y="205" text-anchor="middle">16</text><text x="137.0" y="205" text-anchor="middle">32</text><text x="230.0" y="205" text-anchor="middle">64</text><text x="323.0" y="205" text-anchor="middle">128</text><text x="416.0" y="205" text-anchor="middle">256</text><text x="230" y="229" text-anchor="middle">变量数</text><g stroke="#ae5819" fill="none"><polyline points="44.00,182.00 137.00,182.00 230.00,182.00 323.00,182.00 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 182.00)" color="#ae5819"><title>v6 · 16 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 182.00)" color="#ae5819"><title>v6 · 32 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 182.00)" color="#ae5819"><title>v6 · 64 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 182.00)" color="#ae5819"><title>v6 · 128 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v6 · 256 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v9 · 16 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 24.00)" color="#006950"><title>v9 · 32 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 24.00)" color="#006950"><title>v9 · 64 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 24.00)" color="#006950"><title>v9 · 128 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v9 · 256 → 6</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
   <p>新题均按已知最优解构造。稠密题包含 v6 无法导入的自由变量和双侧约束，这批测试专门衡量新增功能的证明覆盖率。 <b>Netlib 新增证明</b> · BOEING2, BORE3D, CAPRI, GROW7, KB2, RECIPE, STANDATA, STANDGUB, VTPBASE。</p>

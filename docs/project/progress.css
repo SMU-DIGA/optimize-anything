@@ -80,6 +80,25 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-record span {font-weight:600}
 .progress-story .oa-record span:first-of-type {color:var(--accent)}
 .progress-story .oa-record span:last-of-type {color:#994521}
+.progress-story .oa-current .oa-lp {grid-template-columns:55px 1fr 54px}
+.progress-story .oa-current .oa-lp:nth-of-type(1) i {background:var(--accent)}
+.progress-story .oa-current .oa-lp:nth-of-type(2) i {background:#617a83}
+.progress-story .oa-current .oa-lp:nth-of-type(3) i {background:#87afa6}
+.progress-story .oa-current h4 {margin-bottom:18px}
+.progress-story .oa-pair.oa-current p:last-of-type {margin:15px 0 20px}
+.progress-story .oa-match {
+  width:100%; margin:auto 0 0; border-collapse:collapse; white-space:normal;
+  font-size:14px; line-height:1.4; color:var(--dark)
+}
+.progress-story .oa-match caption {text-align:left; font-size:15px; font-weight:650; padding-bottom:5px}
+.progress-story .oa-match thead {background:none; font-size:13px; color:var(--soft)}
+.progress-story .oa-match :is(th, td) {padding:6px 2px; text-align:right; border:none; font-weight:500}
+.progress-story .oa-match th:first-child {text-align:left; padding-left:0}
+.progress-story .oa-match tr>:last-child {padding-right:0}
+.progress-story .oa-match tbody tr {border-top:1px solid #cfdfd9}
+.progress-story .oa-match tbody td {font-weight:650}
+.progress-story #gap>h3 {margin-top:24px}
+.progress-story #gap .oa-foot a {white-space:normal}
 .progress-story details {margin:15px 0 0; padding:0; border:0}
 .progress-story summary {color:var(--accent); font-size:15px; font-weight:600; padding:4px 0; cursor:pointer}
 .progress-story details[open] summary {margin-bottom:10px}

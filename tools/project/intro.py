@@ -31,10 +31,11 @@ def render(lang, progress):
     {vision.render(lang, card)}
     {scorecard.render(lang, plan)}
   </div>'''
-    nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('progress', 'Rounds', '逐轮进展'),
-           ('gap', 'Solver gap', '商业对照'), ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
+    nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('benchmarks', 'Time', '时限'),
+           ('progress', 'Rounds', '逐轮进展'), ('gap', 'Solvers', '求解器对照'),
+           ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
-    public = benchmarks.render(lang, resource('benchmarks/' + readme), report)
+    public = benchmarks.render(lang, resource('benchmarks/' + readme), report, card['families'])
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
     languages = ''.join(
         f'<a lang="{locale}" hreflang="{locale}" href="{page}"'

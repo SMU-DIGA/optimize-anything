@@ -22,7 +22,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#vision">Goal</a><a href="#scorecard">Evaluation</a><a href="#progress">Rounds</a><a href="#gap">Solver gap</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#vision">Goal</a><a href="#scorecard">Evaluation</a><a href="#benchmarks">Time</a><a href="#progress">Rounds</a><a href="#gap">Solvers</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="index.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html">中文</a></div>
     <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
@@ -150,33 +150,60 @@
     <div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
-      <h2 id="benchmarks-title">How many LPs did v6 and v9 prove in time?</h2>
-      <p>This historical comparison excludes checking time. The latest Netlib runs include it.
-         <a href="../rsi.en.html#round-15">See v15 and v16 results →</a></p>
+      <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
+      <p>Extending the deadline from 1 to 10 seconds adds 5 proofs for linear programs and 11 for traveling salesman problems. For mixed-integer programs, the number with solutions rises from 32 to 47, with 2 proofs at 10 seconds.</p>
       <div id="deadlines" class="oa-deadlines">
         <div>
-          <p>In the Netlib retest, v6 and v9 tied at 100 ms. By one second, v9 proved <strong>17 more LPs</strong> optimal.</p>
+          <h3>Proved optimal by the deadline</h3>
           <div class="oa-budgets" role="group" aria-label="Time per run"><input id="oa-budget-100" type="radio" name="deadline" value="0.1" aria-describedby="oa-budget-100-counts">
             <label for="oa-budget-100">0.1 s</label>
-            <div class="oa-counts" data-budget="0.1" id="oa-budget-100-counts"><div><small>All LPs · v6 → v9</small><b>11 → 11 / 98</b></div><div><small>New LPs · v6 → v9</small><b>0 → 0 / 71</b></div></div><input id="oa-budget-250" type="radio" name="deadline" value="0.25" aria-describedby="oa-budget-250-counts">
+            <div class="oa-counts" data-budget="0.1" id="oa-budget-100-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>28 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>0 / 64</b><small>0 feasible · 0 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>6 / 40</b><small>18 feasible · 6 certified within 1%</small></div></div><input id="oa-budget-250" type="radio" name="deadline" value="0.25" aria-describedby="oa-budget-250-counts">
             <label for="oa-budget-250">0.25 s</label>
-            <div class="oa-counts" data-budget="0.25" id="oa-budget-250-counts"><div><small>All LPs · v6 → v9</small><b>22 → 30 / 98</b></div><div><small>New LPs · v6 → v9</small><b>5 → 6 / 71</b></div></div><input id="oa-budget-500" type="radio" name="deadline" value="0.5" aria-describedby="oa-budget-500-counts">
+            <div class="oa-counts" data-budget="0.25" id="oa-budget-250-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>66 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>1 / 64</b><small>3 feasible · 1 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>11 / 40</b><small>33 feasible · 14 certified within 1%</small></div></div><input id="oa-budget-500" type="radio" name="deadline" value="0.5" aria-describedby="oa-budget-500-counts">
             <label for="oa-budget-500">0.5 s</label>
-            <div class="oa-counts" data-budget="0.5" id="oa-budget-500-counts"><div><small>All LPs · v6 → v9</small><b>22 → 35 / 98</b></div><div><small>New LPs · v6 → v9</small><b>5 → 9 / 71</b></div></div><input id="oa-budget-1000" type="radio" name="deadline" value="1" aria-describedby="oa-budget-1000-counts" checked>
+            <div class="oa-counts" data-budget="0.5" id="oa-budget-500-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>76 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>15 feasible · 2 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>18 / 40</b><small>40 feasible · 18 certified within 1%</small></div></div><input id="oa-budget-1000" type="radio" name="deadline" value="1" aria-describedby="oa-budget-1000-counts" checked>
             <label for="oa-budget-1000">1 s</label>
-            <div class="oa-counts" data-budget="1" id="oa-budget-1000-counts"><div><small>All LPs · v6 → v9</small><b>25 → 42 / 98</b></div><div><small>New LPs · v6 → v9</small><b>7 → 15 / 71</b></div></div><input id="oa-budget-2000" type="radio" name="deadline" value="2" aria-describedby="oa-budget-2000-counts">
+            <div class="oa-counts" data-budget="1" id="oa-budget-1000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>81 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>32 feasible · 2 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>25 / 40</b><small>40 feasible · 25 certified within 1%</small></div></div><input id="oa-budget-2000" type="radio" name="deadline" value="2" aria-describedby="oa-budget-2000-counts">
             <label for="oa-budget-2000">2 s</label>
-            <div class="oa-counts" data-budget="2" id="oa-budget-2000-counts"><div><small>All LPs · v6 → v9</small><b>27 → 46 / 98</b></div><div><small>New LPs · v6 → v9</small><b>9 → 19 / 71</b></div></div><input id="oa-budget-5000" type="radio" name="deadline" value="5" aria-describedby="oa-budget-5000-counts">
+            <div class="oa-counts" data-budget="2" id="oa-budget-2000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>85 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>42 feasible · 2 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>35 / 40</b><small>40 feasible · 36 certified within 1%</small></div></div><input id="oa-budget-5000" type="radio" name="deadline" value="5" aria-describedby="oa-budget-5000-counts">
             <label for="oa-budget-5000">5 s</label>
-            <div class="oa-counts" data-budget="5" id="oa-budget-5000-counts"><div><small>All LPs · v6 → v9</small><b>27 → 48 / 98</b></div><div><small>New LPs · v6 → v9</small><b>9 → 21 / 71</b></div></div><input id="oa-budget-10000" type="radio" name="deadline" value="10" aria-describedby="oa-budget-10000-counts">
+            <div class="oa-counts" data-budget="5" id="oa-budget-5000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>86 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>47 feasible · 3 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>36 / 40</b><small>40 feasible · 40 certified within 1%</small></div></div><input id="oa-budget-10000" type="radio" name="deadline" value="10" aria-describedby="oa-budget-10000-counts">
             <label for="oa-budget-10000">10 s</label>
-            <div class="oa-counts" data-budget="10" id="oa-budget-10000-counts"><div><small>All LPs · v6 → v9</small><b>27 → 50 / 98</b></div><div><small>New LPs · v6 → v9</small><b>9 → 23 / 71</b></div></div></div>
-          <p class="oa-foot">On the 27 LPs both versions proved optimal, median time barely changed, from <b>104.8 to 104.7 ms</b>.</p>
+            <div class="oa-counts" data-budget="10" id="oa-budget-10000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>86 / 98</b><small>Only proof times recorded</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>47 feasible · 3 certified within 1%</small></div><div class="oa-series-combinatorial"><span>TSPLIB · TSP · v21</span>
+              <b>36 / 40</b><small>40 feasible · 40 certified within 1%</small></div></div></div>
         </div>
-        <a href="../benchmarks/deadlines.svg"><img src="../benchmarks/deadlines.svg" width="900" height="470" loading="lazy" alt="Netlib LPs proved optimal over time by v6 and v9, for all models and the new subset."></a>
+        <svg class="oa-curve" viewBox="0 0 530 308" role="img" aria-label="Share proved optimal by each deadline">
+          <text class="oa-chart-title" x="60" y="17">Share proved optimal by each deadline</text>
+          <g text-anchor="end"><path d="M60 236H504"/><text x="48" y="241">0%</text><path d="M60 186H504"/><text x="48" y="191">25%</text><path d="M60 136H504"/><text x="48" y="141">50%</text><path d="M60 86H504"/><text x="48" y="91">75%</text><path d="M60 36H504"/><text x="48" y="41">100%</text></g>
+          <g text-anchor="middle"><text x="60.0" y="263">0.1</text><text x="148.34" y="263">0.25</text><text x="215.17" y="263">0.5</text><text x="282.0" y="263">1</text><text x="348.83" y="263">2</text><text x="437.17" y="263">5</text><text x="504.0" y="263">10</text><text x="282" y="295">Seconds per run · log scale</text></g>
+          <g class="oa-guides"><path class="oa-budget-100" d="M60.0 36V236"/><path class="oa-budget-250" d="M148.34 36V236"/><path class="oa-budget-500" d="M215.17 36V236"/><path class="oa-budget-1000" d="M282.0 36V236"/><path class="oa-budget-2000" d="M348.83 36V236"/><path class="oa-budget-5000" d="M437.17 36V236"/><path class="oa-budget-10000" d="M504.0 36V236"/></g>
+          <g class="oa-series-lp"><polyline points="60.0,178.86 148.34,101.31 215.17,80.9 282.0,70.69 348.83,62.53 437.17,60.49 504.0,60.49"/><circle cx="60.0" cy="178.86" r="4.5"/><circle cx="148.34" cy="101.31" r="4.5"/><circle cx="215.17" cy="80.9" r="4.5"/><circle cx="282.0" cy="70.69" r="4.5"/><circle cx="348.83" cy="62.53" r="4.5"/><circle cx="437.17" cy="60.49" r="4.5"/><circle cx="504.0" cy="60.49" r="4.5"/></g><g class="oa-series-mip"><polyline points="60.0,236.0 148.34,232.88 215.17,229.75 282.0,229.75 348.83,229.75 437.17,229.75 504.0,229.75"/><circle cx="60.0" cy="236.0" r="4.5"/><circle cx="148.34" cy="232.88" r="4.5"/><circle cx="215.17" cy="229.75" r="4.5"/><circle cx="282.0" cy="229.75" r="4.5"/><circle cx="348.83" cy="229.75" r="4.5"/><circle cx="437.17" cy="229.75" r="4.5"/><circle cx="504.0" cy="229.75" r="4.5"/></g><g class="oa-series-combinatorial"><polyline points="60.0,206.0 148.34,181.0 215.17,146.0 282.0,111.0 348.83,61.0 437.17,56.0 504.0,56.0"/><circle cx="60.0" cy="206.0" r="4.5"/><circle cx="148.34" cy="181.0" r="4.5"/><circle cx="215.17" cy="146.0" r="4.5"/><circle cx="282.0" cy="111.0" r="4.5"/><circle cx="348.83" cy="61.0" r="4.5"/><circle cx="437.17" cy="56.0" r="4.5"/><circle cx="504.0" cy="56.0" r="4.5"/></g>
+        </svg>
       </div>
-      <p class="oa-foot">All cutoffs use the same two 10 s runs per LP and version. Both proofs must arrive in time and pass independent checks. Timing includes startup and I/O and excludes verification. Failures stay in the totals.</p>
-      <p class="oa-foot">Of 234 additional MIPLIB models, 7 fit the earlier size limits. v10 found no verified solution on those seven. v12 found six. Convex and nonconvex models were screened for size only. <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.md">Benchmarks, results and reproduction ↗</a></p>
+      <p class="oa-foot">These are checkpoints from the same 10-second runs. Every run must meet the cutoff, twice for LPs and three times for the other problems. Times include startup and internal checks. External replay is separate. The 1% guarantee uses the solver’s own lower bound.</p>
+      <p class="oa-foot">Round reports · <a href="../rsi.en.html#round-16">v16</a> · <a href="../rsi.en.html#round-19">v19</a> · <a href="../rsi.en.html#round-21">v21</a> ·
+        <a href="../benchmarks/deadlines.svg">Historical v6 vs v9 curve</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.md">Original benchmarks ↗</a></p>
     </section>
   </div>
     <div class="progress-story">
@@ -352,34 +379,46 @@
         <a href="../rsi.en.html#round-20">Tour lengths and proofs →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">05 / Commercial comparison</span>
-      <h2 id="gap-title">How far are we from COPT?</h2>
-      <div class="oa-pair">
+      <span class="oa-index">05 / Solver comparison</span>
+      <h2 id="gap-title">How do we compare with HiGHS and COPT?</h2>
+      <p>HiGHS ran all 162 models. COPT ran 131 in size-limited mode. The 31 models it refused still count in the totals. This comparison covers LPs and MILPs only.</p>
+      <div class="oa-pair oa-current">
         <div>
-          <h3>Linear programming · 27 Netlib models</h3>
-          <h4>v9 took 27.5% longer than COPT</h4>
-          <p>Median solve time, before external checks</p>
-          <div class="oa-lp"><span>v9</span>
-              <span aria-hidden="true"><i style="width:100.000%"></i></span>
-              <b>98.2 ms</b></div><div class="oa-lp"><span>COPT</span>
-              <span aria-hidden="true"><i style="width:78.417%"></i></span>
-              <b>77.0 ms</b></div><div class="oa-lp"><span>HiGHS</span>
-              <span aria-hidden="true"><i style="width:67.633%"></i></span>
-              <b>66.4 ms</b></div>
-          <p>v9 proved all 27 optima. Both peers reported numerical optimality on all 27. At the 90th percentile, v9 took 300.0 ms and COPT 79.9 ms.</p>
+          <h3>Linear programs · 98 Netlib models</h3>
+          <h4>Optimal results in 10 seconds</h4>
+          <div class="oa-lp" data-metric="optimal" data-engine="v16">
+            <span>v16</span><span aria-hidden="true"><i style="width:87.755%"></i></span>
+            <b>86/98</b></div><div class="oa-lp" data-metric="optimal" data-engine="highs">
+            <span>HiGHS</span><span aria-hidden="true"><i style="width:97.959%"></i></span>
+            <b>96/98</b></div><div class="oa-lp" data-metric="optimal" data-engine="copt">
+            <span>COPT</span><span aria-hidden="true"><i style="width:94.898%"></i></span>
+            <b>93/98</b></div>
+          <p>v16 supplies exact proofs. HiGHS and COPT report numerical optima. COPT refused 5 LPs.</p>
+          <table class="oa-match"><caption>Median time on shared optima (ms)</caption>
+            <thead><tr><th scope="col">Peer</th><th scope="col">LPs</th><th scope="col">v16</th><th scope="col">Peer time</th></tr></thead><tbody><tr><th scope="row">HiGHS</th><td>86</td>
+          <td>122.4</td><td>90.4</td></tr><tr><th scope="row">COPT</th><td>83</td>
+          <td>120.5</td><td>94.0</td></tr></tbody></table>
         </div>
         <div>
-          <h3>Mixed-integer programming · 6 MIPLIB models</h3>
-          <h4>v10 · 6/6 feasible, 1/6 proven optimal</h4>
-          <p>Compare the highest feasible cost in four runs. Lower wins.</p>
-          <div class="oa-record" data-peer="copt" data-record="3/2/1">
-          <b>vs COPT</b><span>3 better</span><span>2 tied</span><span>1 worse</span></div><div class="oa-record" data-peer="highs" data-record="4/1/1">
-          <b>vs HiGHS</b><span>4 better</span><span>1 tied</span><span>1 worse</span></div>
-          <p>On gen-ip054, our solution cost 48.05 more than COPT’s. Median solve time rose from 307.6 ms in v8 to 970.7 ms in v10. Different stopping rules prevent a speed comparison at equal quality.</p>
+          <h3>Mixed-integer programs · 64 MIPLIB models</h3>
+          <h4>Within 1% of the reference</h4>
+          <div class="oa-lp" data-metric="within_1pct" data-engine="v19">
+            <span>v19</span><span aria-hidden="true"><i style="width:20.312%"></i></span>
+            <b>13/64</b></div><div class="oa-lp" data-metric="within_1pct" data-engine="highs">
+            <span>HiGHS</span><span aria-hidden="true"><i style="width:42.188%"></i></span>
+            <b>27/64</b></div><div class="oa-lp" data-metric="within_1pct" data-engine="copt">
+            <span>COPT</span><span aria-hidden="true"><i style="width:25.000%"></i></span>
+            <b>16/64</b></div>
+          <p>v19 found solutions on 47 models, HiGHS on 57 and COPT on 33. COPT refused 26.</p>
+          <table class="oa-match"><caption>v19 costs when both found a solution</caption>
+            <thead><tr><th scope="col">Peer</th><th scope="col">Lower</th><th scope="col">Tied</th><th scope="col">Higher</th></tr></thead><tbody><tr data-peer="highs" data-record="10/4/31">
+          <th scope="row">HiGHS</th><td>10</td><td>4</td><td>31</td></tr><tr data-peer="copt" data-record="5/6/17">
+          <th scope="row">COPT</th><td>5</td><td>6</td><td>17</td></tr></tbody></table>
         </div>
       </div>
-      <p class="oa-foot">Same machine, one thread, four runs of up to 10 seconds on known models. We have no matched results for the other 234 MIPLIB models or for Gurobi, CPLEX or BARON. A separate peer run under the same limits covers all 162 timed LPs and MILPs and feeds the scorecard above.
-        <a href="../rsi.en.html#gap">Full comparison and timings →</a></p>
+      <p class="oa-foot">Same machine, one thread and 10 seconds per run. Both LP runs and all three MILP runs must qualify. Peers ran in a later session and report numerical results. v16 and v19 include exact checks. Times are indicative.</p>
+      <p class="oa-foot"><a href="../peers/results.csv">Peer results · CSV</a> ·
+        <a href="../peers/protocol.json">Protocol</a> · <a href="../rsi.en.html#gap">Timings and comparison details →</a></p>
     </section>
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">06 / Plan</span>

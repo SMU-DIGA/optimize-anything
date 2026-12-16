@@ -4,7 +4,7 @@
 
 **AI 能更快地解决经典优化问题，并证明解的质量吗？** 工厂每天生产多少，团队如何分配任务，预算有限时哪些项目值得做？我们希望任何人都能说清自己的决策需求，拿到可执行的方案，并独立核验还有多少改进空间。
 
-我们希望覆盖[各类经典优化场景](https://smu-diga.github.io/optimize-anything/zh.html#problems)，包括线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化。我们用递归自我改进（RSI）探索算法、检验数学保证，长期目标是在相同条件下超越领先的开源和商业求解器。查看[研究计划](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
+我们希望覆盖[各类经典优化场景](https://smu-diga.github.io/optimize-anything/zh.html#problems)，包括线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化。我们用递归自我改进（RSI）探索算法、检验数学保证，长期目标是在相同条件下超越领先的开源和商业求解器。查看[研究计划](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 HiGHS、COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
 
 目前的原型是用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
 
@@ -89,7 +89,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 **[公开基准复测](docs/benchmarks/README.zh-CN.md)** · 收录 578 个条目，实际计时 111 题。新增 71 道 Netlib 线性规划题，v6 到 v9 的最优证明从 9 道增至 23 道。新增 234 道 MIPLIB 题中，7 道符合规模要求，v8 和 v10 均未给出通过核验的解。新增凸与非凸二次题均超出当前规模限制。[查看逐题结果](docs/benchmarks/results.csv)。
 
-**[给求解器一秒钟，会有什么不同？](https://smu-diga.github.io/optimize-anything/zh.html#deadlines)** 在全部 98 道 Netlib 题上，100 毫秒内 v6 和 v9 都给出 11 份证明。到 1 秒时，分别是 25 份和 42 份。两次运行都须按时返回，且通过后续核验。查看[时间曲线](docs/benchmarks/deadlines.zh-CN.svg)和[逐轮求解与核验耗时](docs/rsi-history/quality-time.csv)。
+**[限时内能证明多少题最优？](https://smu-diga.github.io/optimize-anything/zh.html#deadlines)** 在 1 秒内，v16 证明了 81/98 道线性规划题最优，v19 证明了 2/64 道混合整数规划题最优，v21 证明了 25/40 道旅行商题最优。延长到 10 秒后，分别为 86、2 和 36 道。每次重复都须在时限内达标，计时包含内部核验。[v6 与 v9 历史曲线](docs/benchmarks/deadlines.zh-CN.svg) · [逐轮求解与核验耗时](docs/rsi-history/quality-time.csv)。
 
 下面保留历轮 RSI 记录。针对单项算法生成的测试题与公开基准分开计分。
 

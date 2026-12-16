@@ -506,6 +506,25 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-record span {font-weight:600}
 .progress-story .oa-record span:first-of-type {color:var(--accent)}
 .progress-story .oa-record span:last-of-type {color:#994521}
+.progress-story .oa-current .oa-lp {grid-template-columns:55px 1fr 54px}
+.progress-story .oa-current .oa-lp:nth-of-type(1) i {background:var(--accent)}
+.progress-story .oa-current .oa-lp:nth-of-type(2) i {background:#617a83}
+.progress-story .oa-current .oa-lp:nth-of-type(3) i {background:#87afa6}
+.progress-story .oa-current h4 {margin-bottom:18px}
+.progress-story .oa-pair.oa-current p:last-of-type {margin:15px 0 20px}
+.progress-story .oa-match {
+  width:100%; margin:auto 0 0; border-collapse:collapse; white-space:normal;
+  font-size:14px; line-height:1.4; color:var(--dark)
+}
+.progress-story .oa-match caption {text-align:left; font-size:15px; font-weight:650; padding-bottom:5px}
+.progress-story .oa-match thead {background:none; font-size:13px; color:var(--soft)}
+.progress-story .oa-match :is(th, td) {padding:6px 2px; text-align:right; border:none; font-weight:500}
+.progress-story .oa-match th:first-child {text-align:left; padding-left:0}
+.progress-story .oa-match tr>:last-child {padding-right:0}
+.progress-story .oa-match tbody tr {border-top:1px solid #cfdfd9}
+.progress-story .oa-match tbody td {font-weight:650}
+.progress-story #gap>h3 {margin-top:24px}
+.progress-story #gap .oa-foot a {white-space:normal}
 .progress-story details {margin:15px 0 0; padding:0; border:0}
 .progress-story summary {color:var(--accent); font-size:15px; font-weight:600; padding:4px 0; cursor:pointer}
 .progress-story details[open] summary {margin-bottom:10px}
@@ -819,8 +838,52 @@ main.wrap .progress-story>section:first-child {padding-top:0}
         <a href="#round-20">Tour lengths and proofs →</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
-      <span class="oa-index">02 / Commercial comparison</span>
-      <h2 id="gap-title">How far are we from COPT?</h2>
+      <span class="oa-index">02 / Solver comparison</span>
+      <h2 id="gap-title">How do we compare with HiGHS and COPT?</h2>
+      <p>HiGHS ran all 162 models. COPT ran 131 in size-limited mode. The 31 models it refused still count in the totals. This comparison covers LPs and MILPs only.</p>
+      <div class="oa-pair oa-current">
+        <div>
+          <h3>Linear programs · 98 Netlib models</h3>
+          <h4>Optimal results in 10 seconds</h4>
+          <div class="oa-lp" data-metric="optimal" data-engine="v16">
+            <span>v16</span><span aria-hidden="true"><i style="width:87.755%"></i></span>
+            <b>86/98</b></div><div class="oa-lp" data-metric="optimal" data-engine="highs">
+            <span>HiGHS</span><span aria-hidden="true"><i style="width:97.959%"></i></span>
+            <b>96/98</b></div><div class="oa-lp" data-metric="optimal" data-engine="copt">
+            <span>COPT</span><span aria-hidden="true"><i style="width:94.898%"></i></span>
+            <b>93/98</b></div>
+          <p>v16 supplies exact proofs. HiGHS and COPT report numerical optima. COPT refused 5 LPs.</p>
+          <table class="oa-match"><caption>Median time on shared optima (ms)</caption>
+            <thead><tr><th scope="col">Peer</th><th scope="col">LPs</th><th scope="col">v16</th><th scope="col">Peer time</th></tr></thead><tbody><tr><th scope="row">HiGHS</th><td>86</td>
+          <td>122.4</td><td>90.4</td></tr><tr><th scope="row">COPT</th><td>83</td>
+          <td>120.5</td><td>94.0</td></tr></tbody></table>
+        </div>
+        <div>
+          <h3>Mixed-integer programs · 64 MIPLIB models</h3>
+          <h4>Within 1% of the reference</h4>
+          <div class="oa-lp" data-metric="within_1pct" data-engine="v19">
+            <span>v19</span><span aria-hidden="true"><i style="width:20.312%"></i></span>
+            <b>13/64</b></div><div class="oa-lp" data-metric="within_1pct" data-engine="highs">
+            <span>HiGHS</span><span aria-hidden="true"><i style="width:42.188%"></i></span>
+            <b>27/64</b></div><div class="oa-lp" data-metric="within_1pct" data-engine="copt">
+            <span>COPT</span><span aria-hidden="true"><i style="width:25.000%"></i></span>
+            <b>16/64</b></div>
+          <p>v19 found solutions on 47 models, HiGHS on 57 and COPT on 33. COPT refused 26.</p>
+          <table class="oa-match"><caption>v19 costs when both found a solution</caption>
+            <thead><tr><th scope="col">Peer</th><th scope="col">Lower</th><th scope="col">Tied</th><th scope="col">Higher</th></tr></thead><tbody><tr data-peer="highs" data-record="10/4/31">
+          <th scope="row">HiGHS</th><td>10</td><td>4</td><td>31</td></tr><tr data-peer="copt" data-record="5/6/17">
+          <th scope="row">COPT</th><td>5</td><td>6</td><td>17</td></tr></tbody></table>
+        </div>
+      </div>
+      <p class="oa-foot">Same machine, one thread and 10 seconds per run. Both LP runs and all three MILP runs must qualify. Peers ran in a later session and report numerical results. v16 and v19 include exact checks. Times are indicative.</p>
+      <p class="oa-foot"><a href="peers/results.csv">Peer results · CSV</a> ·
+        <a href="peers/protocol.json">Protocol</a> · <a href="#round-16">LP results →</a> ·
+          <a href="#round-19">MILP results →</a></p>
+        <h3>Time to a result on shared models</h3>
+        <p class="oa-foot">On 86 LPs, the 90th percentile was 625 ms for v16 and 218 ms for HiGHS. On 45 MILPs where both found solutions, median time to the first observed solution was 735 ms for v19 and 107 ms for HiGHS.</p><p class="oa-foot">On 83 LPs, the 90th percentile was 462 ms for v16 and 146 ms for COPT. On 28 MILPs where both found solutions, median time to the first observed solution was 453 ms for v19 and 118 ms for COPT.</p>
+        <p class="oa-foot">v19 proved 2 MILP optima. HiGHS reported 8 and COPT reported 6. For costs we compare the worst of three runs. Differences within 10⁻⁶ × max(1, |peer cost|) count as ties.</p>
+      <details id="legacy-gap">
+      <summary>Earlier v9 and v10 comparison · 27 LPs and 6 MILPs</summary>
       <p>On 27 linear programs, v9 matched COPT on coverage and took longer. On six mixed-integer programs we compare costs and bounds under a common 10-second limit.</p>
       <div class="oa-pair">
         <div>
@@ -851,7 +914,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <a href="#round-10">Inspect the matched integer results →</a>
         </div>
       </div>
-      <p class="oa-foot"><b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. The other 234 MIPLIB cases have no matched comparison with these peers. We have no matched runs with Gurobi, CPLEX or BARON.</p>
+      <p class="oa-foot"><b>Matched tests.</b> Commercial COPT 9.0.1 and open-source HiGHS 1.10.0 ran on the same inputs and machine as each candidate. One thread, 10 seconds per attempt, four checked attempts required. All 27 LPs and six MIPLIB cases were known to us. That experiment included no other MIPLIB cases.</p>
       <details id="peer-times">
         <summary>Solve and verification times · Netlib and MIPLIB</summary>
         <p class="oa-foot">All solvers returned checked feasible solutions in all four runs. The objective values and stopping rules differ. COPT and HiGHS report numerical optimality. Our counts require exact proofs.</p>
@@ -876,6 +939,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
         <p>COPT reported numerical optimality on 1/6 and HiGHS on 0/6. When a lower bound matches the feasible cost exactly, we have an optimality proof.</p>
         <a href="rsi-v10/results.csv">Per-model results · CSV</a> ·
         <a href="#round-7">Earlier comparison in v7 →</a>
+      </details>
       </details>
       <details id="prior-comparison">
         <summary>Historical comparison on 11 public problems through v6</summary>
@@ -1132,7 +1196,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <div class="section-heading">
     <div class="eyebrow">RSI · Round 9 · Linear programs with explicit bounds</div>
     <h2 id="v9-heading">Proven optima on new problems · 12 → 60 / 60</h2>
-    <p class="lede">The LP baseline is v6. Rounds 7 and 8 changed integer search only. The 27 Netlib problems were already known and count separately from the new synthetic tests. Only Netlib included COPT and HiGHS. Beyond the <a href="#gap">reported solve times</a>, median external checks for v9, COPT and HiGHS took 18.11 / 8.01 / 8.11 ms respectively.</p>
+    <p class="lede">The LP baseline is v6. Rounds 7 and 8 changed integer search only. The 27 Netlib problems were already known and count separately from the new synthetic tests. Only Netlib included COPT and HiGHS. Beyond the <a href="#legacy-gap">reported solve times</a>, median external checks for v9, COPT and HiGHS took 18.11 / 8.01 / 8.11 ms respectively.</p>
   </div>
   <div class="sweep-plots"><figure><figcaption>Sparse · Optima proved out of 6</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v6</span><span style="--series:#006950">● v9</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Sparse · Optima proved out of 6"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 129.3h372" stroke="#dae4e1"/><text x="33" y="134.3" text-anchor="end">2</text><path d="M44 76.7h372" stroke="#dae4e1"/><text x="33" y="81.7" text-anchor="end">4</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">6</text><text x="44.0" y="205" text-anchor="middle">16</text><text x="137.0" y="205" text-anchor="middle">32</text><text x="230.0" y="205" text-anchor="middle">64</text><text x="323.0" y="205" text-anchor="middle">128</text><text x="416.0" y="205" text-anchor="middle">256</text><text x="230" y="229" text-anchor="middle">Variables</text><g stroke="#ae5819" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,182.00 323.00,182.00 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 24.00)" color="#ae5819"><title>v6 · 16 → 6</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 24.00)" color="#ae5819"><title>v6 · 32 → 6</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 182.00)" color="#ae5819"><title>v6 · 64 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 182.00)" color="#ae5819"><title>v6 · 128 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v6 · 256 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v9 · 16 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 24.00)" color="#006950"><title>v9 · 32 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 24.00)" color="#006950"><title>v9 · 64 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 24.00)" color="#006950"><title>v9 · 128 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v9 · 256 → 6</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure><figure><figcaption>Dense · Optima proved out of 6</figcaption><div class="sweep-key"><span style="--series:#ae5819">○ v6</span><span style="--series:#006950">● v9</span></div><svg role="img" viewBox="0 0 446 232" aria-label="Dense · Optima proved out of 6"><path d="M44 182.0h372" stroke="#dae4e1"/><text x="33" y="187.0" text-anchor="end">0</text><path d="M44 129.3h372" stroke="#dae4e1"/><text x="33" y="134.3" text-anchor="end">2</text><path d="M44 76.7h372" stroke="#dae4e1"/><text x="33" y="81.7" text-anchor="end">4</text><path d="M44 24.0h372" stroke="#dae4e1"/><text x="33" y="29.0" text-anchor="end">6</text><text x="44.0" y="205" text-anchor="middle">16</text><text x="137.0" y="205" text-anchor="middle">32</text><text x="230.0" y="205" text-anchor="middle">64</text><text x="323.0" y="205" text-anchor="middle">128</text><text x="416.0" y="205" text-anchor="middle">256</text><text x="230" y="229" text-anchor="middle">Variables</text><g stroke="#ae5819" fill="none"><polyline points="44.00,182.00 137.00,182.00 230.00,182.00 323.00,182.00 416.00,182.00" stroke-width="2.5" stroke-dasharray=""/><g transform="translate(44.00 182.00)" color="#ae5819"><title>v6 · 16 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(137.00 182.00)" color="#ae5819"><title>v6 · 32 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(230.00 182.00)" color="#ae5819"><title>v6 · 64 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(323.00 182.00)" color="#ae5819"><title>v6 · 128 → 0</title><circle r="6" stroke-width="2"/></g><g transform="translate(416.00 182.00)" color="#ae5819"><title>v6 · 256 → 0</title><circle r="6" stroke-width="2"/></g></g><g stroke="#006950" fill="none"><polyline points="44.00,24.00 137.00,24.00 230.00,24.00 323.00,24.00 416.00,24.00" stroke-width="2.5" stroke-dasharray="8 4"/><g transform="translate(44.00 24.00)" color="#006950"><title>v9 · 16 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(137.00 24.00)" color="#006950"><title>v9 · 32 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(230.00 24.00)" color="#006950"><title>v9 · 64 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(323.00 24.00)" color="#006950"><title>v9 · 128 → 6</title><circle r="3.7" fill="currentColor"/></g><g transform="translate(416.00 24.00)" color="#006950"><title>v9 · 256 → 6</title><circle r="3.7" fill="currentColor"/></g></g></svg></figure></div>
   <p>The new problems have known optima by construction. The dense problems include free variables and two-sided rows that v6 could not import. This tests proof coverage for those features. <b>New Netlib proofs</b> · BOEING2, BORE3D, CAPRI, GROW7, KB2, RECIPE, STANDATA, STANDGUB, VTPBASE.</p>

@@ -223,8 +223,8 @@ def render(version, lang, *, homepage=False, svg=False):
                      '60 道新题至少证明 42 题最优，较 v6 至少多 12 题，稀疏和稠密各至少 16 题。Netlib 保住原 18 份证明并至少新增 4 份。已有可行解、证明和解的质量均不得退步。')
         times = s['shared_lp_ms']
         checks = ' / '.join(f"{times[engine]['check_s']:.2f}" for engine in ('v9', 'copt', 'highs'))
-        details = t(f'Only Netlib included COPT and HiGHS. Beyond the <a href="#gap">reported solve times</a>, median external checks for v9, COPT and HiGHS took {checks} ms respectively.',
-                    f'只有 Netlib 部分包含 COPT 和 HiGHS。除了<a href="#gap">同场求解耗时</a>，v9、COPT 和 HiGHS 的外部复验中位耗时分别为 {checks} 毫秒。')
+        details = t(f'Only Netlib included COPT and HiGHS. Beyond the <a href="#legacy-gap">reported solve times</a>, median external checks for v9, COPT and HiGHS took {checks} ms respectively.',
+                    f'只有 Netlib 部分包含 COPT 和 HiGHS。除了<a href="#legacy-gap">同场求解耗时</a>，v9、COPT 和 HiGHS 的外部复验中位耗时分别为 {checks} 毫秒。')
 
     else:
         primary, residual, public = s['fresh'], s['residual'], s['public']

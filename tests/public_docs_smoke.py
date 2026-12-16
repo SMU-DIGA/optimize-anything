@@ -451,9 +451,8 @@ class PublicDocs(unittest.TestCase):
             chart = folder / ('coverage.svg' if page == 'index.html' else 'coverage.zh-CN.svg')
             self.assertEqual((self.site/chart).read_bytes(), (ROOT/chart).read_bytes())
             self.assertIn(SOURCE + 'blob/main/docs/benchmarks/' + guide, Page(block).links)
-            self.assertIn('MIPLIB', block)
-            self.assertIn('234', block)
-            self.assertIn('7', block)
+            for library in ('Netlib', 'MIPLIB', 'TSPLIB'):
+                self.assertIn(library, block)
             self.assertNotIn('<table', block)
 
     def check_proof_deadlines(self, page, block):
@@ -465,7 +464,7 @@ class PublicDocs(unittest.TestCase):
         self.assertRegex((self.site / chart).read_text(), rf'<svg\b[^>]*\blang="{lang}"')
         self.assertEqual(block.count('id="deadlines"'), 1)
         self.assertIn(f'href="{chart}"', block)
-        self.assertIn(f'src="{chart}"', block)
+        self.assertNotIn(f'src="{chart}"', block)
         self.assertIn('Time per run' if en else '单次求解时限', block)
         with (self.site / folder / 'deadlines.csv').open(newline='') as stream:
             counts = {(r['budget_s'], r['split']): r for r in csv.DictReader(stream)}
@@ -473,11 +472,23 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(set(counts), {(b, s) for b in budgets for s in ('all', 'fresh', 'prior')})
         choices = re.findall(r'<input [^>]*name="deadline"[^>]*>', block)
         self.assertEqual(len(choices), len(budgets))
-        self.assertIn('104.8 to 104.7 ms' if en else '104.8 到 104.7 毫秒', block)
+        # Independent replay of the archives, requiring every repeat by each cutoff.
+        proofs = {'lp': [28, 66, 76, 81, 85, 86, 86], 'mip': [0, 1, 2, 2, 2, 2, 2],
+                  'combinatorial': [6, 11, 18, 25, 35, 36, 36]}
+        feasible = [[0, 3, 15, 32, 42, 47, 47], [18, 33, 40, 40, 40, 40, 40]]
+        certified = [[0, 1, 2, 2, 2, 3, 3], [6, 14, 18, 25, 36, 40, 40]]
+        families = json.loads((self.site / 'docs/scorecard/scorecard.json').read_text())['families']
+        report = 'docs/rsi.html' if en else 'docs/rsi.zh.html'
+        for family, series in proofs.items():
+            panel = families[family]
+            self.assertIn(f'{report}#round-{panel["version"][1:]}', Page(block).links)
+            curve = block.split(f'<g class="oa-series-{family}">', 1)[1].split('</g>', 1)[0]
+            ys = [float(y) for y in re.findall(r'cy="([\d.]+)"', curve)]
+            self.assertEqual(ys, [round(236 - 200*n/panel['cells']['proof']['total'], 2) for n in series])
         cells = re.findall(r'<div class="oa-counts" data-budget="([^"]+)" id="[^"]+">(.*?)</div></div>',
                            block, re.S)
         self.assertEqual([budget for budget, _ in cells], budgets)
-        for choice, (budget, cell) in zip(choices, cells, strict=True):
+        for i, (choice, (budget, cell)) in enumerate(zip(choices, cells, strict=True)):
             key = 'oa-budget-' + str(int(float(budget) * 1000))
             self.assertIn(f'id="{key}"', choice)
             self.assertIn(f'aria-describedby="{key}-counts"', choice)
@@ -486,9 +497,13 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual('checked' in choice, budget == '1')
             unit = 's' if en else '秒'
             self.assertIn(f'<label for="{key}">{budget} {unit}</label>', block)
-            expected = [counts[budget, split] for split in ('all', 'fresh')]
-            self.assertEqual(re.findall(r'<b>(.*?)</b>', cell), [
-                f"{r['v6_proved']} → {r['v9_proved']} / {r['models']}" for r in expected])
+            self.assertIn(f'<path class="{key}"', block)
+            self.assertEqual(re.findall(r'· (v\d+)</span>', cell), [families[f]['version'] for f in proofs])
+            self.assertEqual(re.findall(r'<b>(.*?)</b>', cell),
+                             [f"{series[i]} / {families[f]['cells']['proof']['total']}" for f, series in proofs.items()])
+            details = re.findall(r'<small>(.*?)</small>', cell)
+            self.assertEqual([re.findall(r'\d+', d) for d in details[1:]],
+                             [[str(f[i]), str(c[i]), '1'] for f, c in zip(feasible, certified)])
 
     def test_quality_time(self):
         published = self.site / 'docs/quality-time.csv'
@@ -507,10 +522,11 @@ class PublicDocs(unittest.TestCase):
                     before, after = (float(expected[f'{panel}/{e}']['total_ms']) for e in (baseline, panel))
                     row = dict(anchors)[str(version)]
                     self.assertIn(f'<span class="oa-cost">{before:.1f} → {after:.1f} ms<small>', row)
+                gap = content.split('id="gap"', 1)[1].split('</section>', 1)[0]
+                current, _, legacy = gap.partition('<details id="legacy-gap">')
+                self.check_solver_comparison(current, name.startswith('docs/'))
                 if not name.startswith('docs/'):
-                    for engine in ('v9', 'copt', 'highs'):
-                        time = float(expected[f'v9-netlib/{engine}']['solve_ms'])
-                        self.assertIn(f'<b>{time:.1f} ms</b>', content)
+                    self.assertFalse(legacy)
                     self.assertNotIn('data-timing=', content)
                     continue
                 self.assertIn('quality-time.csv', document(path).links)
@@ -520,6 +536,32 @@ class PublicDocs(unittest.TestCase):
                 for key, row in table:
                     values = re.findall(r'<td\b[^>]*>\s*(\d+\.\d)\s*</td>', row)
                     self.assertEqual(values, [f'{float(expected[key][k]):.1f}' for k in fields], key)
+
+    def check_solver_comparison(self, block, report):
+        families = json.loads((self.site / 'docs/scorecard/scorecard.json').read_text())['families']
+        peer = json.loads((self.site / 'docs/peers/summary.json').read_text())['families']
+        for asset in ('results.csv', 'protocol.json'):
+            self.assertIn(('' if report else 'docs/') + 'peers/' + asset, Page(block).links)
+        expected = []
+        for key, metric, cell in [('lp', 'optimal', 'proof'), ('mip', 'within_1pct', 'quality')]:
+            ours, study = families[key], peer[key]
+            n = study['models']
+            self.assertEqual(study['version'], ours['version'])
+            self.assertEqual(n, ours['cells'][cell]['total'])
+            expected.append((metric, ours['version'], f"{ours['cells'][cell]['done']}/{n}"))
+            for engine in ('highs', 'copt'):
+                expected.append((metric, engine, f"{study['engines'][engine][metric]}/{n}"))
+        self.assertEqual(re.findall(r'data-metric="(\w+)" data-engine="(\w+)">[^<]*<span>.*?<b>(\d+/\d+)</b>',
+                                    block, re.S), expected)
+        for count in ('162', '131', '31'):
+            self.assertIn(count, block)
+        self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', block),
+                              [('highs', '10/4/31'), ('copt', '5/6/17')])
+        for engine, label in [('highs', 'HiGHS'), ('copt', 'COPT')]:
+            times = peer['lp']['versus'][engine]['proof_time']
+            row = block.split(f'<th scope="row">{label}</th>', 1)[1].split('</tr>', 1)[0]
+            self.assertEqual(re.findall(r'<td>(.*?)</td>', row), [str(times['models']),
+                             f"{times['ours_median_ms']:.1f}", f"{times['peer_median_ms']:.1f}"])
 
     def check_routing_benchmark(self):
         folder = Path('docs/benchmarks/cvrp')
@@ -690,7 +732,6 @@ class PublicDocs(unittest.TestCase):
                         self.assertIn(f'<small>{choices[decisions[i]]} · ', row)
                     for value in values:
                         self.assertIn(value, visible_numbers(row), f'Round {i}')
-                self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
                 plan = PLANS[0 if document(self.site / name).lang == 'en' else 1]
                 self.assertIn(SOURCE + 'blob/main/' + plan, Page(upcoming).links)
                 if not name.startswith('docs/'):
@@ -699,11 +740,13 @@ class PublicDocs(unittest.TestCase):
                         self.assertIn(f'{report}#round-{i}', Page(row).links)
                     self.assertIn(f'{report}#stress-10', Page(progress).links)
                     self.assertIn(f'{report}#gap', Page(gap).links)
-                    self.assertIn('27.5%', gap)
-                    self.assertIn('48.05', gap)
-                    self.assertIn('1/6', gap)
                     self.assertNotIn('data-model=', gap)
                     continue
+                gap = gap.split('<details id="legacy-gap">', 1)[1]
+                self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
+                self.assertIn('27.5%', gap)
+                self.assertIn('48.05', gap)
+                self.assertIn('1/6', gap)
                 self.assertEqual(content.count('id="trajectory"'), 1)
                 plots = re.findall(r'<div class="oa-plot [^"]+">\s*<svg[^>]+aria-label="([^"]+)"', content)
                 self.assertEqual(len(plots), 6)
