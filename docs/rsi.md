@@ -6,7 +6,7 @@
 
 实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。正常求解不会启动实验、调用编码代理或动态加载候选。
 
-**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+**[RSI v24–v34 · 稀疏 MPS](rsi-v34/README.zh-CN.md)** · 在 COPT 同机运行过的已知题上，默认 MPS 模式证明了 89/93 道线性规划题最优，32/38 道整数题得到可行解，15/36 道距参考值不超过 1%。三项均达到 COPT 题数的 90%。整数规划的最优证明仍只有 3 道，COPT 报告 6 道。新题表现和速度仍待验证。
 
 ## 命令行集成
 
@@ -636,7 +636,7 @@ python3 tools/rsi/html_report_en.py --check
 python3 tools/project_page.py --check
 ```
 
-公开基准测试默认离线运行。缓存就绪时还会验证完整训练和留出清单。如本地另有 `highspy`，会用 HiGHS 逐项对读原始 MPS。运行 RSI 本身不依赖 HiGHS。
+公开基准测试默认离线运行。缓存就绪时还会验证完整训练和留出清单。如本地另有 `highspy`，会用 HiGHS 逐项对读原始 MPS。早期 Rust 实验本身不依赖 HiGHS。
 
 测试覆盖：伪造自报验证、真实 checker 拒绝、模型替换、结果与证据不一致、证明缺失、输入变化、崩溃/超时/超限、性能/覆盖率门槛，以及 proposer → 反馈 → 停止 → holdout → 保留的完整流程。
 

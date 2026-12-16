@@ -23,15 +23,24 @@ def records(path):
             yield json.loads(line, object_pairs_hook=check.unique)
 
 
-def stages(k):
+def population(mode):
+    if mode is None:
+        return cases()
+    require(mode in ('default', 'hybrid'), 'Unsupported comparison mode')
+    return {k:v for k,v in cases().items() if k[0]=='mip'}
+
+
+def stages(k, mode=None):
+    if mode:
+        return ['30','32','33','34'] if mode=='default' else ['hybrid']
     return list(map(str, range(24,26) if k=='lp' else range(26,32)))
 
 
-def archive(directory, output):
+def archive(directory, output, mode=None):
     """Group identical evidence by digest. Model hashes bind certificates to their input."""
     seen = set()
     with gzip.open(output/'trials.jsonl.gz','xb') as log, gzip.open(output/'proofs.jsonl.gz','xb') as store:
-        for (family, name), sha in cases().items():
+        for (family, name), sha in population(mode).items():
             raw = load((family,name),sha)
             p = check.read(raw)
             cached = {}
@@ -56,10 +65,11 @@ def archive(directory, output):
                 log.write(encode(trial)+b'\n')
 
 
-def verify_records(output, full, cross):
-    catalog, trials, binaries, used = cases(), {}, set(), {}
+def verify_records(output, full, cross, mode=None):
+    catalog, trials, binaries, used = population(mode), {}, set(), {}
     for trial in records(output/'trials.jsonl.gz'):
         key = trial['family'],trial['name']
+        require(trial.get('mode') == mode, 'Wrong solver mode')
         count = REPEATS[key[0]]
         i = trial['repeat']
         require(trial['sha256']==catalog[key] and type(i) is int and 0<=i<count
@@ -70,8 +80,8 @@ def verify_records(output, full, cross):
         if trial['state']=='timeout':
             require(elapsed>=9.99 and not entries, 'Unexpected deadline')
         else:
-            require(0<elapsed<=10 and list(entries)==stages(key[0]) and
-                    trial['state']==entries[stages(key[0])[-1]]['claim'], 'Invalid completion')
+            require(0<elapsed<=10 and list(entries)==stages(key[0],mode) and
+                    trial['state']==entries[stages(key[0],mode)[-1]]['claim'], 'Invalid completion')
         previous = (None,None)
         for stage in entries.values():
             ref = stage['witness']
@@ -88,7 +98,8 @@ def verify_records(output, full, cross):
                     'Worse verified endpoint')
             previous = now
         trials[key,i] = trial
-    require(len(trials)==300 and len(binaries)==1,'Expected all trials with one executable')
+    expected = sum(REPEATS[key[0]] for key in catalog)
+    require(len(trials)==expected and len(binaries)==1,'Expected all trials with one executable')
     if cross:
         from milp.crosscheck import check_model
         from lp16.cross import check as compare
@@ -120,21 +131,24 @@ def present(values, aggregate):
     return aggregate(values) if None not in values else None
 
 
-def aggregate(trials, output):
+def aggregate(trials, output, mode=None):
     peers = {(r['family'],r['name']):r for r in rows(ROOT/'docs/peers/results.csv')
              if r['engine']=='copt' and r['ran']=='1'}
     base = {(r['family'],r['name']):r for r in rows(output/'baseline.csv')}
     targets = {r['name']:F(r['v38_value']) for r in rows(ROOT/'docs/rsi-v19/results.csv')
                if r['engine']=='v19' and r['v38_status']=='opt'}
     require(set(peers)==set(base)==set(cases()),'Population mismatch')
+    catalog = population(mode)
     results = []
     for key,peer in peers.items():
+        if key not in catalog:
+            continue
         family,name = key
         sample = [trials[key,i] for i in range(REPEATS[family])]
         b = base[key]
         previous = [(F(b['cost']) if b['cost'] else None, None)] * len(sample)
         target = targets.get(name) if family=='mip' else None
-        for version in stages(family):
+        for version in stages(family,mode):
             entries = [t['stages'].get(version,{}) for t in sample]
             current = list(map(endpoints,entries))
             upper = present([a for a,_ in current],max)
@@ -153,13 +167,18 @@ def aggregate(trials, output):
             improved = (proved and base[key]['status']!='exact_optimal' if version=='24' else
                         proved and any(a is None for a,b in previous) if version=='25' else
                         bound_gain if version=='30' else cost_gain or (version=='28' and bound_gain))
+            if mode and version in ('30','hybrid'):
+                # Separate cold runs have no preceding checkpoint for paired gains.
+                improved = cost_gain = bound_gain = False
+            elif version == '34':
+                improved = bound_gain
             if family=='lp' and proved:
                 require(abs(F(peer['objective'])-upper)<=max(1,abs(upper))*F(1,10**6),
                         'COPT LP disagreement on '+name)
             if upper is not None and target is not None:
                 require(upper >= target-max(1,abs(target))*F(1,10**6),'Reference conflict on '+name)
             near = target is not None and upper is not None and abs(upper-target)*100<=max(1,abs(target))
-            results.append(dict(family=family,name=name,stage='v'+version,feasible=int(upper is not None),
+            results.append(dict(family=family,name=name,stage='v'+version if version.isdigit() else version,feasible=int(upper is not None),
                                 optimal=int(proved),near=int(near),improved=int(improved),
                                 better_point=int(cost_gain),better_bound=int(bound_gain),
                                 objective=upper if upper is not None else '',

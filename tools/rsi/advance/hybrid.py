@@ -49,4 +49,3 @@ def improve(p, point, end):
                 return _recover(p, continuous, end)
     except (OverflowError, ValueError, RuntimeError):
         return
-

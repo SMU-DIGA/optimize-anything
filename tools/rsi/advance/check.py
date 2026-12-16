@@ -135,4 +135,3 @@ def replay(raw, bundle):
 def internal(proof):
     require(type(proof) is dict, 'Expected a proof object')
     return {k: numbers(v) if k in ('cuts', 'bound17') else v for k,v in proof.items()}
-

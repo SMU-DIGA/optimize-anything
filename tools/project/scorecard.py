@@ -590,8 +590,8 @@ def render(lang, plan, data):
             f'<strong>{data["full"]} are complete</strong> for the versions shown, {data["part"]} are partial and {data["none"]} are not measured.',
             f'RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。'
             f'{data["applicable"]} 格中，表列版本有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据，{data["none"]} 格未测。')}</p>
-      <p>{t('Rounds 24–31 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. This smaller regression set is scored separately.',
-          '第 24–31 轮测试 Release 命令行，只选了 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题。这批回归题单独计分。')}
+      <p>{t('Rounds 24–34 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. This smaller regression set is scored separately.',
+          '第 24–34 轮测试 Release 命令行，只选了 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题。这批回归题单独计分。')}
         <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',

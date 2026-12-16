@@ -4,7 +4,7 @@
 
 求解器负责寻找方案，独立检查器负责确认现有证据能推出什么结论。即使通过核验，你仍需确认模型是否表达了真实需求。
 
-**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+**[RSI v24–v34 · 稀疏 MPS](rsi-v34/README.zh-CN.md)** · 证书中的 SHA-256 绑定原文件字节。核验器在原始约束上精确重算解、价格、分支和离散下界。`certified_lower_bound` 只说明下界成立，不能据此推出模型有解或无解。`exact_integer_optimal` 要求存在可行整数解，且目标值与已核验下界完全相等。
 
 ## 从生产示例读懂结果
 

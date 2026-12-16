@@ -158,6 +158,38 @@ class Mps(unittest.TestCase):
             if out:
                 self.assertEqual(out['global_bound'], '1')
 
+    def test_distance_bound_needs_a_valid_label_for_every_column(self):
+        raw = b"""NAME PACK
+ROWS
+ N OBJ
+ L R1
+ L R2
+COLUMNS
+ A OBJ -1 R1 1
+ B OBJ -1 R1 1
+ C OBJ -1 R2 1
+ D OBJ -1 R2 1
+RHS
+ R R1 1 R2 1
+BOUNDS
+ BV B A
+ BV B B
+ BV B C
+ BV B D
+ENDATA
+"""
+        # Use a clique of four vertices. Pairwise distances of the four
+        # labels are insufficient if a cross-clique exclusion is removed.
+        clique = raw.replace(
+            b'C OBJ -1 R2 1', b'C OBJ -1 R2 1\n C R1 1').replace(
+            b'D OBJ -1 R2 1', b'D OBJ -1 R2 1\n D R1 1')
+        def cert(model, words):
+            return witness(model, point=None, prices=None, cuts=dict(kind='binary_distance', words=words))
+        words = ['00','01','10','11']
+        self.assertEqual(self.verify(clique, cert(clique, words))['global_bound'], '-2')
+        self.verify(raw, cert(raw, words), reject=True)
+        self.verify(clique, cert(clique, ['00']*4), reject=True)
+
     def test_invalid_json_and_noncanonical_values(self):
         valid = witness(LP, point=['1/3'], prices=['1/3'])
         encoded = json.dumps(valid).encode()
@@ -217,8 +249,8 @@ class Mps(unittest.TestCase):
     @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
     def test_embedded_solver_trace_and_hybrid(self):
         for raw, options, stages, cost in ((LP, (), [24, 25], '7/12'),
-                                           (MIP, (), range(26, 31), '1'),
-                                           (MIP, ('--hybrid',), range(26, 32), '1')):
+                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34], '1'),
+                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 'hybrid'], '1')):
             with self.subTest(stages=stages):
                 solved = self.round_trip(raw, '--rsi-trace', *options)
                 self.assertEqual(set(solved['stages']), set(map(str, stages)))

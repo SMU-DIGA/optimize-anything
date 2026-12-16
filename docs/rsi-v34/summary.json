@@ -1,0 +1,90 @@
+{
+  "version": "v34",
+  "stages": {
+    "30": {
+      "models": 38,
+      "feasible": 28,
+      "optimal": 2,
+      "near": 13,
+      "improved": 0,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "32": {
+      "models": 38,
+      "feasible": 32,
+      "optimal": 2,
+      "near": 13,
+      "improved": 4,
+      "better_point": 4,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "33": {
+      "models": 38,
+      "feasible": 32,
+      "optimal": 2,
+      "near": 15,
+      "improved": 3,
+      "better_point": 3,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "34": {
+      "models": 38,
+      "feasible": 32,
+      "optimal": 3,
+      "near": 15,
+      "improved": 1,
+      "better_point": 0,
+      "better_bound": 1,
+      "accepted": true
+    },
+    "hybrid": {
+      "models": 38,
+      "feasible": 33,
+      "optimal": 3,
+      "near": 18,
+      "improved": 0,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    }
+  },
+  "copt": {
+    "lp": {
+      "models": 93,
+      "optimal": 93,
+      "feasible": 93,
+      "near": 0
+    },
+    "mip": {
+      "models": 38,
+      "optimal": 6,
+      "feasible": 33,
+      "near": 16
+    }
+  },
+  "near_copt": {
+    "lp_optimal": 84,
+    "mip_feasible": 30,
+    "mip_within_1pct": 15
+  },
+  "reached": {
+    "default": true,
+    "hybrid": true
+  },
+  "v31_summary_sha256": "b76d08fa0dd1c54526755fd66f3180e9db7d2da87b5f8290488bf76aab536391",
+  "trials": 228,
+  "timeouts": 0,
+  "binary_sha256": "5e2ffc2edccc5bb038b3dd03e92ff8915ef6199fa1bbec7b00a72a61d69cbb28",
+  "sha256": {
+    "protocol.json": "0cb495619552be6a10780c5c73d7a077032f4b17661b8727fe51eeadd677b224",
+    "results.csv": "ea4a1ed5289b0ff9f373719443016c69e63e1e6151b69060506c401cf49b28ed",
+    "default/trials.jsonl.gz": "112798f50f266b08071ef9d142c4d8ab23418ffbbdb8df11dfec2fd6eb31000a",
+    "default/proofs.jsonl.gz": "5b8f7caebdb7d5b386fa2339c2900718d26cce91e454b81d2aea58d0c43e66de",
+    "hybrid/trials.jsonl.gz": "c3e1e18ac7f0465ded6be3aeb266f3abc917082a348fcfcb4e476a43b9f8877b",
+    "hybrid/proofs.jsonl.gz": "8708f8ed81b957a0ba2b703f28b97b119cedddd409995dc4e84661feb09d65ce"
+  }
+}

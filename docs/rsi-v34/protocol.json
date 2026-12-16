@@ -1,0 +1,31 @@
+{
+  "baseline": "e0cce4c",
+  "panel": "Retest all 38 known MILPs from the COPT panel. Keep v25 LP counts from the v31 archive. No new LP search.",
+  "limits": {
+    "threads": 1,
+    "wall_seconds": 10,
+    "repeats": {
+      "mip": 3
+    },
+    "shards": {
+      "default": 2,
+      "hybrid": 2
+    }
+  },
+  "count": {
+    "mip": 38,
+    "mip_with_reference": 36
+  },
+  "timing": "Two default and two hybrid queues run concurrently. Independent cold processes, startup through export, then replay separately. 228 trials. No speed ranking.",
+  "score": "Same worst-of-three rule and references as v31. Compare stages within each fresh default run. Evaluate hybrid in separate processes using the same limits. Default requests only continuous LP relaxations from HiGHS. Neither mode gets references or model paths.",
+  "rounds": {
+    "32": "Recover missing disjunctive and periodic solutions on at least three models. At least 31 feasible overall.",
+    "33": "Reduce verified costs on three inventory models including two additional models within 1% of reference.",
+    "34": "Use pair exclusions and binary labels to add at least one exact integer proof and reach all three 90% targets in default mode."
+  },
+  "near_copt": {
+    "lp_optimal": 84,
+    "mip_feasible": 30,
+    "mip_within_1pct": 15
+  }
+}

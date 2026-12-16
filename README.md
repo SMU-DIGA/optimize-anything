@@ -10,7 +10,7 @@ Our current prototype is a Rust command-line tool for turning a decision into a 
 
 **Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
 
-**[Solve and replay sparse MPS models](docs/rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+**[RSI v24–v34 · Sparse MPS](docs/rsi-v34/README.md)** · The Release build supports `oa solve model.mps` with Python, NumPy and HiGHS. By default HiGHS solves continuous LPs. Use `--hybrid` to also request integer candidates. Native JSON solving needs none of these dependencies. [Setup and example](docs/rsi-v31/README.md).
 
 ## Solve a first model
 
@@ -39,7 +39,7 @@ The last command rechecks the exported model and its evidence without searching 
 
 **Why 9?** Daily processing allows `x + y ≤ 4` tonnes. Machine time requires `2x + y ≤ 5` hours. Add the constraints to get `3x + 2y ≤ 9`. Producing one tonne of A and three of B reaches that bound. Each objective unit is ¥1,000, so daily profit is ¥9,000. This assumes fractional production and that every tonne sells.
 
-[Adjust the machine hours in the interactive example](https://smu-diga.github.io/optimize-anything/#example) · [See all 12 input files](examples/) · [Install the CLI](docs/guide.md)
+[Adjust the machine hours in the interactive example](https://smu-diga.github.io/optimize-anything/#example) · [See all 13 input files](examples/) · [Install the CLI](docs/guide.md)
 
 ## Start with a question
 

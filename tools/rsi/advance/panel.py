@@ -47,9 +47,9 @@ def load(key, fingerprint):
     return raw
 
 
-def attempt(binary, original, witness, family):
+def attempt(binary, original, witness, family, mode):
     command = [binary,'solve',original,'--json','--rsi-trace','--output',witness]
-    if family == 'mip':
+    if mode == 'hybrid':
         command.append('--hybrid')
     start = monotonic()
     with subprocess.Popen(command, cwd=original.parent, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -82,10 +82,12 @@ def attempt(binary, original, witness, family):
     elif not proc.returncode or response['verification']['accepted']:
         raise ValueError('Invalid success status')
     stamps = response['stages']
-    # An earlier successful stop keeps its witness at subsequent checkpoints.
     records = {}
-    for i in (range(24,26) if family == 'lp' else range(26,32)):
-        t, proposal = stamps.get(str(i), stamps['28'] if family=='mip' else stamps['25'])
+    keys = ('24', '25') if family == 'lp' else ('30','32','33','34')
+    if mode == 'hybrid':
+        keys = ('hybrid',)
+    for i in keys:
+        t, proposal = stamps[i]
         if proposal == 'final':
             proposal = proof['evidence'] if proof else None
         if proposal and all(v is None for v in proposal.values()):
@@ -94,7 +96,8 @@ def attempt(binary, original, witness, family):
     return response['verification']['claim'], seconds, records
 
 
-def run(binary, output, family, shard, shards):
+def run(binary, output, family, shard, shards, mode):
+    output = output / mode
     output.mkdir(parents=True, exist_ok=True)
     data = cases()
     binary = binary.resolve()
@@ -109,10 +112,10 @@ def run(binary, output, family, shard, shards):
             with TemporaryDirectory() as tmp:
                 original = Path(tmp).resolve()/'input.mps'
                 original.write_bytes(raw)
-                state, seconds, stages = attempt(binary, original, original.with_suffix('.json'), family)
+                state, seconds, stages = attempt(binary, original, original.with_suffix('.json'), family, mode)
                 if original.read_bytes() != raw:
                     raise ValueError('Modified input')
-            trial = dict(family=family,name=key[1],repeat=repeat,sha256=data[key],binary=frozen,
+            trial = dict(mode=mode,family=family,name=key[1],repeat=repeat,sha256=data[key],binary=frozen,
                          state=state,seconds=round(seconds,6),stages=stages)
             path.write_bytes(gzip.compress(encode(trial), compresslevel=2, mtime=0))
             print(family,key[1],repeat,state,round(seconds,3),flush=True)
@@ -127,7 +130,10 @@ if __name__ == '__main__':
     parser.add_argument('--family',choices=REPEATS,required=True)
     parser.add_argument('--shard',type=int,default=0)
     parser.add_argument('--shards',type=int,default=1)
+    parser.add_argument('--mode',choices=('default','hybrid'),default='default')
     opt=parser.parse_args()
+    if opt.mode=='hybrid' and opt.family!='mip':
+        parser.error('Hybrid requires MILP')
     if not 0 <= opt.shard < opt.shards:
         parser.error('Expect 0 <= shard < shards')
-    run(opt.binary,opt.output,opt.family,opt.shard,opt.shards)
+    run(opt.binary,opt.output,opt.family,opt.shard,opt.shards,opt.mode)

@@ -10,7 +10,7 @@
 
 **项目仍处于研究阶段。** 终端目前使用中文提示，命令、JSON 字段和证书类型使用英文。本地求解、内置示例和证书复验都不需要 AI 账号。通用自然语言建模需要另行配置服务。
 
-**[稀疏 MPS 求解与复验](docs/rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+**[RSI v24–v34 · 稀疏 MPS](docs/rsi-v34/README.zh-CN.md)** · Release 构建支持 `oa solve model.mps`。MPS 模式需要 Python、NumPy 和 HiGHS。默认只用 HiGHS 解连续松弛，显式指定 `--hybrid` 后也会调用其整数搜索。原生 JSON 求解无需这些依赖。[安装与示例](docs/rsi-v31/README.zh-CN.md)。
 
 ## 跑通第一个模型
 
@@ -39,7 +39,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 **为什么最优值是 9？** 每天的处理量满足 `x + y ≤ 4` 吨，机器工时满足 `2x + y ≤ 5` 小时。两式相加可得 `3x + 2y ≤ 9`。生产甲 1 吨、乙 3 吨，恰好达到上界。目标单位是千元，每日最大利润为 9,000 元。这里假设产量允许小数，所有产品都能售出。
 
-[在网页上调整机器工时](https://smu-diga.github.io/optimize-anything/zh.html#example) · [查看全部 12 个输入文件](examples/) · [安装命令行工具](docs/guide.zh-CN.md)
+[在网页上调整机器工时](https://smu-diga.github.io/optimize-anything/zh.html#example) · [查看全部 13 个输入文件](examples/) · [安装命令行工具](docs/guide.zh-CN.md)
 
 ## 从一句需求开始
 

@@ -27,7 +27,7 @@
 
 更新于 2026-12-16，以 `325ac2b` 为扩展前基线。实验结果与产品能力分开记录。
 
-**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+**[RSI v24–v34 · 稀疏 MPS](rsi-v34/README.zh-CN.md)** · 在 COPT 同机运行过的已知题上，默认 MPS 模式证明了 89/93 道线性规划题最优，32/38 道整数题得到可行解，15/36 道距参考值不超过 1%。三项均达到 COPT 题数的 90%。整数规划的最优证明仍只有 3 道，COPT 报告 6 道。新题表现和速度仍待验证。
 
 ## 一、已经实现
 

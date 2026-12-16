@@ -37,4 +37,3 @@ except ImportError as exc:
     sys.exit(f'MPS requires Python 3.10+ and solving requires highspy and numpy ({exc})')
 except (ValueError, TypeError, ArithmeticError, KeyError, IndexError, RecursionError, RuntimeError) as exc:
     sys.exit(f'MPS: {str(exc)[:240]}')
-

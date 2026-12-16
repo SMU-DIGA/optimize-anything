@@ -23,7 +23,7 @@ oa solve examples/shipping.mps --output proof.json
 oa verify proof.json --model examples/shipping.mps --json
 ```
 
-需要 Python 3.10+，上述依赖版本建议用 3.11+。示例最优成本 23，本地运输 4 件、加急 3 件。MPS 代码内嵌在可执行文件中。复验只需 Python 标准库和字节完全一致的原始文件。原生 JSON 用法不变。支持未压缩的最小化 MPS 子集，最多 16 MiB、50 万个非零系数。线性规划行列各限 16,384，整数规划限 6,144 行、3,072 列。证书最多 24 MiB。仅有 `certified_lower_bound` 时还没有可行解。已核验的上下界之差给出可证明差距。与外部参考值相差 1% 本身不构成证明。
+需要 Python 3.10+，实测版本为 3.10.10。示例最优成本 23，本地运输 4 件、加急 3 件。MPS 代码内嵌在可执行文件中。复验只需 Python 标准库和字节完全一致的原始文件。原生 JSON 用法不变。支持未压缩的最小化 MPS 子集，最多 16 MiB、50 万个非零系数。线性规划行列各限 16,384，整数规划限 6,144 行、3,072 列。证书最多 24 MiB。仅有 `certified_lower_bound` 时还没有可行解。已核验的上下界之差给出可证明差距。与外部参考值相差 1% 本身不构成证明。
 
 ## 复现
 
@@ -36,4 +36,4 @@ python3 -S tools/rsi/advance/audit.py --full
 .venv/bin/python tools/rsi/advance/audit.py --cross
 ```
 
-首条命令核对[运行记录](trials.jsonl.gz)、[证书库](proofs.jsonl.gz)、哈希、计分和验收。完整复验重新计算结论，交叉检查使用 HiGHS 对读原始模型。要重跑，请在对应提交使用 [panel.py](../../tools/rsi/advance/panel.py)，参数为 `--binary PATH --output NEW --family lp`。两个整数规划进程共用输出目录，分别传入 `--family mip --shards 2 --shard 0` 和 `--shard 1`。将协议与基线文件复制到新计分目录，用 `--archive NEW --directory SCORES --cross` 运行审计程序。限时搜索可能波动。
+首条命令核对[运行记录](trials.jsonl.gz)、[证书库](proofs.jsonl.gz)、哈希、计分和验收。完整复验重新计算结论，交叉检查使用 HiGHS 对读原始模型。要重跑，请在提交 `e0cce4c` 上使用 [panel.py](../../tools/rsi/advance/panel.py)，参数为 `--binary PATH --output NEW --family lp`。两个整数规划进程共用输出目录，分别传入 `--family mip --shards 2 --shard 0` 和 `--shard 1`。将协议与基线文件复制到新计分目录，用 `--archive NEW --directory SCORES --cross` 运行审计程序。限时搜索可能波动。

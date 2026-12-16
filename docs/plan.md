@@ -27,7 +27,7 @@ Our long-term goal is to outperform leading open-source and commercial solvers u
 
 Updated 2026-12-16. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 
-**[Solve and replay sparse MPS models](rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+**[RSI v24–v34 · Sparse MPS](rsi-v34/README.md)** · On familiar inputs that COPT ran on the same machine, the default MPS mode proved 89/93 LPs optimal, found 32/38 feasible integer solutions and reached 1% of the reference on 15/36. Each count reached 90% of the COPT count. The CLI proved 3 integer optima and COPT reported 6. Speed and transfer to new problems remain open.
 
 ## 1. What works today
 

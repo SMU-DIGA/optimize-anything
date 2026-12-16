@@ -275,4 +275,3 @@ def improve(p, point, end):
             return x
     except (ImportError, OverflowError, FloatingPointError, ValueError):
         return
-

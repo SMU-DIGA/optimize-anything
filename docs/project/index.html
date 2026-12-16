@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · Can AI design a better solver?</title>
-  <meta name="description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 31 rounds of results and the research plan.">
+  <meta name="description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 34 rounds of results and the research plan.">
   <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
-  <meta property="og:description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 31 rounds of results and the research plan.">
+  <meta property="og:description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 34 rounds of results and the research plan.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -32,11 +32,11 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">Open solver research · RSI v31</p>
+        <p class="kicker">Open solver research · RSI v34</p>
         <h1>Can AI design<br><em>a better solver?</em></h1>
         <p class="deck">Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.</p>
         <div class="actions">
-          <a class="button primary" href="#progress">All 31 rounds <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">All 34 rounds <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">Evaluation scorecard <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -84,9 +84,9 @@
       <h2 id="vision-title">What are we building?</h2>
       <p>We use recursive self-improvement (RSI) to develop an optimization solver. Each round, AI designs a set of changes for one measurable goal. We test them together and use the results to choose the next goal.</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>AI improves the solver</h3><p>AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.</p>
-          <p class="oa-now"><span>Today</span>After 31 rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
+          <p class="oa-now"><span>Today</span>After 34 rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
           <p class="oa-now"><span>Today</span>Only 2 of the 6 families have at least one fully measured dimension.</p></article><article><b aria-hidden="true">3</b><h3>Better than expert-built solvers, and checkable</h3><p>We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.</p>
-          <p class="oa-now"><span>Today</span>On the models COPT ran, v25 proved 89/93 LPs optimal. v30 found verified solutions for 28/38 MILPs and v31 for 33/38.</p></article></div>
+          <p class="oa-now"><span>Today</span>On the models COPT ran, v25 proved 89/93 LPs optimal. v34 found verified solutions for 32/38 MILPs by default and 33/38 in hybrid mode.</p></article></div>
       <div class="oa-loop-frame">
         <h3 id="loop-title">How one round of RSI should run</h3>
         <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-propose" role="listitem"><small>1</small><h3>Propose</h3><p>Set a target for quality, coverage or speed and a minimum number of cases that must improve.</p></div><div class="oa-step oa-evaluate" role="listitem"><small>2</small><h3>Evaluate</h3><p>Test on familiar and held-out public problems. Compare with leading solvers for that application.</p></div><div class="oa-step oa-verify" role="listitem"><small>3</small><h3>Verify</h3><p>A fixed checker replays every solution and proof. A candidate cannot change it.</p></div><div class="oa-step oa-decide" role="listitem"><small>4</small><h3>Keep or reject</h3><p>A candidate must meet its target and preserve earlier guarantees. We also publish rejected proposals.</p></div></div>
@@ -97,7 +97,7 @@
       <span class="oa-index">02 / Evaluation</span>
       <h2 id="scorecard-title">How complete is the feedback RSI gets?</h2>
       <p>RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of 59 cells, <strong>12 are complete</strong> for the versions shown, 31 are partial and 16 are not measured.</p>
-      <p>Rounds 24–31 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. This smaller regression set is scored separately.
+      <p>Rounds 24–34 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. This smaller regression set is scored separately.
         <a href="#mps-comparison">See the MPS comparison →</a></p>
       <p>The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: solution quality for integer programs is fully measured, and 13 of 64 solutions are within 1% of the reference.</p>
       <div class="oa-grid-scroll">
@@ -161,7 +161,8 @@
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
       <h3>Release CLI · 10 seconds per MPS model</h3>
-      <p>On the models COPT ran, <b>v25 proved 89/93 LPs optimal</b>. On the 38 MILPs, v30 found 28 verified solutions and proved 2 optimal. With <code>--hybrid</code>, v31 found 33 and proved 2 optimal.</p>
+      <p>On the models COPT ran, <b>v25 proved 89/93 LPs optimal</b>. On the 38 MILPs, default search went from 28 verified solutions in the v30 rerun to <b>32 in v34</b>. The number of verified optima rose from 2 to 3. Among 36 models with reference costs, 15 were within 1% in v34.</p>
+      <p>We also retested the <code>--hybrid</code> option introduced in v31. In v34 it found 33/38 feasible solutions, 18/36 within 1% of reference costs and 3 verified optima.</p>
       <p class="oa-foot">Each run includes cold startup, reading the file, search, checking and export. Both LP runs or all three MILP runs must qualify. Only the 10-second results are shown for this regression set.
         <a href="#mps-comparison">Compare the same models →</a></p>
       <h3>Earlier timing curves · v16, v19, v21 and v23</h3>
@@ -233,8 +234,8 @@
       <span class="oa-index">04 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>RSI v24–v31 add sparse MPS solving to the Release CLI.</b>
-        This mode needs Python and HiGHS. v24–v30 use continuous simplex for proposals. v31 adds integer search only with <code>--hybrid</code>. Every result requires exact verification.
+      <p><b>RSI v24–v34 add sparse MPS solving to the Release CLI.</b>
+        This mode needs Python and HiGHS. v32–v34 improve the default search with first feasible solutions, inventory schedules and a new bound for binary packing. Only <code>--hybrid</code> enables HiGHS integer search. The CLI checks all results exactly.
         <a href="../rsi.en.html#round-24">MPS results →</a></p>
       <p><b>The native Rust solver uses selected methods from RSI v1–v23.</b>
         We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
@@ -461,23 +462,42 @@
           <span class="oa-version">v31</span><span><b>Optional HiGHS MIP search</b><small>Passed · 2 proved optimal</small></span>
           <span class="oa-bar">33 / 38<span aria-hidden="true"><i style="width:86.842%"></i></span></span>
           <strong>18</strong><span class="oa-cost">18 / 36<small>Within 1% of reference</small></span>
-          <span aria-hidden="true">↗</span></a><p class="oa-foot">Passed or missed describes the original target. Later rounds can retain methods that missed it. Gains count models improved under each round’s rule. All inputs were known. <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a></p>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="32" href="../rsi.en.html#round-32">
+          <span class="oa-version">v32</span><span><b>First feasible solutions</b><small>Passed · 2 proved optimal</small></span>
+          <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
+          <strong>4</strong><span class="oa-cost">13 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="33" href="../rsi.en.html#round-33">
+          <span class="oa-version">v33</span><span><b>Inventory networks</b><small>Passed · 2 proved optimal</small></span>
+          <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
+          <strong>3</strong><span class="oa-cost">15 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="34" href="../rsi.en.html#round-34">
+          <span class="oa-version">v34</span><span><b>Packing bounds from binary codes</b><small>Passed · 3 proved optimal</small></span>
+          <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
+          <strong>1</strong><span class="oa-cost">15 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 returns to default search and compares with a fresh v30 run. The v34 hybrid comparison adds no extra round. All inputs were known. <br><b>v31</b> · <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">Summary (JSON)</a> · <a href="../rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v34/protocol.json">Protocol (JSON)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">05 / Solver comparison</span>
       <h2 id="gap-title">How do we compare with other solvers?</h2>
       <h3 id="mps-comparison">10 seconds on models COPT ran</h3>
       <p>The CLI checks solutions and proofs exactly. COPT 9.0.1 reported numerical results in an earlier run on the same machine. All inputs were known.</p>
-      <div class="oa-pair oa-current"><div><table class="oa-match"><caption>Netlib · LP</caption>
-            <thead><tr><th scope="col">Method</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT report</th><td>93/93</td></tr></tbody></table></div><div><table class="oa-match"><caption>MIPLIB · MILP</caption>
+      <div class="oa-pair oa-current"><div><div><table class="oa-match"><caption>Netlib · LP</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT report</th><td>93/93</td></tr></tbody></table></div>
+        <p><b>Default search met all three targets.</b> The targets are 90% of each COPT count, rounded up. We need 84 LP proofs, 30 MILPs with a feasible point and 15 MILPs within 1% of the reference.</p>
+        <p>The v34 comparison reuses the v25 LP results and retests all 38 MILPs. Different job schedules preclude speed rankings.</p>
+      </div><div><table class="oa-match"><caption>MIPLIB · MILP</caption>
             <thead><tr><th scope="col">Method</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>4/38</td>
             <td>1/36</td><td>1/38</td></tr><tr><th scope="row">v30</th><td>28/38</td>
             <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v31 hybrid</th><td>33/38</td>
-            <td>18/36</td><td>2/38</td></tr><tr><th scope="row">COPT report</th><td>33/38</td>
+            <td>18/36</td><td>2/38</td></tr><tr><th scope="row">v30 rerun</th><td>28/38</td>
+            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v32</th><td>32/38</td>
+            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v33</th><td>32/38</td>
+            <td>15/36</td><td>2/38</td></tr><tr><th scope="row">v34 default</th><td>32/38</td>
+            <td>15/36</td><td>3/38</td></tr><tr><th scope="row">v34 hybrid</th><td>33/38</td>
+            <td>18/36</td><td>3/38</td></tr><tr><th scope="row">COPT report</th><td>33/38</td>
             <td>16/36</td><td>6/38</td></tr></tbody></table></div></div>
-      <p class="oa-foot">The target is 90% of each COPT count. That requires 84 LP proofs, feasible points on 30 MILPs and costs within 1% of the reference on 15 MILPs. The experiments used different job schedules, so these counts do not establish relative speed.</p>
-      <p class="oa-foot">Only 36 of 38 MILPs have a reference value. The 1% column measures distance from that reference. A proof of optimality requires a matching verified bound. v31 adds HiGHS MIP search with <code>--hybrid</code>.
-        <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a></p>
+      <p class="oa-foot">Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v30 rerun is the control for v32–v34. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.
+        <br><b>v31</b> · <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">Summary (JSON)</a> · <a href="../rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v34/protocol.json">Protocol (JSON)</a></p>
       <h3>Earlier research on the full v16 and v19 panels</h3>
       <p>HiGHS ran all 162 LPs and MILPs. COPT ran 131 in size-limited mode. The 31 models it refused still count in the totals. We compare vehicle routing with PyVRP separately.</p>
       <div class="oa-pair oa-current">

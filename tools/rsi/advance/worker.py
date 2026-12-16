@@ -20,7 +20,7 @@ def solve(raw, start, hybrid=False, trace=False):
         proof = lp.solve(p, end, 25, record)
         record(25, proof)
     else:
-        from advance import mip, packing, cuts
+        from advance import mip, packing, cuts, restore, intensify, distance
         proof = mip.solve(p, end, 28, record)
         if not proof.get('point') and proof.get('prices') is None and not proof.get('bound17'):
             proof = None
@@ -45,12 +45,26 @@ def solve(raw, start, hybrid=False, trace=False):
         record(29, proof)
         proof = cuts.improve(p, proof, min(end, monotonic()+0.75))
         record(30, proof)
+        if point is None:
+            offer(restore.restore(p, min(end, monotonic()+1.0)))
+        record(32, proof)
+        offer(intensify.improve(p, point, min(end, monotonic()+1.3)))
+        record(33, proof)
+        cert = distance.propose(p, min(end, monotonic()+0.65))
+        if cert is not None:
+            _, bound = check.canonical(p, proof) if proof else (None, None)
+            stronger = distance.verify(p, cert)
+            if bound is None or stronger > bound:
+                proof = dict(proof or {'point': None, 'prices': None}, cuts=cert)
+            if point is None or check.canonical(p, proof)[0] > stronger:
+                offer(distance.point(p, cert, end))
+        record(34, proof)
         if hybrid:
             from advance import hybrid as extra
             incumbent, bound = check.canonical(p, proof) if proof else (None, None)
             if incumbent is None or incumbent != bound:
                 offer(extra.improve(p, point, end))
-            record(31, proof)
+            record('hybrid', proof)
     if proof is not None:
         status = check.report(p, proof)
         bundle = dict(format=check.SCHEMA, sha256=sha256(raw).hexdigest(), evidence=check.wire(proof))
@@ -81,4 +95,3 @@ def main(start):
     else:
         answer = solve(raw, start, mode == 'hybrid', trace == 'trace')
     print(json.dumps(answer, allow_nan=False, separators=(',', ':')))
-

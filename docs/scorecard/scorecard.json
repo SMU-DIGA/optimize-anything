@@ -1542,7 +1542,7 @@
     }
   },
   "release": {
-    "version": "v31",
+    "version": "v34",
     "stages": {
       "24": {
         "models": 93,
@@ -1623,6 +1623,36 @@
         "better_point": 18,
         "better_bound": 0,
         "accepted": true
+      },
+      "32": {
+        "models": 38,
+        "feasible": 32,
+        "optimal": 2,
+        "near": 13,
+        "improved": 4,
+        "better_point": 4,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "33": {
+        "models": 38,
+        "feasible": 32,
+        "optimal": 2,
+        "near": 15,
+        "improved": 3,
+        "better_point": 3,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "34": {
+        "models": 38,
+        "feasible": 32,
+        "optimal": 3,
+        "near": 15,
+        "improved": 1,
+        "better_point": 0,
+        "better_bound": 1,
+        "accepted": true
       }
     },
     "baseline": {
@@ -1651,6 +1681,48 @@
         "near": 16
       }
     },
+    "retests": {
+      "30": {
+        "models": 38,
+        "feasible": 28,
+        "optimal": 2,
+        "near": 13,
+        "improved": 0,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "hybrid": {
+        "models": 38,
+        "feasible": 33,
+        "optimal": 3,
+        "near": 18,
+        "improved": 0,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
+      }
+    },
+    "retest_limits": {
+      "threads": 1,
+      "wall_seconds": 10,
+      "repeats": {
+        "mip": 3
+      },
+      "shards": {
+        "default": 2,
+        "hybrid": 2
+      }
+    },
+    "near_copt": {
+      "lp_optimal": 84,
+      "mip_feasible": 30,
+      "mip_within_1pct": 15
+    },
+    "reached": {
+      "default": true,
+      "hybrid": true
+    },
     "limits": {
       "threads": 1,
       "wall_seconds": 10,
@@ -1666,7 +1738,7 @@
     "mip_with_reference": 36,
     "panel": "Known inputs run by COPT. Regression only."
   },
-  "latest_round": 31,
+  "latest_round": 34,
   "full": 12,
   "part": 31,
   "none": 16,

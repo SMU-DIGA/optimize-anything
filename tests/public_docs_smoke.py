@@ -146,9 +146,12 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 32):
+                    for version in range(11, 35):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     self.assertIn('id="mps-release"', content)
+                    release = content.split('id="mps-release"', 1)[1].split('</section>', 1)[0]
+                    for token in ('v32', 'v33', 'v34', 'Plotkin', 'v34 hybrid'):
+                        self.assertIn(token, release)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
                                   'trials.jsonl.gz', 'proofs.jsonl.gz',
                                   'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
@@ -314,13 +317,29 @@ class PublicDocs(unittest.TestCase):
         latest = max(int(path.parent.name[5:]) for path in (ROOT / 'docs').glob('rsi-v[0-9]*/summary.json'))
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
-        self.assertEqual(card['release']['version'], 'v31')
+        self.assertEqual(card['release']['version'], 'v34')
         release = json.loads((ROOT / 'docs/rsi-v31/summary.json').read_text())
-        for field in ('stages', 'baseline', 'copt'):
+        retest = json.loads((ROOT / 'docs/rsi-v34/summary.json').read_text())
+        recent = retest['stages']
+        for field in ('baseline', 'copt'):
             self.assertEqual(card['release'][field], release[field])
+        self.assertEqual(card['release']['stages'],
+                         release['stages'] | {k: recent[k] for k in ('32', '33', '34')})
+        self.assertEqual(card['release']['retests'], {k: recent[k] for k in ('30', 'hybrid')})
+        protocol = json.loads((ROOT / 'docs/rsi-v34/protocol.json').read_text())
+        self.assertEqual(card['release']['retest_limits'], protocol['limits'])
+        goals = protocol['near_copt']
+        self.assertEqual(card['release']['near_copt'], goals)
+        self.assertEqual(card['release']['reached'], retest['reached'])
+        for mode, stage in (('default', '34'), ('hybrid', 'hybrid')):
+            reached = (release['stages']['25']['optimal'] >= goals['lp_optimal']
+                       and recent[stage]['feasible'] >= goals['mip_feasible']
+                       and recent[stage]['near'] >= goals['mip_within_1pct'])
+            self.assertEqual(retest['reached'][mode], reached)
         self.assertEqual(card['release']['mip_with_reference'], 36)
         timing = content.split('id="benchmarks"', 1)[1].split('id="deadlines"', 1)[0]
-        for token in ('v25', 'v30', 'v31', '--hybrid', f'{release["stages"]["25"]["optimal"]}/93',
+        for token in ('v25', 'v30', 'v31', 'v34', '--hybrid', f'{release["stages"]["25"]["optimal"]}/93',
+                      f'{recent["hybrid"]["feasible"]}/38', f'{recent["hybrid"]["near"]}/36',
                       'v16', 'v19', 'v21', 'v23'):
             self.assertIn(token, timing)
         self.assertIn('#mps-comparison', Page(timing).links)
@@ -609,16 +628,19 @@ class PublicDocs(unittest.TestCase):
 
     def check_solver_comparison(self, block, report):
         mps = block.split('id="mps-comparison"', 1)[1].split('<h3>', 1)[0]
-        for name in ('summary.json', 'results.csv', 'protocol.json'):
-            path = 'docs/rsi-v31/' + name
-            self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
-            self.assertIn(path.removeprefix('docs/') if report else path, Page(mps).links)
+        for version in ('v31', 'v34'):
+            for name in ('summary.json', 'results.csv', 'protocol.json'):
+                path = f'docs/rsi-{version}/' + name
+                self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
+                self.assertIn(path.removeprefix('docs/') if report else path, Page(mps).links)
         data = json.loads((self.site / 'docs/rsi-v31/summary.json').read_text())
-        for name in ('v25', 'v30', 'v31', 'COPT', '--hybrid'):
+        recent = json.loads((self.site / 'docs/rsi-v34/summary.json').read_text())['stages']
+        for name in ('v25', 'v30', 'v31 hybrid', 'v32', 'v33', 'v34 hybrid', 'COPT', '--hybrid'):
             self.assertIn(name, mps)
         stages = data['stages']
         lp = [data['baseline']['lp'], stages['24'], stages['25'], data['copt']['lp']]
-        mip = [data['baseline']['mip'], stages['30'], stages['31'], data['copt']['mip']]
+        mip = [data['baseline']['mip'], stages['30'], stages['31'],
+               *(recent[k] for k in ('30', '32', '33', '34', 'hybrid')), data['copt']['mip']]
         scores = [f'{r["optimal"]}/93' for r in lp]
         scores += [score for r in mip for score in
                    (f'{r["feasible"]}/38', f'{r["near"]}/36', f'{r["optimal"]}/38')]
@@ -731,7 +753,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'RSI v24–v31', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v34', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -831,17 +853,37 @@ class PublicDocs(unittest.TestCase):
                 numbers.append(f'{panel[prev][metric]:.2f}%→{panel[version][metric]:.2f}%')
             changes.append(numbers)
 
-        mps = json.loads((ROOT / 'docs/rsi-v31/summary.json').read_text())
-        with (ROOT / 'docs/rsi-v31/results.csv').open(newline='') as stream:
-            cases = list(csv.DictReader(stream))
-        for i in range(24, 32):
-            stage = mps['stages'][str(i)]
-            rows = [r for r in cases if r['stage'] == f'v{i}']
-            n = 93 if i <= 25 else 38
-            self.assertEqual(len(rows), n)
-            self.assertEqual(len({r['name'] for r in rows}), n)
-            for field in ('feasible', 'optimal', 'near', 'improved'):
-                self.assertEqual(sum(int(r[field]) for r in rows), stage[field])
+        controls = None
+        rounds = {}
+        for archive in (31, 34):
+            mps = json.loads((ROOT / f'docs/rsi-v{archive}/summary.json').read_text())
+            cases = results(archive)
+            for key, stage in mps['stages'].items():
+                label = 'v' + key if key.isdigit() else key
+                rows = [r for r in cases if r['stage'] == label]
+                n = 93 if key in ('24', '25') else 38
+                self.assertEqual(len(rows), n)
+                self.assertEqual(len({r['name'] for r in rows}), n)
+                for field in ('feasible', 'optimal', 'near', 'improved'):
+                    self.assertEqual(sum(int(r[field]) for r in rows), stage[field])
+                if n == 38:
+                    panel = {r['name']: r['reference'] for r in rows}
+                    if controls is None:
+                        controls = panel
+                    self.assertEqual(panel, controls)
+                    self.assertEqual(sum(bool(r) for r in panel.values()), 36)
+                    for r in rows:
+                        near = False
+                        if r['objective'] and r['reference']:
+                            cost, ref = Fraction(r['objective']), Fraction(r['reference'])
+                            near = abs(cost-ref)*100 <= max(1, abs(ref))
+                        self.assertEqual(bool(int(r['near'])), near, (archive, key, r['name']))
+                if archive == 34 and key in ('30', 'hybrid'):
+                    continue
+                rounds[int(key)] = stage
+        for i in range(24, 35):
+            stage = rounds[i]
+            n = stage['models']
             decisions[i] = stage['accepted']
             primary = stage['optimal'] if i <= 25 else stage['feasible']
             values = [f'{primary}/{n}', str(stage['improved'])]
@@ -913,7 +955,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 32))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 35))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):

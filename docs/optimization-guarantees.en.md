@@ -4,7 +4,7 @@
 
 Optimize Anything checks mathematical evidence against the model you reviewed. The search procedure may stop early. A separate checker decides which conclusion the evidence supports. A valid certificate cannot tell you whether the model captures the business decision you intended.
 
-**[Solve and replay sparse MPS models](rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+**[RSI v24–v34 · Sparse MPS](rsi-v34/README.md)** · The SHA-256 digest binds each proof to the input bytes. The checker recomputes points, prices, splits and discrete bounds against the original constraints. A `certified_lower_bound` alone says nothing about feasibility. An `exact_integer_optimal` result requires a feasible integer solution with cost equal to the verified lower bound.
 
 ## Read a result
 

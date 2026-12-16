@@ -23,7 +23,7 @@ oa solve examples/shipping.mps --output proof.json
 oa verify proof.json --model examples/shipping.mps --json
 ```
 
-Use Python 3.10+ (3.11+ for the versions above). The example costs 23, with four local and three express units. The executable embeds the MPS code. Verification needs Python's standard library and the identical original bytes. The JSON interface stays native. The MPS subset is uncompressed minimization, ≤16 MiB, ≤500,000 matrix entries. LP limits are 16,384 rows and columns. MILP limits are 6,144 rows and 3,072 columns. Certificates are limited to 24 MiB. A `certified_lower_bound` alone provides no solution. Compare the verified upper and lower endpoints to measure the certified gap. The 1% statistic uses an external reference and gives no proof.
+Use Python 3.10+ (tested with 3.10.10). The example costs 23, with four local and three express units. The executable embeds the MPS code. Verification needs Python's standard library and the identical original bytes. The JSON interface stays native. The MPS subset is uncompressed minimization, ≤16 MiB, ≤500,000 matrix entries. LP limits are 16,384 rows and columns. MILP limits are 6,144 rows and 3,072 columns. Certificates are limited to 24 MiB. A `certified_lower_bound` alone provides no solution. Compare the verified upper and lower endpoints to measure the certified gap. The 1% statistic uses an external reference and gives no proof.
 
 ## Reproduce
 
@@ -36,4 +36,4 @@ python3 -S tools/rsi/advance/audit.py --full
 .venv/bin/python tools/rsi/advance/audit.py --cross
 ```
 
-The first command checks the [trial ledger](trials.jsonl.gz), [witness archive](proofs.jsonl.gz), hashes, scores and decisions. Full replay recomputes claims. Cross-checking compares model parsing with HiGHS. For fresh trials run [panel.py](../../tools/rsi/advance/panel.py) on this revision with `--binary PATH --output NEW --family lp` and two MIP processes using `--family mip --shards 2 --shard 0` and `--shard 1` with the same output directory. Copy protocol.json and baseline.csv into a new score directory. Run the auditor with `--archive NEW --directory SCORES --cross`. Search is time-limited and results can vary.
+The first command checks the [trial ledger](trials.jsonl.gz), [witness archive](proofs.jsonl.gz), hashes, scores and decisions. Full replay recomputes claims. Cross-checking compares model parsing with HiGHS. For fresh trials run [panel.py](../../tools/rsi/advance/panel.py) at commit `e0cce4c` with `--binary PATH --output NEW --family lp` and two MIP processes using `--family mip --shards 2 --shard 0` and `--shard 1` with the same output directory. Copy protocol.json and baseline.csv into a new score directory. Run the auditor with `--archive NEW --directory SCORES --cross`. Search is time-limited and results can vary.

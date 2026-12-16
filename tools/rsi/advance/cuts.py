@@ -49,6 +49,9 @@ def children(p, j, k):
 
 def replay(p, cert):
     require(type(cert) is dict, 'Expected cut certificate')
+    if cert.get('kind') == 'binary_distance':
+        from advance.distance import verify
+        return verify(p, cert)
     if cert == {'kind':'positive_residual'}:
         return residual(p)
     require(set(cert) == {'column','floor','left','right'}, 'Unknown disjunction')
@@ -87,4 +90,3 @@ def improve(p, proof, end):
     if monotonic() < end and replay(p, out) > lower:
         return dict(proof, cuts=out)
     return proof
-
