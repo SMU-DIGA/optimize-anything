@@ -1,7 +1,10 @@
 """Generate the bilingual comparison and the inline homepage dashboard from the same measurements."""
 from collections import Counter
+import csv
+from fractions import Fraction
 from html import escape
 import json
+from statistics import median
 
 from . import gap_chart, gap_features, gap_scores
 
@@ -31,6 +34,60 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def equality_study(lang):
+    """Keep new applications, previous models and fixed-work controls separate."""
+    t = gap_chart.words(lang)
+    panel = DATA.parent / 'rsi-v40'
+    d = json.loads((panel / 'transfer.json').read_bytes())
+    old = json.loads((panel / 'regression.json').read_bytes())['prior42']
+    peer = json.loads((DATA.parent / 'rsi-v39/reserve.json').read_bytes())['summary']
+    strength = json.loads((panel / 'strength.json').read_bytes())['levels']
+    pilot = json.loads((panel / 'ablation.json').read_bytes())['comparisons']['pilot']
+    n, k = d['models'], old['known']
+    rows = []
+    for field, label in [('point', t('Feasible plan', '交付可行方案')),
+                         ('tight', t('Own gap ≤ 1%', '自身差距 ≤ 1%')),
+                         ('optimal', t('Optimal', '判定最优'))]:
+        cells = []
+        for engine in ('v39', 'v40', 'highs'):
+            value = d[engine][field]
+            cells.append(f'<td>{value}/{n}<i aria-hidden="true" style="width:{100*value/n:.2f}%"></i></td>')
+        rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    costs = d['highs_cost']
+    delta = d['highs']['optimal'] - d['v40']['optimal']
+    with (panel / 'transfer.csv').open(newline='') as stream:
+        differences = [(100*(Fraction(r['v40_upper'])/Fraction(r['highs_upper']) - 1), r['name'])
+                       for r in csv.DictReader(stream) if r['v40_upper'] and r['highs_upper']]
+    typical = float(median(x for x, _ in differences))
+    worst, name = max(differences)
+    extra = strength['full']['rejected'] - strength['gcd']['rejected']
+    return f'''<div id="equality-study" class="box">
+      <div class="kicker">RSI v40 · {t(f'{n} new synthetic MILPs', f'{n} 道合成应用题')} · 2×10&nbsp;s</div>
+      <h3>{t(f'HiGHS reported {delta} more optima on the new applications',
+             f'HiGHS 多判定 {delta} 题最优')}</h3>
+      <table aria-label="{t('Two runs on each synthetic application', '每道合成应用题运行两次')}">
+        <thead><tr><th scope="col">{t('Both runs', '两次均达标')}</th>
+        <th scope="col">v39</th><th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{''.join(rows)}</tbody>
+      </table>
+      <p>{t(f'Staffing, production, shipping and blending. Results held steady from v39. By worst cost, v40 beat HiGHS on {costs["win"]}, tied on {costs["tie"]} and lost on {costs["loss"]}. Only HiGHS delivered a plan for the remaining blending model. OA checks exact certificates. HiGHS reports numerical results. Each gap uses that solver’s own bound.',
+            f'排班、生产、运输、配料各 5 题。v40 与 v39 持平。按两次中较高的成本比较，v40 对 HiGHS 为 {costs["win"]} 胜、{costs["tie"]} 平、{costs["loss"]} 负，另有 1 道配料题只有 HiGHS 交付方案。OA 精确验证证书，HiGHS 报告数值结果。差距按各自的下界计算。')}</p>
+      <p><b>{t('Cost to the user', '方案成本')}</b> · {t(
+             f'Across {len(differences)} shared successes, the median v40 premium over HiGHS was {typical:.2f}%. It reached {float(worst):.1f}% on {name}.',
+             f'双方都稳定有解的 {len(differences)} 题中，v40 相对 HiGHS 的成本差中位数为 +{typical:.2f}%，最差的 {name} 高出 {float(worst):.1f}%。')}</p>
+      <p><b>{t('Previously seen MILPs · 3 × 10 s', '已见混合整数题 · 3 × 10 秒')}</b> · {t(
+             f'Consistent plans rose from {old["v39"]["point"]}/{k} to {old["v40"]["point"]}/{k}. Within 1% of published optima stayed at {old["v40"]["quality"]}/{k}. The earlier HiGHS rerun reached {peer["point"]}/{k} and {peer["quality"]}/{k}. One disputed reference remains in the denominator.',
+             f'稳定交付方案从 {old["v39"]["point"]}/{k} 升到 {old["v40"]["point"]}/{k}，距公开最优值 1% 以内仍为 {old["v40"]["quality"]}/{k}。HiGHS 此前复测分别为 {peer["point"]}/{k} 和 {peer["quality"]}/{k}。分母保留了有争议的 1 题。')}</p>
+      <p><b>{t('What the algorithm adds', '算法贡献')}</b> · {t(
+             f'On small equalities, the bitset ruled out {extra:,} more impossible sums than the strengthened gcd test. On {pilot["off"]["models"]} earlier misses, interval filtering alone reduced LP calls from {pilot["off"]["solves"]} to {pilot["interval"]["solves"]}. The bitset added no further savings. Improving cost after the first plan remains the priority.',
+             f'在小型整数等式穷举中，位集比强化的最大公约数检查多排除 {extra:,} 个不可能的和。在此前没解出的 {pilot["off"]["models"]} 题上，只开区间传播就把 LP 调用从 {pilot["off"]["solves"]} 次降到 {pilot["interval"]["solves"]} 次，位集没有再减少调用。下一步优先降低首个方案的成本。')}</p>
+      <p><a href="../rsi-v40/transfer.csv">{t('New applications', '新应用题')} ↓</a> ·
+        <a href="../rsi-v40/regression.csv">{t('Earlier models', '旧题复测')} ↓</a> ·
+        <a href="../rsi-v40/ablation.csv">{t('Filter comparison', '消融实验')} ↓</a> ·
+        <a href="{SRC}docs/rsi-v40/{t('README.md','README.zh-CN.md')}">{t('Examples and proof', '示例与证明')} ↗</a></p>
+    </div>'''
+
+
 def challenge(lang):
     """Keep the disjoint MILP panel separate from the earlier 193-model radar."""
     t = gap_chart.words(lang)
@@ -55,7 +112,7 @@ def challenge(lang):
         body.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
     pairs = d['highs_cost']
     common = sum(pairs[key] for key in ('win', 'tie', 'loss'))
-    return f'''<div id="highs-challenge" class="box">
+    return equality_study(lang) + f'''<div id="highs-challenge" class="box">
         <div class="kicker">RSI v39 · {t(f'{n} new MILPs across {d["groups"]} held-out groups', f'{d["groups"]} 个留出题组，{n} 道混合整数新题')} · 3 × 10 s · {t('Diagnostic only','仅作诊断')}</div>
         <h3>{title}</h3>
         <table aria-label="{t('All three runs must qualify', '三次都达标才计数')}">

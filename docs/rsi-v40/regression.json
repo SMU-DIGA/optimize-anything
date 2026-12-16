@@ -1,0 +1,173 @@
+{
+  "cli_certificates": 288,
+  "dev55": {
+    "known": 50,
+    "models": 55,
+    "reference_conflicts": [],
+    "trials": 165,
+    "v39": {
+      "bounded": 53,
+      "closed": 1,
+      "dual": 5,
+      "infeasible": 1,
+      "median_ms": 4963.662,
+      "optimal": 0,
+      "partial": 0,
+      "point": 41,
+      "quality": 16,
+      "rejected": 0,
+      "tight": 2,
+      "wall_limits": 0
+    },
+    "v39_closed": {
+      "gained": [],
+      "lost": [],
+      "shared": 1
+    },
+    "v39_cost": {
+      "loss": 0,
+      "neither": 9,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 35,
+      "win": 6
+    },
+    "v39_dual": {
+      "gained": [],
+      "lost": [],
+      "shared": 5
+    },
+    "v39_point": {
+      "gained": [],
+      "lost": [],
+      "shared": 41
+    },
+    "v39_quality": {
+      "gained": [],
+      "lost": [],
+      "shared": 16
+    },
+    "v39_tight": {
+      "gained": [],
+      "lost": [],
+      "shared": 2
+    },
+    "v40": {
+      "bounded": 53,
+      "closed": 1,
+      "dual": 5,
+      "infeasible": 1,
+      "median_ms": 3371.436,
+      "optimal": 0,
+      "partial": 0,
+      "point": 41,
+      "quality": 16,
+      "rejected": 0,
+      "tight": 2,
+      "wall_limits": 0
+    }
+  },
+  "method": "Historical v39 and new v40 runs. All three attempts must qualify. Compare worst shared objectives exactly. A missing endpoint scores no success. The 1% target uses published optima, normalized by max(1, absolute reference). Exclude the disputed infeasibility from conclusion counts only. Sessions differ, so median times are descriptive.",
+  "models": 97,
+  "previous_sha256": {
+    "dev55": "c4519e01181d95e6a6f64871a90db026d25cdeddf35e890c620d5a6b7754016c",
+    "prior42": "a0be2c1c30ed19a9b60bf19895aa6334f9d0135062bc851068b13bd117f2eb4d"
+  },
+  "prior42": {
+    "known": 38,
+    "models": 42,
+    "reference_conflicts": [
+      "neos-1223462"
+    ],
+    "trials": 126,
+    "v39": {
+      "bounded": 40,
+      "closed": 0,
+      "dual": 7,
+      "infeasible": 0,
+      "median_ms": 8478.856,
+      "optimal": 0,
+      "partial": 2,
+      "point": 18,
+      "quality": 5,
+      "rejected": 1,
+      "tight": 0,
+      "wall_limits": 0
+    },
+    "v39_closed": {
+      "gained": [],
+      "lost": [],
+      "shared": 0
+    },
+    "v39_cost": {
+      "loss": 0,
+      "neither": 16,
+      "oa_only": 4,
+      "peer_only": 0,
+      "tie": 11,
+      "win": 7
+    },
+    "v39_dual": {
+      "gained": [],
+      "lost": [],
+      "shared": 7
+    },
+    "v39_point": {
+      "gained": [
+        "neos-503737",
+        "neos-555343",
+        "neos-850681",
+        "neos-933562"
+      ],
+      "lost": [],
+      "shared": 18
+    },
+    "v39_quality": {
+      "gained": [],
+      "lost": [],
+      "shared": 5
+    },
+    "v39_tight": {
+      "gained": [],
+      "lost": [],
+      "shared": 0
+    },
+    "v40": {
+      "bounded": 40,
+      "closed": 0,
+      "dual": 7,
+      "infeasible": 0,
+      "median_ms": 8143.044,
+      "optimal": 0,
+      "partial": 1,
+      "point": 22,
+      "quality": 5,
+      "rejected": 1,
+      "tight": 0,
+      "wall_limits": 0
+    }
+  },
+  "proofs": 109,
+  "queues": 3,
+  "repeats": 3,
+  "runs": {
+    "dev55": {
+      "binary": "00388d84c50169974e85f2869fa966f44a46f8a7a8339eca3f5daaf8a53027eb",
+      "collector": "dff716fda83dc025e7e2bacafc43e078e3d1693c3fa0e2ed311b2f13a63277f9",
+      "schedule": "278a1669bd5bb3b78b08dcff38224b85653c7a218a7243211c3fcc434f9bac74"
+    },
+    "prior42": {
+      "binary": "00388d84c50169974e85f2869fa966f44a46f8a7a8339eca3f5daaf8a53027eb",
+      "collector": "dff716fda83dc025e7e2bacafc43e078e3d1693c3fa0e2ed311b2f13a63277f9",
+      "schedule": "52c0c2753e1f792570df0a968232e9e62180541c0d1630113ce3aa6d45269433"
+    }
+  },
+  "sha256": {
+    "regression.csv": "0000d7967cef8ad2c98ae6f6f9b65e761c20a4966008a019d61c654074fa6fc6",
+    "regression.jsonl.gz": "8ad55385c405c44df0c92535efc75a01cbe0430551fa84a5ebfadfd63275c57e"
+  },
+  "threads": 1,
+  "trials": 291,
+  "version": "v40",
+  "wall_seconds": 10
+}

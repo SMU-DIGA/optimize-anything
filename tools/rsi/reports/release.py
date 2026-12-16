@@ -5,7 +5,31 @@ from pathlib import Path
 
 DIRECTORY = Path(__file__).resolve().parents[3] / 'docs/rsi-v31'
 COMMON = ('summary.json', 'results.csv', 'protocol.json')
-ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39': COMMON}
+ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39': COMMON,
+          'v40': ('transfer.json', 'transfer.csv', 'transfer-protocol.json', 'strength.json',
+                  'regression.json', 'regression.csv', 'ablation.json', 'ablation.csv')}
+SUPPORT = DIRECTORY.with_name('rsi-v40')
+
+
+def support():
+    """Keep the synthetic transfer panel separate from the MIPLIB comparisons."""
+    data = json.loads((SUPPORT / 'transfer.json').read_text())
+    protocol = json.loads((SUPPORT / 'transfer-protocol.json').read_text())
+    for name in ('transfer.csv', 'transfer-protocol.json'):
+        if sha256((SUPPORT / name).read_bytes()).hexdigest() != data['sha256'][name]:
+            raise ValueError('Stale v40 transfer summary for ' + name)
+    n = data['models']
+    if (data['version'] != 'v40' or protocol['version'] != 'v40' or n != 20
+            or len(protocol['models']) != n or data['trials'] != n * 6
+            or (protocol['repeats'], protocol['wall_seconds']) != (2, 10)):
+        raise ValueError('Review the v40 synthetic comparison panel')
+    for engine in ('v39', 'v40', 'highs'):
+        r = data[engine]
+        if (any(type(r[k]) is not int or not 0 <= r[k] <= n
+                for k in ('point', 'bounded', 'optimal', 'tight'))
+                or r['tight'] > min(r['point'], r['bounded']) or r['optimal'] > r['point']):
+            raise ValueError('Inconsistent v40 comparison counts for ' + engine)
+    return data
 
 
 def challenge():
@@ -109,7 +133,13 @@ def downloads(t, prefix):
     labels = t(('Summary', 'Per-model results', 'Protocol'), ('汇总', '逐题结果', '实验协议'))
     groups = []
     for version, files in ASSETS.items():
-        titles = labels + ((t('Additional models', '新增模型'),) if version == 'v38' else ())
+        titles = labels
+        if version == 'v38':
+            titles += (t('Additional models', '新增模型'),)
+        elif version == 'v40':
+            titles += (t('Single-row enumeration', '单行穷举'),
+                       t('Regression summary', '旧题汇总'), t('Regressions', '旧题复测'),
+                       t('Ablation summary', '消融汇总'), t('Filter comparison', '传播对照'))
         links = ' · '.join(f'<a href="{prefix}rsi-{version}/{name}">{label} ({name.split(".")[-1].upper()})</a>'
                            for name, label in zip(files, titles, strict=True))
         groups.append(f'<b>{version}</b> · {links}')
@@ -192,6 +222,25 @@ def _challenge_row(t, report):
         <span aria-hidden="true">↗</span></a>'''
 
 
+def _support_row(t, report):
+    data = support()
+    before, after, peer = (data[k]['point'] for k in ('v39', 'v40', 'highs'))
+    n = data['models']
+    loss = ' class="oa-loss"' if after < before else ''
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('Synthetic models · Feasible in both runs', '合成题 · 两次均有可行解')}
+          <small class="oa-compact-note">v39 → v40 · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>v39 → v40</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="40" href="{report}#round-40">
+        <span class="oa-version">v40</span><span><b>{t('Pruning with integer equalities', '利用整数等式剪枝')}</b>
+        <small>{t('Synthetic models · 2 cold starts × 10 s', '合成题 · 2 次冷启动，每次 10 秒')}</small></span>
+        <span class="oa-bar">{before} → {after} / {n}
+          <span aria-hidden="true"><i style="width:{100*min(before,after)/n:.3f}%"></i><i{loss} style="width:{100*abs(after-before)/n:.3f}%"></i></span>
+        </span><strong{loss}>{after-before:+}</strong>
+        <span class="oa-cost">{peer} / {n}<small>{t('HiGHS · Feasible', 'HiGHS · 可行解')}</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
 def overview(t, report):
     data = study()
     rows = []
@@ -241,6 +290,7 @@ def overview(t, report):
     note = t('Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score.',
              '改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。')
     rows.append(_challenge_row(t, report))
+    rows.append(_support_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -342,6 +392,43 @@ def _challenge_evidence(t):
             'v39 增加了二元变量翻转搜索，并用线性松弛引导邻域搜索。两版 CLI 都只用 HiGHS 求连续松弛，解和界均经过精确核验。独立运行的 HiGHS 列采用求解器自报的数值结果。对照结论仅适用于本题组和时限。')}</p>'''
 
 
+def _support_evidence(t):
+    data = support()
+    n, ties, costs = data['models'], data['v39_cost']['tie'], data['highs_cost']
+    labels = (
+        ('point', t('Feasible solution', '可行解')),
+        ('bounded', t('Finite lower bound', '有限下界')),
+        ('tight', t('Gap ≤ 1%', '上下界差距 ≤ 1%')),
+        ('optimal', t('Optimal', '最优')),
+    )
+    rows = []
+    for field, label in labels:
+        cells = ''.join(f'<td>{data[engine][field]}/{n}</td>' for engine in ('v39', 'v40', 'highs'))
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    strength = json.loads((SUPPORT / 'strength.json').read_text())
+    params, levels = strength['protocol'], strength['levels']
+    interval, gcd, full = (levels[key]['rejected'] for key in ('interval', 'gcd', 'full'))
+    false = levels['full']['false_deletions']
+    return f'''<h3 id="round-40">v40 · {t('Integer equality pruning on synthetic models', '整数等式剪枝在合成题上的表现')}</h3>
+      <p>{t(f'We generated {n} feasible models for a separate test outside MIPLIB. Each solver had two cold starts per model, with 10 seconds each. Both runs must qualify. The protocol sets no threshold for a win.',
+            f'本轮独立生成 {n} 道已知可行的合成题，与 MIPLIB 真题分开统计。每个求解器每题冷启动两次，每次限时 10 秒。两次均达标才计入。实验未预设胜负门槛。')}</p>
+      <div class="table-wrap"><table id="v40-comparison">
+        <thead><tr><th scope="col">{t('Both runs', '两次均满足')}</th><th scope="col">v39</th>
+        <th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{''.join(rows)}</tbody>
+      </table></div>
+      <p>{t(f'Comparing the worse cost across two runs, v40 tied v39 on {ties} models. Where both v40 and HiGHS found solutions consistently, v40 had lower cost on {costs["win"]}, tied on {costs["tie"]} and cost more on {costs["loss"]}.',
+            f'取两次中较高的成本比较，v40 与 v39 在 {ties} 题上持平。只看 v40 和 HiGHS 都稳定找到解的题，v40 的成本有 {costs["win"]} 题更低、{costs["tie"]} 题持平、{costs["loss"]} 题更高。')}
+         {t('The CLI checks solutions and bounds exactly. HiGHS reports numerical results. Without external optima we compare each solver’s worst cost U and weakest lower bound L using |U − L| / max(1, |U|).',
+            'CLI 精确核验解和界，HiGHS 自报数值结果。合成题没有外部参考最优值。对每个求解器，取较高成本 U 和较弱下界 L，按 |U − L| / max(1, |U|) 计算差距。')}</p>
+      <p><b>{t('What the pruning removes', '剪枝能排除哪些取值')}</b>
+         {t('For a bounded integer equality, v40 tries each binary value and asks whether the remaining terms can reach the required sum. It groups equal weights, tests divisibility and tracks reachable sums in a bitset. It keeps a choice if the computation hits its limit.',
+            '对有界整数等式，v40 分别试取 0 和 1，检查剩余各项能否凑出所需的和。算法合并相同权重，检查整除性，再用位集记录可达的和。计算触及上限时保留尚未排除的取值。')}</p>
+      <p><a href="rsi-v40/strength.json">{t('Single-row enumeration', '单行穷举')} (JSON)</a> · {t(
+          f'We enumerated all assignments for up to {params["max_binary_slots"]} binary terms with weights {params["min_weight"]}–{params["max_weight"]}. Of {strength["queries"]:,} target sums tested, {strength["impossible"]:,} were unreachable. Interval checks ruled out {interval:,}, the stronger divisibility stage ruled out {gcd:,} and the full test ruled out {full:,} with {false:,} false exclusions. This measures pruning on one row. It cannot establish feasibility of the full model or a speedup.',
+          f'对最多 {params["max_binary_slots"]} 个二元项、权重为 {params["min_weight"]} 至 {params["max_weight"]} 的所有组合，枚举全部赋值。共检查 {strength["queries"]:,} 个目标和，其中 {strength["impossible"]:,} 个不可达。单用区间能排除 {interval:,} 个，加入整除等检查后累计排除 {gcd:,} 个，完整算法累计排除 {full:,} 个，误删 {false:,} 个。这只衡量单行剪枝能力，无法据此断言整题可行或求解更快。')}</p>'''
+
+
 def evidence(lang):
     def t(en, zh):
         return en if lang == 'en' else zh
@@ -389,5 +476,6 @@ def evidence(lang):
       <p><b>v38 hybrid</b> · {t(f'The MILP limits rose from 3,072 columns and 6,144 rows to 8,192 columns and 16,384 rows. On the 31 additional models the hybrid run found {expanded["feasible"]} feasible solutions and {expanded["bounded"]} finite lower bounds. Of {larger["references"]} models with a published optimum, {larger["near"]} were within 1% in default mode and {expanded["near"]} in hybrid mode. These cases are scored separately.',
             f'混合整数规划规模上限从 3,072 列、6,144 行放宽到 8,192 列、16,384 行。新增的 31 题中，混合模式有 {expanded["feasible"]} 题找到可行解，{expanded["bounded"]} 题得到有限下界。已公布最优值的 {larger["references"]} 题中，默认模式有 {larger["near"]} 题、混合模式有 {expanded["near"]} 题距参考值不超过 1%。新增题单独计分。')}</p>
       {_challenge_evidence(t)}
+      {_support_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

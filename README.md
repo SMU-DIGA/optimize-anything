@@ -10,6 +10,8 @@ Our current prototype is a Rust command-line tool for turning a decision into a 
 
 **Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
 
+**[RSI v40 · Purchase plans and integer equality proofs](docs/rsi-v40/README.md)** · Solve and verify two examples differing by one stock constraint. The default CLI delivered consistent plans on 22/38 earlier models, up from 18/38. On 20 new synthetic applications both versions delivered 19 plans and proved 5 optimal. HiGHS reported 20 and 15.
+
 **[RSI v39 · Integer search against HiGHS](docs/rsi-v39/README.md)** · The default CLI adds binary flips and LP-guided neighborhoods. On new models the number within 1% in every run rose from 1/38 to 5/38. HiGHS reached 7/38. One reference conflict limits the comparison to diagnostics.
 
 **[RSI v24–v38 · Sparse MPS](docs/rsi-v38/README.md)** · The Release build supports `oa solve model.mps` with Python, NumPy and HiGHS. By default HiGHS solves continuous LPs. Use `--hybrid` to also request integer candidates. Native JSON solving needs none of these dependencies. [Setup and example](docs/rsi-v31/README.md).

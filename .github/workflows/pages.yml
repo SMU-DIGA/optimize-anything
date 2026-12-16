@@ -17,6 +17,7 @@ on:
       - 'tools/rsi/**'
       - 'tests/public_docs_smoke.py'
       - 'tests/comparison/**'
+      - 'tests/benchmarks/**'
 
 permissions:
   contents: read
@@ -43,6 +44,11 @@ jobs:
           python3 -S -m tools.benchmarks.challenge39 --check
           python3 -S -m tools.benchmarks.development39 --check
           python3 -S tools/benchmarks/fresh39_reserve.py --check
+          python3 -S -m tools.benchmarks.transfer40 --replay
+          python3 -S -m tools.benchmarks.row_strength40 --check
+          python3 -S -m tools.benchmarks.ablation40 --check
+          python3 -S -m tools.benchmarks.audit40 --check
+          python3 -S -m unittest discover -s tests/benchmarks
           python3 -S tools/benchmarks/audit.py
           python3 -S tools/benchmarks/coverage.py --check
           python3 -S tools/benchmarks/deadlines.py --check

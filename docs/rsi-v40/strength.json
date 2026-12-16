@@ -1,0 +1,49 @@
+{
+  "assignments": 242815,
+  "conventional_gcd": {
+    "missed_deletions": 37622,
+    "rejected": 14441,
+    "rule": "Interval and divisibility by the gcd of all weights."
+  },
+  "impossible": 52063,
+  "levels": {
+    "full": {
+      "complement_mismatches": 0,
+      "false_deletions": 0,
+      "missed_deletions": 0,
+      "rejected": 52063,
+      "scale_mismatches": 0
+    },
+    "gcd": {
+      "complement_mismatches": 0,
+      "false_deletions": 0,
+      "missed_deletions": 15965,
+      "rejected": 36098,
+      "scale_mismatches": 0
+    },
+    "interval": {
+      "complement_mismatches": 0,
+      "false_deletions": 0,
+      "missed_deletions": 42053,
+      "rejected": 10010,
+      "scale_mismatches": 0
+    }
+  },
+  "possible_sha256": "4d53b0e1b8365af2f8fd98d76ca9b89e805adfef08a5ba21c1159fb0cb7d2582",
+  "protocol": {
+    "demands": "Every integer from -1 to sum(weights)+1 inclusive.",
+    "full": "Bounded bitset after the gcd stage. No resource limit binds here.",
+    "gcd": "Mirrored target, eligible weights only, single-weight capacity test.",
+    "max_binary_slots": 6,
+    "max_weight": 9,
+    "min_weight": 1,
+    "oracle": "All binary assignments to unmerged slots.",
+    "population": "Every multiset, including the empty multiset.",
+    "scale": 10007
+  },
+  "queries": 150150,
+  "reachable": 98087,
+  "rows": 5005,
+  "scope": "Residual demand in one bounded integer equality. No global feasibility claim.",
+  "version": "v40"
+}

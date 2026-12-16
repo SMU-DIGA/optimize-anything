@@ -33,6 +33,38 @@ fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn show_conflict(values: &Value) {
+    let preview = &values["conflict_preview"];
+    let describe = |row: &Value| {
+        let position = row["row"].as_u64().unwrap_or_default() + 1;
+        match row["equation"].as_str() {
+            Some(eq) => format!("约束 {position}（{}）", safe_text(eq)),
+            None => format!("约束 {position}"),
+        }
+    };
+    println!("已证明原模型无可行解。以下约束按 MPS 中的顺序从 1 编号，跳过 N 行。");
+    if let Some(steps) = preview["steps"].as_array() {
+        for step in steps {
+            let j = step["column"].as_u64().unwrap_or_default() as usize;
+            let name = values["columns"][j].as_str().unwrap_or("?");
+            let v = step["value"].as_str().unwrap_or("?");
+            let label = if name.len() > 64 {
+                format!("第 {} 列", j + 1)
+            } else {
+                name.escape_debug().to_string()
+            };
+            println!("{} 要求 {label} 取值为 {v}。", describe(step));
+        }
+    }
+    if let Some(count @ 1..) = preview["omitted"].as_u64() {
+        println!("省略其余 {count} 步推导，完整过程见证书。");
+    }
+    println!(
+        "{} 在全部推导条件和变量范围内无法满足。",
+        describe(&preview["conflict"])
+    );
+}
+
 fn show_result(claim: &str, values: &Value) {
     // Only an accepted point authorizes showing an assignment. A valid
     // lower-bound certificate also exits successfully but delivers no plan.
@@ -43,6 +75,9 @@ fn show_result(claim: &str, values: &Value) {
         "certified_global_gap" => "已精确核验可行方案。与最优值的误差不超过下方的绝对差距。",
         "exact_feasible" => "已精确核验可行方案。尚未证明最优，也没有误差上界。",
         "certified_lower_bound" => "仅核验了目标值下界，尚无可用方案。原模型是否可行仍未知。",
+        "exact_infeasible" if values["conflict_preview"].is_object() => {
+            return show_conflict(values);
+        }
         "exact_infeasible" => {
             "已证明原模型无可行解。请核对变量范围和约束，尤其是整数等式中的小数精度。"
         }

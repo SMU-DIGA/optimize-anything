@@ -23,6 +23,7 @@ GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
     ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
+    ('docs/rsi-v40/README.md', 'docs/rsi-v40/README.zh-CN.md'),
     ('docs/README.md', 'docs/README.zh-CN.md'),
     ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
     ('docs/benchmarks/README.md', 'docs/benchmarks/README.zh-CN.md'),
@@ -140,6 +141,16 @@ class PublicDocs(unittest.TestCase):
             self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
             radar, folds = gap.split('<div class="folds">', 1)
+            app = json.loads((ROOT / 'docs/rsi-v40/transfer.json').read_bytes())
+            study = radar.split('id="equality-study"', 1)[1].split('id="highs-challenge"', 1)[0]
+            self.assertIn('href="#equality-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertEqual(re.findall(r'<td>(\d+/\d+)<i', study), [
+                f'{app[e][field]}/{app["models"]}' for field in ('point', 'tight', 'optimal')
+                for e in ('v39', 'v40', 'highs')])
+            for token in ('22/38', '15,965', '809', '777', '1.24%', '83.5%', 'blending-4'):
+                self.assertIn(token, study)
+            for name in ('transfer', 'regression', 'ablation'):
+                self.assertIn('docs/rsi-v40/' + name + '.csv', links)
             report = json.loads((ROOT / 'docs/rsi-v39/summary.json').read_text())
             self.assertIn('docs/rsi-v39/results.csv', links)
             fresh = radar.split('id="highs-challenge"', 1)[1].split('</table>', 1)[0]
@@ -187,13 +198,13 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 40):
+                    for version in range(11, 41):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     self.assertIn('id="mps-release"', content)
                     release = content.split('id="mps-release"', 1)[1].split('</section>', 1)[0]
                     for token in ('v32', 'v33', 'v34', 'Plotkin', 'v34 hybrid',
                                   'v35', 'v36', 'v37', 'v38', 'v38 hybrid', '8,192', '16,384',
-                                  'v39', 'HiGHS', 'id="v39-comparison"'):
+                                  'v39', 'HiGHS', 'id="v39-comparison"', 'v40', 'id="v40-comparison"'):
                         self.assertIn(token, release)
                     self.assertNotIn('cannot certify infeasibility', release)
                     self.assertNotIn('无法证明模型不可行', release)
@@ -362,12 +373,14 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
         self.assertIn('docs/scorecard/scorecard.json', Page(content).links)
         cvrp = card['families']['combinatorial']
-        latest = max(int(path.parent.name[5:]) for path in (ROOT / 'docs').glob('rsi-v[0-9]*/summary.json'))
+        latest = max(int(path.parent.name[5:]) for filename in ('summary.json', 'transfer.json')
+                     for path in (ROOT / 'docs').glob(f'rsi-v[0-9]*/{filename}'))
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
         self.assertEqual(card['release']['version'], 'v38')
-        self.assertEqual(card['latest_round'], 39)
+        self.assertEqual(card['latest_round'], 40)
         self.assertEqual(card['challenge'], json.loads((ROOT / 'docs/rsi-v39/summary.json').read_text()))
+        self.assertEqual(card['support'], json.loads((ROOT / 'docs/rsi-v40/transfer.json').read_text()))
         release = json.loads((ROOT / 'docs/rsi-v31/summary.json').read_text())
         retest = json.loads((ROOT / 'docs/rsi-v34/summary.json').read_text())
         recent = retest['stages']
@@ -688,8 +701,9 @@ class PublicDocs(unittest.TestCase):
 
     def check_solver_comparison(self, block, report):
         mps, extra = block.split('id="mps-comparison"', 1)[1].split('<h3>', 1)[0].split('id="mps-expanded"')
-        for version in ('v31', 'v34', 'v38', 'v39'):
-            files = ('summary.json', 'results.csv', 'protocol.json')
+        for version in ('v31', 'v34', 'v38', 'v39', 'v40'):
+            files = (('transfer.json', 'transfer.csv', 'transfer-protocol.json', 'strength.json')
+                     if version == 'v40' else ('summary.json', 'results.csv', 'protocol.json'))
             for name in files + (('expanded.csv',) if version == 'v38' else ()):
                 path = f'docs/rsi-{version}/' + name
                 self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
@@ -821,7 +835,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'RSI v24–v39', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v40', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -1009,6 +1023,28 @@ class PublicDocs(unittest.TestCase):
                         f'{ours["quality"]-old["quality"]:+}', f'{peer["quality"]}/{known}',
                         f'{ours["point"]}/{known}', f'{peer["point"]}/{known}'])
 
+        # This independent synthetic panel has no acceptance criterion or reference optima.
+        transfer = ROOT / 'docs/rsi-v40'
+        support = json.loads((transfer / 'transfer.json').read_text())
+        strength = json.loads((transfer / 'strength.json').read_text())
+        protocol = json.loads((transfer / 'transfer-protocol.json').read_text())
+        with (transfer / 'transfer.csv').open(newline='') as stream:
+            panel = list(csv.DictReader(stream))
+        self.assertEqual((len(panel), support['models'], protocol['repeats'], protocol['wall_seconds']),
+                         (20, 20, 2, 10))
+        self.assertEqual({r['sha256'] for r in panel}, {r['sha256'] for r in protocol['models']})
+        engines = ('v39', 'v40', 'highs')
+        support_cells = []
+        for field in ('point', 'bounded', 'tight', 'optimal'):
+            for engine in engines:
+                total = sum(int(r[f'{engine}_{field}']) for r in panel)
+                if field == 'point':
+                    self.assertEqual(total, sum(r[f'{engine}_points'] == '2' for r in panel))
+                self.assertEqual(total, support[engine][field])
+                support_cells.append(f'{total}/20')
+        before, after, highs = (support[e]['point'] for e in engines)
+        changes.append([f'{before}→{after}/20', f'{after-before:+}', f'{highs}/20'])
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -1073,10 +1109,13 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 40))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 41))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 choices = ('Missed', 'Passed') if name in ('index.html', 'docs/rsi.html') else ('未通过', '通过')
+                self.assertIn('Synthetic' if choices[0] == 'Missed' else '合成题', rows[-1])
+                for choice in choices:
+                    self.assertNotIn(choice, rows[-1])
                 for i, (row, values) in enumerate(zip(rows, changes), 1):
                     self.assertRegex(row, rf'href="[^"]*#round-{i}"')
                     if i in decisions:
@@ -1098,6 +1137,16 @@ class PublicDocs(unittest.TestCase):
                 table = detail.split('id="v39-comparison"', 1)[1].split('</table>', 1)[0]
                 self.assertRegex(table, r'(?s)<thead>.*?v38.*?v39.*?HiGHS.*?</thead>')
                 self.assertEqual(re.findall(r'<td>(\d+/\d+)</td>', table), challenge_cells)
+                detail = content.split('id="round-40"', 1)[1].split('</section>', 1)[0]
+                table = detail.split('id="v40-comparison"', 1)[1].split('</table>', 1)[0]
+                self.assertRegex(table, r'(?s)<thead>.*?v39.*?v40.*?HiGHS.*?</thead>')
+                self.assertEqual(re.findall(r'<td>(\d+/\d+)</td>', table), support_cells)
+                for choice in choices:
+                    self.assertNotIn(choice, detail)
+                self.assertIn('rsi-v40/strength.json', Page(detail).links)
+                for count in (strength['queries'], strength['impossible'],
+                              *(level['rejected'] for level in strength['levels'].values())):
+                    self.assertIn(f'{count:,}', detail)
                 gap = gap.split('<details id="legacy-gap">', 1)[1]
                 self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
                 self.assertIn('27.5%', gap)

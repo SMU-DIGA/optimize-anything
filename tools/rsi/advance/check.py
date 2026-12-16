@@ -101,6 +101,34 @@ def canonical(p, proof):
     return upper, lower
 
 
+def _conflict_preview(p, certificate):
+    """Bounded display data, derived only after independent replay.
+
+    Use zero-based constraint positions as in the certificate, omitting
+    free N rows. Do not print a truncated formula as if it were complete.
+    """
+    def describe(index):
+        rhs, row, _ = p['rows'][int(index)]
+        result = dict(row=int(index))
+        if len(row) > 10:
+            return result
+        parts = []
+        for j, a in row.items():
+            name = p['names'][j]
+            if len(name) > 32 or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', name):
+                return result
+            sign = (' - ' if parts else '-') if a < 0 else (' + ' if parts else '')
+            parts.append(sign + ('' if abs(a) == 1 else str(abs(a)) + '*') + name)
+        equation = ''.join(parts) + ' = ' + str(rhs)
+        if len(equation) <= 120:
+            result['equation'] = equation
+        return result
+
+    steps = certificate['trail']
+    preview = [dict(describe(i), column=int(j), value=v) for i, j, v in steps[:8]]
+    return dict(steps=preview, omitted=len(steps)-len(preview), conflict=describe(certificate['row']))
+
+
 def report(p, proof):
     # A contradiction is a separate conclusion. It has neither a solution
     # nor a finite objective and cannot be attached to a point or price.
@@ -108,8 +136,11 @@ def report(p, proof):
         from advance import propagate
         require(any(p['integer']) and propagate.verify(p, proof['contradiction']) is True,
                 'Unproved contradiction')
-        return dict(accepted=True, claim='exact_infeasible', objective=None, global_bound=None,
-                    absolute_gap=None, solution=None, columns=p['names'], kernel_formally_verified=False)
+        result = dict(accepted=True, claim='exact_infeasible', objective=None, global_bound=None,
+                      absolute_gap=None, solution=None, columns=p['names'], kernel_formally_verified=False)
+        if proof['contradiction'].get('kind') == 'equality_support':
+            result['conflict_preview'] = _conflict_preview(p, proof['contradiction'])
+        return result
     upper, lower = canonical(p, proof)
     gap = None
     if upper is None:

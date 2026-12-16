@@ -39,6 +39,18 @@ def recover(p, model, end):
             return
 
 
+def _intersect(lower, upper, bounds, fixed):
+    # An integer LP column with e.g. [-0.2, 1.2] has two integer values.
+    # The LP may have split it before the row filter fixes it as a bit.
+    for j, (lo, hi) in bounds.items():
+        if j in fixed:
+            if not lo <= fixed[j] <= hi:
+                return False
+        else:
+            lower[j], upper[j] = lo, hi
+    return True
+
+
 def first(p, end, *, level='full', max_lp=1200, stats=None, system=None):
     """Only change LP bounds. The 'off' control shares the same branching rule."""
     if monotonic() >= end or max_lp < 1:
@@ -77,8 +89,8 @@ def first(p, end, *, level='full', max_lp=1200, stats=None, system=None):
         if fixed:
             cols = np.fromiter(fixed, dtype=np.int32)
             lower[cols] = upper[cols] = np.fromiter(fixed.values(), dtype=float)
-        for j, (l, u) in bounds.items():
-            lower[j], upper[j] = l, u
+        if not _intersect(lower, upper, bounds, fixed):
+            return
         if model.changeColsBounds(n, idx, lower, upper) != ok:
             return
         left = end - monotonic()

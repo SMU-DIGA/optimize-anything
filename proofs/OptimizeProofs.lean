@@ -6,6 +6,7 @@ import OptimizeProofs.BoundedSearch
 import OptimizeProofs.FiniteIP
 import OptimizeProofs.Inventory
 import OptimizeProofs.Propagation
+import OptimizeProofs.RowSupport
 import OptimizeProofs.CutPacking
 import OptimizeProofs.Anytime
 import OptimizeProofs.IntegerKernel

@@ -209,6 +209,49 @@ class Mps(unittest.TestCase):
         if NUMERIC:
             self.assertEqual(self.round_trip(raw)['result']['status'], 'exact_infeasible')
 
+    def test_verified_conflict_explains_the_stock_constraint(self):
+        raw = (ROOT / 'docs/rsi-v40/shortage.mps').read_bytes()
+        cert = dict(kind='equality_support', row='2', trail=[['0', '0', '1'], ['1', '6', '0']])
+        checked = self.verify(raw, witness(raw, contradiction=cert))
+        preview = checked['conflict_preview']
+        self.assertEqual(preview['conflict'], dict(row=2, equation='RESERVE = 1'))
+        text = self.text_output('verify', self.cert, '--model', self.model)
+        self.assertIn('X + 2*A + 3*B + 3*C + 5*D + 5*E = 9', text)
+        self.assertIn('要求 X 取值为 1', text)
+        self.assertIn('要求 RESERVE 取值为 0', text)
+        self.assertIn('约束 3（RESERVE = 1）', text)
+        self.assertIn('无法满足', text)
+        # A variable named like an expression must never produce a misleading formula.
+        raw = raw.replace(b'RESERVE', b'X+Y')
+        checked = self.verify(raw, witness(raw, contradiction=cert))
+        self.assertEqual(checked['conflict_preview']['conflict'], dict(row=2))
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_kit_purchase_and_shortage(self):
+        examples = ROOT / 'docs/rsi-v40'
+        kits = (examples / 'kits.mps').read_bytes()
+        shortage = (examples / 'shortage.mps').read_bytes()
+        self.assertEqual(kits.replace(b'R HOLD 0', b'R HOLD 1'), shortage)
+        result = self.round_trip(kits)['result']
+        self.assertEqual(result['status'], 'exact_integer_optimal')
+        self.assertEqual((result['objective'], result['global_bound'], result['absolute_gap']),
+                         ('9', '9', '0'))
+        self.assertEqual(dict(zip(result['columns'], result['solution'], strict=True)),
+                         dict(X='1', A='0', B='1', C='0', D='1', E='0', RESERVE='0'))
+
+        solved = self.round_trip(shortage)
+        self.assertEqual(solved['result']['status'], 'exact_infeasible')
+        self.assertIsNone(solved['result']['solution'])
+        bundle = solved['bundle']
+        proof = bundle['evidence']['contradiction']
+        self.assertEqual(proof['kind'], 'equality_support')
+        self.assertTrue(proof['trail'])
+        self.assertIn('约束 3（RESERVE = 1）', self.text_output('solve', self.model))
+        # Keep the model digest intact but reverse the first forced binary choice.
+        first = proof['trail'][0]
+        first[2] = '1' if first[2] == '0' else '0'
+        self.verify(shortage, bundle, reject=True)
+
     def test_split_checks_both_integer_children(self):
         root = dict(point=['0', '1'], prices=['1/2', '1/2'])
         split = dict(column='0', floor='0', left=['0', '1'], right=['1', '0'])

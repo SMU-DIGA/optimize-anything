@@ -42,7 +42,23 @@
         <aside><strong>MILP counts (OA / Best observed) · Optimal 8 / 5 · Infeasible 2 / 1 · Own gap ≤1% 8 / 8</strong><p>For each target and model, count a pass if either COPT or HiGHS met it in every run. This combination does not describe one solver or establish a world record.</p></aside></article>
       <p class="note">Further out is better. The 1% targets compare cost and bound separately with the optimum. When its magnitude is below 1, the limit is 0.01 in absolute units. A conclusion means optimal or infeasible. OA checks exact certificates. Peers report numerical results.</p>
       </section>
-<div id="highs-challenge" class="box">
+<div id="equality-study" class="box">
+      <div class="kicker">RSI v40 · 20 new synthetic MILPs · 2×10&nbsp;s</div>
+      <h3>HiGHS reported 10 more optima on the new applications</h3>
+      <table aria-label="Two runs on each synthetic application">
+        <thead><tr><th scope="col">Both runs</th>
+        <th scope="col">v39</th><th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">Feasible plan</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr><tr><th scope="row">Optimal</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr></tbody>
+      </table>
+      <p>Staffing, production, shipping and blending. Results held steady from v39. By worst cost, v40 beat HiGHS on 1, tied on 6 and lost on 12. Only HiGHS delivered a plan for the remaining blending model. OA checks exact certificates. HiGHS reports numerical results. Each gap uses that solver’s own bound.</p>
+      <p><b>Cost to the user</b> · Across 19 shared successes, the median v40 premium over HiGHS was 1.24%. It reached 83.5% on blending-4.</p>
+      <p><b>Previously seen MILPs · 3 × 10 s</b> · Consistent plans rose from 18/38 to 22/38. Within 1% of published optima stayed at 5/38. The earlier HiGHS rerun reached 23/38 and 8/38. One disputed reference remains in the denominator.</p>
+      <p><b>What the algorithm adds</b> · On small equalities, the bitset ruled out 15,965 more impossible sums than the strengthened gcd test. On 9 earlier misses, interval filtering alone reduced LP calls from 809 to 777. The bitset added no further savings. Improving cost after the first plan remains the priority.</p>
+      <p><a href="../rsi-v40/transfer.csv">New applications ↓</a> ·
+        <a href="../rsi-v40/regression.csv">Earlier models ↓</a> ·
+        <a href="../rsi-v40/ablation.csv">Filter comparison ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v40/README.md">Examples and proof ↗</a></p>
+    </div><div id="highs-challenge" class="box">
         <div class="kicker">RSI v39 · 42 new MILPs across 30 held-out groups · 3 × 10 s · Diagnostic only</div>
         <h3>HiGHS reached the 1% target on 2 more models</h3>
         <table aria-label="All three runs must qualify">

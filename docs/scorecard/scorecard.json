@@ -2307,7 +2307,281 @@
       "tools/benchmarks/challenge_cli.py": "bfa9b793332c4f75fdde10c15051171f1d640bc70afe85dd7907ca53db4fefca"
     }
   },
-  "latest_round": 39,
+  "support": {
+    "by_group": {
+      "blending": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 1643.437,
+          "optimal": 4,
+          "point": 5,
+          "tight": 4,
+          "time_limits": 2,
+          "wall_limits": 0
+        },
+        "highs_cost": {
+          "loss": 4,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 1,
+          "tie": 0,
+          "win": 0
+        },
+        "models": 5,
+        "trials": 30,
+        "v39": {
+          "bounded": 5,
+          "median_ms": 1633.555,
+          "optimal": 0,
+          "point": 4,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v39_cost": {
+          "loss": 0,
+          "neither": 1,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v40": {
+          "bounded": 5,
+          "median_ms": 1714.29,
+          "optimal": 0,
+          "point": 4,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "factory": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 2295.322,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_cost": {
+          "loss": 4,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 0
+        },
+        "models": 5,
+        "trials": 30,
+        "v39": {
+          "bounded": 5,
+          "median_ms": 1726.48,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v39_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40": {
+          "bounded": 5,
+          "median_ms": 1564.408,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "freight": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 8743.584,
+          "optimal": 1,
+          "point": 5,
+          "tight": 1,
+          "time_limits": 8,
+          "wall_limits": 0
+        },
+        "highs_cost": {
+          "loss": 4,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 1
+        },
+        "models": 5,
+        "trials": 30,
+        "v39": {
+          "bounded": 5,
+          "median_ms": 5170.225,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v39_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40": {
+          "bounded": 5,
+          "median_ms": 5216.52,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "roster": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 169.211,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "models": 5,
+        "trials": 30,
+        "v39": {
+          "bounded": 5,
+          "median_ms": 197.418,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v39_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40": {
+          "bounded": 5,
+          "median_ms": 166.576,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      }
+    },
+    "highs": {
+      "bounded": 20,
+      "median_ms": 1759.403,
+      "optimal": 15,
+      "point": 20,
+      "tight": 15,
+      "time_limits": 10,
+      "wall_limits": 0
+    },
+    "highs_cost": {
+      "loss": 12,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 1,
+      "tie": 6,
+      "win": 1
+    },
+    "models": 20,
+    "note": "Synthetic models with feasible constructions. No external optima. Tight requires the worst objective and weakest lower bound within 1% of the former using max(1, absolute objective). CLI endpoints are exact and HiGHS is numerical. Median of model medians in milliseconds. Separate sessions and concurrent queues make timings indicative only.",
+    "proofs": 20,
+    "runs": {
+      "highs": {
+        "binary_sha256": null,
+        "collector_sha256": "e755d10597e0cc8236e5ecc62ce7a625f767940c22b9cd3284b88a487ac25771",
+        "engine": "highs",
+        "machine": "arm64",
+        "protocol_sha256": "26ab5c71cf9ee89c05384f9e1ff23f45331bf5e0f6b1d42e19b45898ddb3e84c",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v39": {
+        "binary_sha256": "dd7053d6fdd527d5e43905a16d24ed0c5246be4eba9b883c5656f895bd22c20c",
+        "collector_sha256": "e755d10597e0cc8236e5ecc62ce7a625f767940c22b9cd3284b88a487ac25771",
+        "engine": "v39",
+        "machine": "arm64",
+        "protocol_sha256": "26ab5c71cf9ee89c05384f9e1ff23f45331bf5e0f6b1d42e19b45898ddb3e84c",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v40": {
+        "binary_sha256": "00388d84c50169974e85f2869fa966f44a46f8a7a8339eca3f5daaf8a53027eb",
+        "collector_sha256": "e755d10597e0cc8236e5ecc62ce7a625f767940c22b9cd3284b88a487ac25771",
+        "engine": "v40",
+        "machine": "arm64",
+        "protocol_sha256": "26ab5c71cf9ee89c05384f9e1ff23f45331bf5e0f6b1d42e19b45898ddb3e84c",
+        "python": "3.10.10",
+        "system": "Darwin"
+      }
+    },
+    "sha256": {
+      "transfer-protocol.json": "26ab5c71cf9ee89c05384f9e1ff23f45331bf5e0f6b1d42e19b45898ddb3e84c",
+      "transfer-trials.jsonl.gz": "e490557e26003d62dc8d15fad69edc28d6cdea8757c7721dd7dfe9459f6201ca",
+      "transfer.csv": "cc8d7d71b3dbe388332770510b18103578de8f5717d9af690b62c24872e88db7"
+    },
+    "trials": 120,
+    "v39": {
+      "bounded": 20,
+      "median_ms": 1653.609,
+      "optimal": 5,
+      "point": 19,
+      "tight": 5,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "v39_cost": {
+      "loss": 0,
+      "neither": 1,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 19,
+      "win": 0
+    },
+    "v40": {
+      "bounded": 20,
+      "median_ms": 1639.349,
+      "optimal": 5,
+      "point": 19,
+      "tight": 5,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "version": "v40"
+  },
+  "latest_round": 40,
   "full": 12,
   "part": 31,
   "none": 16,

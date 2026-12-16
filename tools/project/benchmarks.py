@@ -184,11 +184,17 @@ def render(lang, guide, report, families, dashboard):
     timed = full['metrics']
     trial = release.challenge()
     current, peer, known = trial['v39'], trial['highs'], trial['known']
+    apps = release.support()
+    candidate, rival, size = apps['v40'], apps['highs'], apps['models']
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
-      <h3>RSI v39 · {t('10 seconds on each new MILP', '混合整数新题，每次 10 秒')}</h3>
+      <h3>RSI v40 · {t('Synthetic applications', '合成应用题')} · 2 × 10 s</h3>
+      <p>{t(f'The default CLI delivered feasible plans twice on <b>{candidate["point"]}/{size}</b> and proved optimality twice on <b>{candidate["optimal"]}/{size}</b>. HiGHS reported {rival["point"]}/{size} and {rival["optimal"]}/{size}. Median times were {candidate["median_ms"]/1000:.2f} s and {rival["median_ms"]/1000:.2f} s across separate sessions. A solver can return early with an open gap.',
+            f'默认 CLI 两次都能给出可行方案的有 <b>{candidate["point"]}/{size}</b>，两次都能证明最优的有 <b>{candidate["optimal"]}/{size}</b>。HiGHS 分别报告 {rival["point"]}/{size} 和 {rival["optimal"]}/{size}。两批运行的中位用时分别为 {candidate["median_ms"]/1000:.2f} 秒和 {rival["median_ms"]/1000:.2f} 秒，提前返回时可能仍未证明最优。')}
+        <a href="#equality-study">{t('Compare quality and costs', '查看质量与成本差距')} →</a></p>
+      <h3>RSI v39 · {t('10 seconds on each held-out MILP', '混合整数留出题，每次 10 秒')}</h3>
       <p>{t(f'Across {trial["models"]} models, the default CLI reached {current["closed"]} undisputed optimal or infeasible conclusions in every repeat. HiGHS reported {peer["closed"]}. On the {known} with published optima, the CLI returned solutions within 1% on <b>{current["quality"]}/{known}</b>, against <b>{peer["quality"]}/{known}</b> for HiGHS. One reference conflict limits these figures to diagnostics.',
             f'{trial["models"]} 道新题中，三次都能判定最优或不可行且与参考结论一致的，默认 CLI 有 {current["closed"]} 题，HiGHS 报告 {peer["closed"]} 题。在 {known} 道有公开参考最优值的题中，三次都能交付距参考值 1% 以内解的，默认 CLI 有 <b>{current["quality"]}/{known}</b>，HiGHS 有 <b>{peer["quality"]}/{known}</b>。一题存在参考冲突，本轮仅作诊断。')}
         <a href="#highs-challenge">{t('See the new models', '查看新题对照')} →</a></p>

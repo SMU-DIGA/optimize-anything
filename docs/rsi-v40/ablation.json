@@ -1,0 +1,80 @@
+{
+  "archive_sha256": "8fd4886785bf9b01545f28a95d31d2a5fb9e81e18945dcd58e0234c33b3bce9a",
+  "comparisons": {
+    "pilot": {
+      "full": {
+        "conflicts": 49,
+        "implied": 21323,
+        "models": 9,
+        "point": 4,
+        "scans": 22909,
+        "solves": 777
+      },
+      "gcd": {
+        "conflicts": 49,
+        "implied": 21323,
+        "models": 9,
+        "point": 4,
+        "scans": 22909,
+        "solves": 777
+      },
+      "interval": {
+        "conflicts": 49,
+        "implied": 21323,
+        "models": 9,
+        "point": 4,
+        "scans": 22951,
+        "solves": 777
+      },
+      "off": {
+        "conflicts": 0,
+        "implied": 0,
+        "models": 9,
+        "point": 4,
+        "scans": 0,
+        "solves": 809
+      }
+    },
+    "synthetic": {
+      "full": {
+        "conflicts": 0,
+        "implied": 3863,
+        "models": 20,
+        "point": 16,
+        "scans": 1594,
+        "solves": 1140
+      },
+      "gcd": {
+        "conflicts": 0,
+        "implied": 3863,
+        "models": 20,
+        "point": 16,
+        "scans": 1594,
+        "solves": 1140
+      },
+      "interval": {
+        "conflicts": 0,
+        "implied": 3863,
+        "models": 20,
+        "point": 16,
+        "scans": 1594,
+        "solves": 1140
+      },
+      "off": {
+        "conflicts": 0,
+        "implied": 0,
+        "models": 20,
+        "point": 16,
+        "scans": 0,
+        "solves": 1140
+      }
+    }
+  },
+  "max_lp_calls": 128,
+  "scope": "One standalone first-point dive per case and level, fixed LP-call cap. Same priority and seed. No CLI portfolio, wall-time ranking or reference objective.",
+  "source": {
+    "ablation40.py": "1e47349882a17c79d0afb02053f5cfbed697ec69fec8654a253cddc9f4e58cf5",
+    "search40.py": "3431a31263df69361b00d7257e8b8558e920435a697474ccf075488874ebe613",
+    "support40.py": "ce1aad8e33928d63fce949aeec0abb54973e3a4b951ce9b919cc1f014331198e"
+  }
+}
