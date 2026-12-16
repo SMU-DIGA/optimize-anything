@@ -8,11 +8,12 @@ from time import monotonic
 from advance import check
 
 
-def solve(raw, start, hybrid=False, trace=False, joint=False):
+def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False):
     p = check.read(raw)
     discrete = any(p['integer'])
     end = start + 8.7
     stages = {}
+    tree_result = dict(ran=False)
     joint_result = dict(ran=False, before=None, improved_objective=None)
     def record(stage, proof):
         if trace:
@@ -198,6 +199,31 @@ def solve(raw, start, hybrid=False, trace=False, joint=False):
                 if upper is None or lower != upper:
                     strengthen(separate42.propose(p, min(until, monotonic()+1.25)))
                     record(42, proof)
+        if (tree and not closed and not (proof and 'contradiction' in proof)
+                and monotonic()+0.20 < until):
+            from advance import search43, tree43
+            upper, lower = check.canonical(p, proof) if proof else (None, None)
+            if search43.eligible(p) and (upper is None or upper != lower):
+                old = (proof or {}).get('cuts', {})
+                initial = old['rows'] if old.get('kind') == 'residual_cover' else ()
+                # Reserve time for replay, including the final bundle check.
+                deadline = min(until-0.12, monotonic()+2.0)
+                try:
+                    candidate, cert = search43.search(p, point, deadline, tree_result, initial=initial)
+                    offer(candidate)
+                    if cert is not None:
+                        value = tree43.verify(p, cert)
+                        if value is None and point is None:
+                            proof = dict(contradiction=cert)
+                            closed = True
+                        elif value is not None and (lower is None or value > lower):
+                            cost = check.canonical(p, proof)[0] if point is not None else None
+                            if cost is None or value <= cost:
+                                proof = dict(proof or {'point': None, 'prices': None}, cuts=cert)
+                                closed = cost == value
+                except (ValueError, ArithmeticError, RuntimeError):
+                    tree_result['stopped'] = 'rejected'
+                record(43, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):
@@ -220,6 +246,8 @@ def solve(raw, start, hybrid=False, trace=False, joint=False):
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),
                   verification={k:status[k] for k in ('accepted','claim','kernel_formally_verified')},
                   bundle=bundle)
+    if tree:
+        answer['tree'] = tree_result
     if joint:
         answer['joint'] = joint_result
     if trace:
@@ -239,5 +267,6 @@ def main(start):
     if operation == 'verify':
         answer = check.replay(raw, cert)
     else:
-        answer = solve(raw, start, mode == 'hybrid', trace == 'trace', sys.argv[4:5] == ['joint'])
+        answer = solve(raw, start, mode == 'hybrid', trace == 'trace', sys.argv[4:5] == ['joint'],
+                       sys.argv[5:6] == ['tree'])
     print(json.dumps(answer, allow_nan=False, separators=(',', ':')))

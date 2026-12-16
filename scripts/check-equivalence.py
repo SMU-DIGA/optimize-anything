@@ -22,6 +22,8 @@ SOURCES = (
     'tools/rsi/advance/loader.py',
     'tools/rsi/advance/large.py',
     'tools/rsi/advance/stockbound.py',
+    'tools/rsi/advance/cover42.py',
+    'tools/rsi/advance/tree43.py',
     'tools/rsi/milp/verify.py',
 )
 

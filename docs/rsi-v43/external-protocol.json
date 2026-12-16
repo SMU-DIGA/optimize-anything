@@ -1,0 +1,232 @@
+{
+  "acceptance": "Retain every v42 success per metric (plan, bound, gap at most 1%, optimum). Improve weakest bounds on more models than regress and in at least two groups. Require strictly lower median certified gap on the same models with stable plans and bounds in both versions. No shared worst cost may rise by over 1%. All CLI claims must replay. Cross-engine endpoint contradictions block acceptance. Allow 1e-6 times max(1,abs(cost)) only for numerical comparisons. Keep all failures. A reference conflict also blocks promotion.",
+  "baseline_sha256": "5a517054de82d40c03788c7098ad11e9e64802963027f58701ea7bc94c1878b0",
+  "cli_options": {
+    "v42": [],
+    "v43": [
+      "--tree"
+    ]
+  },
+  "conversion": "CAP uses binary openings, fractional customer allocations summing to one and capacity times opening. GAP assigns each job to one agent subject to budgets. GAP and MKNAP maximize, negated for minimization. Source decimals unchanged. Published values from capopt, gapinfo and mknap1 only used after timing.",
+  "engines": [
+    "v42",
+    "v43",
+    "highs"
+  ],
+  "formats": {
+    "cap": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/capinfo.html",
+    "gap": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/gapinfo.html",
+    "mknap": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/mknapinfo.html"
+  },
+  "highs": "1.10.0",
+  "implementation_sha256": "9c5dd1b8d8c5600539046efb255c9bc570f035e3994ec1e3d1797cd0e426747e",
+  "inputs": "Cold process. Input bytes only, no warm start. Includes startup, solve, export, shutdown. CLI uses a second verify process outside timing. A late response scores no endpoints.",
+  "models": [
+    {
+      "constraints": 66,
+      "continuous": 800,
+      "family": "mip",
+      "group": "cap",
+      "name": "cap41",
+      "nonzeros": 1616,
+      "reference": "1040444.375",
+      "sha256": "999f528ccfb138dcb5f0299c243018ed68215fde5d0fc9153a173241e242608e",
+      "variables": 816
+    },
+    {
+      "constraints": 66,
+      "continuous": 800,
+      "family": "mip",
+      "group": "cap",
+      "name": "cap42",
+      "nonzeros": 1616,
+      "reference": "1098000.450",
+      "sha256": "5ae8c536e86d7b4f9527e6532e9332a6d5bf05e41fa9dc090ffd32358a985259",
+      "variables": 816
+    },
+    {
+      "constraints": 66,
+      "continuous": 800,
+      "family": "mip",
+      "group": "cap",
+      "name": "cap43",
+      "nonzeros": 1616,
+      "reference": "1153000.450",
+      "sha256": "41b7ea63af58a60023ab31a77ee93d2267c9b9318abd45ffd3166986816e7506",
+      "variables": 816
+    },
+    {
+      "constraints": 66,
+      "continuous": 800,
+      "family": "mip",
+      "group": "cap",
+      "name": "cap44",
+      "nonzeros": 1616,
+      "reference": "1235500.450",
+      "sha256": "d2cffb150892d7ca8e493cf415b9be0d7208e4ce70fe60face600783390f78d3",
+      "variables": 816
+    },
+    {
+      "constraints": 20,
+      "continuous": 0,
+      "family": "mip",
+      "group": "gap",
+      "name": "gap1-1",
+      "nonzeros": 150,
+      "reference": "-336",
+      "sha256": "ef29745ea8c0baab22d4c7ef5b29c26a2453797deea00bfa9f33801eca02bb41",
+      "variables": 75
+    },
+    {
+      "constraints": 20,
+      "continuous": 0,
+      "family": "mip",
+      "group": "gap",
+      "name": "gap1-2",
+      "nonzeros": 150,
+      "reference": "-327",
+      "sha256": "619d23d65679785bc6cfa1fab5a8c0a56406a1333c4fd883f40ab861c7ed2d18",
+      "variables": 75
+    },
+    {
+      "constraints": 20,
+      "continuous": 0,
+      "family": "mip",
+      "group": "gap",
+      "name": "gap1-3",
+      "nonzeros": 150,
+      "reference": "-339",
+      "sha256": "53284d2f12dcbb8f1c8c934d867458091cbb9de286e65b017175c7db6e5b4c25",
+      "variables": 75
+    },
+    {
+      "constraints": 20,
+      "continuous": 0,
+      "family": "mip",
+      "group": "gap",
+      "name": "gap1-4",
+      "nonzeros": 150,
+      "reference": "-341",
+      "sha256": "685b1799d3b81197da64cf652cb391a63a93e6d8b040ee3dded9d8cdb8cc74f3",
+      "variables": 75
+    },
+    {
+      "constraints": 20,
+      "continuous": 0,
+      "family": "mip",
+      "group": "gap",
+      "name": "gap1-5",
+      "nonzeros": 150,
+      "reference": "-326",
+      "sha256": "5179aed6e6ae37cdaae30dff9c433735baa64a4a0313c97228ceea8792ed1f90",
+      "variables": 75
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-1",
+      "nonzeros": 51,
+      "reference": "-3800",
+      "sha256": "facfc06d8bf99bd745d7fd5b94f89f3c483b296e8237b3b80e413efc7f0d7eea",
+      "variables": 6
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-2",
+      "nonzeros": 97,
+      "reference": "-8706.1",
+      "sha256": "d33fffed0e47e974e0ca4bd1f658ae75710a41a778c2cbf21fe3253c63427c4f",
+      "variables": 10
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-3",
+      "nonzeros": 145,
+      "reference": "-4015",
+      "sha256": "5127f810956c8fbf00ea8d3ccc4b31d2078bfa9f205df942c55ad84b2a828570",
+      "variables": 15
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-4",
+      "nonzeros": 188,
+      "reference": "-6120",
+      "sha256": "e5c638a280e80b7a6900f4737ee7533a2d1397849619d1b925bd2087bf4c95fd",
+      "variables": 20
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-5",
+      "nonzeros": 263,
+      "reference": "-12400",
+      "sha256": "dde7edd5307df8ed368896cf6a658f7107e5590b36eeb21f9f8fc76cb4620fda",
+      "variables": 28
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-6",
+      "nonzeros": 171,
+      "reference": "-10618",
+      "sha256": "fb0da60467e87ce26f430ed856b7d8753f2b1d4a88c0dfcd089392f97375eb02",
+      "variables": 39
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "mknap",
+      "name": "mknap1-7",
+      "nonzeros": 221,
+      "reference": "-16537",
+      "sha256": "545241931d143be8858553cac83a1da63f8ad313624340b3de6e4e49760aae0d",
+      "variables": 50
+    }
+  ],
+  "peer_tolerance": "1e-6 primal and MIP feasibility. Zero relative and absolute MIP gap.",
+  "prior_protocol_sha256": "e33375bcf536d85e3ac9ceb81c35fb80942c2185519f42d052d53069f408f46f",
+  "queues": 2,
+  "repeats": 2,
+  "schedule_sha256": "65bffb6cd9f1d1e7fb78ba58d1b4ac7d2ff833ae83f6286161f41cf3855af219",
+  "scoring": "Require both runs. Count feasible models. Compare worst shared costs. For CLI pairs ties are exact. For numerical HiGHS use 1e-6 * max(1, abs(peer cost)). Cost differences in percent are 100*(candidate-peer)/max(1, abs(peer)). Compare weakest bounds separately. Tight combines worst cost and weakest lower bound within 1% of the cost using max(1, abs(cost)).",
+  "selection": "First complete listed group of capacitated warehouses (set IV), generalised assignments (file 1) and multidimensional knapsacks (file 1). All models retained. No prior use found in repository. No tuning.",
+  "source": "J. E. Beasley, OR-Library, Brunel University. Download separately.",
+  "source_sha256": {
+    "cap41": "31fa9f6ad3c684c66392f0ad5dfa3dcd0262a404ea02a79238f9a1200071358e",
+    "cap42": "fa065519070061e3eb897b5b91e22e053cc6a15e76297906294a56d90cfba27e",
+    "cap43": "a19afbd39576615f9ecc69f1a4667c80ddb77878c09a656db9500e39763a8e46",
+    "cap44": "d0ee030dbdc08e3d5f57cfc3337c546d85635b4ea9e14507bab91590696c3279",
+    "capopt": "62a1ebca1a102f3fe5a43ebef3262a5350534c7dcd4d0e60578cc5016f3193ca",
+    "gap1": "3395ba9f775d5a608ad107e946021a89688bc0d62b5a5c07585744ea98b1d706",
+    "mknap1": "727c5f90b6acafa0896ce4b5b5559e2995303b735ee083a07e9b724738fac283"
+  },
+  "source_urls": {
+    "cap41": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/cap41.txt",
+    "cap42": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/cap42.txt",
+    "cap43": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/cap43.txt",
+    "cap44": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/cap44.txt",
+    "capopt": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/capopt.txt",
+    "gap1": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/gap1.txt",
+    "mknap1": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/mknap1.txt"
+  },
+  "threads": 1,
+  "version": "v43",
+  "wall_seconds": 10,
+  "worker_reserve": 1.3
+}

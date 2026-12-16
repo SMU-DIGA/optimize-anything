@@ -6,21 +6,23 @@
  mod presentation;
 @@ -31,2 +32,4 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
    optimize-anything solve MODEL.json [--json] [--output CERT.json]
-+  optimize-anything solve MODEL.mps [--joint] [--hybrid] [--json] [--output CERT.json]
++  optimize-anything solve MODEL.mps [--tree] [--joint] [--hybrid] [--json] [--output CERT.json]
 +  optimize-anything verify CERT.json --model MODEL.mps [--json]
    optimize-anything verify CERT.json [--json]
-@@ -36,2 +39,3 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
+@@ -36,2 +39,4 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
  若已安装短命令，oa 与 optimize-anything 等效。
++MPS 可用 --tree 试验多层分支切割，求解和复验可能增加用时。
 +MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 
-@@ -376,2 +380,6 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -376,2 +381,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
      let mut output: Option<PathBuf> = None;
 +    let mut original = None;
 +    let mut hybrid = false;
++    let mut tree = false;
 +    let mut joint = false;
 +    let mut trace = false;
      let mut index = 2;
-@@ -380,2 +388,13 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -380,2 +390,14 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
              "--json" if !json => json = true,
 +            "--model" if operation == "verify" && original.is_none() => {
 +                index += 1;
@@ -31,29 +33,41 @@
 +                ));
 +            }
 +            "--hybrid" if !hybrid => hybrid = true,
++            "--tree" if !tree => tree = true,
 +            "--joint" if !joint => joint = true,
 +            "--rsi-trace" if !trace => trace = true,
              "--output" if operation == "solve" && output.is_none() => {
-@@ -392,2 +411,18 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -392,2 +414,29 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
      }
 +    if let Some(model) = original {
-+        if hybrid || trace || joint {
++        if hybrid || trace || joint || tree {
 +            return Err("复验时不接受搜索选项。".into());
 +        }
-+        return mps::run(model, Some(path), None, json, false, false, false);
++        return mps::run(model, Some(path), None, json, mps::Options::default());
 +    }
 +    if operation == "solve"
 +        && path
 +            .extension()
 +            .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
 +    {
-+        return mps::run(path, None, output.as_deref(), json, hybrid, trace, joint);
++        return mps::run(
++            path,
++            None,
++            output.as_deref(),
++            json,
++            mps::Options {
++                hybrid,
++                trace,
++                joint,
++                tree,
++            },
++        );
 +    }
-+    if hybrid || trace || joint {
-+        return Err("--hybrid、--joint 和 --rsi-trace 仅适用于 MPS 求解。".into());
++    if hybrid || trace || joint || tree {
++        return Err("--hybrid、--joint、--tree 和 --rsi-trace 仅适用于 MPS 求解。".into());
 +    }
      if operation == "verify" {
-@@ -561,8 +596,12 @@ fn load_session(path: &Path) -> Result<Session, String> {
+@@ -561,8 +610,12 @@ fn load_session(path: &Path) -> Result<Session, String> {
  fn save_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
 +    save_limited(path, value, FILE_LIMIT)
 +}

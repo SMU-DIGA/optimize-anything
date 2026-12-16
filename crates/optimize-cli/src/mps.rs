@@ -125,14 +125,25 @@ fn show_result(claim: &str, values: &Value) {
     }
 }
 
+#[derive(Default)]
+pub(super) struct Options {
+    pub hybrid: bool,
+    pub trace: bool,
+    pub joint: bool,
+    pub tree: bool,
+}
+
 pub(super) fn run(
     model: &Path,
     cert: Option<&Path>,
     target: Option<&Path>,
     json: bool,
-    hybrid: bool,
-    trace: bool,
-    joint: bool,
+    Options {
+        hybrid,
+        trace,
+        joint,
+        tree,
+    }: Options,
 ) -> Result<(), String> {
     if let Some(path) = target {
         if same_file(model, path).map_err(|e| e.to_string())? {
@@ -146,6 +157,7 @@ pub(super) fn run(
         advance.check,
         advance.cuts,
         advance.cover42,
+        advance.tree43,
         advance.distance,
         advance.stockbound,
         advance.contradiction,
@@ -187,6 +199,9 @@ pub(super) fn run(
             milp.repair18,
             milp.neighborhood19
         ));
+        if tree {
+            files.extend(modules!(advance.search43));
+        }
         if joint {
             files.extend(modules!(advance.block41, advance.refit41));
         }
@@ -207,6 +222,7 @@ pub(super) fn run(
             if hybrid { "hybrid" } else { "lp" },
             if trace { "trace" } else { "normal" },
             if joint { "joint" } else { "default" },
+            if tree { "tree" } else { "default" },
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -256,6 +272,18 @@ pub(super) fn run(
         println!("MPS · {}", safe_text(claim));
         if report["accepted"] == true {
             show_result(claim, values);
+            if tree {
+                let report = &answer["tree"];
+                if let (Some(nodes), Some(depth), Some(cuts)) = (
+                    report["nodes"].as_u64(),
+                    report["depth"].as_u64(),
+                    report["cuts"].as_u64(),
+                ) {
+                    println!("多层分支切割检查了 {nodes} 个节点，最深 {depth} 层，共使用 {cuts} 条全局割。");
+                } else {
+                    println!("本次求解未进入多层分支切割。");
+                }
+            }
             if joint {
                 let stage = &answer["joint"];
                 match (

@@ -30,13 +30,14 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
-  optimize-anything solve MODEL.mps [--joint] [--hybrid] [--json] [--output CERT.json]
+  optimize-anything solve MODEL.mps [--tree] [--joint] [--hybrid] [--json] [--output CERT.json]
   optimize-anything verify CERT.json --model MODEL.mps [--json]
   optimize-anything verify CERT.json [--json]
   optimize-anything --no-color               禁用颜色
   optimize-anything --inline                 使用滚动对话模式
 
 若已安装短命令，oa 与 optimize-anything 等效。
+MPS 可用 --tree 试验多层分支切割，求解和复验可能增加用时。
 MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 
 不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
@@ -380,6 +381,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
     let mut output: Option<PathBuf> = None;
     let mut original = None;
     let mut hybrid = false;
+    let mut tree = false;
     let mut joint = false;
     let mut trace = false;
     let mut index = 2;
@@ -395,6 +397,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
                 ));
             }
             "--hybrid" if !hybrid => hybrid = true,
+            "--tree" if !tree => tree = true,
             "--joint" if !joint => joint = true,
             "--rsi-trace" if !trace => trace = true,
             "--output" if operation == "solve" && output.is_none() => {
@@ -410,20 +413,31 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         index += 1;
     }
     if let Some(model) = original {
-        if hybrid || trace || joint {
+        if hybrid || trace || joint || tree {
             return Err("复验时不接受搜索选项。".into());
         }
-        return mps::run(model, Some(path), None, json, false, false, false);
+        return mps::run(model, Some(path), None, json, mps::Options::default());
     }
     if operation == "solve"
         && path
             .extension()
             .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
     {
-        return mps::run(path, None, output.as_deref(), json, hybrid, trace, joint);
+        return mps::run(
+            path,
+            None,
+            output.as_deref(),
+            json,
+            mps::Options {
+                hybrid,
+                trace,
+                joint,
+                tree,
+            },
+        );
     }
-    if hybrid || trace || joint {
-        return Err("--hybrid、--joint 和 --rsi-trace 仅适用于 MPS 求解。".into());
+    if hybrid || trace || joint || tree {
+        return Err("--hybrid、--joint、--tree 和 --rsi-trace 仅适用于 MPS 求解。".into());
     }
     if operation == "verify" {
         let bundle: EvidenceBundle = read_json(path)?;

@@ -96,6 +96,10 @@ def propose(p, end):
 
 
 def verify(p, evidence):
+    if type(evidence) is dict and evidence.get('kind') == 'branch_cut':
+        from advance import tree43
+        require(tree43.verify(p, evidence) is None, 'Tree has a surviving branch')
+        return True
     if type(evidence) is dict and evidence.get('kind') == 'equality_support':
         from advance import rowproof40
         return rowproof40.verify(p, evidence)

@@ -49,6 +49,11 @@ def children(p, j, k):
 
 def replay(p, cert):
     require(type(cert) is dict, 'Expected cut certificate')
+    if cert.get('kind') == 'branch_cut':
+        from advance import tree43
+        value = tree43.verify(p, cert)
+        require(value is not None, 'A refutation is not a finite bound')
+        return value
     if cert.get('kind') == 'residual_cover':
         from advance.cover42 import verify
         return verify(p, cert)
