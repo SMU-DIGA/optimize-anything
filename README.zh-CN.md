@@ -10,6 +10,8 @@
 
 **项目仍处于研究阶段。** 终端目前使用中文提示，命令、JSON 字段和证书类型使用英文。本地求解、内置示例和证书复验都不需要 AI 账号。通用自然语言建模需要另行配置服务。
 
+**[稀疏 MPS 求解与复验](docs/rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+
 ## 跑通第一个模型
 
 准备 Git 和包含 Cargo 的近期稳定版 Rust 工具链。在 macOS 或 Linux 的终端里运行下列命令。首次构建需要下载依赖。如果 macOS 缺少编译器或 SDK，请先安装 Xcode 命令行工具。

@@ -10,7 +10,7 @@ from statistics import median
 from string import Template
 
 from reports import (direct_summary, domain_report, history_path, milp_rounds, progress, proof_rounds, public_rounds,
-                     round_chart, v5_report, v6_report, v7_report)
+                     release, round_chart, v5_report, v6_report, v7_report)
 from benchmark_functions import functions
 from protocol import EXACT, OBJECTIVE_CLAIMS, no_weaker
 from public_benchmarks import FUNCTIONS, MPS, reference_error
@@ -315,6 +315,7 @@ def render(template='report_template.html', tr=str):
     values['tsp_evidence'] = public_rounds.tsp_evidence(
         lang, progress.summary(21), progress.rows('rsi-v21/results.csv'))
     values['routing_evidence'] = public_rounds.routing_evidence(lang)
+    values['advance_evidence'] = release.evidence(lang)
     values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
     for version in proof_rounds.DATA:

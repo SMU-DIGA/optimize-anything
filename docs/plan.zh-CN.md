@@ -27,6 +27,8 @@
 
 更新于 2026-12-16，以 `325ac2b` 为扩展前基线。实验结果与产品能力分开记录。
 
+**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+
 ## 一、已经实现
 
 | 领域 | 现在能做什么 | 仍有的限制 |

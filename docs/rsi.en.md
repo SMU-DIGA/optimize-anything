@@ -6,6 +6,8 @@ Recursive self-improvement (RSI) is how we develop and test algorithms for linea
 
 The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. An ordinary solve loads no research code at runtime.
 
+**[Solve and replay sparse MPS models](rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+
 ## CLI integration
 
 ### Release build with selected methods from v6–v23

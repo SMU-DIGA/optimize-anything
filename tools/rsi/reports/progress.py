@@ -5,7 +5,7 @@ from html import escape
 import json
 from pathlib import Path
 
-from . import milp_rounds, peer_comparison, public_rounds, round_chart, timing
+from . import milp_rounds, peer_comparison, public_rounds, release, round_chart, timing
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 
@@ -299,7 +299,11 @@ def rounds(lang, homepage, panels, generated, measurements):
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
-      <p><b>{t('The CLI Release build uses selected methods from RSI v1–v23.', '命令行 Release 构建已采用 RSI v1–v23 中的部分方法。')}</b>
+      <p><b>{t('RSI v24–v31 add sparse MPS solving to the Release CLI.', 'RSI v24–v31 为命令行 Release 构建加入稀疏 MPS 求解。')}</b>
+        {t('This mode needs Python and HiGHS. v24–v30 use continuous simplex for proposals. v31 adds integer search only with <code>--hybrid</code>. Every result requires exact verification.',
+           '该模式需要 Python 和 HiGHS。v24–v30 用连续单纯形法生成候选基。v31 仅在指定 <code>--hybrid</code> 时加入整数搜索。每项结果都要通过精确核验。')}
+        <a href="{report}#round-24">{t('MPS results', 'MPS 实测结果')} →</a></p>
+      <p><b>{t('The native Rust solver uses selected methods from RSI v1–v23.', '原生 Rust 求解器采用了 RSI v1–v23 中的部分方法。')}</b>
         {t(f'We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs {lp}, MILPs {mip}, knapsacks {pack}.',
            f'与 v1–v5 版 CLI 相比，生成题中证明最优的题数分别为有界稀疏 LP {lp}，混合整数规划 {mip}，背包 {pack}。')}
         {t(f'On TSPLIB tours the CLI matched {tour}. On XML100 vehicle routes it matched {vehicle}.',
@@ -325,6 +329,7 @@ def rounds(lang, homepage, panels, generated, measurements):
       {milp_rounds.overview(lang, report)}
       {milp_rounds.quality_overview(lang, report)}
       {public_rounds.overview(lang, report, summary(16), summary(19), summary(21))}
+      {release.overview(t, report)}
     </section>'''
 
 

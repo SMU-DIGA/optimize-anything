@@ -40,6 +40,7 @@ PRODUCT_FILES = {'crates/solver-global/src/search.rs',
                  'crates/solver-mip/README.zh-CN.md'}
 # Reconstruct the CLI as it stood at 811530c first. New files have no
 # historical counterpart, so leave them out of the isolated source copy.
+MPS = PATCH.with_name('mps-cli.patch')
 RELEASE = PATCH.with_name('native-release.patch')
 RELEASE_FILES = {
     'crates/optimize-cli/src/dashboard.rs',
@@ -76,6 +77,7 @@ RELEASE_ADDITIONS = {
     'examples/tour.json',
 }
 PATCH_HASHES = {
+    MPS: '2636ee92c07a03dd8d72742ecbbb325a229e69750e7feb5b26c972eb694efeec',
     RELEASE: '595c2a0c9fff112b970f056bf5dbcc797dc1c4b5a03407b34844cd893d4e13ee',
     INTEGRATION: 'b8b337c1b4c69616373fbf4bf94a0e428e566a2348be29da14ea39605b867169',
     PATCH: '4c5f1fbc38350888315129e6afec125f194e9690555d7ad1c91b12195e710951',
@@ -124,6 +126,8 @@ def original_sources(work, with_defaults):
             if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
                 raise ValueError(f'missing regular source file: {path}')
             shutil.copy2(ROOT / path, work / path)
+    (work / 'crates/optimize-cli/src/mps.rs').unlink()
+    apply_stage(work, inventory(work), MPS, {'crates/optimize-cli/src/lib.rs'}, reverse=True)
     for name in RELEASE_ADDITIONS:
         (work / name).unlink()
     prior = apply_stage(work, inventory(work), RELEASE, RELEASE_FILES, reverse=True)

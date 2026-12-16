@@ -5,19 +5,15 @@ def render(lang, card):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    lp, mip = card['families']['lp'], card['families']['mip']
+    stages = card['release']['stages']
+    linear, standard, hybrid = (stages[v] for v in ('25', '30', '31'))
     measured = sum(any(c['state'] == 'full' for c in family['cells'].values()) for family in card['families'].values())
-    solved = lp['peers']['engines']['highs']['optimal']
-    versus = mip['cells']['peers']
-    behind = versus['total'] - versus['done']
-    if measured != 2 or solved <= lp['fresh'] or not behind:
-        raise ValueError('Review the standing quoted beside each goal')
     goals = [
         (t('AI improves the solver', '由 AI 改进求解器'),
          t('AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.',
            '算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。'),
-         t(f'After {card["latest_round"]} rounds, the CLI uses selected methods from RSI v1–v23.',
-           f'已完成 {card["latest_round"]} 轮，命令行已采用 RSI v1–v23 中的部分方法。')),
+         t(f'After {card["latest_round"]} rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.',
+           f'已完成 {card["latest_round"]} 轮。命令行可借助 Python 和 HiGHS 处理稀疏 MPS 模型。HiGHS 整数搜索需显式启用 <code>--hybrid</code>。')),
         (t('Every classic optimization problem', '覆盖各类经典优化问题'),
          t('Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.',
            '线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。'),
@@ -25,10 +21,8 @@ def render(lang, card):
         (t('Better than expert-built solvers, and checkable', '超越专家开发的求解器，结果人人可验'),
          t('We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.',
            '与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。'),
-         t(f'Within 10 seconds v16 proves {lp["fresh"]} of {lp["catalog"]} LPs optimal. HiGHS reports {solved} solved, with no proof. '
-           f'On {behind} of {versus["total"]} integer programs a peer does better than v19.',
-           f'10 秒内，v16 证明了 {lp["catalog"]} 道线性规划题中的 {lp["fresh"]} 道最优，HiGHS 报告解出 {solved} 道，但不带证明。'
-           f'{versus["total"]} 道整数规划题中，有 {behind} 道对照求解器的结果比 v19 好。')),
+         t(f'On the models COPT ran, v25 proved {linear["optimal"]}/93 LPs optimal. v30 found verified solutions for {standard["feasible"]}/38 MILPs and v31 for {hybrid["feasible"]}/38.',
+           f'在 COPT 实际运行的题中，v25 证明了 {linear["optimal"]}/93 道线性规划题最优。38 道混合整数规划题中，v30 和 v31 分别有 {standard["feasible"]} 道和 {hybrid["feasible"]} 道得到经核验的可行解。')),
     ]
     cards = ''.join(f'''<article><b aria-hidden="true">{i}</b><h3>{title}</h3><p>{body}</p>
           <p class="oa-now"><span>{t('Today', '现状')}</span>{today}</p></article>''' for i, (title, body, today) in enumerate(goals, 1))

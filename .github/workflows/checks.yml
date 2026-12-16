@@ -33,6 +33,9 @@ jobs:
           python3 tests/cli/optimization_smoke.py
           python3 -S tests/cli/rsi_products.py
           python3 -S tests/cli/rsi_routes.py
+          python3 -S tests/cli/advance_mps.py
+          python3 -S tools/rsi/advance/audit.py
+          python3 -S -m unittest discover -s tests/rsi -p 'advance_*.py'
           python3 tests/scaling/scaling_smoke.py
           python3 tests/scaling/expanded_cases_smoke.py
           python3 tests/scaling/expanded_bench_smoke.py

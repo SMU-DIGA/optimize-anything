@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · Can AI design a better solver?</title>
-  <meta name="description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 23 rounds of results and the research plan.">
+  <meta name="description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 31 rounds of results and the research plan.">
   <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
-  <meta property="og:description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 23 rounds of results and the research plan.">
+  <meta property="og:description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 31 rounds of results and the research plan.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -32,11 +32,11 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">Open solver research · RSI v23</p>
+        <p class="kicker">Open solver research · RSI v31</p>
         <h1>Can AI design<br><em>a better solver?</em></h1>
         <p class="deck">Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.</p>
         <div class="actions">
-          <a class="button primary" href="#progress">All 23 rounds <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#progress">All 31 rounds <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">Evaluation scorecard <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -84,9 +84,9 @@
       <h2 id="vision-title">What are we building?</h2>
       <p>We use recursive self-improvement (RSI) to develop an optimization solver. Each round, AI designs a set of changes for one measurable goal. We test them together and use the results to choose the next goal.</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>AI improves the solver</h3><p>AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.</p>
-          <p class="oa-now"><span>Today</span>After 23 rounds, the CLI uses selected methods from RSI v1–v23.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
+          <p class="oa-now"><span>Today</span>After 31 rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
           <p class="oa-now"><span>Today</span>Only 2 of the 6 families have at least one fully measured dimension.</p></article><article><b aria-hidden="true">3</b><h3>Better than expert-built solvers, and checkable</h3><p>We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.</p>
-          <p class="oa-now"><span>Today</span>Within 10 seconds v16 proves 86 of 98 LPs optimal. HiGHS reports 96 solved, with no proof. On 45 of 64 integer programs a peer does better than v19.</p></article></div>
+          <p class="oa-now"><span>Today</span>On the models COPT ran, v25 proved 89/93 LPs optimal. v30 found verified solutions for 28/38 MILPs and v31 for 33/38.</p></article></div>
       <div class="oa-loop-frame">
         <h3 id="loop-title">How one round of RSI should run</h3>
         <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-propose" role="listitem"><small>1</small><h3>Propose</h3><p>Set a target for quality, coverage or speed and a minimum number of cases that must improve.</p></div><div class="oa-step oa-evaluate" role="listitem"><small>2</small><h3>Evaluate</h3><p>Test on familiar and held-out public problems. Compare with leading solvers for that application.</p></div><div class="oa-step oa-verify" role="listitem"><small>3</small><h3>Verify</h3><p>A fixed checker replays every solution and proof. A candidate cannot change it.</p></div><div class="oa-step oa-decide" role="listitem"><small>4</small><h3>Keep or reject</h3><p>A candidate must meet its target and preserve earlier guarantees. We also publish rejected proposals.</p></div></div>
@@ -96,16 +96,18 @@
     <section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">02 / Evaluation</span>
       <h2 id="scorecard-title">How complete is the feedback RSI gets?</h2>
-      <p>RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of 59 cells, <strong>12 are complete</strong> for the latest version, 31 are partial and 16 are not measured.</p>
+      <p>RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of 59 cells, <strong>12 are complete</strong> for the versions shown, 31 are partial and 16 are not measured.</p>
+      <p>Rounds 24–31 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. This smaller regression set is scored separately.
+        <a href="#mps-comparison">See the MPS comparison →</a></p>
       <p>The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: solution quality for integer programs is fully measured, and 13 of 64 solutions are within 1% of the reference.</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
-          <caption>Latest research version on public test sets, by feedback dimension</caption>
+          <caption>Research panels by version and feedback dimension</caption>
           <thead><tr><td></td><th scope="col">Public test set<small>timed / in library</small></th><th scope="col">Solution quality<small>within 1% of reference</small></th><th scope="col">Bounds and proofs<small>proved optimal</small></th><th scope="col">Time to target<small>target reached in time</small></th><th scope="col">Peer solvers<small>on par or ahead</small></th><th scope="col">Unseen models<small>solved among held-out</small></th><th scope="col">Failure reasons<small>failures with a reason</small></th><th scope="col">Stability<small>same result every run</small></th><th scope="col">Soundness<small>claims passing replay</small></th><th scope="col">Scale<small>result on largest models</small></th></tr></thead>
           <tbody><tr><th scope="row">Linear programming<small>v16 · all 98 Netlib models</small></th><td class="oa-full" aria-label="Linear programming · Public test set · complete · 98 / 98"><i aria-hidden="true"></i><span>98 / 98</span></td><td class="oa-full" aria-label="Linear programming · Solution quality · complete · 86 / 98"><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-full" aria-label="Linear programming · Bounds and proofs · complete · 86 / 98"><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-part" aria-label="Linear programming · Time to target · partial · 81 / 98 ≤ 1 s"><i aria-hidden="true"></i><span>81 / 98<small>≤ 1 s</small></span><u aria-hidden="true"><u style="width:82.7%"></u></u></td><td class="oa-full" aria-label="Linear programming · Peer solvers · complete · 87 / 98"><i aria-hidden="true"></i><span>87 / 98</span><u aria-hidden="true"><u style="width:88.8%"></u></u></td><td class="oa-part" aria-label="Linear programming · Unseen models · partial · 23 / 71 v9"><i aria-hidden="true"></i><span>23 / 71<small>v9</small></span><u aria-hidden="true"><u style="width:32.4%"></u></u></td><td class="oa-full" aria-label="Linear programming · Failure reasons · complete · 12 / 12"><i aria-hidden="true"></i><span>12 / 12</span></td><td class="oa-full" aria-label="Linear programming · Stability · complete · 98 / 98"><i aria-hidden="true"></i><span>98 / 98</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-full" aria-label="Linear programming · Soundness · complete · 86 / 86"><i aria-hidden="true"></i><span>86 / 86</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="Linear programming · Scale · partial · 21 / 30 2049+ vars"><i aria-hidden="true"></i><span>21 / 30<small>2049+ vars</small></span><u aria-hidden="true"><u style="width:70.0%"></u></u></td></tr><tr><th scope="row">Mixed-integer programming<small>v19 · 64 of 240 MIPLIB models</small></th><td class="oa-part" aria-label="Mixed-integer programming · Public test set · partial · 64 / 240"><i aria-hidden="true"></i><span>64 / 240</span></td><td class="oa-full" aria-label="Mixed-integer programming · Solution quality · complete · 13 / 64"><i aria-hidden="true"></i><span>13 / 64</span><u aria-hidden="true"><u style="width:20.3%"></u></u></td><td class="oa-part" aria-label="Mixed-integer programming · Bounds and proofs · partial · 2 / 64"><i aria-hidden="true"></i><span>2 / 64</span><u aria-hidden="true"><u style="width:3.1%"></u></u></td><td class="oa-part" aria-label="Mixed-integer programming · Time to target · partial · 3 / 64 1% gap"><i aria-hidden="true"></i><span>3 / 64<small>1% gap</small></span><u aria-hidden="true"><u style="width:4.7%"></u></u></td><td class="oa-full" aria-label="Mixed-integer programming · Peer solvers · complete · 19 / 64"><i aria-hidden="true"></i><span>19 / 64</span><u aria-hidden="true"><u style="width:29.7%"></u></u></td><td class="oa-full" aria-label="Mixed-integer programming · Unseen models · complete · 13 / 16"><i aria-hidden="true"></i><span>13 / 16</span><u aria-hidden="true"><u style="width:81.2%"></u></u></td><td class="oa-part" aria-label="Mixed-integer programming · Failure reasons · partial · 17 / 17"><i aria-hidden="true"></i><span>17 / 17</span></td><td class="oa-full" aria-label="Mixed-integer programming · Stability · complete · 63 / 64"><i aria-hidden="true"></i><span>63 / 64</span><u aria-hidden="true"><u style="width:98.4%"></u></u></td><td class="oa-full" aria-label="Mixed-integer programming · Soundness · complete · 110 / 110"><i aria-hidden="true"></i><span>110 / 110</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="Mixed-integer programming · Scale · partial · 3 / 17 2049–3072 vars"><i aria-hidden="true"></i><span>3 / 17<small>2049–3072 vars</small></span><u aria-hidden="true"><u style="width:17.6%"></u></u></td></tr><tr><th scope="row">Convex optimization<small>Early test on 11 of 138 Maros–Mészáros models</small></th><td class="oa-part" aria-label="Convex optimization · Public test set · partial · 11 / 138"><i aria-hidden="true"></i><span>11 / 138</span></td><td class="oa-part" aria-label="Convex optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Convex optimization · Bounds and proofs · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Convex optimization · Time to target · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Convex optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Convex optimization · Unseen models · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Convex optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Convex optimization · Stability · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Convex optimization · Soundness · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Convex optimization · Scale · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr><tr><th scope="row">Nonconvex optimization<small>All 102 QPLIB models exceed the size limit. Early test on 9 small polynomial models</small></th><td class="oa-none" aria-label="Nonconvex optimization · Public test set · not measured · 0 / 102"><i aria-hidden="true"></i><span>0 / 102</span></td><td class="oa-part" aria-label="Nonconvex optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Nonconvex optimization · Bounds and proofs · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Nonconvex optimization · Time to target · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Nonconvex optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Nonconvex optimization · Unseen models · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Nonconvex optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Nonconvex optimization · Stability · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Nonconvex optimization · Soundness · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Nonconvex optimization · Scale · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr><tr><th scope="row">Combinatorial optimization<small>v23 · vehicle routing, X and XML100</small></th><td class="oa-part" aria-label="Combinatorial optimization · Public test set · partial · 154 / 10100"><i aria-hidden="true"></i><span>154 / 10100</span></td><td class="oa-part" aria-label="Combinatorial optimization · Solution quality · partial · 81 / 154"><i aria-hidden="true"></i><span>81 / 154</span><u aria-hidden="true"><u style="width:52.6%"></u></u></td><td class="oa-part" aria-label="Combinatorial optimization · Bounds and proofs · partial · 0 / 154"><i aria-hidden="true"></i><span>0 / 154</span><u aria-hidden="true"><u style="width:0.0%"></u></u></td><td class="oa-part" aria-label="Combinatorial optimization · Time to target · partial · 2 / 154 1% gap"><i aria-hidden="true"></i><span>2 / 154<small>1% gap</small></span><u aria-hidden="true"><u style="width:1.3%"></u></u></td><td class="oa-part" aria-label="Combinatorial optimization · Peer solvers · partial · 144 / 154 PyVRP"><i aria-hidden="true"></i><span>144 / 154<small>PyVRP</small></span><u aria-hidden="true"><u style="width:93.5%"></u></u></td><td class="oa-part" aria-label="Combinatorial optimization · Unseen models · partial · 43 / 54 within 1%"><i aria-hidden="true"></i><span>43 / 54<small>within 1%</small></span><u aria-hidden="true"><u style="width:79.6%"></u></u></td><td class="oa-none" aria-label="Combinatorial optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Combinatorial optimization · Stability · partial · 14 / 154"><i aria-hidden="true"></i><span>14 / 154</span><u aria-hidden="true"><u style="width:9.1%"></u></u></td><td class="oa-part" aria-label="Combinatorial optimization · Soundness · partial · 154 / 154"><i aria-hidden="true"></i><span>154 / 154</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="Combinatorial optimization · Scale · partial · 4 / 10 801–1,000 stops"><i aria-hidden="true"></i><span>4 / 10<small>801–1,000 stops</small></span><u aria-hidden="true"><u style="width:40.0%"></u></u></td></tr><tr><th scope="row">Black-box optimization<small>Early comparison on 600 COCO BBOB problems</small></th><td class="oa-part" aria-label="Black-box optimization · Public test set · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Black-box optimization · Solution quality · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-na" aria-label="Black-box optimization · Bounds and proofs · does not apply"><i aria-hidden="true"></i><span>does not apply</span></td><td class="oa-none" aria-label="Black-box optimization · Time to target · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-none" aria-label="Black-box optimization · Peer solvers · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Black-box optimization · Unseen models · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Black-box optimization · Failure reasons · not measured"><i aria-hidden="true"></i><span>not measured</span></td><td class="oa-part" aria-label="Black-box optimization · Stability · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-part" aria-label="Black-box optimization · Soundness · partial"><i aria-hidden="true"></i><span>partial</span></td><td class="oa-none" aria-label="Black-box optimization · Scale · not measured"><i aria-hidden="true"></i><span>not measured</span></td></tr></tbody>
         </table>
       </div>
-      <p class="oa-key"><span class="oa-full"><i></i>Complete: every timed public model, latest version</span>
+      <p class="oa-key"><span class="oa-full"><i></i>Complete for all timed public models at the version shown</span>
         <span class="oa-part"><i></i>Partial: a subset, an earlier method or a proxy</span>
         <span class="oa-none"><i></i>Not measured</span>
         <span class="oa-meter"><u><u style="width:60%"></u></u>Thin bar: the result, as a share of models</span></p>
@@ -158,6 +160,11 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
+      <h3>Release CLI · 10 seconds per MPS model</h3>
+      <p>On the models COPT ran, <b>v25 proved 89/93 LPs optimal</b>. On the 38 MILPs, v30 found 28 verified solutions and proved 2 optimal. With <code>--hybrid</code>, v31 found 33 and proved 2 optimal.</p>
+      <p class="oa-foot">Each run includes cold startup, reading the file, search, checking and export. Both LP runs or all three MILP runs must qualify. Only the 10-second results are shown for this regression set.
+        <a href="#mps-comparison">Compare the same models →</a></p>
+      <h3>Earlier timing curves · v16, v19, v21 and v23</h3>
       <p>Extending the deadline from 1 to 10 seconds adds 5 proofs for linear programs and 11 for traveling salesman problems. For mixed-integer programs, the number with solutions rises from 32 to 47, with 2 proofs at 10 seconds.
         For vehicle routing, 79 of 154 solutions were within 1% of the reference in one second and 81 in ten seconds.</p>
       <div id="deadlines" class="oa-deadlines">
@@ -226,7 +233,10 @@
       <span class="oa-index">04 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>The CLI Release build uses selected methods from RSI v1–v23.</b>
+      <p><b>RSI v24–v31 add sparse MPS solving to the Release CLI.</b>
+        This mode needs Python and HiGHS. v24–v30 use continuous simplex for proposals. v31 adds integer search only with <code>--hybrid</code>. Every result requires exact verification.
+        <a href="../rsi.en.html#round-24">MPS results →</a></p>
+      <p><b>The native Rust solver uses selected methods from RSI v1–v23.</b>
         We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
         On TSPLIB tours the CLI matched 33/40 reference costs and proved 15 optima. On XML100 vehicle routes it matched 21/54 reference costs and proved 0 optima.
         <a href="../rsi-history/native-release.csv">LP, MILP and routes (CSV) ↓</a> ·
@@ -415,10 +425,60 @@
           <span aria-hidden="true">↗</span></a>
       <p class="oa-foot">On both X and the held-out XML100 sample, v22 aimed to halve the median distance from the reference and v23 to halve the median certified gap. Improvements must hold for all three seeds on at least 85 X and 38 XML100 problems. Times include all earlier stages in this experiment.
         <a href="../rsi.en.html#round-22">Routes and certificates →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+              <h3>Netlib LP · MPS<small class="oa-compact-note">Proved optimal · Gains · Previous count</small></h3>
+              <span>Proved optimal</span><span>Gains</span><span>Previous count</span></div><a class="oa-row oa-proof" data-round="24" href="../rsi.en.html#round-24">
+          <span class="oa-version">v24</span><span><b>Sparse LP certificates</b><small>Passed · LP proofs</small></span>
+          <span class="oa-bar">83 / 93<span aria-hidden="true"><i style="width:89.247%"></i></span></span>
+          <strong>78</strong><span class="oa-cost">5<small>Previous proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="25" href="../rsi.en.html#round-25">
+          <span class="oa-version">v25</span><span><b>Integer row elimination</b><small>Passed · LP proofs</small></span>
+          <span class="oa-bar">89 / 93<span aria-hidden="true"><i style="width:95.699%"></i></span></span>
+          <strong>6</strong><span class="oa-cost">83<small>Previous proofs</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB · MPS<small class="oa-compact-note">Feasible · Gains · Within 1% of ref.</small></h3>
+              <span>Feasible</span><span>Gains</span><span>Within 1% of ref.</span></div><a class="oa-row oa-proof" data-round="26" href="../rsi.en.html#round-26">
+          <span class="oa-version">v26</span><span><b>Integer repair</b><small>Passed · 0 proved optimal</small></span>
+          <span class="oa-bar">27 / 38<span aria-hidden="true"><i style="width:71.053%"></i></span></span>
+          <strong>25</strong><span class="oa-cost">1 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="27" href="../rsi.en.html#round-27">
+          <span class="oa-version">v27</span><span><b>Feasibility pump</b><small>Passed · 0 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>23</strong><span class="oa-cost">6 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="28" href="../rsi.en.html#round-28">
+          <span class="oa-version">v28</span><span><b>Neighborhoods and splits</b><small>Passed · 1 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>26</strong><span class="oa-cost">10 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="29" href="../rsi.en.html#round-29">
+          <span class="oa-version">v29</span><span><b>Packing moves</b><small>Passed · 1 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>4</strong><span class="oa-cost">13 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="30" href="../rsi.en.html#round-30">
+          <span class="oa-version">v30</span><span><b>Discrete lower bounds</b><small>Passed · 2 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>16</strong><span class="oa-cost">13 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="31" href="../rsi.en.html#round-31">
+          <span class="oa-version">v31</span><span><b>Optional HiGHS MIP search</b><small>Passed · 2 proved optimal</small></span>
+          <span class="oa-bar">33 / 38<span aria-hidden="true"><i style="width:86.842%"></i></span></span>
+          <strong>18</strong><span class="oa-cost">18 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><p class="oa-foot">Passed or missed describes the original target. Later rounds can retain methods that missed it. Gains count models improved under each round’s rule. All inputs were known. <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">05 / Solver comparison</span>
       <h2 id="gap-title">How do we compare with other solvers?</h2>
+      <h3 id="mps-comparison">10 seconds on models COPT ran</h3>
+      <p>The CLI checks solutions and proofs exactly. COPT 9.0.1 reported numerical results in an earlier run on the same machine. All inputs were known.</p>
+      <div class="oa-pair oa-current"><div><table class="oa-match"><caption>Netlib · LP</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT report</th><td>93/93</td></tr></tbody></table></div><div><table class="oa-match"><caption>MIPLIB · MILP</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>4/38</td>
+            <td>1/36</td><td>1/38</td></tr><tr><th scope="row">v30</th><td>28/38</td>
+            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v31 hybrid</th><td>33/38</td>
+            <td>18/36</td><td>2/38</td></tr><tr><th scope="row">COPT report</th><td>33/38</td>
+            <td>16/36</td><td>6/38</td></tr></tbody></table></div></div>
+      <p class="oa-foot">The target is 90% of each COPT count. That requires 84 LP proofs, feasible points on 30 MILPs and costs within 1% of the reference on 15 MILPs. The experiments used different job schedules, so these counts do not establish relative speed.</p>
+      <p class="oa-foot">Only 36 of 38 MILPs have a reference value. The 1% column measures distance from that reference. A proof of optimality requires a matching verified bound. v31 adds HiGHS MIP search with <code>--hybrid</code>.
+        <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a></p>
+      <h3>Earlier research on the full v16 and v19 panels</h3>
       <p>HiGHS ran all 162 LPs and MILPs. COPT ran 131 in size-limited mode. The 31 models it refused still count in the totals. We compare vehicle routing with PyVRP separately.</p>
       <div class="oa-pair oa-current">
         <div>
@@ -487,8 +547,8 @@
           <div><h3>Extend linear programming coverage · coverage targets met</h3><p>Using HiGHS simplex and exact recovery, v16 proved 86 Netlib optima within 10 seconds and 81 within one second. The targets were 80 and 60. Both runs must qualify. On the 83 LPs that COPT also solves, the 90th-percentile time is 0.46 s for v16 and 0.15 s for COPT, against a target of twice COPT’s. Unseen models are still untested.</p></div>
           <div class="oa-goal"><b>86 / 98 ✓</b><small>Netlib optima proved within 10 seconds</small></div>
         </li><li id="milestone-4">
-          <div><h3>Ship the gains in the product</h3><p>The <code>oa</code> Release build now recovers LP proofs, checks integer bounds and solves tours and vehicle routes in Rust. Next, support larger integer models and test the first public binaries on all four platforms.</p></div>
-          <div class="oa-goal"><b>64 → 1,024</b><small>integer-program variables the product accepts</small></div>
+          <div><h3>Ship the gains in the product</h3><p>The Rust solver recovers LP proofs, checks integer bounds and solves tours and vehicle routes. The optional MPS mode uses Python and HiGHS for larger models. Next, test both paths across platforms and expand the native solver’s limits.</p></div>
+          <div class="oa-goal"><b>64 → 1,024</b><small>integer-program variables the native solver accepts</small></div>
         </li><li id="milestone-5">
           <div><h3>Make RSI a closed loop</h3><p>The LP, MILP, tour and vehicle routing experiments each have their own evaluation. People still connect the steps. A shared candidate interface, benchmark registry and checker entry point will let one command run a round. It reads the scorecard, proposes a change, tests it on frozen problems and lets a fixed checker decide. Rejected proposals are published too.</p></div>
           <div class="oa-goal"><b>0 → 3</b><small>consecutive automated rounds with no harness changes</small></div>

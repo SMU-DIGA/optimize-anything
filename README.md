@@ -10,6 +10,8 @@ Our current prototype is a Rust command-line tool for turning a decision into a 
 
 **Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
 
+**[Solve and replay sparse MPS models](docs/rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+
 ## Solve a first model
 
 With Git and a current stable Rust toolchain including Cargo, run these commands in a macOS or Linux shell. The first build downloads dependencies. On macOS, install the Xcode command line tools if the compiler or SDK is missing.

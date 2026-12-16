@@ -3,7 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from . import routing
+from . import release, routing
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 ENGINES = (('highs', 'HiGHS'), ('copt', 'COPT'))
@@ -108,6 +108,8 @@ def render(lang, homepage):
                               f'{w} 证明了 {integer["optimal"]} 道混合整数规划题最优。HiGHS 和 COPT 分别报告 {highs["optimal"]} 道和 {copt["optimal"]} 道最优。比较成本时每题取三次中的最高值，差值不超过 10⁻⁶ × max(1, |对照成本|) 计平。')}</p>'''
     return f'''<span class="oa-index">{index} / {t('Solver comparison', '求解器对照')}</span>
       <h2 id="gap-title">{t('How do we compare with other solvers?', '与其他求解器相比，差距有多大？')}</h2>
+      {release.comparison(t, prefix, table)}
+      <h3>{t('Earlier research on the full v16 and v19 panels', '早期研究 · v16 和 v19 全部计时题')}</h3>
       <p>{t(f'HiGHS ran all {total} LPs and MILPs. COPT ran {total-refused} in size-limited mode. The {refused} models it refused still count in the totals. We compare vehicle routing with PyVRP separately.',
             f'HiGHS 跑完全部 {total} 道线性规划和混合整数规划题。COPT 未授权版受规模限制，跑了 {total-refused} 题，拒绝的 {refused} 题仍计入分母。车辆路径另与 PyVRP 比较。')}</p>
       <div class="oa-pair oa-current">

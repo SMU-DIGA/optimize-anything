@@ -1,6 +1,7 @@
 mod dashboard;
 mod interrupt;
 mod metrics;
+mod mps;
 mod presentation;
 mod resources;
 mod session;
@@ -29,6 +30,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
+  optimize-anything solve MODEL.mps [--hybrid] [--json] [--output CERT.json]
+  optimize-anything verify CERT.json --model MODEL.mps [--json]
   optimize-anything verify CERT.json [--json]
   optimize-anything --no-color               禁用颜色
   optimize-anything --inline                 使用滚动对话模式
@@ -374,10 +377,23 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         .ok_or("缺少 JSON 文件路径。运行 optimize-anything --help 查看用法。")?;
     let mut json = false;
     let mut output: Option<PathBuf> = None;
+    let mut original = None;
+    let mut hybrid = false;
+    let mut trace = false;
     let mut index = 2;
     while index < args.len() {
         match args[index].as_str() {
             "--json" if !json => json = true,
+            "--model" if operation == "verify" && original.is_none() => {
+                index += 1;
+                original = Some(Path::new(
+                    args.get(index)
+                        .filter(|s| !s.starts_with('-'))
+                        .ok_or("--model 需要原始 MPS 路径。")?,
+                ));
+            }
+            "--hybrid" if !hybrid => hybrid = true,
+            "--rsi-trace" if !trace => trace = true,
             "--output" if operation == "solve" && output.is_none() => {
                 index += 1;
                 let path = args
@@ -389,6 +405,22 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             value => return Err(format!("未知或重复选项：{value}")),
         }
         index += 1;
+    }
+    if let Some(model) = original {
+        if hybrid || trace {
+            return Err("复验时不接受搜索选项。".into());
+        }
+        return mps::run(model, Some(path), None, json, false, false);
+    }
+    if operation == "solve"
+        && path
+            .extension()
+            .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
+    {
+        return mps::run(path, None, output.as_deref(), json, hybrid, trace);
+    }
+    if hybrid || trace {
+        return Err("--hybrid 和 --rsi-trace 仅适用于 MPS 求解。".into());
     }
     if operation == "verify" {
         let bundle: EvidenceBundle = read_json(path)?;
@@ -559,12 +591,16 @@ fn load_session(path: &Path) -> Result<Session, String> {
 }
 
 fn save_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
+    save_limited(path, value, FILE_LIMIT)
+}
+
+fn save_limited(path: &Path, value: &impl Serialize, limit: u64) -> Result<(), String> {
     // Indenting a large LP's coefficient matrix can exceed the reader's file limit.
     let mut bytes = serde_json::to_vec(value).map_err(|e| e.to_string())?;
-    if bytes.len() as u64 > FILE_LIMIT {
-        return Err("导出文件超过 8 MiB。".into());
+    if bytes.len() as u64 > limit {
+        return Err(format!("导出文件超过 {} MiB。", limit / 1024 / 1024));
     }
-    if (bytes.len() as u64) < FILE_LIMIT {
+    if (bytes.len() as u64) < limit {
         bytes.push(b'\n');
     }
     let parent = path

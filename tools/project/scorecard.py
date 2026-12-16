@@ -1,7 +1,7 @@
 """Evaluation scorecard: what the archived public results can tell the next RSI round.
 
 Six problem families by ten feedback dimensions. A cell's state says how complete the measurement
-is: `full` when the latest research version has it for every timed public model of that family,
+is: `full` when the named research version has it for every timed public model of that family,
 `part` when only a subset, an earlier method or a proxy was measured, and `none` otherwise. The
 figure inside a cell is the result on that measurement, so a complete cell can still hold a low score.
 """
@@ -11,7 +11,7 @@ import gzip
 import json
 from pathlib import Path
 
-from rsi.reports import routing
+from rsi.reports import release, routing
 
 DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OUTPUT = DOCS / 'scorecard/scorecard.json'
@@ -427,8 +427,10 @@ def measure():
     totals = {state: states.count(state) for state in ('full', 'part', 'none', 'n/a')}
     applicable = len(states) - totals['n/a']
     require(TARGET <= applicable, 'The scorecard target exceeds the number of applicable cells')
-    latest = max(int(panel['version'][1:]) for panel in families.values() if 'version' in panel)
-    return {'families': families, 'latest_round': latest, 'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
+    cli = release.study()
+    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli) if 'version' in panel)
+    return {'families': families, 'release': cli, 'latest_round': latest,
+            'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
             'applicable': applicable, 'target': TARGET}
 
 
@@ -437,7 +439,7 @@ def document():
     data = measure()
     return json.dumps({
         'purpose': 'Feedback for the next RSI round, rebuilt from archived public results by tools/project_page.py.',
-        'states': {'full': 'latest research version, every timed public model of the family',
+        'states': {'full': 'named research version, every timed public model of the family',
                    'part': 'a subset, an earlier method or a proxy', 'none': 'not measured',
                    'n/a': 'does not apply'},
         'figures': {'coverage': list(COVERAGE), 'result': [d for d in DIMENSIONS if d not in COVERAGE],
@@ -585,21 +587,24 @@ def render(lang, plan, data):
       <span class="oa-index">{t('02 / Evaluation', '02 / 评测')}</span>
       <h2 id="scorecard-title">{t('How complete is the feedback RSI gets?', 'RSI 得到的反馈有多全面？')}</h2>
       <p>{t(f'RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of {data["applicable"]} cells, '
-            f'<strong>{data["full"]} are complete</strong> for the latest version, {data["part"]} are partial and {data["none"]} are not measured.',
+            f'<strong>{data["full"]} are complete</strong> for the versions shown, {data["part"]} are partial and {data["none"]} are not measured.',
             f'RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。'
-            f'{data["applicable"]} 格中，最新版本有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据，{data["none"]} 格未测。')}</p>
+            f'{data["applicable"]} 格中，表列版本有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据，{data["none"]} 格未测。')}</p>
+      <p>{t('Rounds 24–31 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. This smaller regression set is scored separately.',
+          '第 24–31 轮测试 Release 命令行，只选了 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题。这批回归题单独计分。')}
+        <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',
             f'粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，'
             f'{quality["total"]} 题中只有 {quality["done"]} 题距参考值 1% 以内。')}</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
-          <caption>{t('Latest research version on public test sets, by feedback dimension', '最新实验版本在公开题库上的评测覆盖与成绩')}</caption>
+          <caption>{t('Research panels by version and feedback dimension', '各研究版本在公开题库上的评测覆盖与成绩')}</caption>
           <thead><tr><td></td>{head}</tr></thead>
           <tbody>{body}</tbody>
         </table>
       </div>
-      <p class="oa-key"><span class="oa-full"><i></i>{t('Complete: every timed public model, latest version', '完整：最新版本测了该类全部计时公开题')}</span>
+      <p class="oa-key"><span class="oa-full"><i></i>{t('Complete for all timed public models at the version shown', '完整表示表列版本测了该类全部计时公开题')}</span>
         <span class="oa-part"><i></i>{t('Partial: a subset, an earlier method or a proxy', '部分：只测了一部分，或用的是早期方法、替代指标')}</span>
         <span class="oa-none"><i></i>{t('Not measured', '未测')}</span>
         <span class="oa-meter"><u><u style="width:60%"></u></u>{t('Thin bar: the result, as a share of models', '细条：成绩，达标题数占比')}</span></p>

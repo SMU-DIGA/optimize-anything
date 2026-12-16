@@ -91,6 +91,7 @@ jobs:
           python3 tests/cli/voice_smoke.py
           python3 -S tests/cli/rsi_products.py
           python3 -S tests/cli/rsi_routes.py
+          python3 -S tests/cli/advance_mps.py
       - name: Check Linux static linkage
         if: runner.os == 'Linux'
         run: |

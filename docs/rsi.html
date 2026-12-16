@@ -655,7 +655,10 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <span class="oa-index">01 / RSI 进展</span>
       <h2 id="progress-title">每轮 RSI 分别改进了什么？</h2>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。</p>
-      <p><b>命令行 Release 构建已采用 RSI v1–v23 中的部分方法。</b>
+      <p><b>RSI v24–v31 为命令行 Release 构建加入稀疏 MPS 求解。</b>
+        该模式需要 Python 和 HiGHS。v24–v30 用连续单纯形法生成候选基。v31 仅在指定 <code>--hybrid</code> 时加入整数搜索。每项结果都要通过精确核验。
+        <a href="#round-24">MPS 实测结果 →</a></p>
+      <p><b>原生 Rust 求解器采用了 RSI v1–v23 中的部分方法。</b>
         与 v1–v5 版 CLI 相比，生成题中证明最优的题数分别为有界稀疏 LP 12 → 30 / 30，混合整数规划 40 → 80 / 80，背包 205 → 218 / 240。
         另测公开路线题。TSPLIB 旅行商有 33/40 题达到参考值，15 题证明最优。XML100 车辆路径有 21/54 题达到参考值，0 题证明最优。
         <a href="rsi-history/native-release.csv">线性、整数与路线逐题数据（CSV） ↓</a> ·
@@ -853,10 +856,60 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <span aria-hidden="true">↗</span></a>
       <p class="oa-foot">X 回归组和 XML100 留出组各自都要把差距中位数减半。v22 衡量路线与参考值的偏差，v23 衡量可证明差距。每轮至少 85 道 X 组题、38 道 XML100 题在三种种子下都要改善。耗时从本次实验的基线启动时累计。
         <a href="#round-22">查看路线和证书 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+              <h3>Netlib 线性规划 · MPS<small class="oa-compact-note">证明最优 · 改善 · 上一版题数</small></h3>
+              <span>证明最优</span><span>改善</span><span>上一版题数</span></div><a class="oa-row oa-proof" data-round="24" href="#round-24">
+          <span class="oa-version">v24</span><span><b>稀疏线性规划证书</b><small>通过 · 线性规划最优证明</small></span>
+          <span class="oa-bar">83 / 93<span aria-hidden="true"><i style="width:89.247%"></i></span></span>
+          <strong>78</strong><span class="oa-cost">5<small>上一版最优证明数</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="25" href="#round-25">
+          <span class="oa-version">v25</span><span><b>整数行消元</b><small>通过 · 线性规划最优证明</small></span>
+          <span class="oa-bar">89 / 93<span aria-hidden="true"><i style="width:95.699%"></i></span></span>
+          <strong>6</strong><span class="oa-cost">83<small>上一版最优证明数</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB 混合整数规划 · MPS<small class="oa-compact-note">可行解 · 改善 · 距参考值 ≤ 1%</small></h3>
+              <span>可行解</span><span>改善</span><span>距参考值 ≤ 1%</span></div><a class="oa-row oa-proof" data-round="26" href="#round-26">
+          <span class="oa-version">v26</span><span><b>整数解修复</b><small>通过 · 0 题证明最优</small></span>
+          <span class="oa-bar">27 / 38<span aria-hidden="true"><i style="width:71.053%"></i></span></span>
+          <strong>25</strong><span class="oa-cost">1 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="27" href="#round-27">
+          <span class="oa-version">v27</span><span><b>可行性泵</b><small>通过 · 0 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>23</strong><span class="oa-cost">6 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="28" href="#round-28">
+          <span class="oa-version">v28</span><span><b>邻域与分支</b><small>通过 · 1 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>26</strong><span class="oa-cost">10 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="29" href="#round-29">
+          <span class="oa-version">v29</span><span><b>装填问题局部调整</b><small>通过 · 1 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>4</strong><span class="oa-cost">13 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="30" href="#round-30">
+          <span class="oa-version">v30</span><span><b>离散下界</b><small>通过 · 2 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>16</strong><span class="oa-cost">13 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="31" href="#round-31">
+          <span class="oa-version">v31</span><span><b>可选的 HiGHS 整数搜索</b><small>通过 · 2 题证明最优</small></span>
+          <span class="oa-bar">33 / 38<span aria-hidden="true"><i style="width:86.842%"></i></span></span>
+          <strong>18</strong><span class="oa-cost">18 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><p class="oa-foot">通过或未通过只表示是否达到原定目标。后续轮次仍可沿用未达标的方法。改善题数按各轮目标分别统计，全部是已知题。 <a href="rsi-v31/summary.json">汇总 (JSON)</a> · <a href="rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v31/protocol.json">实验协议 (JSON)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / 求解器对照</span>
       <h2 id="gap-title">与其他求解器相比，差距有多大？</h2>
+      <h3 id="mps-comparison">只比较 COPT 实际运行的题 · 10 秒</h3>
+      <p>CLI 精确核验解和证明。COPT 9.0.1 的数据来自同机较早一次实验，均为求解器自报的浮点结果。全部是已知题。</p>
+      <div class="oa-pair oa-current"><div><table class="oa-match"><caption>Netlib · 线性规划</caption>
+            <thead><tr><th scope="col">方法</th><th scope="col">最优</th></tr></thead><tbody><tr><th scope="row">旧版 CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT 自报</th><td>93/93</td></tr></tbody></table></div><div><table class="oa-match"><caption>MIPLIB · 混合整数规划</caption>
+            <thead><tr><th scope="col">方法</th><th scope="col">可行</th><th scope="col">≤ 1%</th><th scope="col">最优</th></tr></thead><tbody><tr><th scope="row">旧版 CLI</th><td>4/38</td>
+            <td>1/36</td><td>1/38</td></tr><tr><th scope="row">v30</th><td>28/38</td>
+            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v31 hybrid</th><td>33/38</td>
+            <td>18/36</td><td>2/38</td></tr><tr><th scope="row">COPT 自报</th><td>33/38</td>
+            <td>16/36</td><td>6/38</td></tr></tbody></table></div></div>
+      <p class="oa-foot">按 COPT 三项题数的 90% 分别设定目标，需要证明 84 道线性规划题最优，在 30 道混合整数规划题上找到可行解，且有 15 道距参考值不超过 1%。两批实验的任务调度不同，这些题数无法说明谁更快。</p>
+      <p class="oa-foot">38 道混合整数规划题中只有 36 道有参考值。1% 一栏衡量与该参考值的偏差。要证明最优，还须有与目标值相等的已核验界。v31 通过 <code>--hybrid</code> 加用 HiGHS 整数搜索。
+        <a href="rsi-v31/summary.json">汇总 (JSON)</a> · <a href="rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v31/protocol.json">实验协议 (JSON)</a></p>
+      <h3>早期研究 · v16 和 v19 全部计时题</h3>
       <p>HiGHS 跑完全部 162 道线性规划和混合整数规划题。COPT 未授权版受规模限制，跑了 131 题，拒绝的 31 题仍计入分母。车辆路径另与 PyVRP 比较。</p>
       <div class="oa-pair oa-current">
         <div>
@@ -1047,6 +1100,25 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 
   <section class="report-group" id="rounds" aria-labelledby="overview-title">
     <h2 id="overview-title">逐轮实验明细</h2>
+    <details class="report-entry">
+      <summary><b>第 24–31 轮</b><span>Release 命令行 · 稀疏 MPS 模式</span><small>93 道线性规划题 · 38 道混合整数规划题</small></summary>
+      <section class="v5-result" id="mps-release">
+      <h2>Release 命令行中的稀疏 MPS 求解</h2>
+      <p>旧版 CLI 和新版 MPS 模式使用 COPT 能运行的已知题。MPS 模式需要 Python 与 HiGHS 1.10.0。第 24–30 轮用 HiGHS 连续单纯形法提供候选基，只有第 31 轮启用其整数搜索。所有解和界都须在原始模型上通过精确核验。</p>
+      <p>每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划需两次达标，混合整数规划需三次达标，质量按最差一次核验成本计。只有 36 道有参考值的混合整数规划题参与 1% 比较。</p>
+      <p>一个线性规划队列和两个混合整数规划队列可并行运行，因此只比较时限内的结果，跨实验不作速度排名。某轮未达标时，命令行仍可能保留该轮方法。当前 MPS 核验器无法证明模型不可行。</p>
+      <h3 id="round-24">v24 · 稀疏线性规划证书</h3>
+          <p>先拟合有理数解和价格，必要时用单纯形基精确还原。目标是证明 75 题最优。</p><p><strong>通过</strong> · 83/93 题证明最优 · 78 题改善</p><h3 id="round-25">v25 · 整数行消元</h3>
+          <p>逐行消去分母，约去公因子，再逆推行变换还原对偶价格。目标是保住已有证明，并把最优证明数提高到 89。</p><p><strong>通过</strong> · 89/93 题证明最优 · 6 题改善</p><h3 id="round-26">v26 · 整数解修复</h3>
+          <p>从连续松弛出发，固定部分变量并修复整数解。目标是找到 24 个可行解。</p><p><strong>通过</strong> · 0/38 题证明最优，27/38 题有可行解，1/36 题距参考值不超过 1% · 25 题改善</p><h3 id="round-27">v27 · 可行性泵</h3>
+          <p>交替进行取整与连续优化，目标是至少在 8 题上新增可行解或降低成本。</p><p><strong>通过</strong> · 0/38 题证明最优，28/38 题有可行解，6/36 题距参考值不超过 1% · 23 题改善</p><h3 id="round-28">v28 · 邻域与分支</h3>
+          <p>围绕可行解搜索，并分支核验下界。目标是找到 28 个可行解，至少在 10 题上改善结果。</p><p><strong>通过</strong> · 1/38 题证明最优，28/38 题有可行解，10/36 题距参考值不超过 1% · 26 题改善</p><h3 id="round-29">v29 · 装填问题局部调整</h3>
+          <p>利用装填约束的结构调整解。目标是降低 3 题的成本，其中新增 2 题距参考值不超过 1%。</p><p><strong>通过</strong> · 1/38 题证明最优，28/38 题有可行解，13/36 题距参考值不超过 1% · 4 题改善</p><h3 id="round-30">v30 · 离散下界</h3>
+          <p>利用整数约束加强至少 4 题的下界，其中至少新增一道最优或不可行证明。</p><p><strong>通过</strong> · 2/38 题证明最优，28/38 题有可行解，13/36 题距参考值不超过 1% · 16 题改善</p><h3 id="round-31">v31 · 可选的 HiGHS 整数搜索</h3>
+          <p>显式启用 <code>--hybrid</code> 后，HiGHS 还可搜索整数候选解。程序精确还原并核验每个点。目标是保留已有解，找到 30 个可行解，其中 15 个距参考值不超过 1%。</p><p><strong>通过</strong> · 2/38 题证明最优，33/38 题有可行解，18/36 题距参考值不超过 1% · 18 题改善</p>
+      <p><a href="rsi-v31/summary.json">汇总 (JSON)</a> · <a href="rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v31/protocol.json">实验协议 (JSON)</a></p>
+    </section>
+    </details>
     <details class="report-entry">
       <summary><b>第 22–23 轮</b><span>车辆路径 · 总里程与下界</span><small>100 道 X 组题 · 54 道 XML100 留出题</small></summary>
       <section class="v5-result" id="round-22">

@@ -6,7 +6,7 @@ import posixpath
 import re
 from urllib.parse import urlsplit
 
-from rsi.reports import history_path, progress, proof_rounds, v5_report, v6_report, v7_report
+from rsi.reports import history_path, progress, proof_rounds, release, v5_report, v6_report, v7_report
 from scaling import round4
 from project import intro, impact
 from project import benchmarks as project_benchmarks
@@ -105,6 +105,7 @@ def publish_tree(dest, pages):
                   'rsi-v12/reference.csv', 'rsi-v14/feedback.json', 'rsi-v16/feedback.json', 'rsi-v19/feedback.json',
                   'rsi-v21/feedback.json', 'rsi-v21/instances.csv', 'rsi-v21/tours.svg', 'rsi-v21/tours.zh-CN.svg',
                   *('rsi-v23/'+item for item in ('heldout.csv', 'peers.csv', 'peer.json', 'peer-trials.jsonl.gz')),
+                  *('rsi-v31/'+item for item in release.ASSETS),
                   *('rsi-v5/'+item for item in v5_report.ASSETS),
                   *('rsi-v6/'+item for item in v6_report.ASSETS),
                   *('rsi-v7/'+item for item in v7_report.ASSETS),

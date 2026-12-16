@@ -1,7 +1,7 @@
 {
   "purpose": "Feedback for the next RSI round, rebuilt from archived public results by tools/project_page.py.",
   "states": {
-    "full": "latest research version, every timed public model of the family",
+    "full": "named research version, every timed public model of the family",
     "part": "a subset, an earlier method or a proxy",
     "none": "not measured",
     "n/a": "does not apply"
@@ -1541,7 +1541,132 @@
       }
     }
   },
-  "latest_round": 23,
+  "release": {
+    "version": "v31",
+    "stages": {
+      "24": {
+        "models": 93,
+        "feasible": 83,
+        "optimal": 83,
+        "near": 0,
+        "improved": 78,
+        "better_point": 82,
+        "better_bound": 83,
+        "accepted": true
+      },
+      "25": {
+        "models": 93,
+        "feasible": 89,
+        "optimal": 89,
+        "near": 0,
+        "improved": 6,
+        "better_point": 6,
+        "better_bound": 6,
+        "accepted": true
+      },
+      "26": {
+        "models": 38,
+        "feasible": 27,
+        "optimal": 0,
+        "near": 1,
+        "improved": 25,
+        "better_point": 25,
+        "better_bound": 38,
+        "accepted": true
+      },
+      "27": {
+        "models": 38,
+        "feasible": 28,
+        "optimal": 0,
+        "near": 6,
+        "improved": 23,
+        "better_point": 23,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "28": {
+        "models": 38,
+        "feasible": 28,
+        "optimal": 1,
+        "near": 10,
+        "improved": 26,
+        "better_point": 17,
+        "better_bound": 19,
+        "accepted": true
+      },
+      "29": {
+        "models": 38,
+        "feasible": 28,
+        "optimal": 1,
+        "near": 13,
+        "improved": 4,
+        "better_point": 4,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "30": {
+        "models": 38,
+        "feasible": 28,
+        "optimal": 2,
+        "near": 13,
+        "improved": 16,
+        "better_point": 0,
+        "better_bound": 16,
+        "accepted": true
+      },
+      "31": {
+        "models": 38,
+        "feasible": 33,
+        "optimal": 2,
+        "near": 18,
+        "improved": 18,
+        "better_point": 18,
+        "better_bound": 0,
+        "accepted": true
+      }
+    },
+    "baseline": {
+      "lp": {
+        "models": 93,
+        "optimal": 5
+      },
+      "mip": {
+        "models": 38,
+        "feasible": 4,
+        "near": 1,
+        "optimal": 1
+      }
+    },
+    "copt": {
+      "lp": {
+        "models": 93,
+        "optimal": 93,
+        "feasible": 93,
+        "near": 0
+      },
+      "mip": {
+        "models": 38,
+        "optimal": 6,
+        "feasible": 33,
+        "near": 16
+      }
+    },
+    "limits": {
+      "threads": 1,
+      "wall_seconds": 10,
+      "repeats": {
+        "lp": 2,
+        "mip": 3
+      },
+      "shards": {
+        "lp": 1,
+        "mip": 2
+      }
+    },
+    "mip_with_reference": 36,
+    "panel": "Known inputs run by COPT. Regression only."
+  },
+  "latest_round": 31,
   "full": 12,
   "part": 31,
   "none": 16,

@@ -1,0 +1,35 @@
+{
+  "baseline": "4d647b2",
+  "panel": "Every docs/peers/results.csv COPT 9.0.1 row with ran=1. All are known regression inputs. No holdout claim.",
+  "limits": {
+    "threads": 1,
+    "wall_seconds": 10,
+    "repeats": {
+      "lp": 2,
+      "mip": 3
+    },
+    "shards": {
+      "lp": 1,
+      "mip": 2
+    }
+  },
+  "count": {
+    "lp": 93,
+    "mip": 38,
+    "mip_with_reference": 36
+  },
+  "timing": "Cold CLI including startup, model loading, search, checking and export. Replay separately. COPT timings from the frozen same-machine earlier session. Each candidate may keep earlier witnesses within the same time limit. One LP queue and two disjoint MIP queues can run concurrently. Throughput and latency are not compared across scheduling regimes.",
+  "score": "Count only independently accepted conclusions on every repeat. Worst verified cost versus MIPLIB v38, absolute deviation divided by max(1,abs(reference)). COPT values are numerical reports. Check all trials and retain missed deadlines and unsuccessful stages.",
+  "constraints": "Workers receive original MPS bytes without model paths, hints or references. HiGHS 1.10.0 for continuous LPs. Only the separately scored opt-in hybrid can also call its MIP search. Never accept a numerical bound or status as proof.",
+  "rounds": {
+    "24": "Sparse LP. At least 75 exact optimality proofs out of 93.",
+    "25": "Sparse exact basis recovery. At least 89 proofs including every prior success.",
+    "26": "Sparse integer relaxation, diving and exact repair. Reach 24 feasible points.",
+    "27": "Primal heuristics and feasibility pump. Improve at least eight verified costs or add solutions on that many models.",
+    "28": "Neighborhood search and disjunctions. Improve at least ten costs, solutions or lower bounds and reach 28 feasible points.",
+    "29": "Structured packing moves. Improve at least three costs including two additional 1% matches.",
+    "30": "Discrete lower bounds. Strengthen at least four verified bounds including one new proof of optimality or infeasibility.",
+    "31": "Optional hybrid. Recover and check proposals from an additional numerical MIP search. At least 30 feasible points and 15 within 1% with no loss of a checked point."
+  },
+  "near_copt": "At least 90% of COPT's counts for each of LP optima, integer feasibility and 1% reference quality. Compare exact proofs, supported models, dependency costs and speed separately."
+}

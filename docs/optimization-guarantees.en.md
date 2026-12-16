@@ -4,6 +4,8 @@
 
 Optimize Anything checks mathematical evidence against the model you reviewed. The search procedure may stop early. A separate checker decides which conclusion the evidence supports. A valid certificate cannot tell you whether the model captures the business decision you intended.
 
+**[Solve and replay sparse MPS models](rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+
 ## Read a result
 
 Run the [production example](../examples/production.json) from the repository root with the CLI installed. If the `oa` shortcut belongs to another program, use `optimize-anything` for both commands. Use a fresh output directory for the certificate.

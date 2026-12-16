@@ -1,0 +1,121 @@
+{
+  "version": "v31",
+  "stages": {
+    "24": {
+      "models": 93,
+      "feasible": 83,
+      "optimal": 83,
+      "near": 0,
+      "improved": 78,
+      "better_point": 82,
+      "better_bound": 83,
+      "accepted": true
+    },
+    "25": {
+      "models": 93,
+      "feasible": 89,
+      "optimal": 89,
+      "near": 0,
+      "improved": 6,
+      "better_point": 6,
+      "better_bound": 6,
+      "accepted": true
+    },
+    "26": {
+      "models": 38,
+      "feasible": 27,
+      "optimal": 0,
+      "near": 1,
+      "improved": 25,
+      "better_point": 25,
+      "better_bound": 38,
+      "accepted": true
+    },
+    "27": {
+      "models": 38,
+      "feasible": 28,
+      "optimal": 0,
+      "near": 6,
+      "improved": 23,
+      "better_point": 23,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "28": {
+      "models": 38,
+      "feasible": 28,
+      "optimal": 1,
+      "near": 10,
+      "improved": 26,
+      "better_point": 17,
+      "better_bound": 19,
+      "accepted": true
+    },
+    "29": {
+      "models": 38,
+      "feasible": 28,
+      "optimal": 1,
+      "near": 13,
+      "improved": 4,
+      "better_point": 4,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "30": {
+      "models": 38,
+      "feasible": 28,
+      "optimal": 2,
+      "near": 13,
+      "improved": 16,
+      "better_point": 0,
+      "better_bound": 16,
+      "accepted": true
+    },
+    "31": {
+      "models": 38,
+      "feasible": 33,
+      "optimal": 2,
+      "near": 18,
+      "improved": 18,
+      "better_point": 18,
+      "better_bound": 0,
+      "accepted": true
+    }
+  },
+  "copt": {
+    "lp": {
+      "models": 93,
+      "optimal": 93,
+      "feasible": 93,
+      "near": 0
+    },
+    "mip": {
+      "models": 38,
+      "optimal": 6,
+      "feasible": 33,
+      "near": 16
+    }
+  },
+  "trials": 300,
+  "binary_sha256": "a2a90425e06f1f0cace2360335113bf94804df5afc6edb1cc5a09c4468acd56f",
+  "timeouts": 0,
+  "baseline": {
+    "lp": {
+      "models": 93,
+      "optimal": 5
+    },
+    "mip": {
+      "models": 38,
+      "feasible": 4,
+      "near": 1,
+      "optimal": 1
+    }
+  },
+  "sha256": {
+    "protocol.json": "acaaf98a9f9c51824b313846bb132b46aef232d351bc02594c87b1d9c830aa60",
+    "baseline.csv": "553c58ab460ca61cecdcaf271ddc05a682fba945c767195f76ca27d636646263",
+    "trials.jsonl.gz": "9b060a69622bb320c8c45ac7873f5b56192cb259998b65a6d26bbb6a41e9447f",
+    "proofs.jsonl.gz": "0228ff8c3f8f9f5fa9f63dc063a1f340ad36a9d444dcbdbafbfde4dbef89eea2",
+    "results.csv": "774a2947a450c0e92f9a3883c5613490164ad16a9213916e7e6ac8ed8607bb9d"
+  }
+}

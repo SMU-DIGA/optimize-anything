@@ -6,6 +6,8 @@
 
 实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。正常求解不会启动实验、调用编码代理或动态加载候选。
 
+**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+
 ## 命令行集成
 
 ### 选取 v6–v23 中的部分方法合入 Release 构建

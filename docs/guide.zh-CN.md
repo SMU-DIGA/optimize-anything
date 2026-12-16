@@ -6,6 +6,8 @@
 
 [首次运行](#首次运行) · [安装](#安装) · [描述问题](#在终端里定义问题) · [命令](#终端速查) · [建模服务](#建模服务与隐私) · [口述需求](#口述需求) · [JSON](#编写模型) · [结果](#阅读和复验结果) · [常见问题](#常见问题)
 
+**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+
 ## 首次运行
 
 如果你已经按[项目介绍](../README.zh-CN.md)完成构建，可以直接在下文使用 `./target/debug/oa` 代替 `./target/debug/optimize-anything`，两个可执行文件使用相同的程序入口。

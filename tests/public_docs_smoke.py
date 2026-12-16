@@ -146,8 +146,9 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 24):
+                    for version in range(11, 32):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
+                    self.assertIn('id="mps-release"', content)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
                                   'trials.jsonl.gz', 'proofs.jsonl.gz',
                                   'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
@@ -313,6 +314,16 @@ class PublicDocs(unittest.TestCase):
         latest = max(int(path.parent.name[5:]) for path in (ROOT / 'docs').glob('rsi-v[0-9]*/summary.json'))
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
+        self.assertEqual(card['release']['version'], 'v31')
+        release = json.loads((ROOT / 'docs/rsi-v31/summary.json').read_text())
+        for field in ('stages', 'baseline', 'copt'):
+            self.assertEqual(card['release'][field], release[field])
+        self.assertEqual(card['release']['mip_with_reference'], 36)
+        timing = content.split('id="benchmarks"', 1)[1].split('id="deadlines"', 1)[0]
+        for token in ('v25', 'v30', 'v31', '--hybrid', f'{release["stages"]["25"]["optimal"]}/93',
+                      'v16', 'v19', 'v21', 'v23'):
+            self.assertIn(token, timing)
+        self.assertIn('#mps-comparison', Page(timing).links)
         self.assertEqual(cvrp['version'], 'v23')
         self.assertEqual(cvrp['cells']['panel'], {'state': 'part', 'done': 154, 'total': 10100})
         self.assertNotIn('full', {c['state'] for c in cvrp['cells'].values()})
@@ -597,6 +608,21 @@ class PublicDocs(unittest.TestCase):
                     self.assertEqual(values, [f'{float(expected[key][k]):.1f}' for k in fields], key)
 
     def check_solver_comparison(self, block, report):
+        mps = block.split('id="mps-comparison"', 1)[1].split('<h3>', 1)[0]
+        for name in ('summary.json', 'results.csv', 'protocol.json'):
+            path = 'docs/rsi-v31/' + name
+            self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
+            self.assertIn(path.removeprefix('docs/') if report else path, Page(mps).links)
+        data = json.loads((self.site / 'docs/rsi-v31/summary.json').read_text())
+        for name in ('v25', 'v30', 'v31', 'COPT', '--hybrid'):
+            self.assertIn(name, mps)
+        stages = data['stages']
+        lp = [data['baseline']['lp'], stages['24'], stages['25'], data['copt']['lp']]
+        mip = [data['baseline']['mip'], stages['30'], stages['31'], data['copt']['mip']]
+        scores = [f'{r["optimal"]}/93' for r in lp]
+        scores += [score for r in mip for score in
+                   (f'{r["feasible"]}/38', f'{r["near"]}/36', f'{r["optimal"]}/38')]
+        self.assertEqual(re.findall(r'<td>(\d+/\d+)</td>', mps), scores)
         families = json.loads((self.site / 'docs/scorecard/scorecard.json').read_text())['families']
         peer = json.loads((self.site / 'docs/peers/summary.json').read_text())['families']
         for asset in ('results.csv', 'protocol.json'):
@@ -705,7 +731,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v31', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -805,6 +831,24 @@ class PublicDocs(unittest.TestCase):
                 numbers.append(f'{panel[prev][metric]:.2f}%→{panel[version][metric]:.2f}%')
             changes.append(numbers)
 
+        mps = json.loads((ROOT / 'docs/rsi-v31/summary.json').read_text())
+        with (ROOT / 'docs/rsi-v31/results.csv').open(newline='') as stream:
+            cases = list(csv.DictReader(stream))
+        for i in range(24, 32):
+            stage = mps['stages'][str(i)]
+            rows = [r for r in cases if r['stage'] == f'v{i}']
+            n = 93 if i <= 25 else 38
+            self.assertEqual(len(rows), n)
+            self.assertEqual(len({r['name'] for r in rows}), n)
+            for field in ('feasible', 'optimal', 'near', 'improved'):
+                self.assertEqual(sum(int(r[field]) for r in rows), stage[field])
+            decisions[i] = stage['accepted']
+            primary = stage['optimal'] if i <= 25 else stage['feasible']
+            values = [f'{primary}/{n}', str(stage['improved'])]
+            if i >= 26:
+                values.append(f'{stage["near"]}/36')
+            changes.append(values)
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -869,7 +913,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 24))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 32))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):

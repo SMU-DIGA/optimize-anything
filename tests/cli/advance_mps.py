@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Round-trip embedded MPS evidence. The replay tests need only the standard library."""
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+BIN = Path(os.environ.get('OA_BIN', ROOT / 'target/debug/optimize-anything')).resolve()
+PYTHON = os.environ.get('OA_MPS_PYTHON', 'python3')
+NUMERIC = subprocess.run([PYTHON, '-I', '-c', 'import highspy, numpy'],
+                         capture_output=True, timeout=20).returncode == 0
+
+# min X + 1/4 subject to 3 X >= 1
+LP = b"""NAME THIRDS
+ROWS
+ N OBJ
+ G CUT
+COLUMNS
+ X OBJ 1 CUT 3
+RHS
+ R OBJ -0.25 CUT 1
+ENDATA
+"""
+
+# min max(X, 1-X) has LP optimum 1/2 and binary optimum 1.
+MIP = b"""NAME BINARY
+ROWS
+ N OBJ
+ G LEFT
+ G RIGHT
+COLUMNS
+ X LEFT -1 RIGHT 1
+ S OBJ 1 LEFT 1
+ S RIGHT 1
+RHS
+ R RIGHT 1
+BOUNDS
+ BV B X
+ENDATA
+"""
+
+RESIDUAL = b"""NAME RESIDUAL
+ROWS
+ N OBJ
+ E EQ
+COLUMNS
+ X EQ 2
+ S OBJ 1 EQ 1
+RHS
+ R EQ 3
+BOUNDS
+ BV B X
+ENDATA
+"""
+
+
+def parity(rows):
+    # The mask for EQ needs rows+1 bits, even though the model has two columns.
+    padding = ''.join(f' L P{i}\n' for i in range(rows)).encode()
+    return (b'NAME PARITY\nROWS\n N OBJ\n' + padding +
+            b' E EQ\nCOLUMNS\n X OBJ 1 EQ 1\n Y EQ 2\nRHS\n R EQ 1\n'
+            b'BOUNDS\n BV B X\n BV B Y\nENDATA\n')
+
+
+def triangles(count):
+    """Vertex covers retain a gap when only two independent components are split."""
+    rows, columns, rhs, bounds = [], [], [], []
+    for j in range(3*count):
+        other = (j//3)*3 + (j+1)%3
+        rows.append(f' G R{j}')
+        columns.extend([f' X{j} OBJ 1 R{j} 1', f' X{j} R{other} 1'])
+        rhs.append(f' D R{j} 1')
+        bounds.append(f' BV B X{j}')
+    return '\n'.join(['NAME TRIANGLES', 'ROWS', ' N OBJ', *rows, 'COLUMNS',
+                      *columns, 'RHS', *rhs, 'BOUNDS', *bounds, 'ENDATA', '']).encode()
+
+
+def witness(raw, **evidence):
+    return dict(format='oa-mps-1', sha256=sha256(raw).hexdigest(), evidence=evidence)
+
+
+class Mps(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.model = Path(tmp.name) / 'original file.mps'
+        self.cert = Path(tmp.name) / 'witness.json'
+
+    def invoke(self, *args, reject=False):
+        run = subprocess.run([BIN, *args, '--json'], cwd=self.model.parent, text=True,
+                             capture_output=True, timeout=40)
+        self.assertEqual(run.returncode, int(reject), (args, run.stdout[:300], run.stderr[:500]))
+        if reject:
+            if run.stdout.strip():
+                result = json.loads(run.stdout)
+                self.assertFalse(result.get('verification', result).get('accepted'))
+            return
+        return json.loads(run.stdout)
+
+    def verify(self, raw, cert, reject=False):
+        self.model.write_bytes(raw)
+        self.cert.write_bytes(cert if isinstance(cert, bytes) else json.dumps(cert).encode())
+        report = self.invoke('verify', self.cert, '--model', self.model, reject=reject)
+        if not reject:
+            self.assertIs(report['accepted'], True)
+            self.assertIs(report['kernel_formally_verified'], False)
+        return report
+
+    def test_exact_rationals_offset_and_partial_witnesses(self):
+        for x, y, claim, upper, lower, gap in (
+                (['1/3'], ['1/3'], 'exact_optimal', '7/12', '7/12', '0'),
+                (['1'], ['1/3'], 'certified_global_gap', '5/4', '7/12', '2/3'),
+                (['1/3'], None, 'exact_feasible', '7/12', None, None),
+                (None, ['1/3'], 'certified_lower_bound', None, '7/12', None)):
+            with self.subTest(claim=claim):
+                out = self.verify(LP, witness(LP, point=x, prices=y))
+                self.assertEqual((out['claim'], out['objective'], out['global_bound'],
+                                  out['absolute_gap']), (claim, upper, lower, gap))
+                self.assertEqual(out['columns'], ['X'])
+                self.assertEqual(out['solution'], x)
+
+    def test_split_checks_both_integer_children(self):
+        root = dict(point=['0', '1'], prices=['1/2', '1/2'])
+        split = dict(column='0', floor='0', left=['0', '1'], right=['1', '0'])
+        cuts = dict(split, left=dict(prices=split['left']), right=dict(prices=split['right']))
+        self.assertEqual(self.verify(MIP, witness(MIP, **root))['absolute_gap'], '1/2')
+        for extra in (dict(bound17=split), dict(cuts=cuts)):
+            out = self.verify(MIP, witness(MIP, **root, **extra))
+            self.assertEqual(out['claim'], 'exact_integer_optimal')
+            self.assertEqual(out['global_bound'], '1')
+        weak = dict(cuts, right=dict(prices=['0', '0']))
+        self.assertEqual(self.verify(MIP, witness(MIP, **root, cuts=weak))['absolute_gap'], '1/2')
+        for bad in (dict(cuts, floor=True), dict(cuts, floor='1'), dict(cuts, column='1'),
+                    dict(cuts, right=None), dict(cuts, left=dict(prices=['0', '2'])),
+                    dict(cuts, floor=str(2**256)), dict(cuts, column='00')):
+            self.verify(MIP, witness(MIP, **root, cuts=bad), reject=True)
+        self.verify(MIP, witness(MIP, point=['1/2', '1/2'], prices=None), reject=True)
+
+    def test_residual_and_parity_are_recomputed(self):
+        evidence = dict(point=['1', '1'], prices=None, cuts=dict(kind='positive_residual'))
+        out = self.verify(RESIDUAL, witness(RESIDUAL, **evidence))
+        self.assertEqual(out['claim'], 'exact_integer_optimal')
+        for changed in (RESIDUAL.replace(b'EQ 3', b'EQ 2'),
+                        RESIDUAL.replace(b'EQ 3', b'EQ 2.5'),
+                        RESIDUAL.replace(b'OBJ 1', b'OBJ 0.5'),
+                        RESIDUAL.replace(b'OBJ 1 EQ 1', b'OBJ 1 EQ 2')):
+            # Omit the point so the cut itself must fail.
+            self.verify(changed, witness(changed, **dict(evidence, point=None)), reject=True)
+        raw = parity(4)
+        for mask in ('16', '1', '32', True, '0', '-1', '016', 16):
+            cert = witness(raw, point=['1', '0'], prices=None, bound17=dict(parity=[mask]))
+            out = self.verify(raw, cert, reject=mask != '16')
+            if out:
+                self.assertEqual(out['global_bound'], '1')
+
+    def test_invalid_json_and_noncanonical_values(self):
+        valid = witness(LP, point=['1/3'], prices=['1/3'])
+        encoded = json.dumps(valid).encode()
+        for altered in (encoded[:-1], b'null', encoded + b'{}',
+                        encoded.replace(b'"format":', b'"format": "oa-mps-1", "format":'),
+                        encoded.replace(b'"prices":', b'"prices": null, "prices":'),
+                        dict(valid, format='oa-mps-2'), dict(valid, status='exact_optimal'),
+                        dict(valid, sha256='0'*64), dict(valid, evidence=None)):
+            self.verify(LP, altered, reject=True)
+        for changed in (dict(point=['1/4']), dict(point=[]), dict(point=[1]),
+                        dict(point=['2/6']), dict(prices=['1/0']), dict(prices=['-1']),
+                        dict(prices=['1']), dict(prices=['0'*4097]), dict(prices=[True]),
+                        dict(objective='0'), dict(prices=None, point=None),
+                        dict(cuts=dict(kind='positive_residual'))):
+            self.verify(LP, witness(LP, **dict(valid['evidence'], **changed)), reject=True)
+        self.verify(LP.replace(b'\n', b'\r\n'), valid, reject=True)
+
+    def test_malformed_original_even_when_digest_matches(self):
+        for raw in (b'', b'{}', LP.replace(b'ENDATA', b''),
+                    LP.replace(b'ROWS', b'OBJSENSE\n MAX\nROWS'),
+                    LP.replace(b' G CUT', b' G CUT\n L CUT'),
+                    LP.replace(b'CUT 3', b'CUT 3\n X CUT 3'),
+                    LP.replace(b'CUT 3', b'CUT NaN'),
+                    LP.replace(b'CUT 1', b'CUT 1\n R CUT 1')):
+            self.verify(raw, witness(raw, point=['1/3'], prices=['1/3']), reject=True)
+
+    def test_cli_guards_original_and_file_limits(self):
+        self.verify(LP, witness(LP, point=['1/3'], prices=['1/3']))
+        self.invoke('verify', self.cert, reject=True)
+        self.invoke('verify', self.cert, '--model', self.model, '--hybrid', reject=True)
+        self.invoke('solve', self.model, '--output', self.model, reject=True)
+        self.assertEqual(self.model.read_bytes(), LP)
+        with self.cert.open('wb') as f:
+            f.truncate(24*1024**2 + 1)
+        self.invoke('verify', self.cert, '--model', self.model, reject=True)
+        self.cert.unlink()
+        with self.model.open('wb') as f:
+            f.truncate(16*1024**2 + 1)
+        self.invoke('solve', self.model, '--output', self.cert, reject=True)
+        self.assertFalse(self.cert.exists())
+
+    def round_trip(self, raw, *options):
+        self.model.write_bytes(raw)
+        self.cert.unlink(missing_ok=True)
+        solved = self.invoke('solve', self.model, '--output', self.cert, *options)
+        bundle = json.loads(self.cert.read_bytes())
+        self.assertEqual(solved['bundle'], bundle)
+        self.assertEqual(bundle['sha256'], sha256(raw).hexdigest())
+        checked = self.invoke('verify', self.cert, '--model', self.model)
+        self.assertTrue(checked['accepted'])
+        self.assertEqual(checked['claim'], solved['result']['status'])
+        self.assertEqual(checked['claim'], solved['verification']['claim'])
+        for name in ('columns', 'solution', 'global_bound', 'objective', 'absolute_gap'):
+            self.assertEqual(checked[name], solved['result'][name])
+        return solved
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_embedded_solver_trace_and_hybrid(self):
+        for raw, options, stages, cost in ((LP, (), [24, 25], '7/12'),
+                                           (MIP, (), range(26, 31), '1'),
+                                           (MIP, ('--hybrid',), range(26, 32), '1')):
+            with self.subTest(stages=stages):
+                solved = self.round_trip(raw, '--rsi-trace', *options)
+                self.assertEqual(set(solved['stages']), set(map(str, stages)))
+                self.assertEqual(solved['result']['objective'], cost)
+                self.assertEqual(solved['result']['absolute_gap'], '0')
+                for _, proof in solved['stages'].values():
+                    if proof is not None and proof != 'final':
+                        self.verify(raw, witness(raw, **proof))
+
+        # This instance actually enters hybrid search. An optimal floating
+        # solver status cannot replace the exact dual bound or close its gap.
+        solved = self.round_trip(triangles(5), '--hybrid')
+        result = solved['result']
+        self.assertEqual(result['objective'], '10')
+        self.assertEqual(result['global_bound'], '8')
+        self.assertEqual(result['absolute_gap'], '2')
+        self.assertEqual(result['status'], 'certified_global_gap')
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_export_round_trips_wide_parity_masks(self):
+        for n in (65, 1030):
+            with self.subTest(rows=n):
+                solved = self.round_trip(parity(n))
+                self.assertEqual(solved['result']['global_bound'], '1')
+                self.assertEqual(solved['result']['status'], 'exact_integer_optimal')
+
+
+if __name__ == '__main__':
+    unittest.main()

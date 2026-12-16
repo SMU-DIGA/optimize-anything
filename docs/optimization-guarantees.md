@@ -4,6 +4,8 @@
 
 求解器负责寻找方案，独立检查器负责确认现有证据能推出什么结论。即使通过核验，你仍需确认模型是否表达了真实需求。
 
+**[稀疏 MPS 求解与复验](rsi-v31/README.zh-CN.md)** · v24–v31 已进入 Release 构建。批处理支持 `oa solve model.mps --output proof.json` 和 `oa verify proof.json --model model.mps`。求解需要 Python、NumPy 和 HiGHS，只有显式启用 `--hybrid` 才会调用 HiGHS 的整数搜索。复验需要原始文件和 Python 标准库。原生 JSON 模式的依赖不变。
+
 ## 从生产示例读懂结果
 
 安装 CLI 后，在仓库根目录运行以下命令。若 `oa` 已被其他程序占用，请把两条命令中的 `oa` 都换成 `optimize-anything`。用新的临时目录保存证书，便于复验。

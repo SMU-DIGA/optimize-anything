@@ -5,6 +5,7 @@ from hashlib import sha256
 from math import inf, log10
 
 from . import scorecard
+from rsi.reports import release
 
 SUITES = ('lp', 'mip', 'convex', 'nonconvex')
 # Retain previously published evidence paths for links outside the landing page.
@@ -175,10 +176,19 @@ def render(lang, guide, report, families):
     lp, mip, tsp = (data[k]['proof'] for k in ('lp', 'mip', 'tsp'))
     solutions = data['mip']['feasible']
     routing = data['cvrp']['near']
+    stages = release.study()['stages']
+    linear, standard, hybrid = (stages[v] for v in ('25', '30', '31'))
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>{t('Release CLI · 10 seconds per MPS model', 'Release 命令行 · MPS 每题 10 秒')}</h3>
+      <p>{t(f'On the models COPT ran, <b>v25 proved {linear["optimal"]}/93 LPs optimal</b>. On the 38 MILPs, v30 found {standard["feasible"]} verified solutions and proved {standard["optimal"]} optimal. With <code>--hybrid</code>, v31 found {hybrid["feasible"]} and proved {hybrid["optimal"]} optimal.',
+            f'在 COPT 能运行的题中，<b>v25 证明了 {linear["optimal"]}/93 道线性规划题最优</b>。38 道混合整数规划题中，v30 找到 {standard["feasible"]} 个可行解并证明 {standard["optimal"]} 题最优。加上 <code>--hybrid</code> 后，v31 找到 {hybrid["feasible"]} 个可行解并证明 {hybrid["optimal"]} 题最优。')}</p>
+      <p class="oa-foot">{t('Each run includes cold startup, reading the file, search, checking and export. Both LP runs or all three MILP runs must qualify. Only the 10-second results are shown for this regression set.',
+           '每次从冷启动计时，含读取文件、搜索、核验和导出。线性规划两次、混合整数规划三次均达标才计数。这组回归题只展示 10 秒结果。')}
+        <a href="#mps-comparison">{t('Compare the same models', '查看同题对照')} →</a></p>
+      <h3>{t('Earlier timing curves · v16, v19, v21 and v23', '早期实验的时限曲线 · v16、v19、v21、v23')}</h3>
       <p>{t(f'Extending the deadline from 1 to 10 seconds adds {lp["10"]-lp["1"]} proofs for linear programs and {tsp["10"]-tsp["1"]} for traveling salesman problems. For mixed-integer programs, the number with solutions rises from {solutions["1"]} to {solutions["10"]}, with {mip["10"]} proofs at 10 seconds.',
             f'把时限从 1 秒延长到 10 秒，线性规划多证明了 {lp["10"]-lp["1"]} 题最优，旅行商多证明了 {tsp["10"]-tsp["1"]} 题。混合整数规划中，有可行解的题目从 {solutions["1"]} 道增至 {solutions["10"]} 道，10 秒内证明最优的有 {mip["10"]} 道。')}
         {t(f'For vehicle routing, {routing["1"]} of {routes["measured"]} solutions were within 1% of the reference in one second and {routing["10"]} in ten seconds.',

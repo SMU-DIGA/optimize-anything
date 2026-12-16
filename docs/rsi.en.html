@@ -661,7 +661,10 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <span class="oa-index">01 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>The CLI Release build uses selected methods from RSI v1–v23.</b>
+      <p><b>RSI v24–v31 add sparse MPS solving to the Release CLI.</b>
+        This mode needs Python and HiGHS. v24–v30 use continuous simplex for proposals. v31 adds integer search only with <code>--hybrid</code>. Every result requires exact verification.
+        <a href="#round-24">MPS results →</a></p>
+      <p><b>The native Rust solver uses selected methods from RSI v1–v23.</b>
         We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
         On TSPLIB tours the CLI matched 33/40 reference costs and proved 15 optima. On XML100 vehicle routes it matched 21/54 reference costs and proved 0 optima.
         <a href="rsi-history/native-release.csv">LP, MILP and routes (CSV) ↓</a> ·
@@ -859,10 +862,60 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <span aria-hidden="true">↗</span></a>
       <p class="oa-foot">On both X and the held-out XML100 sample, v22 aimed to halve the median distance from the reference and v23 to halve the median certified gap. Improvements must hold for all three seeds on at least 85 X and 38 XML100 problems. Times include all earlier stages in this experiment.
         <a href="#round-22">Routes and certificates →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+              <h3>Netlib LP · MPS<small class="oa-compact-note">Proved optimal · Gains · Previous count</small></h3>
+              <span>Proved optimal</span><span>Gains</span><span>Previous count</span></div><a class="oa-row oa-proof" data-round="24" href="#round-24">
+          <span class="oa-version">v24</span><span><b>Sparse LP certificates</b><small>Passed · LP proofs</small></span>
+          <span class="oa-bar">83 / 93<span aria-hidden="true"><i style="width:89.247%"></i></span></span>
+          <strong>78</strong><span class="oa-cost">5<small>Previous proofs</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="25" href="#round-25">
+          <span class="oa-version">v25</span><span><b>Integer row elimination</b><small>Passed · LP proofs</small></span>
+          <span class="oa-bar">89 / 93<span aria-hidden="true"><i style="width:95.699%"></i></span></span>
+          <strong>6</strong><span class="oa-cost">83<small>Previous proofs</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB · MPS<small class="oa-compact-note">Feasible · Gains · Within 1% of ref.</small></h3>
+              <span>Feasible</span><span>Gains</span><span>Within 1% of ref.</span></div><a class="oa-row oa-proof" data-round="26" href="#round-26">
+          <span class="oa-version">v26</span><span><b>Integer repair</b><small>Passed · 0 proved optimal</small></span>
+          <span class="oa-bar">27 / 38<span aria-hidden="true"><i style="width:71.053%"></i></span></span>
+          <strong>25</strong><span class="oa-cost">1 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="27" href="#round-27">
+          <span class="oa-version">v27</span><span><b>Feasibility pump</b><small>Passed · 0 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>23</strong><span class="oa-cost">6 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="28" href="#round-28">
+          <span class="oa-version">v28</span><span><b>Neighborhoods and splits</b><small>Passed · 1 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>26</strong><span class="oa-cost">10 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="29" href="#round-29">
+          <span class="oa-version">v29</span><span><b>Packing moves</b><small>Passed · 1 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>4</strong><span class="oa-cost">13 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="30" href="#round-30">
+          <span class="oa-version">v30</span><span><b>Discrete lower bounds</b><small>Passed · 2 proved optimal</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>16</strong><span class="oa-cost">13 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="31" href="#round-31">
+          <span class="oa-version">v31</span><span><b>Optional HiGHS MIP search</b><small>Passed · 2 proved optimal</small></span>
+          <span class="oa-bar">33 / 38<span aria-hidden="true"><i style="width:86.842%"></i></span></span>
+          <strong>18</strong><span class="oa-cost">18 / 36<small>Within 1% of reference</small></span>
+          <span aria-hidden="true">↗</span></a><p class="oa-foot">Passed or missed describes the original target. Later rounds can retain methods that missed it. Gains count models improved under each round’s rule. All inputs were known. <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Solver comparison</span>
       <h2 id="gap-title">How do we compare with other solvers?</h2>
+      <h3 id="mps-comparison">10 seconds on models COPT ran</h3>
+      <p>The CLI checks solutions and proofs exactly. COPT 9.0.1 reported numerical results in an earlier run on the same machine. All inputs were known.</p>
+      <div class="oa-pair oa-current"><div><table class="oa-match"><caption>Netlib · LP</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT report</th><td>93/93</td></tr></tbody></table></div><div><table class="oa-match"><caption>MIPLIB · MILP</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>4/38</td>
+            <td>1/36</td><td>1/38</td></tr><tr><th scope="row">v30</th><td>28/38</td>
+            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v31 hybrid</th><td>33/38</td>
+            <td>18/36</td><td>2/38</td></tr><tr><th scope="row">COPT report</th><td>33/38</td>
+            <td>16/36</td><td>6/38</td></tr></tbody></table></div></div>
+      <p class="oa-foot">The target is 90% of each COPT count. That requires 84 LP proofs, feasible points on 30 MILPs and costs within 1% of the reference on 15 MILPs. The experiments used different job schedules, so these counts do not establish relative speed.</p>
+      <p class="oa-foot">Only 36 of 38 MILPs have a reference value. The 1% column measures distance from that reference. A proof of optimality requires a matching verified bound. v31 adds HiGHS MIP search with <code>--hybrid</code>.
+        <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a></p>
+      <h3>Earlier research on the full v16 and v19 panels</h3>
       <p>HiGHS ran all 162 LPs and MILPs. COPT ran 131 in size-limited mode. The 31 models it refused still count in the totals. We compare vehicle routing with PyVRP separately.</p>
       <div class="oa-pair oa-current">
         <div>
@@ -1053,6 +1106,25 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 
   <section class="report-group" id="rounds" aria-labelledby="overview-title">
     <h2 id="overview-title">Evidence by round</h2>
+    <details class="report-entry">
+      <summary><b>Rounds 24–31</b><span>Release CLI · Sparse MPS mode</span><small>93 LPs · 38 MILPs</small></summary>
+      <section class="v5-result" id="mps-release">
+      <h2>Sparse MPS in the release CLI</h2>
+      <p>The previous CLI and the new MPS mode ran on familiar models accepted by COPT. The MPS mode needs Python and HiGHS 1.10.0. Rounds 24–30 use HiGHS for continuous LP proposals. Only round 31 enables its MIP search. Every claimed solution and bound must pass exact checks on the original model.</p>
+      <p>The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. Only the 36 MILPs with a reference enter the 1% comparison.</p>
+      <p>One LP queue and two MILP queues can run concurrently, so we compare results within the limit and draw no speed rankings across experiments. A missed target can still leave a useful method in the CLI. This MPS verifier cannot certify infeasibility.</p>
+      <h3 id="round-24">v24 · Sparse LP certificates</h3>
+          <p>Fit rational values, then reconstruct the simplex basis if needed. The goal was 75 exact proofs.</p><p><strong>Passed</strong> · 83/93 proved optimal · 78 improved</p><h3 id="round-25">v25 · Integer row elimination</h3>
+          <p>Clear row denominators, remove common factors and reverse the row operations to recover prices. The goal was 89 proofs while retaining all earlier successes.</p><p><strong>Passed</strong> · 89/93 proved optimal · 6 improved</p><h3 id="round-26">v26 · Integer repair</h3>
+          <p>Fix selected variables in a continuous relaxation and repair the integer solution. The goal was 24 feasible solutions.</p><p><strong>Passed</strong> · 0/38 proved optimal, 27/38 feasible, 1/36 within 1% of the reference · 25 improved</p><h3 id="round-27">v27 · Feasibility pump</h3>
+          <p>Alternate rounding and continuous optimization to recover a feasible point or improve its cost on at least eight models.</p><p><strong>Passed</strong> · 0/38 proved optimal, 28/38 feasible, 6/36 within 1% of the reference · 23 improved</p><h3 id="round-28">v28 · Neighborhoods and splits</h3>
+          <p>Search around feasible points and check bounds on disjoint branches. The goals were 28 feasible solutions and improvements on ten models.</p><p><strong>Passed</strong> · 1/38 proved optimal, 28/38 feasible, 10/36 within 1% of the reference · 26 improved</p><h3 id="round-29">v29 · Packing moves</h3>
+          <p>Exploit the structure of packing constraints. The goal was three better costs with two more within 1% of the reference.</p><p><strong>Passed</strong> · 1/38 proved optimal, 28/38 feasible, 13/36 within 1% of the reference · 4 improved</p><h3 id="round-30">v30 · Discrete lower bounds</h3>
+          <p>Use integrality to strengthen at least four lower bounds, including a new proof of optimality or infeasibility.</p><p><strong>Passed</strong> · 2/38 proved optimal, 28/38 feasible, 13/36 within 1% of the reference · 16 improved</p><h3 id="round-31">v31 · Optional HiGHS MIP search</h3>
+          <p>With <code>--hybrid</code>, HiGHS can also suggest integer solutions. Recover and check each point exactly. The goal was 30 feasible points and 15 within 1% without losing a verified solution.</p><p><strong>Passed</strong> · 2/38 proved optimal, 33/38 feasible, 18/36 within 1% of the reference · 18 improved</p>
+      <p><a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a></p>
+    </section>
+    </details>
     <details class="report-entry">
       <summary><b>Rounds 22–23</b><span>Vehicle routing · Routes and lower bounds</span><small>100 X instances · 54 held out from XML100</small></summary>
       <section class="v5-result" id="round-22">

@@ -41,6 +41,7 @@ class HistoricalSources(unittest.TestCase):
                 # Undoing the product delta and replaying it are inverses.
                 restored = builder.apply_stage(work, current, builder.INTEGRATION, builder.PRODUCT_FILES)
                 restored = builder.apply_stage(work, restored, builder.RELEASE, builder.RELEASE_FILES)
+                restored = builder.apply_stage(work, restored, builder.MPS, {'crates/optimize-cli/src/lib.rs'})
                 self.assertEqual({p: restored[p] for p in product}, product)
         self.assertEqual({p: builder.sha(ROOT/p) for p in product}, product)
 

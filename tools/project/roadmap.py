@@ -89,12 +89,10 @@ def render(lang, plan):
          progress(lp['fresh'], goals['lp_proved'], lp['n']),
          t('Netlib optima proved within 10 seconds', 'Netlib 题 10 秒内证明最优')),
         (t('Ship the gains in the product', '把成果交付到产品'),
-         t('The <code>oa</code> Release build now recovers LP proofs, checks integer bounds and solves tours and vehicle routes in Rust. '
-           'Next, support larger integer models and test the first public binaries on all four platforms.',
-           '<code>oa</code> 的 Release 构建已用 Rust 实现线性规划证书恢复、整数界核验、旅行商和车辆路径求解。'
-           '接下来扩大整数规划规模，并在四个平台上测试首批公开安装包。'),
+         t('The Rust solver recovers LP proofs, checks integer bounds and solves tours and vehicle routes. The optional MPS mode uses Python and HiGHS for larger models. Next, test both paths across platforms and expand the native solver’s limits.',
+           'Rust 求解器已支持线性规划证书恢复、整数界核验、旅行商和车辆路径求解。可选的 MPS 模式借助 Python 和 HiGHS 处理更大模型。接下来要跨平台测试两条路径，并提高原生求解器的规模上限。'),
          f'{columns} → {goals["product_columns"]:,}',
-         t('integer-program variables the product accepts', '产品可接受的整数规划变量数')),
+         t('integer-program variables the native solver accepts', '原生求解器可接受的整数规划变量数')),
         (t('Make RSI a closed loop', '让 RSI 自动闭环'),
          t('The LP, MILP, tour and vehicle routing experiments each have their own evaluation. People still connect the steps. A shared candidate interface, benchmark registry and checker entry point will let one command run a round. '
            'It reads the scorecard, proposes a change, tests it on frozen problems and lets a fixed checker decide. Rejected proposals are published too.',

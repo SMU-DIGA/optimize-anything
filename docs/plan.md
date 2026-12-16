@@ -27,6 +27,8 @@ Our long-term goal is to outperform leading open-source and commercial solvers u
 
 Updated 2026-12-16. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 
+**[Solve and replay sparse MPS models](rsi-v31/README.md)** · The v24–v31 Release build supports `oa solve model.mps --output proof.json` and `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Only `--hybrid` enables HiGHS integer search. Replay needs the original file and the Python standard library. Native JSON dependencies are unchanged.
+
 ## 1. What works today
 
 | Area | Available now | Current limits |
