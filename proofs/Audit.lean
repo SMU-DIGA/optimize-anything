@@ -80,6 +80,33 @@ import OptimizeProofs
 #print axioms OptimizeProofs.RowSupport.exclude_sound
 #print axioms OptimizeProofs.RowSupport.refute_sound
 #print axioms OptimizeProofs.RowSupport.separation_family
+#print axioms OptimizeProofs.BlockRecourse.intersect_iff
+#print axioms OptimizeProofs.BlockRecourse.rows_iff
+#print axioms OptimizeProofs.BlockRecourse.bounds_iff
+#print axioms OptimizeProofs.BlockRecourse.choose_optimal
+#print axioms OptimizeProofs.BlockRecourse.choose_none_iff
+#print axioms OptimizeProofs.BlockRecourse.fill_sound
+#print axioms OptimizeProofs.BlockRecourse.fill_optimal
+#print axioms OptimizeProofs.BlockRecourse.fill_none_iff
+#print axioms OptimizeProofs.BlockRecourse.covers_refl
+#print axioms OptimizeProofs.BlockRecourse.covers_trans
+#print axioms OptimizeProofs.BlockRecourse.expand_subset
+#print axioms OptimizeProofs.BlockRecourse.expand_covers
+#print axioms OptimizeProofs.BlockRecourse.merge_covers
+#print axioms OptimizeProofs.BlockRecourse.continuation_iff
+#print axioms OptimizeProofs.BlockRecourse.run_covers
+#print axioms OptimizeProofs.BlockRecourse.run_subset
+#print axioms OptimizeProofs.BlockRecourse.solve_sound
+#print axioms OptimizeProofs.BlockRecourse.solve_complete
+#print axioms OptimizeProofs.BlockRecourse.block_optimal
+#print axioms OptimizeProofs.BlockRecourse.block_none_iff
+#print axioms OptimizeProofs.BlockRecourse.truncated_sound
+#print axioms OptimizeProofs.BlockRecourse.splitRow_iff
+#print axioms OptimizeProofs.BlockRecourse.decode_add
+#print axioms OptimizeProofs.BlockRecourse.decode_le_iff
+#print axioms OptimizeProofs.BlockRecourse.decode_injective
+#print axioms OptimizeProofs.BlockRecourse.upper_prune
+#print axioms OptimizeProofs.BlockRecourse.separation_family
 
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
@@ -337,6 +364,13 @@ example {n : Nat} (flags : Flags n) (rows : List (Band n)) (fuel : Nat) (b : Box
   cases h : run flags rows fuel b with
   | none => exact contradiction_sound h
   | some _ => exact same_feasible_set h
+
+open BlockRecourse in
+example {σ : Type} [DecidableEq σ] (steps : List (Layer σ)) (start : List (Prefix σ))
+    (finish : Finish σ) (p : Plan σ) (ok : solve (run merge steps start) finish = some p) :
+    BlockRecourse.Feasible (run id steps start) finish p ∧
+      ∀ q, BlockRecourse.Feasible (run id steps start) finish q → p.cost ≤ q.cost :=
+  block_optimal steps start finish ok
 
 open CutPacking in
 example (q : Problem) (groups : List (List Nat)) (l : Rat) (ok : verify q groups = some l) :

@@ -132,6 +132,7 @@ pub(super) fn run(
     json: bool,
     hybrid: bool,
     trace: bool,
+    joint: bool,
 ) -> Result<(), String> {
     if let Some(path) = target {
         if same_file(model, path).map_err(|e| e.to_string())? {
@@ -170,8 +171,6 @@ pub(super) fn run(
             advance.dive39,
             advance.support40,
             advance.search40,
-            advance.block41,
-            advance.refit41,
             advance.packing,
             advance.primal,
             advance.hybrid,
@@ -186,6 +185,9 @@ pub(super) fn run(
             milp.repair18,
             milp.neighborhood19
         ));
+        if joint {
+            files.extend(modules!(advance.block41, advance.refit41));
+        }
     }
     for key in [
         "OMP_NUM_THREADS",
@@ -202,6 +204,7 @@ pub(super) fn run(
             if cert.is_some() { "verify" } else { "solve" },
             if hybrid { "hybrid" } else { "lp" },
             if trace { "trace" } else { "normal" },
+            if joint { "joint" } else { "default" },
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -251,6 +254,22 @@ pub(super) fn run(
         println!("MPS · {}", safe_text(claim));
         if report["accepted"] == true {
             show_result(claim, values);
+            if joint {
+                let stage = &answer["joint"];
+                match (
+                    stage["before"].as_str(),
+                    stage["improved_objective"].as_str(),
+                ) {
+                    (Some(old), Some(new)) => println!(
+                        "联合搜索将本次求解的目标值从 {} 降至 {}。",
+                        safe_text(old),
+                        safe_text(new)
+                    ),
+                    (None, Some(_)) => println!("联合搜索找到了本次求解的第一个可行方案。"),
+                    _ if stage["ran"] == true => println!("联合搜索未改进本次结果。"),
+                    _ => println!("本次求解未进入联合搜索。"),
+                }
+            }
         }
         if cert.is_none() && !hybrid && matches!(claim, "certified_lower_bound" | "no_claim") {
             println!("如果模型含整数变量，可在求解时加 --hybrid，尝试用 HiGHS 搜索可行解。");

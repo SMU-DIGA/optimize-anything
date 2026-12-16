@@ -299,9 +299,9 @@ def rounds(lang, homepage, panels, generated, measurements):
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v40 develop sparse MPS solving in the Release CLI.', 'RSI v24–v40 改进了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
-        {t('This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. v39 compares default search with HiGHS on 42 new MIPLIB models. v40 tests integer equality pruning on 20 separate synthetic models. Only <code>--hybrid</code> enables HiGHS integer search in the CLI. The CLI checks all results exactly.',
-           '该模式需要 Python 和 HiGHS。v35–v37 加入库存成本下界、不可行证明和更强的整数下界，v38 另测 31 道新增题。v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。v40 用独立的 20 道合成题测试整数等式剪枝。CLI 只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。每项结果都须通过精确核验。')}
+      <p><b>{t('RSI v24–v41 develop sparse MPS solving in the Release CLI.', 'RSI v24–v41 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
+        {t('This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. v39 compares default search with HiGHS on 42 new MIPLIB models. v40 tests integer equality pruning on 20 synthetic models. The optional v41 search <code>--joint</code> matched v40 costs on 20 different applications. Only <code>--hybrid</code> enables HiGHS integer search in the CLI. The CLI checks all results exactly.',
+           '该模式需要 Python 和 HiGHS。v35–v37 加入库存成本下界、不可行证明和更强的整数下界，v38 另测 31 道新增题。v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。v40 用 20 道合成题测试整数等式剪枝。v41 的可选搜索 <code>--joint</code> 在另外 20 道应用题上与 v40 成本持平。CLI 只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。每项结果都须通过精确核验。')}
         <a href="{report}#round-24">{t('MPS results', 'MPS 实测结果')} →</a></p>
       <p><b>{t('The native Rust solver uses selected methods from RSI v1–v23.', '原生 Rust 求解器采用了 RSI v1–v23 中的部分方法。')}</b>
         {t(f'We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs {lp}, MILPs {mip}, knapsacks {pack}.',

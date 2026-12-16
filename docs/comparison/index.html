@@ -42,6 +42,24 @@
         <aside><strong>MILP counts (OA / Best observed) · Optimal 8 / 5 · Infeasible 2 / 1 · Own gap ≤1% 8 / 8</strong><p>For each target and model, count a pass if either COPT or HiGHS met it in every run. This combination does not describe one solver or establish a world record.</p></aside></article>
       <p class="note">Further out is better. The 1% targets compare cost and bound separately with the optimum. When its magnitude is below 1, the limit is 0.01 in absolute units. A conclusion means optimal or infeasible. OA checks exact certificates. Peers report numerical results.</p>
       </section>
+<div id="joint-study" class="box">
+      <div class="kicker">RSI v41 · New applications · 2×10&nbsp;s</div>
+      <h3>OA matched HiGHS on cost in 19 cases and proved optimality in none</h3>
+      <table aria-label="Both cold runs must qualify">
+        <thead><tr><th scope="col">Both runs</th>
+          <th scope="col">v40</th><th scope="col">v41</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">Plan delivered</th><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Cost within 1% of HiGHS</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>Reference</td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Optimal</th><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr></tbody>
+      </table>
+      <p>Power dispatch, network capacity, irrigation and advertising. OA’s median certified gap was <b>9.75%</b>. On backbone-3, costs matched but OA’s bound left a 59.55% gap. HiGHS reports numerical optima. OA verifies rational certificates.</p>
+      <p><b>Prespecified test failed</b> · Neither cost nor bounds changed on the 20 new models. The default stays at v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.</p>
+      <p><b>Separate comparisons</b> · On 12 targeted follow-up cases, 6 plans cost less. The largest premium over HiGHS fell (32.46% → 23.21%). Six reruns on that case each showed a 31.67% premium. On 20 earlier applications, 5 cost less and one more got a plan. On previously seen MIPLIB problems, 9 shared plans got worse.</p>
+      <p>On ten earlier mixed models, keeping response variables fixed improved 1 plan. Reoptimizing them improved 4. The next target is stronger lower bounds.</p>
+      <p><a href="../rsi-v41/transfer.csv">New cases ↓</a> ·
+        <a href="../rsi-v41/stress.csv">Follow-up ↓</a> ·
+        <a href="../rsi-v41/regression.csv">Regressions ↓</a> ·
+        <a href="../rsi-v41/ablation.csv">Ablation ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v41/README.md">Run and verify ↗</a></p>
+    </div>
 <div id="equality-study" class="box">
       <div class="kicker">RSI v40 · 20 new synthetic MILPs · 2×10&nbsp;s</div>
       <h3>HiGHS reported 10 more optima on the new applications</h3>

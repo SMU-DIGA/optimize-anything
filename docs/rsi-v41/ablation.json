@@ -1,0 +1,61 @@
+{
+  "archive_sha256": "b58755b0e806c5f16ca6c87a831e286e8c2697ea8ed5cb4cf0509c287012a606",
+  "comparisons": {
+    "frozen": {
+      "added": 0,
+      "blocks": 1176,
+      "changes": 14,
+      "improved": 1,
+      "layers": 7019,
+      "missing": 1,
+      "models": 10,
+      "solves": 0,
+      "tied": 8
+    },
+    "joint": {
+      "added": 1,
+      "blocks": 1176,
+      "changes": 28,
+      "improved": 4,
+      "layers": 7862,
+      "missing": 0,
+      "models": 10,
+      "solves": 0,
+      "tied": 5
+    },
+    "joint_refit": {
+      "added": 1,
+      "blocks": 1176,
+      "changes": 28,
+      "improved": 5,
+      "layers": 7862,
+      "missing": 0,
+      "models": 10,
+      "solves": 15804,
+      "tied": 4
+    },
+    "refit": {
+      "added": 0,
+      "blocks": 0,
+      "changes": 0,
+      "improved": 3,
+      "layers": 0,
+      "missing": 1,
+      "models": 10,
+      "solves": 14204,
+      "tied": 6
+    }
+  },
+  "limits": {
+    "blocks": 240,
+    "solves": 1600
+  },
+  "models": 10,
+  "scope": "Components from the same v40 endpoints. Same caps per enabled component. Combined mode has both budgets. No CLI timing or holdout score.",
+  "sources": {
+    "ablation41.py": "45124b18e288eb40286186468326441fa1bd330f2caea637e17a42d1cfa10dd5",
+    "block41.py": "42b78747dab349112fd9feacc47ea9085bde128b8f793cb237340fb22d3b2ceb",
+    "refit41.py": "63c3a08edecc3bbad81ebb27bbe3413cee0835dc2d0cf2fff582756aab3d343c"
+  },
+  "trials": 40
+}

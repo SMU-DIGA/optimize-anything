@@ -1,0 +1,324 @@
+{
+  "apps20": {
+    "archived_highs": {
+      "loss": 13,
+      "max_name": "blending-4",
+      "max_pct": 11.626429479034307,
+      "median_pct": 1.0611718318250898,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "shared": 20,
+      "source": "docs/rsi-v40/transfer.csv",
+      "tie": 6,
+      "win": 1
+    },
+    "cost_change_pct": {
+      "max": 0.0,
+      "max_name": "roster-4",
+      "median": 0.0,
+      "min": -39.183108341986845,
+      "min_name": "blending-4",
+      "shared": 19
+    },
+    "known": 0,
+    "models": 20,
+    "reference_conflicts": [],
+    "repeats": 2,
+    "trials": 40,
+    "v40": {
+      "bounded": 20,
+      "closed": 5,
+      "dual": null,
+      "infeasible": 0,
+      "median_ms": 1639.349,
+      "optimal": 5,
+      "partial": 0,
+      "point": 19,
+      "quality": null,
+      "rejected": 0,
+      "tight": 5,
+      "wall_limits": 0
+    },
+    "v40_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 20,
+      "win": 0
+    },
+    "v40_bounded": {
+      "gained": [],
+      "lost": [],
+      "shared": 20
+    },
+    "v40_closed": {
+      "gained": [],
+      "lost": [],
+      "shared": 5
+    },
+    "v40_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 1,
+      "peer_only": 0,
+      "tie": 14,
+      "win": 5
+    },
+    "v40_dual": null,
+    "v40_point": {
+      "gained": [
+        "blending-3"
+      ],
+      "lost": [],
+      "shared": 19
+    },
+    "v40_quality": null,
+    "v40_tight": {
+      "gained": [],
+      "lost": [],
+      "shared": 5
+    },
+    "v41": {
+      "bounded": 20,
+      "closed": 5,
+      "dual": null,
+      "infeasible": 0,
+      "median_ms": 2253.162,
+      "optimal": 5,
+      "partial": 0,
+      "point": 20,
+      "quality": null,
+      "rejected": 0,
+      "tight": 5,
+      "wall_limits": 0
+    }
+  },
+  "baseline_binary": "00388d84c50169974e85f2869fa966f44a46f8a7a8339eca3f5daaf8a53027eb",
+  "cli_certificates": 328,
+  "dev55": {
+    "cost_change_pct": {
+      "max": 18.680187195021283,
+      "max_name": "sp98ir",
+      "median": 0.0,
+      "min": -80.0,
+      "min_name": "pigeon-10",
+      "shared": 41
+    },
+    "known": 50,
+    "models": 55,
+    "reference_conflicts": [],
+    "repeats": 3,
+    "trials": 165,
+    "v40": {
+      "bounded": 53,
+      "closed": 1,
+      "dual": 5,
+      "infeasible": 1,
+      "median_ms": 3371.436,
+      "optimal": 0,
+      "partial": 0,
+      "point": 41,
+      "quality": 16,
+      "rejected": 0,
+      "tight": 2,
+      "wall_limits": 0
+    },
+    "v40_bound": {
+      "loss": 1,
+      "neither": 2,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 52,
+      "win": 0
+    },
+    "v40_bounded": {
+      "gained": [],
+      "lost": [],
+      "shared": 53
+    },
+    "v40_closed": {
+      "gained": [],
+      "lost": [],
+      "shared": 1
+    },
+    "v40_cost": {
+      "loss": 5,
+      "neither": 9,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 27,
+      "win": 9
+    },
+    "v40_dual": {
+      "gained": [],
+      "lost": [],
+      "shared": 5
+    },
+    "v40_point": {
+      "gained": [],
+      "lost": [],
+      "shared": 41
+    },
+    "v40_quality": {
+      "gained": [
+        "pigeon-10"
+      ],
+      "lost": [
+        "neos-1430701"
+      ],
+      "shared": 15
+    },
+    "v40_tight": {
+      "gained": [],
+      "lost": [],
+      "shared": 2
+    },
+    "v41": {
+      "bounded": 53,
+      "closed": 1,
+      "dual": 5,
+      "infeasible": 1,
+      "median_ms": 4565.618,
+      "optimal": 0,
+      "partial": 0,
+      "point": 41,
+      "quality": 16,
+      "rejected": 0,
+      "tight": 2,
+      "wall_limits": 0
+    }
+  },
+  "method": "Historical v40 vs v41. Every repeat must qualify. Compare maximum cost and minimum bound as exact rationals. Cost counts exclude known infeasible instances. Bound counts cover every model. Change is v41 minus v40. Cost percentage changes use max(1, absolute v40 cost) as denominator. In both comparisons oa_only means only v41, peer_only means only v40. Reference quality is within 1% of a published optimum. Tight uses each solver\u2019s own robust endpoints. The application HiGHS column is historical from v40. Its percentages use max(1, absolute peer cost). Its ties allow 1e-6 times that denominator. The disputed reference stays in the denominator with no infeasibility credit. These are development panels. Session loads differ. No speed ranking.",
+  "models": 117,
+  "prior42": {
+    "cost_change_pct": {
+      "max": 5.882352941176471,
+      "max_name": "neos18",
+      "median": 0.0,
+      "min": -16.33256654617154,
+      "min_name": "neos-850681",
+      "shared": 22
+    },
+    "known": 38,
+    "models": 42,
+    "reference_conflicts": [
+      "neos-1223462"
+    ],
+    "repeats": 3,
+    "trials": 126,
+    "v40": {
+      "bounded": 40,
+      "closed": 0,
+      "dual": 7,
+      "infeasible": 0,
+      "median_ms": 8143.044,
+      "optimal": 0,
+      "partial": 1,
+      "point": 22,
+      "quality": 5,
+      "rejected": 1,
+      "tight": 0,
+      "wall_limits": 0
+    },
+    "v40_bound": {
+      "loss": 1,
+      "neither": 2,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 39,
+      "win": 0
+    },
+    "v40_bounded": {
+      "gained": [],
+      "lost": [],
+      "shared": 40
+    },
+    "v40_closed": {
+      "gained": [],
+      "lost": [],
+      "shared": 0
+    },
+    "v40_cost": {
+      "loss": 4,
+      "neither": 16,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 15,
+      "win": 3
+    },
+    "v40_dual": {
+      "gained": [],
+      "lost": [],
+      "shared": 7
+    },
+    "v40_point": {
+      "gained": [],
+      "lost": [],
+      "shared": 22
+    },
+    "v40_quality": {
+      "gained": [],
+      "lost": [],
+      "shared": 5
+    },
+    "v40_tight": {
+      "gained": [],
+      "lost": [],
+      "shared": 0
+    },
+    "v41": {
+      "bounded": 40,
+      "closed": 0,
+      "dual": 7,
+      "infeasible": 0,
+      "median_ms": 8249.432,
+      "optimal": 0,
+      "partial": 1,
+      "point": 22,
+      "quality": 5,
+      "rejected": 1,
+      "tight": 0,
+      "wall_limits": 0
+    }
+  },
+  "proofs": 143,
+  "runs": {
+    "apps20": {
+      "baseline": "cc8d7d71b3dbe388332770510b18103578de8f5717d9af690b62c24872e88db7",
+      "binary": "1d589f5e170c7b33a600517da177db95d368a0745cd0ec52d40fc4295a0903b9",
+      "collector": "2780b87e66eaddee4c48ad26213724a25c266a17dbb4e8473369d317d7bef44f",
+      "queues": 2,
+      "repeats": 2,
+      "runner": "db3443756112c46c10ea75b956c4b99820b17b7ed6edf6f4ee06c3aae80e2fdb",
+      "schedule": "c3256710632ee574077deccbdcf35c66942611231614a7cbb6081c781c4c05d4"
+    },
+    "dev55": {
+      "baseline": "0000d7967cef8ad2c98ae6f6f9b65e761c20a4966008a019d61c654074fa6fc6",
+      "binary": "1d589f5e170c7b33a600517da177db95d368a0745cd0ec52d40fc4295a0903b9",
+      "collector": "2780b87e66eaddee4c48ad26213724a25c266a17dbb4e8473369d317d7bef44f",
+      "queues": 3,
+      "repeats": 3,
+      "runner": "db3443756112c46c10ea75b956c4b99820b17b7ed6edf6f4ee06c3aae80e2fdb",
+      "schedule": "278a1669bd5bb3b78b08dcff38224b85653c7a218a7243211c3fcc434f9bac74"
+    },
+    "prior42": {
+      "baseline": "0000d7967cef8ad2c98ae6f6f9b65e761c20a4966008a019d61c654074fa6fc6",
+      "binary": "1d589f5e170c7b33a600517da177db95d368a0745cd0ec52d40fc4295a0903b9",
+      "collector": "2780b87e66eaddee4c48ad26213724a25c266a17dbb4e8473369d317d7bef44f",
+      "queues": 3,
+      "repeats": 3,
+      "runner": "db3443756112c46c10ea75b956c4b99820b17b7ed6edf6f4ee06c3aae80e2fdb",
+      "schedule": "52c0c2753e1f792570df0a968232e9e62180541c0d1630113ce3aa6d45269433"
+    }
+  },
+  "sha256": {
+    "regression.csv": "1cda1443b09c1cca7616f2ea6bdf070c56c136e34bcc951de54ebd381c6013ce",
+    "regression.jsonl.gz": "810a63cb8e2cdf8ea2c499d066ccc1a967a0ac3bf844265fc738319a72f83998"
+  },
+  "threads": 1,
+  "trials": 331,
+  "version": "v41",
+  "wall_seconds": 10
+}

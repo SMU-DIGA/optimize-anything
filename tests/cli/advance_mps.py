@@ -189,7 +189,7 @@ class Mps(unittest.TestCase):
                                 *(f' Z{i} C 1' for i in range(n-2)), 'RHS', ' B R 1',
                                 'BOUNDS', ' BV B X', ' BV B Y', 'ENDATA', ''])).encode()
         result = self.round_trip(make(3073), '--rsi-trace')
-        self.assertEqual(list(result['stages']), ['38', '39', '40', '41'])
+        self.assertEqual(list(result['stages']), ['38', '39', '40'])
         self.assertEqual(result['result']['objective'], '1')
         self.model.write_bytes(make(8193))
         self.invoke('solve', self.model, reject=True)
@@ -208,6 +208,12 @@ class Mps(unittest.TestCase):
         self.verify(feasible, witness(feasible, **evidence), reject=True)
         if NUMERIC:
             self.assertEqual(self.round_trip(raw)['result']['status'], 'exact_infeasible')
+
+    def test_joint_flag_is_a_solve_option_only(self):
+        self.model.write_bytes(MIP)
+        self.invoke('verify', self.cert, '--model', self.model, '--joint', reject=True)
+        self.invoke('solve', self.model, '--joint', '--joint', reject=True)
+        self.invoke('solve', ROOT / 'examples/production.json', '--joint', reject=True)
 
     def test_verified_conflict_explains_the_stock_constraint(self):
         raw = (ROOT / 'docs/rsi-v40/shortage.mps').read_bytes()
@@ -377,11 +383,16 @@ ENDATA
     @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
     def test_embedded_solver_trace_and_hybrid(self):
         for raw, options, stages, cost in ((LP, (), [24, 25], '7/12'),
-                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 41], '1'),
-                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 41, 'hybrid'], '1')):
+                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40], '1'),
+                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 'hybrid'], '1'),
+                                           (MIP, ('--joint',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 41], '1'),
+                                           (MIP, ('--joint', '--hybrid'), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 41, 'hybrid'], '1')):
             with self.subTest(stages=stages):
                 solved = self.round_trip(raw, '--rsi-trace', *options)
                 self.assertEqual(set(solved['stages']), set(map(str, stages)))
+                self.assertEqual('joint' in solved, '--joint' in options)
+                if '--joint' in options:
+                    self.assertFalse(solved['joint']['ran'])
                 self.assertEqual(solved['result']['objective'], cost)
                 self.assertEqual(solved['result']['absolute_gap'], '0')
                 for _, proof in solved['stages'].values():

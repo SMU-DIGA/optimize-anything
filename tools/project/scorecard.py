@@ -430,10 +430,11 @@ def measure():
     cli = release.study()
     challenge = release.challenge()
     support = release.support()
-    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support)
+    recourse = release.recourse()
+    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support, recourse)
                  if 'version' in panel)
     return {'families': families, 'release': cli, 'challenge': challenge,
-            'support': support, 'latest_round': latest,
+            'support': support, 'recourse': recourse, 'latest_round': latest,
             'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
             'applicable': applicable, 'target': TARGET}
 
@@ -597,8 +598,8 @@ def render(lang, plan, data):
       <p>{t('Rounds 24–37 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. We score the 31 additional v38 MILPs separately.',
           '第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。')}
         <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a>
-        <a href="#progress">{t('v39 compares default search with HiGHS on 42 new MIPLIB models. RSI v40 adds a separate test on 20 synthetic models.',
-           'v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。RSI v40 另测 20 道合成题。')} →</a></p>
+        <a href="#progress">{t('v39 compared default search with HiGHS on 42 MIPLIB models. v40 and RSI v41 each tested 20 different synthetic applications. The v41 search is optional.',
+           'v39 在 42 道 MIPLIB 题上对照默认搜索与 HiGHS。v40 和 RSI v41 分别测试了 20 道合成应用题，两组题目不同。v41 采用可选模式。')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',
             f'粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，'

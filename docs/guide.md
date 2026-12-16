@@ -6,6 +6,8 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 [First run](#first-run) · [Installation](#installation) · [Modeling](#describe-your-decision) · [Commands](#terminal-reference) · [Providers](#modeling-providers-and-privacy) · [Dictation](#dictation) · [JSON](#write-a-model) · [Results](#read-and-verify-a-result) · [Troubleshooting](#troubleshooting)
 
+**[RSI v41 · Joint decisions and quantities](rsi-v41/README.md)** · Try `--joint` on a blending model. On 20 new problems, OA matched 19 HiGHS costs and certified a gap of at most 1% on just one. The extra search saved no cost on this panel. v40 remains the default.
+
 **[RSI v40 · Purchase plans and integer equality proofs](rsi-v40/README.md)** · Solve and verify two examples differing by one stock constraint. The default CLI delivered consistent plans on 22/38 earlier models, up from 18/38. On 20 new synthetic applications both versions delivered 19 plans and proved 5 optimal. HiGHS reported 20 and 15.
 
 **[RSI v39 · Integer search against HiGHS](rsi-v39/README.md)** · The default CLI adds binary flips and LP-guided neighborhoods. On new models the number within 1% in every run rose from 1/38 to 5/38. HiGHS reached 7/38. One reference conflict limits the comparison to diagnostics.

@@ -42,6 +42,24 @@
         <aside><strong>MILP 题数（OA / 实测最佳） · 最优 8 / 5 · 判不可行 2 / 1 · 自身上下界差 ≤1% 8 / 8</strong><p>逐题、逐指标取 COPT 与 HiGHS 中的较好结果。至少一家在所有重复中都达标才计入。这一列不能代表某个实际求解器，也不能据此认定全球最优水平。</p></aside></article>
       <p class="note">越靠外达标率越高。两个 1% 指标分别对照公开最优值。最优值绝对值低于 1 时，要求绝对误差不超过 0.01。“有定论”指最优或不可行。OA 复验精确证书，对照方采用其数值报告。</p>
       </section>
+<div id="joint-study" class="box">
+      <div class="kicker">RSI v41 · 新应用题 · 2×10&nbsp;s</div>
+      <h3><span>19 题成本与 HiGHS 持平，</span><span>OA 未能证明最优</span></h3>
+      <table aria-label="两次冷启动均须达标">
+        <thead><tr><th scope="col">两次均达标</th>
+          <th scope="col">v40</th><th scope="col">v41</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">交付可行方案</th><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">成本距 HiGHS ≤ 1%</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>参照</td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">判定最优</th><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr></tbody>
+      </table>
+      <p>发电调度、网络带宽、农田灌溉和广告投放各 5 题。OA 自身的可证明差距中位数为 <b>9.75%</b>。backbone-3 的成本与 HiGHS 持平，但 OA 的下界仍留下 59.55% 的差距。HiGHS 按数值容差报告最优，OA 精确核验证书。</p>
+      <p><b>未通过预设验收</b> · 20 道新合成题的成本和下界均未改变。默认保留 v40，可用 <code>--joint</code> 联合调整整数决策和连续用量。</p>
+      <p><b>分组复测</b> · 追加 12 道针对性测试，6 题成本降低。相对 HiGHS 的最大超支为 32.46% → 23.21%。同一题再跑 6 次，每次都超支 31.67%。原有 20 道应用题中，5 题成本降低，新增 1 题有方案。已见 MIPLIB 题中有 9 题成本上升。</p>
+      <p>在 10 道已见混合题上，固定关联用量和开关只改善了 1 题，允许一起调整则改善了 4 题。下一步优先收紧下界。</p>
+      <p><a href="../rsi-v41/transfer.csv">新题 ↓</a> ·
+        <a href="../rsi-v41/stress.csv">补测 ↓</a> ·
+        <a href="../rsi-v41/regression.csv">旧题 ↓</a> ·
+        <a href="../rsi-v41/ablation.csv">消融 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v41/README.zh-CN.md">运行与证明 ↗</a></p>
+    </div>
 <div id="equality-study" class="box">
       <div class="kicker">RSI v40 · 20 道合成应用题 · 2×10&nbsp;s</div>
       <h3>HiGHS 多判定 10 题最优</h3>

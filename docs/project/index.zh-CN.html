@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · AI 能设计出更好的优化算法吗？</title>
-  <meta name="description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、40 轮实验结果和研究计划。">
+  <meta name="description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、41 轮实验结果和研究计划。">
   <meta property="og:title" content="Optimize Anything · AI 能设计出更好的优化算法吗？">
-  <meta property="og:description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、40 轮实验结果和研究计划。">
+  <meta property="og:description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、41 轮实验结果和研究计划。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -34,12 +34,12 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">开源求解器研究 · RSI v40</p>
+        <p class="kicker">开源求解器研究 · RSI v41</p>
         <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
         <p class="deck">Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。</p>
         <div class="actions">
           <a class="button primary" href="#gap">与 HiGHS 和 COPT 的差距 <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#progress">查看 40 轮进展 <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#progress">查看 41 轮进展 <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">评测记分卡 <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -87,7 +87,7 @@
       <h2 id="vision-title">我们想做什么？</h2>
       <p>我们用递归自我改进（RSI）开发优化求解器。每轮由 AI 围绕一个可量化的目标设计一组算法改动，统一评测，再根据结果选择下一轮的目标。</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>由 AI 改进求解器</h3><p>算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。</p>
-          <p class="oa-now"><span>现状</span>已完成 40 轮。命令行可借助 Python 和 HiGHS 处理稀疏 MPS 模型。HiGHS 整数搜索需显式启用 <code>--hybrid</code>。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
+          <p class="oa-now"><span>现状</span>已完成 41 轮。命令行可借助 Python 和 HiGHS 处理稀疏 MPS 模型。HiGHS 整数搜索需显式启用 <code>--hybrid</code>。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
           <p class="oa-now"><span>现状</span>6 类中有 2 类至少测全了一个维度。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
           <p class="oa-now"><span>现状</span>在 COPT 可运行的题上，默认 CLI 证明 89/93 道线性规划题最优。已知最优值的混合整数题中，OA 达到 1% 目标的有 14/36 道，COPT 有 14/36 道。<a href="#gap">查看对照 →</a></p></article></div>
       <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.md">算法正确性证明 ↗</a>
@@ -104,7 +104,7 @@
       <p>RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。59 格中，表列版本有 <strong>12 格数据完整</strong>，31 格只有部分数据，16 格未测。</p>
       <p>第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。
         <a href="#mps-comparison">查看 MPS 同题对照 →</a>
-        <a href="#progress">v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。RSI v40 另测 20 道合成题。 →</a></p>
+        <a href="#progress">v39 在 42 道 MIPLIB 题上对照默认搜索与 HiGHS。v40 和 RSI v41 分别测试了 20 道合成应用题，两组题目不同。v41 采用可选模式。 →</a></p>
       <p>粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，64 题中只有 13 题距参考值 1% 以内。</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
@@ -166,6 +166,9 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / 时间</span>
       <h2 id="benchmarks-title">限时内能证明多少题最优？</h2>
+      <h3>RSI v41 · 20 道新应用题 · 2 × 10 s</h3>
+      <p>分批冷启动中位用时为 v40 1.54 秒、v41 2.23 秒、HiGHS 0.17 秒。两版 CLI 都交付了全部方案，证明最优均为 <b>0/20</b>。HiGHS 报告最优 <b>20/20</b>。额外搜索需指定 <code>--joint</code>。
+        <a href="#joint-study">对照成本与证明差距 →</a></p>
       <h3>RSI v40 · 合成应用题 · 2 × 10 s</h3>
       <p>默认 CLI 两次都能给出可行方案的有 <b>19/20</b>，两次都能证明最优的有 <b>5/20</b>。HiGHS 分别报告 20/20 和 15/20。两批运行的中位用时分别为 1.64 秒和 1.76 秒，提前返回时可能仍未证明最优。
         <a href="#equality-study">查看质量与成本差距 →</a></p>
@@ -251,8 +254,8 @@
       <span class="oa-index">04 / RSI 进展</span>
       <h2 id="progress-title">每轮 RSI 分别改进了什么？</h2>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。</p>
-      <p><b>RSI v24–v40 改进了命令行 Release 构建中的稀疏 MPS 求解。</b>
-        该模式需要 Python 和 HiGHS。v35–v37 加入库存成本下界、不可行证明和更强的整数下界，v38 另测 31 道新增题。v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。v40 用独立的 20 道合成题测试整数等式剪枝。CLI 只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。每项结果都须通过精确核验。
+      <p><b>RSI v24–v41 研究了命令行 Release 构建中的稀疏 MPS 求解。</b>
+        该模式需要 Python 和 HiGHS。v35–v37 加入库存成本下界、不可行证明和更强的整数下界，v38 另测 31 道新增题。v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。v40 用 20 道合成题测试整数等式剪枝。v41 的可选搜索 <code>--joint</code> 在另外 20 道应用题上与 v40 成本持平。CLI 只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。每项结果都须通过精确核验。
         <a href="../rsi.html#round-24">MPS 实测结果 →</a></p>
       <p><b>原生 Rust 求解器采用了 RSI v1–v23 中的部分方法。</b>
         与 v1–v5 版 CLI 相比，生成题中证明最优的题数分别为有界稀疏 LP 12 → 30 / 30，混合整数规划 40 → 80 / 80，背包 205 → 218 / 240。
@@ -533,44 +536,41 @@
           <span aria-hidden="true"><i style="width:95.000%"></i><i style="width:0.000%"></i></span>
         </span><strong>+0</strong>
         <span class="oa-cost">20 / 20<small>HiGHS · 可行解</small></span>
-        <span aria-hidden="true">↗</span></a><p class="oa-foot">改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。 <br><b>v31</b> · <a href="../rsi-v31/summary.json">汇总 (JSON)</a> · <a href="../rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">汇总 (JSON)</a> · <a href="../rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">汇总 (JSON)</a> · <a href="../rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">汇总 (JSON)</a> · <a href="../rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="../rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v40/ablation.csv">传播对照 (CSV)</a></p>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>新合成题 · 比较两次中较高的成本
+          <small class="oa-compact-note">与 HiGHS 同成本 · 自身差距 ≤ 1% · 最大成本差</small></h3>
+        <span>与 HiGHS 同成本</span><span>≤ 1%</span><span>相对 HiGHS 最大成本差</span></div>
+      <a class="oa-row oa-proof" data-round="41" href="../rsi.html#round-41">
+        <span class="oa-version">v41</span><span><b>联合调整整数选择和连续用量</b>
+        <small>未通过 · <code>--joint</code> · 比 v40 便宜的有 0/20 题，自身差距 ≤ 1% 的有 1/20 题。</small></span>
+        <span class="oa-bar">19 / 20
+          <span aria-hidden="true"><i style="width:95.000%"></i></span></span>
+        <strong>1</strong>
+        <span class="oa-cost">+7.46%<small>backbone-4</small></span>
+        <span aria-hidden="true">↗</span></a><p class="oa-foot">改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。 <br><b>v31</b> · <a href="../rsi-v31/summary.json">汇总 (JSON)</a> · <a href="../rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">汇总 (JSON)</a> · <a href="../rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">汇总 (JSON)</a> · <a href="../rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">汇总 (JSON)</a> · <a href="../rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="../rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v40/ablation.csv">传播对照 (CSV)</a><br><b>v41</b> · <a href="../rsi-v41/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v41/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v41/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v41/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v41/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v41/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v41/ablation.csv">组件对照 (CSV)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">05 / 求解器对照</span>
       <h2 id="gap-title">与其他求解器相比，差距有多大？</h2>
       <div id="oa-dashboard">
-      <div id="equality-study" class="box">
-      <div class="kicker">RSI v40 · 20 道合成应用题 · 2×10&nbsp;s</div>
-      <h3>HiGHS 多判定 10 题最优</h3>
-      <table aria-label="每道合成应用题运行两次">
+      <div id="joint-study" class="box">
+      <div class="kicker">RSI v41 · 新应用题 · 2×10&nbsp;s</div>
+      <h3><span>19 题成本与 HiGHS 持平，</span><span>OA 未能证明最优</span></h3>
+      <table aria-label="两次冷启动均须达标">
         <thead><tr><th scope="col">两次均达标</th>
-        <th scope="col">v39</th><th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
-        <tbody><tr><th scope="row">交付可行方案</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr><tr><th scope="row">判定最优</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr></tbody>
+          <th scope="col">v40</th><th scope="col">v41</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">交付可行方案</th><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">成本距 HiGHS ≤ 1%</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>参照</td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">判定最优</th><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr></tbody>
       </table>
-      <p>排班、生产、运输、配料各 5 题。v40 与 v39 持平。按两次中较高的成本比较，v40 对 HiGHS 为 1 胜、6 平、12 负，另有 1 道配料题只有 HiGHS 交付方案。OA 精确验证证书，HiGHS 报告数值结果。差距按各自的下界计算。</p>
-      <p><b>方案成本</b> · 双方都稳定有解的 19 题中，v40 相对 HiGHS 的成本差中位数为 +1.24%，最差的 blending-4 高出 83.5%。</p>
-      <p><b>已见混合整数题 · 3 × 10 秒</b> · 稳定交付方案从 18/38 升到 22/38，距公开最优值 1% 以内仍为 5/38。HiGHS 此前复测分别为 23/38 和 8/38。分母保留了有争议的 1 题。</p>
-      <p><b>算法贡献</b> · 在小型整数等式穷举中，位集比强化的最大公约数检查多排除 15,965 个不可能的和。在此前没解出的 9 题上，只开区间传播就把 LP 调用从 809 次降到 777 次，位集没有再减少调用。下一步优先降低首个方案的成本。</p>
-      <p><a href="../rsi-v40/transfer.csv">新应用题 ↓</a> ·
-        <a href="../rsi-v40/regression.csv">旧题复测 ↓</a> ·
-        <a href="../rsi-v40/ablation.csv">消融实验 ↓</a> ·
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v40/README.zh-CN.md">示例与证明 ↗</a></p>
-    </div><div id="highs-challenge" class="box">
-        <div class="kicker">RSI v39 · 30 个留出题组，42 道混合整数新题 · 3 × 10 s · 仅作诊断</div>
-        <h3>距参考值 1% 以内，HiGHS 多达标 2 题</h3>
-        <table aria-label="三次都达标才计数">
-          <thead><tr><th scope="col">三次均达标</th>
-          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
-          <tbody><tr><th scope="row">解距参考值 ≤ 1%</th><td>1/38<i aria-hidden="true" style="width:2.63%"></i></td><td>5/38<i aria-hidden="true" style="width:13.16%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td></tr><tr><th scope="row">有可行解</th><td>16/38<i aria-hidden="true" style="width:42.11%"></i></td><td>18/38<i aria-hidden="true" style="width:47.37%"></i></td><td>19/38<i aria-hidden="true" style="width:50.00%"></i></td></tr><tr><th scope="row">下界距参考值 ≤ 1%</th><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>12/38<i aria-hidden="true" style="width:31.58%"></i></td></tr><tr><th scope="row">最优或不可行</th><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>2/42<i aria-hidden="true" style="width:4.76%"></i></td></tr></tbody>
-        </table>
-        <p>双方都稳定有解的 11 题，按三次最差目标值比较，v39 为 3 胜、3 平、5 负。另有 8 题仅 HiGHS 稳定有解。仅 v39 稳定有解的 7 题，HiGHS 都出现过硬超时。</p>
-        <p><b>时限敏感性。</b> 总时限仍为 10 秒，将 HiGHS 的退出预留时间从 0.5 秒增至 1.3 秒，单独复测有 23/38 题稳定有解，8/38 题距参考值不超过 1%。</p>
-        <p>开发集 50 道有参考值的题中，1% 达标题数从 9 升到 16，HiGHS 为 22。新题组里新增达标的 4 题中，有 2 题来自同一组。</p>
-        <p>有 1 题虽有公开参考最优值，但按原文件精确小数计算不可行。此题保留在分母中，不计不可行得分。默认 CLI 只借助 HiGHS 解连续松弛并精确核验证书，独立运行的 HiGHS 按数值容差报告。
-          <a href="../rsi-v39/results.csv">逐题结果 ↓</a> ·
-          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/development.csv">开发集 ↗</a> ·
-          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/README.zh-CN.md">复核方法 ↗</a></p>
-      </div>
+      <p>发电调度、网络带宽、农田灌溉和广告投放各 5 题。OA 自身的可证明差距中位数为 <b>9.75%</b>。backbone-3 的成本与 HiGHS 持平，但 OA 的下界仍留下 59.55% 的差距。HiGHS 按数值容差报告最优，OA 精确核验证书。</p>
+      <p><b>未通过预设验收</b> · 20 道新合成题的成本和下界均未改变。默认保留 v40，可用 <code>--joint</code> 联合调整整数决策和连续用量。</p>
+      <p><b>分组复测</b> · 追加 12 道针对性测试，6 题成本降低。相对 HiGHS 的最大超支为 32.46% → 23.21%。同一题再跑 6 次，每次都超支 31.67%。原有 20 道应用题中，5 题成本降低，新增 1 题有方案。已见 MIPLIB 题中有 9 题成本上升。</p>
+      <p>在 10 道已见混合题上，固定关联用量和开关只改善了 1 题，允许一起调整则改善了 4 题。下一步优先收紧下界。</p>
+      <p><a href="../rsi-v41/transfer.csv">新题 ↓</a> ·
+        <a href="../rsi-v41/stress.csv">补测 ↓</a> ·
+        <a href="../rsi-v41/regression.csv">旧题 ↓</a> ·
+        <a href="../rsi-v41/ablation.csv">消融 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v41/README.zh-CN.md">运行与证明 ↗</a></p>
+    </div>
       <div class="overview">
         <b>此前的回归测试 · 2026-12-16 · Release CLI 0.1.0 · 193 题 · <span>1,443 次尝试</span></b>
         <p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p>
@@ -608,6 +608,38 @@
         <p class="note">¹ 差值为 OA 减对照方，单位为百分点。点击落后题数，查看仅对照方达标的模型。</p>
         <aside><strong>MILP 题数（OA / 实测最佳） · 最优 8 / 5 · 判不可行 2 / 1 · 自身上下界差 ≤1% 8 / 8</strong><p>逐题、逐指标取 COPT 与 HiGHS 中的较好结果。至少一家在所有重复中都达标才计入。这一列不能代表某个实际求解器，也不能据此认定全球最优水平。</p></aside></article>
       <p class="note">越靠外达标率越高。两个 1% 指标分别对照公开最优值。最优值绝对值低于 1 时，要求绝对误差不超过 0.01。“有定论”指最优或不可行。OA 复验精确证书，对照方采用其数值报告。</p>
+      </div>
+      <div id="equality-study" class="box">
+      <div class="kicker">RSI v40 · 20 道合成应用题 · 2×10&nbsp;s</div>
+      <h3>HiGHS 多判定 10 题最优</h3>
+      <table aria-label="每道合成应用题运行两次">
+        <thead><tr><th scope="col">两次均达标</th>
+        <th scope="col">v39</th><th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">交付可行方案</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr><tr><th scope="row">判定最优</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr></tbody>
+      </table>
+      <p>排班、生产、运输、配料各 5 题。v40 与 v39 持平。按两次中较高的成本比较，v40 对 HiGHS 为 1 胜、6 平、12 负，另有 1 道配料题只有 HiGHS 交付方案。OA 精确验证证书，HiGHS 报告数值结果。差距按各自的下界计算。</p>
+      <p><b>方案成本</b> · 双方都稳定有解的 19 题中，v40 相对 HiGHS 的成本差中位数为 +1.24%，最差的 blending-4 高出 83.5%。</p>
+      <p><b>已见混合整数题 · 3 × 10 秒</b> · 稳定交付方案从 18/38 升到 22/38，距公开最优值 1% 以内仍为 5/38。HiGHS 此前复测分别为 23/38 和 8/38。分母保留了有争议的 1 题。</p>
+      <p><b>算法贡献</b> · 在小型整数等式穷举中，位集比强化的最大公约数检查多排除 15,965 个不可能的和。在此前没解出的 9 题上，只开区间传播就把 LP 调用从 809 次降到 777 次，位集没有再减少调用。下一步优先降低首个方案的成本。</p>
+      <p><a href="../rsi-v40/transfer.csv">新应用题 ↓</a> ·
+        <a href="../rsi-v40/regression.csv">旧题复测 ↓</a> ·
+        <a href="../rsi-v40/ablation.csv">消融实验 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v40/README.zh-CN.md">示例与证明 ↗</a></p>
+    </div><div id="highs-challenge" class="box">
+        <div class="kicker">RSI v39 · 30 个留出题组，42 道混合整数新题 · 3 × 10 s · 仅作诊断</div>
+        <h3>距参考值 1% 以内，HiGHS 多达标 2 题</h3>
+        <table aria-label="三次都达标才计数">
+          <thead><tr><th scope="col">三次均达标</th>
+          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">解距参考值 ≤ 1%</th><td>1/38<i aria-hidden="true" style="width:2.63%"></i></td><td>5/38<i aria-hidden="true" style="width:13.16%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td></tr><tr><th scope="row">有可行解</th><td>16/38<i aria-hidden="true" style="width:42.11%"></i></td><td>18/38<i aria-hidden="true" style="width:47.37%"></i></td><td>19/38<i aria-hidden="true" style="width:50.00%"></i></td></tr><tr><th scope="row">下界距参考值 ≤ 1%</th><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>12/38<i aria-hidden="true" style="width:31.58%"></i></td></tr><tr><th scope="row">最优或不可行</th><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>2/42<i aria-hidden="true" style="width:4.76%"></i></td></tr></tbody>
+        </table>
+        <p>双方都稳定有解的 11 题，按三次最差目标值比较，v39 为 3 胜、3 平、5 负。另有 8 题仅 HiGHS 稳定有解。仅 v39 稳定有解的 7 题，HiGHS 都出现过硬超时。</p>
+        <p><b>时限敏感性。</b> 总时限仍为 10 秒，将 HiGHS 的退出预留时间从 0.5 秒增至 1.3 秒，单独复测有 23/38 题稳定有解，8/38 题距参考值不超过 1%。</p>
+        <p>开发集 50 道有参考值的题中，1% 达标题数从 9 升到 16，HiGHS 为 22。新题组里新增达标的 4 题中，有 2 题来自同一组。</p>
+        <p>有 1 题虽有公开参考最优值，但按原文件精确小数计算不可行。此题保留在分母中，不计不可行得分。默认 CLI 只借助 HiGHS 解连续松弛并精确核验证书，独立运行的 HiGHS 按数值容差报告。
+          <a href="../rsi-v39/results.csv">逐题结果 ↓</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/development.csv">开发集 ↗</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/README.zh-CN.md">复核方法 ↗</a></p>
       </div>
       <div class="folds">
         <details id="cases" class="fold">
@@ -1098,7 +1130,7 @@
             <td>16/36</td><td>6/38</td>
             <td>1/38</td></tr></tbody></table></div></div></div>
       <p class="oa-foot">38 道混合整数规划题中只有 36 道有参考值。1% 一栏统计绝对误差不超过 0.01 × max(1, |参考值|) 的题数。要证明最优，还须有与目标值相等的已核验界。v34 复测是 v35–v37 的对照。只有标为 hybrid 的行通过 <code>--hybrid</code> 启用了 HiGHS 整数搜索。
-        <br><b>v31</b> · <a href="../rsi-v31/summary.json">汇总 (JSON)</a> · <a href="../rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">汇总 (JSON)</a> · <a href="../rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">汇总 (JSON)</a> · <a href="../rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">汇总 (JSON)</a> · <a href="../rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="../rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v40/ablation.csv">传播对照 (CSV)</a></p>
+        <br><b>v31</b> · <a href="../rsi-v31/summary.json">汇总 (JSON)</a> · <a href="../rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">汇总 (JSON)</a> · <a href="../rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">汇总 (JSON)</a> · <a href="../rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">汇总 (JSON)</a> · <a href="../rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="../rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v40/ablation.csv">传播对照 (CSV)</a><br><b>v41</b> · <a href="../rsi-v41/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v41/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v41/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v41/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v41/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v41/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v41/ablation.csv">组件对照 (CSV)</a></p>
       <h3 id="mps-expanded">扩大规模后的独立测试</h3>
       <div class="oa-scroll"><table class="oa-match"><caption>v38 · 新增 31 道混合整数规划题</caption>
             <thead><tr><th scope="col">模式</th><th scope="col">有限下界</th><th scope="col">可行</th><th scope="col">≤ 1%</th><th scope="col">最优</th><th scope="col">不可行</th></tr></thead><tbody><tr><th scope="row">默认</th><td>26/31</td><td>14/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr><tr><th scope="row">Hybrid</th><td>26/31</td><td>17/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr></tbody></table></div>

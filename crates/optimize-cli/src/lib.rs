@@ -30,13 +30,14 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
-  optimize-anything solve MODEL.mps [--hybrid] [--json] [--output CERT.json]
+  optimize-anything solve MODEL.mps [--joint] [--hybrid] [--json] [--output CERT.json]
   optimize-anything verify CERT.json --model MODEL.mps [--json]
   optimize-anything verify CERT.json [--json]
   optimize-anything --no-color               禁用颜色
   optimize-anything --inline                 使用滚动对话模式
 
 若已安装短命令，oa 与 optimize-anything 等效。
+MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 
 不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
 交互终端按 F8 或输入 /voice 录音，停止后由 Codex 转写，核对文字后再提交。
@@ -379,6 +380,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
     let mut output: Option<PathBuf> = None;
     let mut original = None;
     let mut hybrid = false;
+    let mut joint = false;
     let mut trace = false;
     let mut index = 2;
     while index < args.len() {
@@ -393,6 +395,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
                 ));
             }
             "--hybrid" if !hybrid => hybrid = true,
+            "--joint" if !joint => joint = true,
             "--rsi-trace" if !trace => trace = true,
             "--output" if operation == "solve" && output.is_none() => {
                 index += 1;
@@ -407,20 +410,20 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         index += 1;
     }
     if let Some(model) = original {
-        if hybrid || trace {
+        if hybrid || trace || joint {
             return Err("复验时不接受搜索选项。".into());
         }
-        return mps::run(model, Some(path), None, json, false, false);
+        return mps::run(model, Some(path), None, json, false, false, false);
     }
     if operation == "solve"
         && path
             .extension()
             .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
     {
-        return mps::run(path, None, output.as_deref(), json, hybrid, trace);
+        return mps::run(path, None, output.as_deref(), json, hybrid, trace, joint);
     }
-    if hybrid || trace {
-        return Err("--hybrid 和 --rsi-trace 仅适用于 MPS 求解。".into());
+    if hybrid || trace || joint {
+        return Err("--hybrid、--joint 和 --rsi-trace 仅适用于 MPS 求解。".into());
     }
     if operation == "verify" {
         let bundle: EvidenceBundle = read_json(path)?;

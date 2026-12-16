@@ -99,6 +99,7 @@ def publish_tree(dest, pages):
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',
                   *('comparison/'+item for item in comparison.ASSETS),
+                  'rsi-v41/stress.json', 'rsi-v41/stress.csv', 'rsi-v41/stress-protocol.json',
                   *('benchmarks/'+item for item in project_benchmarks.ASSETS),
                   *(f'rsi-v{v}/'+item for v in (12, 14, 16, 19, 21, 23)
                     for item in ('results.csv','summary.json','protocol.json','run.json','trials.jsonl.gz',

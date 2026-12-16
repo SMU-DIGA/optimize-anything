@@ -48,6 +48,10 @@ jobs:
           python3 -S -m tools.benchmarks.row_strength40 --check
           python3 -S -m tools.benchmarks.ablation40 --check
           python3 -S -m tools.benchmarks.audit40 --check
+          python3 -S -m tools.benchmarks.transfer41 --replay
+          python3 -S -m tools.benchmarks.stress41 --replay
+          python3 -S -m tools.benchmarks.ablation41 --check
+          python3 -S -m tools.benchmarks.audit41 --check
           python3 -S -m unittest discover -s tests/benchmarks
           python3 -S tools/benchmarks/audit.py
           python3 -S tools/benchmarks/coverage.py --check

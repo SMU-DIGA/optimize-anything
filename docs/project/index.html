@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Optimize Anything · Can AI design a better solver?</title>
-  <meta name="description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 40 rounds of results and the research plan.">
+  <meta name="description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 41 rounds of results and the research plan.">
   <meta property="og:title" content="Optimize Anything · Can AI design a better solver?">
-  <meta property="og:description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 40 rounds of results and the research plan.">
+  <meta property="og:description" content="See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, 41 rounds of results and the research plan.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -34,12 +34,12 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">Open solver research · RSI v40</p>
+        <p class="kicker">Open solver research · RSI v41</p>
         <h1>Can AI design<br><em>a better solver?</em></h1>
         <p class="deck">Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.</p>
         <div class="actions">
           <a class="button primary" href="#gap">Compare with HiGHS and COPT <span aria-hidden="true">↓</span></a>
-          <a class="manual" href="#progress">All 40 rounds <span aria-hidden="true">↓</span></a>
+          <a class="manual" href="#progress">All 41 rounds <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">Evaluation scorecard <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -87,7 +87,7 @@
       <h2 id="vision-title">What are we building?</h2>
       <p>We use recursive self-improvement (RSI) to develop an optimization solver. Each round, AI designs a set of changes for one measurable goal. We test them together and use the results to choose the next goal.</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>AI improves the solver</h3><p>AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.</p>
-          <p class="oa-now"><span>Today</span>After 40 rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
+          <p class="oa-now"><span>Today</span>After 41 rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
           <p class="oa-now"><span>Today</span>Only 2 of the 6 families have at least one fully measured dimension.</p></article><article><b aria-hidden="true">3</b><h3>Better than expert-built solvers, and checkable</h3><p>We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.</p>
           <p class="oa-now"><span>Today</span>On the COPT panel the default CLI proved 89/93 LPs optimal. On MILPs with known optima, OA reached the 1% target on 14/36 and COPT on 14/36. <a href="#gap">Compare results →</a></p></article></div>
       <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.en.md">Algorithm proofs in Lean ↗</a>
@@ -104,7 +104,7 @@
       <p>RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of 59 cells, <strong>12 are complete</strong> for the versions shown, 31 are partial and 16 are not measured.</p>
       <p>Rounds 24–37 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. We score the 31 additional v38 MILPs separately.
         <a href="#mps-comparison">See the MPS comparison →</a>
-        <a href="#progress">v39 compares default search with HiGHS on 42 new MIPLIB models. RSI v40 adds a separate test on 20 synthetic models. →</a></p>
+        <a href="#progress">v39 compared default search with HiGHS on 42 MIPLIB models. v40 and RSI v41 each tested 20 different synthetic applications. The v41 search is optional. →</a></p>
       <p>The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: solution quality for integer programs is fully measured, and 13 of 64 solutions are within 1% of the reference.</p>
       <div class="oa-grid-scroll">
         <table class="oa-scorecard">
@@ -166,6 +166,9 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
+      <h3>RSI v41 · 20 new applications · 2 × 10 s</h3>
+      <p>Median times across separate sessions were 1.54 s for v40, 2.23 s for v41 and 0.17 s for HiGHS. Both CLI versions always delivered a plan and proved <b>0/20</b> optimal. HiGHS reported <b>20/20</b> optimal. The extra search is optional with <code>--joint</code>.
+        <a href="#joint-study">Compare costs and guarantees →</a></p>
       <h3>RSI v40 · Synthetic applications · 2 × 10 s</h3>
       <p>The default CLI delivered feasible plans twice on <b>19/20</b> and proved optimality twice on <b>5/20</b>. HiGHS reported 20/20 and 15/20. Median times were 1.64 s and 1.76 s across separate sessions. A solver can return early with an open gap.
         <a href="#equality-study">Compare quality and costs →</a></p>
@@ -251,8 +254,8 @@
       <span class="oa-index">04 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>RSI v24–v40 develop sparse MPS solving in the Release CLI.</b>
-        This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. v39 compares default search with HiGHS on 42 new MIPLIB models. v40 tests integer equality pruning on 20 separate synthetic models. Only <code>--hybrid</code> enables HiGHS integer search in the CLI. The CLI checks all results exactly.
+      <p><b>RSI v24–v41 develop sparse MPS solving in the Release CLI.</b>
+        This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. v39 compares default search with HiGHS on 42 new MIPLIB models. v40 tests integer equality pruning on 20 synthetic models. The optional v41 search <code>--joint</code> matched v40 costs on 20 different applications. Only <code>--hybrid</code> enables HiGHS integer search in the CLI. The CLI checks all results exactly.
         <a href="../rsi.en.html#round-24">MPS results →</a></p>
       <p><b>The native Rust solver uses selected methods from RSI v1–v23.</b>
         We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
@@ -533,44 +536,41 @@
           <span aria-hidden="true"><i style="width:95.000%"></i><i style="width:0.000%"></i></span>
         </span><strong>+0</strong>
         <span class="oa-cost">20 / 20<small>HiGHS · Feasible</small></span>
-        <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score. <br><b>v31</b> · <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">Summary (JSON)</a> · <a href="../rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">Summary (JSON)</a> · <a href="../rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="../rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">Summary (JSON)</a> · <a href="../rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v39/protocol.json">Protocol (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">Summary (JSON)</a> · <a href="../rsi-v40/transfer.csv">Per-model results (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">Protocol (JSON)</a> · <a href="../rsi-v40/strength.json">Single-row enumeration (JSON)</a> · <a href="../rsi-v40/regression.json">Regression summary (JSON)</a> · <a href="../rsi-v40/regression.csv">Regressions (CSV)</a> · <a href="../rsi-v40/ablation.json">Ablation summary (JSON)</a> · <a href="../rsi-v40/ablation.csv">Filter comparison (CSV)</a></p>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>New synthetic models · Worst cost across two runs
+          <small class="oa-compact-note">Ties with HiGHS · Own gap ≤ 1% · Worst premium</small></h3>
+        <span>Ties with HiGHS</span><span>≤ 1%</span><span>Worst vs HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="41" href="../rsi.en.html#round-41">
+        <span class="oa-version">v41</span><span><b>Joint integer and continuous moves</b>
+        <small>Missed · <code>--joint</code> · Cheaper than v40 on 0/20. Our own gap reached 1% or less on 1/20.</small></span>
+        <span class="oa-bar">19 / 20
+          <span aria-hidden="true"><i style="width:95.000%"></i></span></span>
+        <strong>1</strong>
+        <span class="oa-cost">+7.46%<small>backbone-4</small></span>
+        <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score. <br><b>v31</b> · <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">Summary (JSON)</a> · <a href="../rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">Summary (JSON)</a> · <a href="../rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="../rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">Summary (JSON)</a> · <a href="../rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v39/protocol.json">Protocol (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">Summary (JSON)</a> · <a href="../rsi-v40/transfer.csv">Per-model results (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">Protocol (JSON)</a> · <a href="../rsi-v40/strength.json">Single-row enumeration (JSON)</a> · <a href="../rsi-v40/regression.json">Regression summary (JSON)</a> · <a href="../rsi-v40/regression.csv">Regressions (CSV)</a> · <a href="../rsi-v40/ablation.json">Ablation summary (JSON)</a> · <a href="../rsi-v40/ablation.csv">Filter comparison (CSV)</a><br><b>v41</b> · <a href="../rsi-v41/transfer.json">Summary (JSON)</a> · <a href="../rsi-v41/transfer.csv">Per-model results (CSV)</a> · <a href="../rsi-v41/transfer-protocol.json">Protocol (JSON)</a> · <a href="../rsi-v41/regression.json">Regression summary (JSON)</a> · <a href="../rsi-v41/regression.csv">Regressions (CSV)</a> · <a href="../rsi-v41/ablation.json">Ablation summary (JSON)</a> · <a href="../rsi-v41/ablation.csv">Component comparison (CSV)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">05 / Solver comparison</span>
       <h2 id="gap-title">How do we compare with other solvers?</h2>
       <div id="oa-dashboard">
-      <div id="equality-study" class="box">
-      <div class="kicker">RSI v40 · 20 new synthetic MILPs · 2×10&nbsp;s</div>
-      <h3>HiGHS reported 10 more optima on the new applications</h3>
-      <table aria-label="Two runs on each synthetic application">
+      <div id="joint-study" class="box">
+      <div class="kicker">RSI v41 · New applications · 2×10&nbsp;s</div>
+      <h3>OA matched HiGHS on cost in 19 cases and proved optimality in none</h3>
+      <table aria-label="Both cold runs must qualify">
         <thead><tr><th scope="col">Both runs</th>
-        <th scope="col">v39</th><th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
-        <tbody><tr><th scope="row">Feasible plan</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr><tr><th scope="row">Optimal</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr></tbody>
+          <th scope="col">v40</th><th scope="col">v41</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">Plan delivered</th><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Cost within 1% of HiGHS</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>Reference</td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Optimal</th><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr></tbody>
       </table>
-      <p>Staffing, production, shipping and blending. Results held steady from v39. By worst cost, v40 beat HiGHS on 1, tied on 6 and lost on 12. Only HiGHS delivered a plan for the remaining blending model. OA checks exact certificates. HiGHS reports numerical results. Each gap uses that solver’s own bound.</p>
-      <p><b>Cost to the user</b> · Across 19 shared successes, the median v40 premium over HiGHS was 1.24%. It reached 83.5% on blending-4.</p>
-      <p><b>Previously seen MILPs · 3 × 10 s</b> · Consistent plans rose from 18/38 to 22/38. Within 1% of published optima stayed at 5/38. The earlier HiGHS rerun reached 23/38 and 8/38. One disputed reference remains in the denominator.</p>
-      <p><b>What the algorithm adds</b> · On small equalities, the bitset ruled out 15,965 more impossible sums than the strengthened gcd test. On 9 earlier misses, interval filtering alone reduced LP calls from 809 to 777. The bitset added no further savings. Improving cost after the first plan remains the priority.</p>
-      <p><a href="../rsi-v40/transfer.csv">New applications ↓</a> ·
-        <a href="../rsi-v40/regression.csv">Earlier models ↓</a> ·
-        <a href="../rsi-v40/ablation.csv">Filter comparison ↓</a> ·
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v40/README.md">Examples and proof ↗</a></p>
-    </div><div id="highs-challenge" class="box">
-        <div class="kicker">RSI v39 · 42 new MILPs across 30 held-out groups · 3 × 10 s · Diagnostic only</div>
-        <h3>HiGHS reached the 1% target on 2 more models</h3>
-        <table aria-label="All three runs must qualify">
-          <thead><tr><th scope="col">All 3 runs</th>
-          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
-          <tbody><tr><th scope="row">Within 1% of reference</th><td>1/38<i aria-hidden="true" style="width:2.63%"></i></td><td>5/38<i aria-hidden="true" style="width:13.16%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td></tr><tr><th scope="row">Feasible</th><td>16/38<i aria-hidden="true" style="width:42.11%"></i></td><td>18/38<i aria-hidden="true" style="width:47.37%"></i></td><td>19/38<i aria-hidden="true" style="width:50.00%"></i></td></tr><tr><th scope="row">Bound within 1%</th><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>12/38<i aria-hidden="true" style="width:31.58%"></i></td></tr><tr><th scope="row">Optimal or infeasible</th><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>2/42<i aria-hidden="true" style="width:4.76%"></i></td></tr></tbody>
-        </table>
-        <p>On the 11 shared successes, v39 recorded 3 wins, 3 ties and 5 losses by worst cost. HiGHS alone delivered consistent solutions on 8 other models. On all 7 where only v39 delivered a solution every time, HiGHS missed a hard deadline.</p>
-        <p><b>Timing sensitivity.</b> With the same 10 s cap and 1.3 s instead of 0.5 s reserved for shutdown, a separate HiGHS rerun delivered 23/38 feasible solutions and 8/38 within 1%.</p>
-        <p>On the earlier development set, the 1% count rose from 9 to 16 out of 50. HiGHS reached 22. Two of the four new gains above came from a single group.</p>
-        <p>One model has a published optimum but is infeasible under exact decimal arithmetic. It stays in the totals and earns no credit for infeasibility. The CLI uses HiGHS for continuous relaxations only and verifies certificates exactly. Standalone HiGHS reports numerical results.
-          <a href="../rsi-v39/results.csv">Results by model ↓</a> ·
-          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/development.csv">Development set ↗</a> ·
-          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/README.md">Reproduce ↗</a></p>
-      </div>
+      <p>Power dispatch, network capacity, irrigation and advertising. OA’s median certified gap was <b>9.75%</b>. On backbone-3, costs matched but OA’s bound left a 59.55% gap. HiGHS reports numerical optima. OA verifies rational certificates.</p>
+      <p><b>Prespecified test failed</b> · Neither cost nor bounds changed on the 20 new models. The default stays at v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.</p>
+      <p><b>Separate comparisons</b> · On 12 targeted follow-up cases, 6 plans cost less. The largest premium over HiGHS fell (32.46% → 23.21%). Six reruns on that case each showed a 31.67% premium. On 20 earlier applications, 5 cost less and one more got a plan. On previously seen MIPLIB problems, 9 shared plans got worse.</p>
+      <p>On ten earlier mixed models, keeping response variables fixed improved 1 plan. Reoptimizing them improved 4. The next target is stronger lower bounds.</p>
+      <p><a href="../rsi-v41/transfer.csv">New cases ↓</a> ·
+        <a href="../rsi-v41/stress.csv">Follow-up ↓</a> ·
+        <a href="../rsi-v41/regression.csv">Regressions ↓</a> ·
+        <a href="../rsi-v41/ablation.csv">Ablation ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v41/README.md">Run and verify ↗</a></p>
+    </div>
       <div class="overview">
         <b>Earlier regression panel · 2026-12-16 · Release CLI 0.1.0 · 193 models · <span>1,443 attempts</span></b>
         <p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p>
@@ -608,6 +608,38 @@
         <p class="note">Δ pp is OA minus the comparator in percentage points. Select a miss count to see models only the comparator passed.</p>
         <aside><strong>MILP counts (OA / Best observed) · Optimal 8 / 5 · Infeasible 2 / 1 · Own gap ≤1% 8 / 8</strong><p>For each target and model, count a pass if either COPT or HiGHS met it in every run. This combination does not describe one solver or establish a world record.</p></aside></article>
       <p class="note">Further out is better. The 1% targets compare cost and bound separately with the optimum. When its magnitude is below 1, the limit is 0.01 in absolute units. A conclusion means optimal or infeasible. OA checks exact certificates. Peers report numerical results.</p>
+      </div>
+      <div id="equality-study" class="box">
+      <div class="kicker">RSI v40 · 20 new synthetic MILPs · 2×10&nbsp;s</div>
+      <h3>HiGHS reported 10 more optima on the new applications</h3>
+      <table aria-label="Two runs on each synthetic application">
+        <thead><tr><th scope="col">Both runs</th>
+        <th scope="col">v39</th><th scope="col">v40</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">Feasible plan</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr><tr><th scope="row">Optimal</th><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>5/20<i aria-hidden="true" style="width:25.00%"></i></td><td>15/20<i aria-hidden="true" style="width:75.00%"></i></td></tr></tbody>
+      </table>
+      <p>Staffing, production, shipping and blending. Results held steady from v39. By worst cost, v40 beat HiGHS on 1, tied on 6 and lost on 12. Only HiGHS delivered a plan for the remaining blending model. OA checks exact certificates. HiGHS reports numerical results. Each gap uses that solver’s own bound.</p>
+      <p><b>Cost to the user</b> · Across 19 shared successes, the median v40 premium over HiGHS was 1.24%. It reached 83.5% on blending-4.</p>
+      <p><b>Previously seen MILPs · 3 × 10 s</b> · Consistent plans rose from 18/38 to 22/38. Within 1% of published optima stayed at 5/38. The earlier HiGHS rerun reached 23/38 and 8/38. One disputed reference remains in the denominator.</p>
+      <p><b>What the algorithm adds</b> · On small equalities, the bitset ruled out 15,965 more impossible sums than the strengthened gcd test. On 9 earlier misses, interval filtering alone reduced LP calls from 809 to 777. The bitset added no further savings. Improving cost after the first plan remains the priority.</p>
+      <p><a href="../rsi-v40/transfer.csv">New applications ↓</a> ·
+        <a href="../rsi-v40/regression.csv">Earlier models ↓</a> ·
+        <a href="../rsi-v40/ablation.csv">Filter comparison ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v40/README.md">Examples and proof ↗</a></p>
+    </div><div id="highs-challenge" class="box">
+        <div class="kicker">RSI v39 · 42 new MILPs across 30 held-out groups · 3 × 10 s · Diagnostic only</div>
+        <h3>HiGHS reached the 1% target on 2 more models</h3>
+        <table aria-label="All three runs must qualify">
+          <thead><tr><th scope="col">All 3 runs</th>
+          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">Within 1% of reference</th><td>1/38<i aria-hidden="true" style="width:2.63%"></i></td><td>5/38<i aria-hidden="true" style="width:13.16%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td></tr><tr><th scope="row">Feasible</th><td>16/38<i aria-hidden="true" style="width:42.11%"></i></td><td>18/38<i aria-hidden="true" style="width:47.37%"></i></td><td>19/38<i aria-hidden="true" style="width:50.00%"></i></td></tr><tr><th scope="row">Bound within 1%</th><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>12/38<i aria-hidden="true" style="width:31.58%"></i></td></tr><tr><th scope="row">Optimal or infeasible</th><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>2/42<i aria-hidden="true" style="width:4.76%"></i></td></tr></tbody>
+        </table>
+        <p>On the 11 shared successes, v39 recorded 3 wins, 3 ties and 5 losses by worst cost. HiGHS alone delivered consistent solutions on 8 other models. On all 7 where only v39 delivered a solution every time, HiGHS missed a hard deadline.</p>
+        <p><b>Timing sensitivity.</b> With the same 10 s cap and 1.3 s instead of 0.5 s reserved for shutdown, a separate HiGHS rerun delivered 23/38 feasible solutions and 8/38 within 1%.</p>
+        <p>On the earlier development set, the 1% count rose from 9 to 16 out of 50. HiGHS reached 22. Two of the four new gains above came from a single group.</p>
+        <p>One model has a published optimum but is infeasible under exact decimal arithmetic. It stays in the totals and earns no credit for infeasibility. The CLI uses HiGHS for continuous relaxations only and verifies certificates exactly. Standalone HiGHS reports numerical results.
+          <a href="../rsi-v39/results.csv">Results by model ↓</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/development.csv">Development set ↗</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/README.md">Reproduce ↗</a></p>
       </div>
       <div class="folds">
         <details id="cases" class="fold">
@@ -1098,7 +1130,7 @@
             <td>16/36</td><td>6/38</td>
             <td>1/38</td></tr></tbody></table></div></div></div>
       <p class="oa-foot">Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v34 rerun is the control for v35–v37. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.
-        <br><b>v31</b> · <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">Summary (JSON)</a> · <a href="../rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">Summary (JSON)</a> · <a href="../rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="../rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">Summary (JSON)</a> · <a href="../rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v39/protocol.json">Protocol (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">Summary (JSON)</a> · <a href="../rsi-v40/transfer.csv">Per-model results (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">Protocol (JSON)</a> · <a href="../rsi-v40/strength.json">Single-row enumeration (JSON)</a> · <a href="../rsi-v40/regression.json">Regression summary (JSON)</a> · <a href="../rsi-v40/regression.csv">Regressions (CSV)</a> · <a href="../rsi-v40/ablation.json">Ablation summary (JSON)</a> · <a href="../rsi-v40/ablation.csv">Filter comparison (CSV)</a></p>
+        <br><b>v31</b> · <a href="../rsi-v31/summary.json">Summary (JSON)</a> · <a href="../rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">Summary (JSON)</a> · <a href="../rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">Summary (JSON)</a> · <a href="../rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="../rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">Summary (JSON)</a> · <a href="../rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="../rsi-v39/protocol.json">Protocol (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">Summary (JSON)</a> · <a href="../rsi-v40/transfer.csv">Per-model results (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">Protocol (JSON)</a> · <a href="../rsi-v40/strength.json">Single-row enumeration (JSON)</a> · <a href="../rsi-v40/regression.json">Regression summary (JSON)</a> · <a href="../rsi-v40/regression.csv">Regressions (CSV)</a> · <a href="../rsi-v40/ablation.json">Ablation summary (JSON)</a> · <a href="../rsi-v40/ablation.csv">Filter comparison (CSV)</a><br><b>v41</b> · <a href="../rsi-v41/transfer.json">Summary (JSON)</a> · <a href="../rsi-v41/transfer.csv">Per-model results (CSV)</a> · <a href="../rsi-v41/transfer-protocol.json">Protocol (JSON)</a> · <a href="../rsi-v41/regression.json">Regression summary (JSON)</a> · <a href="../rsi-v41/regression.csv">Regressions (CSV)</a> · <a href="../rsi-v41/ablation.json">Ablation summary (JSON)</a> · <a href="../rsi-v41/ablation.csv">Component comparison (CSV)</a></p>
       <h3 id="mps-expanded">A separate test on larger models</h3>
       <div class="oa-scroll"><table class="oa-match"><caption>v38 · 31 additional MILPs</caption>
             <thead><tr><th scope="col">Mode</th><th scope="col">Finite bound</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th><th scope="col">Infeasible</th></tr></thead><tbody><tr><th scope="row">Default</th><td>26/31</td><td>14/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr><tr><th scope="row">Hybrid</th><td>26/31</td><td>17/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr></tbody></table></div>

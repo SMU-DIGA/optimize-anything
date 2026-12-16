@@ -186,10 +186,16 @@ def render(lang, guide, report, families, dashboard):
     current, peer, known = trial['v39'], trial['highs'], trial['known']
     apps = release.support()
     candidate, rival, size = apps['v40'], apps['highs'], apps['models']
+    joint = release.recourse()
+    base_time, joint_time, peer_time = (joint[k]['median_ms']/1000 for k in ('v40', 'v41', 'highs'))
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>RSI v41 · {t('20 new applications', '20 道新应用题')} · 2 × 10 s</h3>
+      <p>{t(f'Median times across separate sessions were {base_time:.2f} s for v40, {joint_time:.2f} s for v41 and {peer_time:.2f} s for HiGHS. Both CLI versions always delivered a plan and proved <b>0/20</b> optimal. HiGHS reported <b>20/20</b> optimal. The extra search is optional with <code>--joint</code>.',
+            f'分批冷启动中位用时为 v40 {base_time:.2f} 秒、v41 {joint_time:.2f} 秒、HiGHS {peer_time:.2f} 秒。两版 CLI 都交付了全部方案，证明最优均为 <b>0/20</b>。HiGHS 报告最优 <b>20/20</b>。额外搜索需指定 <code>--joint</code>。')}
+        <a href="#joint-study">{t('Compare costs and guarantees', '对照成本与证明差距')} →</a></p>
       <h3>RSI v40 · {t('Synthetic applications', '合成应用题')} · 2 × 10 s</h3>
       <p>{t(f'The default CLI delivered feasible plans twice on <b>{candidate["point"]}/{size}</b> and proved optimality twice on <b>{candidate["optimal"]}/{size}</b>. HiGHS reported {rival["point"]}/{size} and {rival["optimal"]}/{size}. Median times were {candidate["median_ms"]/1000:.2f} s and {rival["median_ms"]/1000:.2f} s across separate sessions. A solver can return early with an open gap.',
             f'默认 CLI 两次都能给出可行方案的有 <b>{candidate["point"]}/{size}</b>，两次都能证明最优的有 <b>{candidate["optimal"]}/{size}</b>。HiGHS 分别报告 {rival["point"]}/{size} 和 {rival["optimal"]}/{size}。两批运行的中位用时分别为 {candidate["median_ms"]/1000:.2f} 秒和 {rival["median_ms"]/1000:.2f} 秒，提前返回时可能仍未证明最优。')}

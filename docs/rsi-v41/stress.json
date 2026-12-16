@@ -1,0 +1,316 @@
+{
+  "by_group": {
+    "lots": {
+      "highs": {
+        "bounded": 6,
+        "median_ms": 3265.17,
+        "optimal": 4,
+        "point": 6,
+        "tight": 4,
+        "time_limits": 3,
+        "wall_limits": 0
+      },
+      "highs_bound": {
+        "loss": 6,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 0,
+        "win": 0
+      },
+      "highs_cost": {
+        "loss": 6,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 0,
+        "win": 0
+      },
+      "highs_delta": {
+        "best_model": "lots-0",
+        "best_pct": 0.66346,
+        "median_pct": 5.334457,
+        "shared": 6,
+        "worst_model": "lots-4",
+        "worst_pct": 8.689356
+      },
+      "models": 6,
+      "shared_vs_highs": {
+        "shared": 6,
+        "v40": {
+          "median_pct": 5.76641,
+          "within_one_pct": 1,
+          "worst_pct": 8.706066
+        },
+        "v41": {
+          "median_pct": 5.334457,
+          "within_one_pct": 1,
+          "worst_pct": 8.689356
+        }
+      },
+      "trials": 36,
+      "v40": {
+        "bounded": 6,
+        "median_ms": 1758.286,
+        "optimal": 0,
+        "point": 6,
+        "tight": 0,
+        "time_limits": 0,
+        "wall_limits": 0
+      },
+      "v40_bound": {
+        "loss": 0,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 6,
+        "win": 0
+      },
+      "v40_cost": {
+        "loss": 0,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 2,
+        "win": 4
+      },
+      "v40_delta": {
+        "best_model": "lots-2",
+        "best_pct": -1.624043,
+        "median_pct": -0.137019,
+        "shared": 6,
+        "worst_model": "lots-3",
+        "worst_pct": 0.0
+      },
+      "v41": {
+        "bounded": 6,
+        "median_ms": 2831.168,
+        "optimal": 0,
+        "point": 6,
+        "tight": 0,
+        "time_limits": 0,
+        "wall_limits": 0
+      }
+    },
+    "salvage": {
+      "highs": {
+        "bounded": 6,
+        "median_ms": 5530.884,
+        "optimal": 3,
+        "point": 6,
+        "tight": 3,
+        "time_limits": 6,
+        "wall_limits": 0
+      },
+      "highs_bound": {
+        "loss": 6,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 0,
+        "win": 0
+      },
+      "highs_cost": {
+        "loss": 3,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 2,
+        "win": 1
+      },
+      "highs_delta": {
+        "best_model": "salvage-3",
+        "best_pct": -11.337209,
+        "median_pct": 3.632394,
+        "shared": 6,
+        "worst_model": "salvage-5",
+        "worst_pct": 23.211705
+      },
+      "models": 6,
+      "shared_vs_highs": {
+        "shared": 6,
+        "v40": {
+          "median_pct": 3.632394,
+          "within_one_pct": 2,
+          "worst_pct": 32.46026
+        },
+        "v41": {
+          "median_pct": 3.632394,
+          "within_one_pct": 2,
+          "worst_pct": 23.211705
+        }
+      },
+      "trials": 36,
+      "v40": {
+        "bounded": 6,
+        "median_ms": 2510.833,
+        "optimal": 0,
+        "point": 6,
+        "tight": 0,
+        "time_limits": 0,
+        "wall_limits": 0
+      },
+      "v40_bound": {
+        "loss": 0,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 6,
+        "win": 0
+      },
+      "v40_cost": {
+        "loss": 0,
+        "neither": 0,
+        "oa_only": 0,
+        "peer_only": 0,
+        "tie": 4,
+        "win": 2
+      },
+      "v40_delta": {
+        "best_model": "salvage-5",
+        "best_pct": -6.982136,
+        "median_pct": 0.0,
+        "shared": 6,
+        "worst_model": "salvage-3",
+        "worst_pct": 0.0
+      },
+      "v41": {
+        "bounded": 6,
+        "median_ms": 5200.0,
+        "optimal": 0,
+        "point": 6,
+        "tight": 0,
+        "time_limits": 0,
+        "wall_limits": 0
+      }
+    }
+  },
+  "diagnostic_only": true,
+  "highs": {
+    "bounded": 12,
+    "median_ms": 3265.17,
+    "optimal": 7,
+    "point": 12,
+    "tight": 7,
+    "time_limits": 9,
+    "wall_limits": 0
+  },
+  "highs_bound": {
+    "loss": 12,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 0,
+    "win": 0
+  },
+  "highs_cost": {
+    "loss": 9,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 2,
+    "win": 1
+  },
+  "highs_delta": {
+    "best_model": "salvage-3",
+    "best_pct": -11.337209,
+    "median_pct": 5.334457,
+    "shared": 12,
+    "worst_model": "salvage-5",
+    "worst_pct": 23.211705
+  },
+  "models": 12,
+  "note": "Diagnostic follow-up after observing the 20-case panel. No selection of results or candidate changes. Report separately. Compare the worse of two feasible costs and weaker of two bounds. Negative cost differences favor v41. Numerical HiGHS reports have no exact certificate. Median of model medians in milliseconds. Timings are descriptive.",
+  "proofs": 19,
+  "runs": {
+    "highs": {
+      "binary_sha256": null,
+      "collector_sha256": "2d3edaa0f56b188463bd3cb87808229c70b30f91ca4415cac880dc592b72f30e",
+      "engine": "highs",
+      "machine": "arm64",
+      "protocol_sha256": "cb094b284eec92930b55286e0eedaf63dc38e7bfd97631c5d784dc8ec7e62fd8",
+      "python": "3.10.10",
+      "system": "Darwin"
+    },
+    "v40": {
+      "binary_sha256": "05a9e84bf41fd02ea57c6e0b31f8d04ab3c99e04579f4ee8dffa403acc57fb47",
+      "collector_sha256": "2d3edaa0f56b188463bd3cb87808229c70b30f91ca4415cac880dc592b72f30e",
+      "engine": "v40",
+      "machine": "arm64",
+      "protocol_sha256": "cb094b284eec92930b55286e0eedaf63dc38e7bfd97631c5d784dc8ec7e62fd8",
+      "python": "3.10.10",
+      "system": "Darwin"
+    },
+    "v41": {
+      "binary_sha256": "1d589f5e170c7b33a600517da177db95d368a0745cd0ec52d40fc4295a0903b9",
+      "collector_sha256": "2d3edaa0f56b188463bd3cb87808229c70b30f91ca4415cac880dc592b72f30e",
+      "engine": "v41",
+      "machine": "arm64",
+      "protocol_sha256": "cb094b284eec92930b55286e0eedaf63dc38e7bfd97631c5d784dc8ec7e62fd8",
+      "python": "3.10.10",
+      "system": "Darwin"
+    }
+  },
+  "sha256": {
+    "stress-protocol.json": "cb094b284eec92930b55286e0eedaf63dc38e7bfd97631c5d784dc8ec7e62fd8",
+    "stress-trials.jsonl.gz": "a5c823d9d42077a9a75a865176be032bfc4c4ca93f206b36a628f221b1c817b4",
+    "stress.csv": "2d077b2b6bd57ab5515f9ccbcb59a5b37f31059d24504291df066270d7f29369"
+  },
+  "shared_vs_highs": {
+    "shared": 12,
+    "v40": {
+      "median_pct": 5.76641,
+      "within_one_pct": 3,
+      "worst_pct": 32.46026
+    },
+    "v41": {
+      "median_pct": 5.334457,
+      "within_one_pct": 3,
+      "worst_pct": 23.211705
+    }
+  },
+  "trials": 72,
+  "v40": {
+    "bounded": 12,
+    "median_ms": 2106.496,
+    "optimal": 0,
+    "point": 12,
+    "tight": 0,
+    "time_limits": 0,
+    "wall_limits": 0
+  },
+  "v40_bound": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 12,
+    "win": 0
+  },
+  "v40_cost": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 6,
+    "win": 6
+  },
+  "v40_delta": {
+    "best_model": "salvage-5",
+    "best_pct": -6.982136,
+    "median_pct": -0.007686,
+    "shared": 12,
+    "worst_model": "salvage-3",
+    "worst_pct": 0.0
+  },
+  "v41": {
+    "bounded": 12,
+    "median_ms": 3525.238,
+    "optimal": 0,
+    "point": 12,
+    "tight": 0,
+    "time_limits": 0,
+    "wall_limits": 0
+  },
+  "version": "v41"
+}

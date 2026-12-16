@@ -2581,7 +2581,515 @@
     },
     "version": "v40"
   },
-  "latest_round": 40,
+  "recourse": {
+    "accepted": false,
+    "by_group": {
+      "backbone": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 318.581,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 1,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "backbone-2",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "backbone-4",
+          "worst_pct": 7.455648
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v40": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 7.455648
+          },
+          "v41": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 7.455648
+          }
+        },
+        "trials": 30,
+        "v40": {
+          "bounded": 5,
+          "median_ms": 1780.522,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v40_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_delta": {
+          "best_model": "backbone-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "backbone-4",
+          "worst_pct": 0.0
+        },
+        "v41": {
+          "bounded": 5,
+          "median_ms": 2317.191,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "campaign": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 456.937,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "campaign-3",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "campaign-0",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v40": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v41": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v40": {
+          "bounded": 5,
+          "median_ms": 1513.372,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v40_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_delta": {
+          "best_model": "campaign-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "campaign-4",
+          "worst_pct": 0.0
+        },
+        "v41": {
+          "bounded": 5,
+          "median_ms": 2371.268,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "dispatch": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 125.161,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "dispatch-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "dispatch-4",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v40": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v41": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v40": {
+          "bounded": 5,
+          "median_ms": 1398.527,
+          "optimal": 0,
+          "point": 5,
+          "tight": 1,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v40_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_delta": {
+          "best_model": "dispatch-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "dispatch-4",
+          "worst_pct": 0.0
+        },
+        "v41": {
+          "bounded": 5,
+          "median_ms": 1926.741,
+          "optimal": 0,
+          "point": 5,
+          "tight": 1,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "irrigation": {
+        "highs": {
+          "bounded": 5,
+          "median_ms": 131.178,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "irrigation-2",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "irrigation-3",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v40": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v41": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v40": {
+          "bounded": 5,
+          "median_ms": 1892.006,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v40_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v40_delta": {
+          "best_model": "irrigation-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "irrigation-4",
+          "worst_pct": 0.0
+        },
+        "v41": {
+          "bounded": 5,
+          "median_ms": 2684.676,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      }
+    },
+    "highs": {
+      "bounded": 20,
+      "median_ms": 168.784,
+      "optimal": 20,
+      "point": 20,
+      "tight": 20,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "highs_bound": {
+      "loss": 20,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 0,
+      "win": 0
+    },
+    "highs_cost": {
+      "loss": 1,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 19,
+      "win": 0
+    },
+    "highs_delta": {
+      "best_model": "irrigation-2",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 20,
+      "worst_model": "backbone-4",
+      "worst_pct": 7.455648
+    },
+    "improved_groups": [],
+    "lost": {
+      "bounded": [],
+      "optimal": [],
+      "point": [],
+      "tight": []
+    },
+    "models": 20,
+    "note": "Synthetic models with feasible constructions. No external optima. Tight requires the worst objective and weakest lower bound within 1% of the former using max(1, absolute objective). CLI endpoints are exact and HiGHS is numerical. Deltas compare costs on shared successes. Negative is cheaper. Higher lower bounds win. The acceptance gate concerns v40 only. Shared_vs_highs keeps three-way coverage fixed. Median of model medians in milliseconds. Separate sessions and concurrent queues make timings indicative only.",
+    "proofs": 20,
+    "regressions_over_one_pct": [],
+    "runs": {
+      "highs": {
+        "binary_sha256": null,
+        "collector_sha256": "bf498c430a334b253efac4216b42395d2817fa0859dff9b0276490778649156c",
+        "engine": "highs",
+        "machine": "arm64",
+        "protocol_sha256": "3edcb26ba90ab89165315ccd91680335b8b38ff9a63609d23c6d3301f27f6dc8",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v40": {
+        "binary_sha256": "05a9e84bf41fd02ea57c6e0b31f8d04ab3c99e04579f4ee8dffa403acc57fb47",
+        "collector_sha256": "bf498c430a334b253efac4216b42395d2817fa0859dff9b0276490778649156c",
+        "engine": "v40",
+        "machine": "arm64",
+        "protocol_sha256": "3edcb26ba90ab89165315ccd91680335b8b38ff9a63609d23c6d3301f27f6dc8",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v41": {
+        "binary_sha256": "1d589f5e170c7b33a600517da177db95d368a0745cd0ec52d40fc4295a0903b9",
+        "collector_sha256": "bf498c430a334b253efac4216b42395d2817fa0859dff9b0276490778649156c",
+        "engine": "v41",
+        "machine": "arm64",
+        "protocol_sha256": "3edcb26ba90ab89165315ccd91680335b8b38ff9a63609d23c6d3301f27f6dc8",
+        "python": "3.10.10",
+        "system": "Darwin"
+      }
+    },
+    "sha256": {
+      "transfer-protocol.json": "3edcb26ba90ab89165315ccd91680335b8b38ff9a63609d23c6d3301f27f6dc8",
+      "transfer-trials.jsonl.gz": "738b4aac53144ae1d56acfd314e1147968e9f32f7173df6d9a6feabe94288268",
+      "transfer.csv": "fcd873d24377984f40cb17919d9859a0c3abfffae0c625056f5993d9307ad0c6"
+    },
+    "shared_vs_highs": {
+      "shared": 20,
+      "v40": {
+        "median_pct": 0.0,
+        "within_one_pct": 19,
+        "worst_pct": 7.455648
+      },
+      "v41": {
+        "median_pct": 0.0,
+        "within_one_pct": 19,
+        "worst_pct": 7.455648
+      }
+    },
+    "trials": 120,
+    "v40": {
+      "bounded": 20,
+      "median_ms": 1539.606,
+      "optimal": 0,
+      "point": 20,
+      "tight": 1,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "v40_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 20,
+      "win": 0
+    },
+    "v40_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 20,
+      "win": 0
+    },
+    "v40_delta": {
+      "best_model": "backbone-0",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 20,
+      "worst_model": "irrigation-4",
+      "worst_pct": 0.0
+    },
+    "v41": {
+      "bounded": 20,
+      "median_ms": 2233.65,
+      "optimal": 0,
+      "point": 20,
+      "tight": 1,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "version": "v41"
+  },
+  "latest_round": 41,
   "full": 12,
   "part": 31,
   "none": 16,

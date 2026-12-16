@@ -6,7 +6,9 @@ Recursive self-improvement (RSI) is how we develop and test algorithms for linea
 
 The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. An ordinary solve runs only the methods embedded in the executable and their dependencies.
 
-**[RSI v40 · From first plans to proofs](rsi-v40/README.md)** · Consistent solutions rose from 18/38 to 22/38 on earlier models and stayed at 19/20 on new synthetic applications. Next, test joint changes to switches and continuous quantities to reduce cost. Give a separating example and safety conditions, compare components at equal budgets, then freeze the candidate before testing on unseen groups. Report cost, delivery rate and certified gap separately.
+**[RSI v41 · Joint decisions and quantities](rsi-v41/README.md)** · Try `--joint` on a blending model. On 20 new problems, OA matched 19 HiGHS costs and certified a gap of at most 1% on just one. The extra search saved no cost on this panel. v40 remains the default. The next target is verifiable lower bounds for flows linked to switches.
+
+**[RSI v40 · From first plans to proofs](rsi-v40/README.md)** · Consistent solutions rose from 18/38 to 22/38 on earlier models and stayed at 19/20 on new synthetic applications.
 
 **[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · New integer bounds and infeasibility certificates are tested on the 38 models COPT ran. A separate test covers 31 larger MIPLIB models selected by size outside the previous 64-model panel.
 

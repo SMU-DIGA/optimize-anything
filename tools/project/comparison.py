@@ -34,6 +34,69 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def joint_study(lang):
+    """New applications, targeted diagnostics and historical runs have distinct denominators."""
+    t = gap_chart.words(lang)
+    panel = DATA.parent / 'rsi-v41'
+    results = json.loads((panel / 'transfer.json').read_bytes())
+    old = json.loads((panel / 'regression.json').read_bytes())
+    stress = json.loads((panel / 'stress.json').read_bytes())
+    control = json.loads((panel / 'ablation.json').read_bytes())['comparisons']
+    with (panel / 'transfer.csv').open(newline='') as stream:
+        models = list(csv.DictReader(stream))
+    gaps = []
+    for r in models:
+        u, l = Fraction(r['v41_upper']), Fraction(r['v41_lower'])
+        gaps.append((100*abs(u-l)/max(1, abs(u)), r['name']))
+    worst, name = max(gaps)
+    typical = float(median(v for v, _ in gaps))
+    n = results['models']
+    common = results['shared_vs_highs']
+    body = []
+    for field, label in [('point', t('Plan delivered', '交付可行方案')),
+                         ('within_one_pct', t('Cost within 1% of HiGHS', '成本距 HiGHS ≤ 1%')),
+                         ('tight', t('Own gap ≤ 1%', '自身差距 ≤ 1%')),
+                         ('optimal', t('Optimal', '判定最优'))]:
+        cells = []
+        for engine in ('v40', 'v41', 'highs'):
+            if field == 'within_one_pct':
+                value = common[engine][field] if engine != 'highs' else None
+            else:
+                value = results[engine][field]
+            cells.append(f'<td>{t("Reference","参照")}</td>' if value is None else
+                         f'<td>{value}/{n}<i aria-hidden="true" style="width:{100*value/n:.2f}%"></i></td>')
+        body.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    apps = old['apps20']
+    fewer = stress['v40_cost']['win']
+    tail = stress['shared_vs_highs']
+    premium = ' → '.join(f'{tail[v]["worst_pct"]:.2f}%' for v in ('v40', 'v41'))
+    losses = sum(old[key]['v40_cost']['loss'] for key in ('prior42', 'dev55'))
+    return f'''<div id="joint-study" class="box">
+      <div class="kicker">RSI v41 · {t('New applications', '新应用题')} · 2×10&nbsp;s</div>
+      <h3>{t('OA matched HiGHS on cost in 19 cases and proved optimality in none', '<span>19 题成本与 HiGHS 持平，</span><span>OA 未能证明最优</span>')}</h3>
+      <table aria-label="{t('Both cold runs must qualify', '两次冷启动均须达标')}">
+        <thead><tr><th scope="col">{t('Both runs', '两次均达标')}</th>
+          <th scope="col">v40</th><th scope="col">v41</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{''.join(body)}</tbody>
+      </table>
+      <p>{t(f'Power dispatch, network capacity, irrigation and advertising. OA’s median certified gap was <b>{typical:.2f}%</b>. On {name}, costs matched but OA’s bound left a {float(worst):.2f}% gap. HiGHS reports numerical optima. OA verifies rational certificates.',
+            f'发电调度、网络带宽、农田灌溉和广告投放各 5 题。OA 自身的可证明差距中位数为 <b>{typical:.2f}%</b>。{name} 的成本与 HiGHS 持平，但 OA 的下界仍留下 {float(worst):.2f}% 的差距。HiGHS 按数值容差报告最优，OA 精确核验证书。')}</p>
+      <p><b>{t('Prespecified test failed', '未通过预设验收')}</b> · {t(
+          'Neither cost nor bounds changed on the 20 new models. The default stays at v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.',
+          '20 道新合成题的成本和下界均未改变。默认保留 v40，可用 <code>--joint</code> 联合调整整数决策和连续用量。')}</p>
+      <p><b>{t('Separate comparisons', '分组复测')}</b> · {t(
+          f'On {stress["models"]} targeted follow-up cases, {fewer} plans cost less. The largest premium over HiGHS fell ({premium}). Six reruns on that case each showed a 31.67% premium. On {apps["models"]} earlier applications, {apps["v40_cost"]["win"]} cost less and one more got a plan. On previously seen MIPLIB problems, {losses} shared plans got worse.',
+          f'追加 {stress["models"]} 道针对性测试，{fewer} 题成本降低。相对 HiGHS 的最大超支为 {premium}。同一题再跑 6 次，每次都超支 31.67%。原有 {apps["models"]} 道应用题中，{apps["v40_cost"]["win"]} 题成本降低，新增 1 题有方案。已见 MIPLIB 题中有 {losses} 题成本上升。')}</p>
+      <p>{t(f'On ten earlier mixed models, keeping response variables fixed improved {control["frozen"]["improved"]} plan. Reoptimizing them improved {control["joint"]["improved"]}. The next target is stronger lower bounds.',
+             f'在 10 道已见混合题上，固定关联用量和开关只改善了 {control["frozen"]["improved"]} 题，允许一起调整则改善了 {control["joint"]["improved"]} 题。下一步优先收紧下界。')}</p>
+      <p><a href="../rsi-v41/transfer.csv">{t('New cases', '新题')} ↓</a> ·
+        <a href="../rsi-v41/stress.csv">{t('Follow-up', '补测')} ↓</a> ·
+        <a href="../rsi-v41/regression.csv">{t('Regressions', '旧题')} ↓</a> ·
+        <a href="../rsi-v41/ablation.csv">{t('Ablation', '消融')} ↓</a> ·
+        <a href="{SRC}docs/rsi-v41/{t('README.md','README.zh-CN.md')}">{t('Run and verify', '运行与证明')} ↗</a></p>
+    </div>'''
+
+
 def equality_study(lang):
     """Keep new applications, previous models and fixed-work controls separate."""
     t = gap_chart.words(lang)
@@ -138,12 +201,13 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
-      {challenge(lang)}
+      {joint_study(lang)}
       <div class="overview">
         <b>{t("Earlier regression panel", "此前的回归测试")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
         <p>{findings(lang, data)}</p>
       </div>
       {compare(lang, data, inline=True)}
+      {challenge(lang)}
       <div class="folds">
         {explorer(lang, data, rows, inline=True)}
         {roadmap(lang, data, rows, inline=True)}
@@ -481,6 +545,7 @@ def page(lang, data, rows):
 <div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
 {compare(lang,data)}
+{joint_study(lang)}
 {challenge(lang)}
 {size_table(lang,data)}
 {roadmap(lang,data,rows)}

@@ -169,24 +169,25 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard .overview b span {white-space:nowrap}
 #oa-dashboard .overview p {margin-top:6px; max-width:64em; font-size:clamp(16px,1.3vw,18px)}
 #oa-dashboard .overview strong {color:var(--ink)}
-#oa-dashboard :is(#highs-challenge,#equality-study) {margin:0 0 24px; scroll-margin-top:90px}
-body#oa-dashboard :is(#highs-challenge,#equality-study) {margin:30px 0}
-#oa-dashboard :is(#highs-challenge,#equality-study) h3 {font-size:clamp(20px,2.2vw,27px); margin:4px 0 14px; line-height:1.3}
-#oa-dashboard :is(#highs-challenge,#equality-study) table {table-layout:fixed}
-#oa-dashboard :is(#highs-challenge,#equality-study) :is(th,td) {padding:8px; vertical-align:middle}
-#oa-dashboard :is(#highs-challenge,#equality-study) th:first-child {width:34%}
-#oa-dashboard :is(#highs-challenge,#equality-study) td {font-weight:700; color:var(--muted)}
-#oa-dashboard :is(#highs-challenge,#equality-study) td:nth-child(3) {color:var(--green)}
-#oa-dashboard :is(#highs-challenge,#equality-study) td:last-child {color:var(--copper)}
-#oa-dashboard :is(#highs-challenge,#equality-study) i {display:block; background:currentColor; height:4px; border-radius:4px; margin-top:4px}
-#oa-dashboard :is(#highs-challenge,#equality-study) p {font-size:15px; margin-top:10px}
-#oa-dashboard :is(#highs-challenge,#equality-study) p+p {color:var(--muted); font-size:14px}
-#oa-dashboard :is(#highs-challenge,#equality-study) p b {color:var(--ink)}
-#oa-dashboard :is(#highs-challenge,#equality-study) a {white-space:nowrap}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) {margin:0 0 24px; scroll-margin-top:90px}
+body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) {margin:30px 0}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) h3 {font-size:clamp(20px,2.2vw,27px); margin:4px 0 14px; line-height:1.3}
+#oa-dashboard #joint-study h3 span {display:inline-block}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) table {table-layout:fixed}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) :is(th,td) {padding:8px; vertical-align:middle}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) th:first-child {width:34%}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) td {font-weight:700; color:var(--muted)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) td:nth-child(3) {color:var(--green)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) td:last-child {color:var(--copper)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) i {display:block; background:currentColor; height:4px; border-radius:4px; margin-top:4px}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) p {font-size:15px; margin-top:10px}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) p+p {color:var(--muted); font-size:14px}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) p b {color:var(--ink)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) a {white-space:nowrap}
 @media(max-width:560px) {
-  #oa-dashboard :is(#highs-challenge,#equality-study) {padding:13px}
-  #oa-dashboard :is(#highs-challenge,#equality-study) :is(th,td) {padding:6px 2px; font-size:13px}
-  #oa-dashboard :is(#highs-challenge,#equality-study) .kicker {font-size:12px}
+  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) {padding:13px}
+  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) :is(th,td) {padding:6px 2px; font-size:13px}
+  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study) .kicker {font-size:12px}
 }
 #oa-dashboard .folds {margin-top:20px; border-bottom:1px solid var(--line)}
 #oa-dashboard .fold {margin:0; padding:0; border-top:1px solid var(--line)}

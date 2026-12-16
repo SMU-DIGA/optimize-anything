@@ -8,11 +8,12 @@ from time import monotonic
 from advance import check
 
 
-def solve(raw, start, hybrid=False, trace=False):
+def solve(raw, start, hybrid=False, trace=False, joint=False):
     p = check.read(raw)
     discrete = any(p['integer'])
     end = start + 8.7
     stages = {}
+    joint_result = dict(ran=False, before=None, improved_objective=None)
     def record(stage, proof):
         if trace:
             stages[str(stage)] = (round(monotonic() - start, 6), proof)
@@ -167,7 +168,7 @@ def solve(raw, start, hybrid=False, trace=False):
         record(40, proof)
         # Joint integer moves and response refits are primal proposals only.
         # Preserve earlier witnesses and the time reserved for optional hybrid.
-        if (not all(p['integer']) and not closed and not (proof and 'contradiction' in proof)
+        if (joint and not all(p['integer']) and not closed and not (proof and 'contradiction' in proof)
                 and monotonic() + 0.10 < until):
             from advance import block41, refit41
             for search, allowance in ((block41.improve, 2.1), (refit41.improve, 1.25)):
@@ -178,9 +179,15 @@ def solve(raw, start, hybrid=False, trace=False):
                     if upper == lower:
                         closed = True
                         break
+                    if not joint_result['ran']:
+                        joint_result['before'] = str(upper)
+                joint_result['ran'] = True
                 with suppress(ValueError, ArithmeticError, RuntimeError):
-                    offer(search(p, point, min(until, monotonic() + allowance)))
-        record(41, proof)
+                    improved = offer(search(p, point, min(until, monotonic() + allowance)))
+                    if improved is not None:
+                        joint_result['improved_objective'] = str(improved)
+        if joint:
+            record(41, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):
@@ -203,6 +210,8 @@ def solve(raw, start, hybrid=False, trace=False):
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),
                   verification={k:status[k] for k in ('accepted','claim','kernel_formally_verified')},
                   bundle=bundle)
+    if joint:
+        answer['joint'] = joint_result
     if trace:
         # Reuse the final witness by reference instead of copying long rationals.
         answer['stages'] = {k:[t, 'final' if v == proof else check.wire(v)] for k,(t,v) in stages.items()}
@@ -220,5 +229,5 @@ def main(start):
     if operation == 'verify':
         answer = check.replay(raw, cert)
     else:
-        answer = solve(raw, start, mode == 'hybrid', trace == 'trace')
+        answer = solve(raw, start, mode == 'hybrid', trace == 'trace', sys.argv[4:5] == ['joint'])
     print(json.dumps(answer, allow_nan=False, separators=(',', ':')))
