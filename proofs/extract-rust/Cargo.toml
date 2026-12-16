@@ -1,0 +1,13 @@
+[package]
+name = "oa-lift"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone tool. No dependencies are added to the solver.
+[workspace]
+
+[dependencies]
+syn = { version = "=2.0.119", features = ["full", "visit-mut"] }
+quote = "1"
+proc-macro2 = "1"

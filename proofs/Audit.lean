@@ -89,6 +89,144 @@ import OptimizeProofs
 #print axioms OptimizeProofs.PackingCells.preprocess_safe
 #print axioms OptimizeProofs.PackingCells.decideInfeasible_sound
 
+#print axioms OptimizeProofs.RustRational.gcd_eq
+#print axioms OptimizeProofs.RustRational.normalized_fields
+#print axioms OptimizeProofs.RustRational.new_spec
+#print axioms OptimizeProofs.RustRational.new_fits
+#print axioms OptimizeProofs.RustRational.add_fraction
+#print axioms OptimizeProofs.RustRational.checkedAdd_spec
+#print axioms OptimizeProofs.RustRational.mul_fraction
+#print axioms OptimizeProofs.RustRational.checkedMul_spec
+#print axioms OptimizeProofs.RustRational.checkedNeg_spec
+#print axioms OptimizeProofs.RustRational.checkedSub_spec
+#print axioms OptimizeProofs.RustRational.checkedDiv_spec
+#print axioms OptimizeProofs.RustRational.scaled_lt
+#print axioms OptimizeProofs.RustRational.scaled_cmp
+#print axioms OptimizeProofs.RustRational.opposite_cmp
+#print axioms OptimizeProofs.RustRational.checkedCmp_spec
+#print axioms OptimizeProofs.RustRational.fold_spec
+#print axioms OptimizeProofs.RustRational.fold_dot
+#print axioms OptimizeProofs.RustRational.checkedDot_spec
+#print axioms OptimizeProofs.RustRational.overflow_separates
+#print axioms OptimizeProofs.RustRational.checkedAdd_fits
+#print axioms OptimizeProofs.RustRational.checkedMul_fits
+#print axioms OptimizeProofs.RustRational.checkedDot_fits
+#print axioms OptimizeProofs.RustRational.checkedFloor_spec
+#print axioms OptimizeProofs.RustRational.checkedCeil_spec
+#print axioms OptimizeProofs.PythonSparse.inside_iff
+#print axioms OptimizeProofs.PythonSparse.rowSum_eq
+#print axioms OptimizeProofs.PythonSparse.objective_iff
+#print axioms OptimizeProofs.PythonSparse.grid_spec
+#print axioms OptimizeProofs.PythonSparse.grid_cost
+#print axioms OptimizeProofs.PythonSparse.lattice_sound
+#print axioms OptimizeProofs.PythonSparse.scatter_eq
+#print axioms OptimizeProofs.PythonSparse.charge_iff
+#print axioms OptimizeProofs.PythonSparse.payment_le
+#print axioms OptimizeProofs.PythonSparse.rows_eq
+#print axioms OptimizeProofs.PythonSparse.cols_eq
+#print axioms OptimizeProofs.PythonSparse.bound_iff
+#print axioms OptimizeProofs.PythonSparse.missing_endpoint_iff
+#print axioms OptimizeProofs.PythonSparse.dualValue_le
+#print axioms OptimizeProofs.PythonSparse.bound_sound
+#print axioms OptimizeProofs.PythonSparse.model_sound
+#print axioms OptimizeProofs.PythonSparse.sparse_optimal
+#print axioms OptimizeProofs.PythonSparse.columns_ok_iff
+#print axioms OptimizeProofs.PythonSparse.objectiveResult_eq
+#print axioms OptimizeProofs.PythonSparse.objectiveResult_iff
+#print axioms OptimizeProofs.PythonSparse.boundResult_iff
+#print axioms OptimizeProofs.PythonInventory.state_aligned
+#print axioms OptimizeProofs.PythonInventory.run_value_eq
+#print axioms OptimizeProofs.PythonInventory.state_realized
+#print axioms OptimizeProofs.PythonInventory.run_witness
+#print axioms OptimizeProofs.PythonInventory.bit_iff
+#print axioms OptimizeProofs.PythonInventory.relaxation_value_eq
+#print axioms OptimizeProofs.PythonInventory.relaxation_witness
+#print axioms OptimizeProofs.PythonInventory.stackLoop_eq
+#print axioms OptimizeProofs.PythonInventory.replayStack_eq
+#print axioms OptimizeProofs.PythonInventory.replayStack_sound
+#print axioms OptimizeProofs.PythonInventory.tied_sources_differ
+#print axioms OptimizeProofs.PythonInventory.list_invariant
+#print axioms OptimizeProofs.PythonInventory.run_eq_listSolve
+#print axioms OptimizeProofs.PythonInventory.relaxation_eq_list
+#print axioms OptimizeProofs.RustChecker.rowValue_spec
+#print axioms OptimizeProofs.RustChecker.scatter_spec
+#print axioms OptimizeProofs.RustChecker.transposeProduct_spec
+#print axioms OptimizeProofs.RustChecker.rowOK_iff
+#print axioms OptimizeProofs.RustChecker.nonnegative_iff
+#print axioms OptimizeProofs.RustChecker.columnsOK_iff
+#print axioms OptimizeProofs.RustChecker.dot_flip
+#print axioms OptimizeProofs.RustChecker.equalObjectives_iff
+#print axioms OptimizeProofs.RustChecker.verifyInner_iff
+#print axioms OptimizeProofs.RustChecker.verifyInner_optimal
+#print axioms OptimizeProofs.RustChecker.checkFarkas_iff
+#print axioms OptimizeProofs.RustChecker.checkFarkas_sound
+#print axioms OptimizeProofs.RustChecker.integral_iff
+#print axioms OptimizeProofs.RustChecker.checkIntegrality_iff
+#print axioms OptimizeProofs.RustChecker.verify_iff
+#print axioms OptimizeProofs.RustChecker.verify_optimal
+#print axioms OptimizeProofs.RustSplit.checkedSplit_spec
+#print axioms OptimizeProofs.RustSplit.success_iff
+#print axioms OptimizeProofs.RustSplit.rejected_iff
+#print axioms OptimizeProofs.RustSplit.integer_cut
+#print axioms OptimizeProofs.RustSplit.endpoints
+#print axioms OptimizeProofs.RustSplit.endpoint_cover
+#print axioms OptimizeProofs.RustSplit.dispatch_spec
+#print axioms OptimizeProofs.RustSplit.unchanged
+#print axioms OptimizeProofs.RustSplit.child_domains
+#print axioms OptimizeProofs.RustSplit.disjoint
+#print axioms OptimizeProofs.RustSplit.coverage
+#print axioms OptimizeProofs.RustSplit.checkedSplit_fits
+#print axioms OptimizeProofs.RustSplit.dispatch_fits
+#print axioms OptimizeProofs.RustSplit.comparison_overflow
+#print axioms OptimizeProofs.RustEquivalence.create_eq
+#print axioms OptimizeProofs.RustEquivalence.neg_eq
+#print axioms OptimizeProofs.RustEquivalence.add_eq
+#print axioms OptimizeProofs.RustEquivalence.sub_eq
+#print axioms OptimizeProofs.RustEquivalence.mul_eq
+#print axioms OptimizeProofs.RustEquivalence.div_eq
+#print axioms OptimizeProofs.RustEquivalence.cmp_eq
+#print axioms OptimizeProofs.RustEquivalence.dot_eq
+#print axioms OptimizeProofs.RustEquivalence.floor_eq
+#print axioms OptimizeProofs.RustEquivalence.ceil_eq
+#print axioms OptimizeProofs.RustEquivalence.row_eq
+#print axioms OptimizeProofs.RustEquivalence.scatter_eq
+#print axioms OptimizeProofs.RustEquivalence.transpose_eq
+#print axioms OptimizeProofs.RustEquivalence.passesRow_eq
+#print axioms OptimizeProofs.RustEquivalence.passesColumns_eq
+#print axioms OptimizeProofs.RustEquivalence.verify_eq
+#print axioms OptimizeProofs.RustEquivalence.integral_eq
+#print axioms OptimizeProofs.RustEquivalence.mixed_eq
+#print axioms OptimizeProofs.RustEquivalence.farkas_eq
+#print axioms OptimizeProofs.RustEquivalence.split_eq
+#print axioms OptimizeProofs.RustEquivalence.dispatch_eq
+#print axioms OptimizeProofs.RustEquivalence.partition
+#print axioms OptimizeProofs.RustEquivalence.lp_iff
+#print axioms OptimizeProofs.RustEquivalence.mixed_iff
+#print axioms OptimizeProofs.RustEquivalence.farkas_iff
+#print axioms OptimizeProofs.RustEquivalence.width_separates
+#print axioms OptimizeProofs.RustEquivalence.no_total_equivalence
+#print axioms OptimizeProofs.PythonEquivalence.checkColumns_eq
+#print axioms OptimizeProofs.PythonEquivalence.objectiveResult_eq
+#print axioms OptimizeProofs.PythonEquivalence.objective_eq
+#print axioms OptimizeProofs.PythonEquivalence.grid_eq
+#print axioms OptimizeProofs.PythonEquivalence.lattice_eq
+#print axioms OptimizeProofs.PythonEquivalence.scatter_eq
+#print axioms OptimizeProofs.PythonEquivalence.rows_eq
+#print axioms OptimizeProofs.PythonEquivalence.cols_eq
+#print axioms OptimizeProofs.PythonEquivalence.bound_eq
+#print axioms OptimizeProofs.PythonEquivalence.boundResult_eq
+#print axioms OptimizeProofs.PythonEquivalence.entry_eq
+#print axioms OptimizeProofs.PythonEquivalence.state_eq
+#print axioms OptimizeProofs.PythonEquivalence.picks_eq
+#print axioms OptimizeProofs.PythonEquivalence.loop_eq
+#print axioms OptimizeProofs.PythonEquivalence.inventory_eq
+#print axioms OptimizeProofs.PythonEquivalence.inventory_plan_eq
+#print axioms OptimizeProofs.PythonEquivalence.offer_eq
+#print axioms OptimizeProofs.PythonEquivalence.price_eq
+#print axioms OptimizeProofs.PythonEquivalence.calls_eq
+#print axioms OptimizeProofs.PythonEquivalence.trace_eq
+#print axioms OptimizeProofs.PythonEquivalence.trace_optimal
+
 /- Keep the public contracts explicit. A proof with a stronger input
    condition or weaker result must also pass these applications. -/
 namespace OptimizeProofs
@@ -142,5 +280,23 @@ open PackingCells in
 example (p : PackingCells.Problem) (updates : List Update)
     (ok : decideInfeasible p updates = true) :
     ¬ ∃ y, Admissible p updates y := decideInfeasible_sound ok
+
+open RustChecker in
+example (p : Model) (h : Canonical p) (kinds : List VariableKind) (hk : kinds.length = p.n)
+    (v : Nat) (x y : List Rat) :
+    FromRust.mixed p kinds v x y = true ↔
+      v = 1 ∧ x.length = p.n ∧ y.length = p.m ∧ Safe p x y ∧ LP p x y ∧
+        MixedDomain p.n (kindAt kinds) (PythonSparse.val x) :=
+  RustEquivalence.mixed_iff h hk v x y
+
+open PythonSparse in
+example (p : Problem) (h : WellFormed p) (xs : List Rat) (u : Rat) :
+    FromPython.objectiveResult p xs = .ok u ↔ PythonSparse.Feasible p xs ∧ cost p xs = u := by
+  rw [PythonEquivalence.objectiveResult_eq]
+  exact objectiveResult_iff h xs u
+
+example (routes : List Inventory.Route) (blocked : List Nat) :
+    FromPython.loop blocked routes 0 [] = PythonInventory.listRelaxation blocked routes :=
+  PythonEquivalence.inventory_plan_eq routes blocked
 
 end OptimizeProofs

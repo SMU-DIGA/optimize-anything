@@ -4,6 +4,17 @@ on:
     paths:
       - 'proofs/**'
       - 'scripts/check-proofs.sh'
+      - 'scripts/check-equivalence.py'
+      - 'scripts/equivalence/**'
+      - 'crates/optimize-cli/src/mps.rs'
+      - 'crates/solver-checker/src/lib.rs'
+      - 'crates/solver-checker/src/mip.rs'
+      - 'crates/solver-core/src/lib.rs'
+      - 'crates/solver-core/src/rational.rs'
+      - 'tools/rsi/advance/large.py'
+      - 'tools/rsi/advance/loader.py'
+      - 'tools/rsi/advance/stockbound.py'
+      - 'tools/rsi/milp/verify.py'
       - 'scripts/export-lean-certificate.py'
       - 'tests/proofs/**'
       - '.github/workflows/formal-proofs.yml'
@@ -11,6 +22,17 @@ on:
     paths:
       - 'proofs/**'
       - 'scripts/check-proofs.sh'
+      - 'scripts/check-equivalence.py'
+      - 'scripts/equivalence/**'
+      - 'crates/optimize-cli/src/mps.rs'
+      - 'crates/solver-checker/src/lib.rs'
+      - 'crates/solver-checker/src/mip.rs'
+      - 'crates/solver-core/src/lib.rs'
+      - 'crates/solver-core/src/rational.rs'
+      - 'tools/rsi/advance/large.py'
+      - 'tools/rsi/advance/loader.py'
+      - 'tools/rsi/advance/stockbound.py'
+      - 'tools/rsi/milp/verify.py'
       - 'scripts/export-lean-certificate.py'
       - 'tests/proofs/**'
       - '.github/workflows/formal-proofs.yml'
@@ -31,8 +53,16 @@ jobs:
           build: true
           leanchecker: true
           use-mathlib-cache: false
-      - name: Audit universal theorems and their axiom dependencies
-        run: bash scripts/check-proofs.sh
+      - name: Re-extract Rust and Python and audit Lean declarations
+        run: python3 -S scripts/check-equivalence.py
+      - name: Compare production kernels, exercise overflow and reject source mutations
+        run: |
+          cargo build --locked -p optimize-cli --bin optimize-anything
+          python3 -S tests/proofs/source_equivalence.py
+          python3 -S tests/proofs/rust_equivalence.py
+          python3 -S tests/proofs/sparse_equivalence.py
+          python3 -S tests/proofs/inventory_equivalence.py
+          python3 -S tests/proofs/anytime_equivalence.py
       - name: Compare the executable finite-domain solver with enumeration
         run: python3 -S tests/proofs/finite_ip_smoke.py
       - name: Check JSON reductions, rejection cases and altered input

@@ -10,3 +10,12 @@ import OptimizeProofs.CutPacking
 import OptimizeProofs.Anytime
 import OptimizeProofs.IntegerKernel
 import OptimizeProofs.PackingCells
+import OptimizeProofs.RustRational
+import OptimizeProofs.PythonSparse
+import OptimizeProofs.PythonInventory
+import OptimizeProofs.RustChecker
+import OptimizeProofs.RustSplit
+import OptimizeProofs.FromRust
+import OptimizeProofs.FromPython
+import OptimizeProofs.RustEquivalence
+import OptimizeProofs.PythonEquivalence

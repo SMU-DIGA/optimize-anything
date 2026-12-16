@@ -20,7 +20,42 @@
 
 **分支定界的证明思路。** 在一个节点，把已选成本加上各剩余域的最小成本，得到所有补全的共同下界。对约束行做同样的计算，若某行的最小左端已超过右端，则该节点没有可行补全。若当前可行解的成本不高于目标下界，则该节点无法改善它。未剪掉的节点逐一枚举下一变量的取值，每个孩子少一个变量，递归必然终止。对域的个数归纳，证明返回值来自原候选或该分支的可行补全，且不劣于两者中的任何一个。根节点只接纳通过取值域和约束检查的初始解，所以这个不变量直接给出全局最优性和无解判定。
 
-**实现边界。** 这些定理直接约束上表中的 Lean 函数。v35–v38 的 [Python 实现](../tools/rsi/advance)与这些函数之间尚无完整等价证明。MPS 和 JSON 文件解析、模型提取、Rust 算术与整个 CLI 仍在信任边界内。`kernel_formally_verified` 保持为 `false`。
+## 生产实现等价性
+
+**对所有输入完全等价的命题已被反例推翻。** [`no_total_equivalence`](../proofs/OptimizeProofs/RustEquivalence.lean) 证明，即使规范矩阵、证书维度都正确，且输入的每个数都可以用 Rust 的有理数表示，精确 LP 条件也不能保证机器算术检查通过。令 `M = 2^127 − 1`，最大化 `M x`，约束为 `0 ≤ x ≤ b`。取 `x=b`，上下界乘子依次为 `M, 0`。Lean 对 `b=1` 和 `b=2` 都证明最优。生产 CLI 在第一种情况下接受，在第二种情况下计算目标值溢出，返回 `unverified`。这个结果表示无法完成核验，最优性本身仍然成立。
+
+### 已证明的等价关系
+
+下表说明 Lean 对[由 Rust 提取的函数](../proofs/OptimizeProofs/FromRust.lean)和[由 Python 提取的函数](../proofs/OptimizeProofs/FromPython.lean)证明了什么。定理对满足前提的任意输入成立。两种语言使用不同的模型表示和目标方向，各自与对应的 Lean 规格比较。
+
+| 生产入口 | 观察结果与适用条件 |
+| --- | --- |
+| [Rust 有理数](../proofs/OptimizeProofs/RustRational.lean) | 对已表示的分数，比较构造、取负、四则运算、比较、点积和上下取整的结果。错误统一为 `none`。定理保留约分、短路、部分和与交叉乘法的顺序。 |
+| [Rust 证书](../proofs/OptimizeProofs/RustChecker.lean) | 对已解析向量和规范稀疏模型，`lp_iff`、`mixed_iff`、`farkas_iff` 给出接受的充要条件。版本和维度须正确，所需的中间运算须安全，原始与对偶条件或 Farkas 矛盾须成立。混合整数入口还检查每个变量的类型约束。只比较接受位。 |
+| [Rust 分支](../proofs/OptimizeProofs/RustSplit.lean) | 对已解码的单个分支，比较下标、变量类型、子节点编号和算术检查后的两个子域或拒绝。成功时两个子域互斥且覆盖父域的全部合法整数赋值。 |
+| [Python 稀疏核验](../proofs/OptimizeProofs/PythonSparse.lean) | 输入是对齐的整数或 `Fraction` 数组，行下标有效。比较目标值、首个失败类别、乘子下界和格点取整。区分维度异常与没有有限下界。 |
+| [Python 库存](../proofs/OptimizeProofs/PythonInventory.lean) | 路径已提取并缩放为整数，来源编号唯一，每个来源对应一期，价格表完整，预算足以完成松弛。`inventory_eq` 证明与原算法的最优值和可行性相同。`inventory_plan_eq` 还与使用相同位掩码规则的列表算法逐项比较来源顺序。 |
+| [Python 候选更新](../proofs/OptimizeProofs/PythonEquivalence.lean) | 对给定的候选、截止判断和编码长度，`trace_eq` 比较每个前缀保存的解、价格与上下界。价格向量长度正确。编码失败被捕获时记为超长，初始零价格单独处理。`offer` 会检查截止时间，`price` 不会。停止事件结束整个前缀。 |
+
+**同值也可能选出不同来源。** `tied_sources_differ` 给出两期、来源顺序 `[1, 0]`、费用全零的例子。原 Lean 算法两期都选来源 1。生产规则优先较小的位掩码，选来源 0。两个方案费用都为零。新列表规格保留了生产规则，旧定理仍用于证明最优值。
+
+### 源码如何连接到定理
+
+[检查命令](../scripts/check-equivalence.py)用 [Rust 语法树](../proofs/extract-rust/src/main.rs)和 [Python 语法树](../scripts/equivalence/python_lean.py)识别选定的函数与循环，把算术表达式和认可的控制流程翻译成 Lean，再与仓库中的提取结果比较。[源码摘要](../proofs/sources.json)覆盖包含这些函数的文件和 CLI 嵌入入口，让导入或周边代码的改动也必须经过审查。审查源码和生成结果后，可用 `--write` 更新快照。持续集成只读取快照。
+
+**信任边界。** Lean 核验从提取到的定义开始。语法树翻译器和循环模板本身尚未形式化验证。文件摘要、源码变异测试和跨语言执行对照用于发现偏差。它们无法证明编译器、解释器和最终二进制的行为。完整 JSON/MPS 输入转换、整数树遍历、库存网络识别与环路、数值搜索、实际时钟和资源耗尽、诊断文本以及其余 CLI 路径仍在范围外。`kernel_formally_verified` 保持为 `false`。
+
+使用仓库固定的 Lean 工具链、Cargo 和 Python，在仓库根目录复验源码、通用定理、溢出反例和差分测试。
+
+```sh
+python3 -S scripts/check-equivalence.py
+cargo build --locked --release -p optimize-cli --bin optimize-anything
+OA_BIN=target/release/optimize-anything python3 -S tests/proofs/source_equivalence.py
+python3 -S tests/proofs/rust_equivalence.py
+python3 -S tests/proofs/sparse_equivalence.py
+python3 -S tests/proofs/inventory_equivalence.py
+python3 -S tests/proofs/anytime_equivalence.py
+```
 
 ### 复核证明和运行算法
 

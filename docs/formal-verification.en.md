@@ -20,7 +20,42 @@ The table names executable Lean functions and their guarantees. An optimizer mus
 
 **Why branch and bound works.** Adding the cheapest cost in each remaining domain to the prefix cost bounds every completion from below. The same computation on a constraint row rules out a branch when its minimum exceeds the right-hand side. If a feasible incumbent costs at most the objective bound, no completion can improve it. Otherwise each child fixes one variable, so recursion terminates. Induction on the number of domains proves that the result comes from the incumbent or a feasible completion and costs no more than any such candidate. The root validates the hint against both the domains and the constraints. This gives global optimality and the exact infeasibility test.
 
-**Implementation boundary.** These theorems apply directly to the linked Lean functions. Equivalence to the [Python implementations](../tools/rsi/advance) in v35–v38 remains open. Parsing MPS and JSON, extracting models, Rust arithmetic and the full CLI remain within the trust boundary. The flag `kernel_formally_verified` remains `false`.
+## Production equivalence
+
+**Unconditional equivalence is false.** [`no_total_equivalence`](../proofs/OptimizeProofs/RustEquivalence.lean) proves that exact LP conditions can hold while the checked machine computation rejects, even with a canonical matrix, correct dimensions and representable inputs. Set `M = 2^127 − 1` and maximize `M x` subject to `0 ≤ x ≤ b`. Use `x=b` and upper and lower multipliers `M, 0`. Lean proves optimality for both `b=1` and `b=2`. The production CLI accepts the first and reports `unverified` on the second because the objective overflows. The mathematical optimum still holds.
+
+### Proved relations
+
+The following results cover every input satisfying their hypotheses for the [extracted Rust functions](../proofs/OptimizeProofs/FromRust.lean) and [extracted Python functions](../proofs/OptimizeProofs/FromPython.lean). Each language has its own Lean specification, model representation and objective direction.
+
+| Entry point | Observations and assumptions |
+| --- | --- |
+| [Rust rationals](../proofs/OptimizeProofs/RustRational.lean) | Construction, negation, arithmetic, comparison, dot product, floor and ceiling on represented values. All errors map to `none`. Reduction, short circuits, partial sums and cross-products retain the checked order. |
+| [Rust certificates](../proofs/OptimizeProofs/RustChecker.lean) | For parsed vectors and a canonical sparse model, `lp_iff`, `mixed_iff` and `farkas_iff` characterize the acceptance bit in both directions. They require valid version and dimensions, safe intermediate operations, and the primal and dual conditions or a Farkas contradiction. The mixed check also enforces variable types. |
+| [Rust branches](../proofs/OptimizeProofs/RustSplit.lean) | For a decoded split, compare rejection or the two child domains after index, kind, child-ID and arithmetic checks. Successful children are disjoint and cover all mixed-domain assignments in the parent. |
+| [Python sparse checks](../proofs/OptimizeProofs/PythonSparse.lean) | Given aligned integer or `Fraction` arrays with valid indices, compare objective, first failure category, multiplier bound and lattice rounding. Dimension errors are distinguished from a missing finite bound. |
+| [Python inventory](../proofs/OptimizeProofs/PythonInventory.lean) | Assume extracted integer-scaled paths, distinct source IDs, one period per source, complete prices and sufficient relaxation budget. `inventory_eq` preserves feasibility and optimal value against the original algorithm. `inventory_plan_eq` also preserves ordered source choices against a list algorithm with the same mask rule. |
+| [Python callbacks](../proofs/OptimizeProofs/PythonEquivalence.lean) | For supplied candidates, deadline observations and encoded lengths, `trace_eq` preserves stored witnesses and bounds at every prefix. Prices have the correct dimension. Caught encoding errors count as over-length. Initial zero prices are handled separately. Only `offer` checks the deadline. A stop event ends the trace. |
+
+**Equal values can hide different choices.** In `tied_sources_differ`, two periods have source order `[1, 0]` and zero costs. The original Lean algorithm picks source 1 twice. Production prefers the smaller bit mask and picks source 0. Both plans cost zero. The new list specification preserves the production tie rule while the original theorem still establishes the value.
+
+### Connecting source to theorems
+
+The [check command](../scripts/check-equivalence.py) recognizes selected functions and loops in [Rust syntax trees](../proofs/extract-rust/src/main.rs) and [Python syntax trees](../scripts/equivalence/python_lean.py). It translates expressions and recognized control flow into Lean and compares the output with the checked-in files. [Digests](../proofs/sources.json) cover the containing files and CLI embedding code so changes to imports and surrounding code also require review. Use `--write` to refresh the snapshots after reviewing the changes. CI only reads them.
+
+**Trust boundary.** Lean verification starts at the extracted definitions. The translators and loop templates still require trust. File digests, source mutations and differential execution detect discrepancies. They cannot certify the compiler, interpreter or binary. Other open obligations include complete JSON/MPS translation, tree traversal, inventory network recognition and cycles, numerical search, wall time and resource exhaustion, diagnostics and remaining CLI paths. The flag `kernel_formally_verified` remains `false`.
+
+Use the pinned Lean toolchain, Cargo and Python from the repository root to replay the source checks, general theorems, overflow witness and differential tests.
+
+```sh
+python3 -S scripts/check-equivalence.py
+cargo build --locked --release -p optimize-cli --bin optimize-anything
+OA_BIN=target/release/optimize-anything python3 -S tests/proofs/source_equivalence.py
+python3 -S tests/proofs/rust_equivalence.py
+python3 -S tests/proofs/sparse_equivalence.py
+python3 -S tests/proofs/inventory_equivalence.py
+python3 -S tests/proofs/anytime_equivalence.py
+```
 
 ### Check the theorems and run the algorithm
 
