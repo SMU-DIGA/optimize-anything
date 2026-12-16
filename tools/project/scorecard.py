@@ -11,6 +11,8 @@ import gzip
 import json
 from pathlib import Path
 
+from rsi.reports import routing
+
 DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OUTPUT = DOCS / 'scorecard/scorecard.json'
 FAMILIES = ('lp', 'mip', 'convex', 'nonconvex', 'combinatorial', 'blackbox')
@@ -289,7 +291,7 @@ def integer():
     }
 
 
-def combinatorial():
+def tsp_results():
     """Use TSPLIB as one application. Scheduling is a separate historical comparison."""
     report = load('rsi-v21/summary.json')
     population = table('rsi-v21/instances.csv')
@@ -340,6 +342,58 @@ def combinatorial():
     }
 
 
+def combinatorial():
+    """The current application is vehicle routing. Keep the earlier tour panel separate."""
+    report, stages = routing.study()
+    rows = stages['v23']
+    peers = routing.compare(rows)
+    paired = peers['by_split'].values()
+    total = report['total']['v23']
+    held = report['by_split']['held_out']['v23']
+    n = total['n']
+    groups = []
+    for end in range(200, 1001, 200):
+        start = max(100, end-199)
+        sample = [r for r in rows.values() if start <= int(r['customers']) <= end]
+        groups.append({'customers': f'{start}–{end}', 'models': len(sample),
+                       'within_1pct': sum(int(r['within_1pct']) for r in sample),
+                       'certified_1pct': sum(int(r['certified_1pct']) for r in sample)})
+    require(sum(g['models'] for g in groups) == n, 'CVRPLIB size groups disagree')
+
+    def progress(panel):
+        return [{'stage': v, **{k: panel[v][k] for k in
+                 ('n', 'improved', 'matched', 'optimal', 'median_ms', 'median_error_pct', 'median_gap_pct')}}
+                for v in routing.STAGES]
+
+    # X has 100 problems and XML100 has 10,000. Only a sample of XML100 was used.
+    catalog = 100 + 10_000
+    return {
+        'version': 'v23', 'library': 'CVRPLIB X and XML100', 'catalog': catalog, 'measured': n,
+        'tsp': tsp_results(),
+        'cells': {
+            'panel': cell('part', n, catalog),
+            'quality': cell('part', total['within_1pct'], n),
+            'proof': cell('part', total['optimal'], n),
+            'time': cell('part', total['certified_1pct'], n),
+            'peers': cell('part', sum(p['ours_better']+p['tie'] for p in paired), sum(p['both'] for p in paired)),
+            'unseen': cell('part', held['within_1pct'], held['n']),
+            'diagnosis': cell('none'),
+            'stability': cell('part', total['stable'], n),
+            'soundness': cell('part', total['feasible'], n),
+            'scale': cell('part', groups[-1]['within_1pct'], groups[-1]['models']),
+        },
+        'peers': peers,
+        'feedback': items([('no_proof', n-total['optimal']),
+                           ('far_from_reference', total['feasible']-total['within_1pct']),
+                           ('no_1pct_certificate', n-total['certified_1pct'])]),
+        'by_size': groups,
+        'by_split': {split: progress(panel) for split, panel in report['by_split'].items()},
+        'stages': progress(report['total']),
+        'acceptance': {v: report['gates'][v]['passed'] for v in ('v22', 'v23')},
+        'held_out': {'models': held['n'], 'within_1pct': held['within_1pct'], 'optimal': held['optimal']},
+    }
+
+
 def exploratory():
     """Earlier experiments on convex, nonconvex and black-box problems."""
     tracks = table('rsi-tracks/results.csv')
@@ -373,7 +427,8 @@ def measure():
     totals = {state: states.count(state) for state in ('full', 'part', 'none', 'n/a')}
     applicable = len(states) - totals['n/a']
     require(TARGET <= applicable, 'The scorecard target exceeds the number of applicable cells')
-    return {'families': families, 'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
+    latest = max(int(panel['version'][1:]) for panel in families.values() if 'version' in panel)
+    return {'families': families, 'latest_round': latest, 'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
             'applicable': applicable, 'target': TARGET}
 
 
@@ -390,13 +445,13 @@ def document():
         'dimensions': list(DIMENSIONS), **data}, indent=2, ensure_ascii=False) + '\n'
 
 
-def render(lang, plan):
+def render(lang, plan, data):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    data = measure()
     families = data['families']
-    lp, mip, tsp = families['lp'], families['mip'], families['combinatorial']
+    lp, mip, routes = families['lp'], families['mip'], families['combinatorial']
+    tsp = routes['tsp']
     silent = mip['unsolved'][0]['models']
     names = {
         'lp': t('Linear programming', '线性规划'), 'mip': t('Mixed-integer programming', '混合整数规划'),
@@ -411,16 +466,16 @@ def render(lang, plan):
                     f'早期测过 {families["convex"]["catalog"]} 道 Maros–Mészáros 题中的 {families["convex"]["measured"]} 道'),
         'nonconvex': t(f'All {families["nonconvex"]["catalog"]} QPLIB models exceed the size limit. Early test on {families["nonconvex"]["measured"]} small polynomial models',
                        f'{families["nonconvex"]["catalog"]} 道 QPLIB 题全部超出规模上限，早期测过 {families["nonconvex"]["measured"]} 道小型多项式题'),
-        'combinatorial': t('v21 · symmetric TSPLIB, 15–150 cities', 'v21 · 对称旅行商，15–150 个城市'),
+        'combinatorial': t('v23 · vehicle routing, X and XML100', 'v23 · 车辆路径，X 和 XML100'),
         'blackbox': t(f'Early comparison on {families["blackbox"]["measured"]} COCO BBOB problems',
                       f'早期对照实验，{families["blackbox"]["measured"]} 道 COCO BBOB 题'),
     }
     columns = [
         ('panel', t('Public test set', '公开题库'), t('timed / in library', '已测 / 题库')),
-        ('quality', t('Solution quality', '解的质量'), t('within 1% of best known', '距已知最优 1% 以内')),
+        ('quality', t('Solution quality', '解的质量'), t('within 1% of reference', '距参考值 1% 以内')),
         ('proof', t('Bounds and proofs', '界与证明'), t('proved optimal', '证明最优')),
         ('time', t('Time to target', '达标时间'), t('target reached in time', '在时限内达标')),
-        ('peers', t('Peer solvers', '同场对照'), t('not behind COPT or HiGHS', '不落后于 COPT、HiGHS')),
+        ('peers', t('Peer solvers', '求解器对照'), t('on par or ahead', '持平或领先')),
         ('unseen', t('Unseen models', '未见过的题'), t('solved among held-out', '留出题中解出')),
         ('diagnosis', t('Failure reasons', '失败原因'), t('failures with a reason', '有记录原因的失败')),
         ('stability', t('Stability', '稳定性'), t('same result every run', '每次运行结果相同')),
@@ -432,8 +487,9 @@ def render(lang, plan):
              'n/a': t('does not apply', '不适用')}
     notes = {('lp', 'time'): '≤ 1 s', ('mip', 'time'): t('1% gap', '1% 差距'),
              ('combinatorial', 'time'): t('1% gap', '1% 差距'),
-             ('combinatorial', 'unseen'): t('proved', '证明最优'),
-             ('combinatorial', 'scale'): t('101–150 cities', '101–150 城市'),
+             ('combinatorial', 'peers'): 'PyVRP',
+             ('combinatorial', 'unseen'): t('within 1%', '距参考值 ≤ 1%'),
+             ('combinatorial', 'scale'): t('801–1,000 stops', '801–1,000 位客户'),
              ('lp', 'unseen'): lp['unseen_version'],
              ('lp', 'scale'): t(f'{lp["by_size"][-1]["variables"]} vars', f'{lp["by_size"][-1]["variables"]} 变量'),
              ('mip', 'scale'): t(f'{mip["by_size"][-1]["variables"]} vars', f'{mip["by_size"][-1]["variables"]} 变量')}
@@ -466,6 +522,8 @@ def render(lang, plan):
         'time_limit': t('ran out of time for exact recovery', '精确还原未在时限内完成'),
         'no_bound': t('have no verified finite lower bound', '没有可核验的有限下界'),
         'no_proof': t('have no optimality proof', '没有最优性证明'),
+        'matched_without_proof': t('match the reference without a proof', '达到参考值，仍缺最优证明'),
+        'no_1pct_certificate': t('lack a certified gap of 1% or less', '还不能证明差距在 1% 以内'),
         'far_from_reference': t('have a solution more than 1% from the reference', '解距参考值超过 1%'),
         'no_solution': t(f'have no verified solution. MIPLIB lists {mip["reference_infeasible"]} of them as infeasible. '
                          f'On {silent} no stage ever proposed a candidate point',
@@ -508,7 +566,11 @@ def render(lang, plan):
                                                    'ours_better_solution']),
                         mip_n, good=('ours_better_solution',))
              + findings(t(f'{mip["version"]} solutions against the reference optimum',
-                          f'{mip["version"]} 的解离参考最优值多远'), gaps, mip_n, good=('matched', 'within_1pct')))
+                          f'{mip["version"]} 的解离参考最优值多远'), gaps, mip_n, good=('matched', 'within_1pct'))
+             + findings(f'TSPLIB · {tsp["version"]} · {tsp["measured"]}',
+                        [(item['key'], item['models']) for item in tsp['feedback']], tsp['measured'])
+             + findings(f'CVRPLIB · {routes["version"]} · {routes["measured"]}',
+                        counts('combinatorial', 'feedback'), routes['measured']))
     archive = '../scorecard/scorecard.json'
     missed = [v for v, passed in mip['acceptance'].items() if not passed]
     decision = (t(f'The full pipeline includes {", ".join(missed)}, which missed acceptance.',
@@ -552,10 +614,11 @@ def render(lang, plan):
           f'稳定性比较同一道题多次冷启动的结果。可靠性统计在原始模型上通过精确复验的已发布声明，核验器在发布前拒绝了 {mip["rejected_candidates"]} 个整数规划候选解。')}</p>
       <p class="oa-foot">{decision} {t(f'MIPLIB has {mip["solutions"]} verified solutions and {mip["finite_bounds"]} finite lower bounds. Timing starts at launch, with results first visible when v12 returns. Stage stops give a partial diagnosis.',
           f'MIPLIB 有 {mip["solutions"]} 个核验过的解和 {mip["finite_bounds"]} 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。')}</p>
-      <p class="oa-foot">{t(f'The combinatorial row covers only the traveling salesperson problem. Of {tsp["measured"]} TSPLIB tours, {tsp["stages"][-1]["matched"]} matched the reference and {tsp["cells"]["proof"]["done"]} have independent proofs. '
-          f'The held-out and size columns count proofs. We score the earlier {tsp["earlier"]["measured"]} PSPLIB schedules separately.',
-          f'组合优化一行只统计旅行商问题。{tsp["measured"]} 道 TSPLIB 题中，{tsp["stages"][-1]["matched"]} 道达到参考值，{tsp["cells"]["proof"]["done"]} 道独立证明最优。'
-          f'留出题和规模两列统计证明数。早期 {tsp["earlier"]["measured"]} 道 PSPLIB 调度题另计。')}
+      <p class="oa-foot">{t(f'The combinatorial row covers all 100 X instances and {routes["held_out"]["models"]} held out from 10,000 XML100 instances. Quality, unseen and scale count routes within 1% of the reference. Time uses our own 1% guarantee. Stability requires identical costs and bounds for three seeds. We compare route length with PyVRP under different budgets.',
+          f'组合优化一行统计车辆路径题，包括全部 100 道 X 组题和从 10,000 道 XML100 题中留出的 {routes["held_out"]["models"]} 道。解质量、留出题和规模三列统计距参考值 1% 以内的题数。达标时间采用我们自己的 1% 保证。稳定性要求三种种子的成本和下界一致。PyVRP 对照采用不同时间预算，只比较路线长度。')}
+          <a href="{t('../rsi.en.html', '../rsi.html')}#round-22">{t('Routing results', '车辆路径实验')}</a></p>
+      <p class="oa-foot">{t(f'We score the earlier {tsp["measured"]} TSPLIB tours and {tsp["earlier"]["measured"]} PSPLIB schedules separately. In {tsp["version"]}, {tsp["stages"][-1]["matched"]} tours matched the reference and {tsp["cells"]["proof"]["done"]} have independent proofs.',
+          f'早期 {tsp["measured"]} 道 TSPLIB 旅行商题和 {tsp["earlier"]["measured"]} 道 PSPLIB 调度题分别计分。{tsp["version"]} 有 {tsp["stages"][-1]["matched"]} 道旅行商题达到参考值，{tsp["cells"]["proof"]["done"]} 道独立证明最优。')}
           <a href="{t('../rsi.en.html', '../rsi.html')}#round-20">{t('Tour results', '旅行商实验')}</a></p>
       <div class="oa-feedback">
         <div class="oa-feedback-intro">

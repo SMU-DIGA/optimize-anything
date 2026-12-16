@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Cases](instances.csv) · [Per-model results](results.csv) · [Summary](summary.json) · [Other benchmarks](../README.md)
 
+The [follow-up study](../../rsi-v23/README.md) tests a larger search and new bounds on these 100 cases, plus 54 unseen XML100 cases. It also includes three-seed comparisons with PyVRP.
+
 **15 December 2026.** On all 100 public X instances, iterated local search produced shorter feasible routes than our Clarke–Wright plus 2-opt baseline. The median excess distance over the published reference fell from **5.40% to 4.13%**. Median runtime rose from **5.71 to 21.68 ms**. None of the results matched a reference or proved optimality. This is a new experimental combinatorial track. The product CLI is unchanged.
 
 ## What did each step contribute?

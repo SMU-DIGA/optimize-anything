@@ -314,6 +314,7 @@ def render(template='report_template.html', tr=str):
         lang, progress.summary(19), progress.rows('rsi-v19/results.csv'))
     values['tsp_evidence'] = public_rounds.tsp_evidence(
         lang, progress.summary(21), progress.rows('rsi-v21/results.csv'))
+    values['routing_evidence'] = public_rounds.routing_evidence(lang)
     values['progress_styles'] = (DOCS / 'project/progress.css').read_text(encoding='utf-8')
     values['track_styles'] = (DOCS / 'project/tracks.css').read_text()
     for version in proof_rounds.DATA:

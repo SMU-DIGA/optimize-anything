@@ -4,7 +4,7 @@
 
 Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
 
-The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v5 patches and v6–v21 Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v23 Rust and Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
 
 ## Measuring quality and time together
 
@@ -18,7 +18,11 @@ The [round report](rsi.en.html#round-times) and [timing data](rsi-history/qualit
 - Take the median of four attempts per model, then the median and nearest-rank P90 across models. For fewer than ten models P90 is the slowest model. Older full-panel statistics and the v1–v4 fixed-set totals retain their original definitions.
 - For new comparisons, fix time limits, tolerances, seeds and targets before selection. Record first feasibility, time to a specified gap, proof completion and independent acceptance. Keep missed targets in the denominator and report partial progress separately. For heuristics, distinguish distance to a reference from a certified gap.
 
+**Planning each research round.** The [proposer](../tools/rsi/agent_propose.py) now targets a group of similar problems. Bundle complementary changes and predeclare the metric, the intended gain and the number of models that must improve repeatedly. The [v22–v23 protocol](rsi-v23/protocol.json) tests magnitude and breadth separately on old and new cases. The historical native runner and release checks below keep their original thresholds.
+
 ## Evidence by round and problem family
+
+**[Rounds 22 and 23 · Vehicle routing](rsi-v23/README.md)** · On 100 X regression problems and 54 XML100 held-out problems, v22 cut median deviation from the reference to **1.14%** and **0.40%**. Holding those routes fixed, v23 reduced the median certified gap on X (18.77% → 7.03%) and XML100 (26.14% → 5.97%). Of 154 problems, 81 were within 1% of the reference, 2 were certified within 1% and 0 were proved optimal. [Time and quality](rsi-v23/curves.svg) · [PyVRP comparison](rsi-v23/peers.csv) · [Results](rsi-v23/results.csv).
 
 **[Rounds 20 and 21 · TSP tours and optimality proofs](rsi-v21/README.md)** · On 40 symmetric TSPLIB instances, tours matching the published optimum rose from 7 to 31 to **39**. Independently proved optima rose from 0 to 7 to **36**, including 28 of 32 held-out instances. Cumulative medians were 134, 682 and 825 ms. [150-city tours](rsi-v21/tours.svg) · [Proofs and time](rsi-v21/curves.svg) · [Results](rsi-v21/results.csv).
 

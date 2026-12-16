@@ -1,0 +1,37 @@
+{
+  "solver": "PyVRP",
+  "version": "0.11.3",
+  "dependencies": {
+    "pyvrp": "0.11.3",
+    "vrplib": "1.5.1",
+    "numpy": "2.2.6"
+  },
+  "seeds": [
+    22,
+    122,
+    222
+  ],
+  "budget_s": 0.5,
+  "limit_s": 5,
+  "threads": 1,
+  "models": 154,
+  "trials": 462,
+  "task": "Free fleet. Integer EUC_2D edges, one depot, no vehicle cost.",
+  "timing": "Serial cold processes. MaxRuntime starts on its first poll and can overrun. solve_ms measures solve(), median_ms includes process startup through exit. Input preparation and external verification excluded.",
+  "scoring": "Worst cost of three checked routes, median time per model. A missing or invalid route counts as failure. No equal-time claim.",
+  "source": {
+    "peer.py": "439cbf4c8d8f9aae56bebb123dcd40415dbdd06824f395e6a2c074a5180090e5",
+    "peer_worker.py": "ffef6f2b295d2454e081609500d9b643db93637fb9ebfab963750a9e598ee6ad",
+    "panel.py": "0f050c22bb01811cbd0e64ba7c398649b750a70d7da14de926716d14a6e6cc15",
+    "verify.py": "6ee45a9f8df9e2dbabc6b3befa34a183e9ea619604c6241f47ef5d6506e3b0a6",
+    "catalog.py": "d96907b7671532689e5f5995ddd3d9f2772dd4566bf2114fa8de09751cfe663f",
+    "instances.csv": "e4568506866ad9ce58a3c2db3b38ae5340f9b90acabbae6927b7ac528d82bcec",
+    "heldout.csv": "d41143ae6ffd242620664a2ebdb7d722c6e3f8f5d05dbd7f1362af87a777905e"
+  },
+  "sha256": {
+    "peer-trials.jsonl.gz": "8d292fc456665ecb4bf304b4166ded96a6762e649bb8b6b641ea23ae61cb1553",
+    "peers.csv": "75cb7afa0085d7fb721711b965247588b45d76b719d17b9309fccbbb77d537f1"
+  },
+  "platform": "macOS-15.7.9-arm64-arm-64bit",
+  "python": "3.10.10"
+}

@@ -1124,44 +1124,165 @@
       }
     },
     "combinatorial": {
-      "version": "v21",
-      "library": "TSPLIB symmetric",
-      "catalog": 111,
-      "measured": 40,
-      "earlier": {
-        "library": "PSPLIB J30",
-        "measured": 432
+      "version": "v23",
+      "library": "CVRPLIB X and XML100",
+      "catalog": 10100,
+      "measured": 154,
+      "tsp": {
+        "version": "v21",
+        "library": "TSPLIB symmetric",
+        "catalog": 111,
+        "measured": 40,
+        "earlier": {
+          "library": "PSPLIB J30",
+          "measured": 432
+        },
+        "cells": {
+          "panel": {
+            "state": "part",
+            "done": 40,
+            "total": 111
+          },
+          "quality": {
+            "state": "part",
+            "done": 40,
+            "total": 40
+          },
+          "proof": {
+            "state": "part",
+            "done": 36,
+            "total": 40
+          },
+          "time": {
+            "state": "part",
+            "done": 40,
+            "total": 40
+          },
+          "peers": {
+            "state": "none",
+            "done": null,
+            "total": null
+          },
+          "unseen": {
+            "state": "part",
+            "done": 28,
+            "total": 32
+          },
+          "diagnosis": {
+            "state": "none",
+            "done": null,
+            "total": null
+          },
+          "stability": {
+            "state": "part",
+            "done": 40,
+            "total": 40
+          },
+          "soundness": {
+            "state": "part",
+            "done": 40,
+            "total": 40
+          },
+          "scale": {
+            "state": "part",
+            "done": 10,
+            "total": 13
+          }
+        },
+        "feedback": [
+          {
+            "key": "no_proof",
+            "models": 4
+          },
+          {
+            "key": "matched_without_proof",
+            "models": 3
+          },
+          {
+            "key": "far_from_reference",
+            "models": 0
+          }
+        ],
+        "by_size": [
+          {
+            "cities": "15–50",
+            "models": 13,
+            "matched": 13,
+            "optimal": 13
+          },
+          {
+            "cities": "51–100",
+            "models": 14,
+            "matched": 14,
+            "optimal": 13
+          },
+          {
+            "cities": "101–150",
+            "models": 13,
+            "matched": 12,
+            "optimal": 10
+          }
+        ],
+        "stages": [
+          {
+            "stage": "base",
+            "matched": 7,
+            "optimal": 0,
+            "median_ms": 134.3125
+          },
+          {
+            "stage": "v20",
+            "matched": 31,
+            "optimal": 7,
+            "median_ms": 681.8895
+          },
+          {
+            "stage": "v21",
+            "matched": 39,
+            "optimal": 36,
+            "median_ms": 825.2135
+          }
+        ],
+        "acceptance": {
+          "v20": true,
+          "v21": true
+        },
+        "held_out": {
+          "models": 32,
+          "matched": 31,
+          "optimal": 28
+        }
       },
       "cells": {
         "panel": {
           "state": "part",
-          "done": 40,
-          "total": 111
+          "done": 154,
+          "total": 10100
         },
         "quality": {
           "state": "part",
-          "done": 40,
-          "total": 40
+          "done": 81,
+          "total": 154
         },
         "proof": {
           "state": "part",
-          "done": 36,
-          "total": 40
+          "done": 0,
+          "total": 154
         },
         "time": {
           "state": "part",
-          "done": 40,
-          "total": 40
+          "done": 2,
+          "total": 154
         },
         "peers": {
-          "state": "none",
-          "done": null,
-          "total": null
+          "state": "part",
+          "done": 144,
+          "total": 154
         },
         "unseen": {
           "state": "part",
-          "done": 28,
-          "total": 32
+          "done": 43,
+          "total": 54
         },
         "diagnosis": {
           "state": "none",
@@ -1170,82 +1291,197 @@
         },
         "stability": {
           "state": "part",
-          "done": 40,
-          "total": 40
+          "done": 14,
+          "total": 154
         },
         "soundness": {
           "state": "part",
-          "done": 40,
-          "total": 40
+          "done": 154,
+          "total": 154
         },
         "scale": {
           "state": "part",
-          "done": 10,
-          "total": 13
+          "done": 4,
+          "total": 10
+        }
+      },
+      "peers": {
+        "solver": "PyVRP",
+        "version": "0.11.3",
+        "budget_s": 0.5,
+        "by_split": {
+          "regression": {
+            "models": 100,
+            "both": 100,
+            "ours_better": 98,
+            "tie": 0,
+            "peer_better": 2,
+            "ours_median_ms": 732.030667,
+            "peer_median_ms": 646.019875
+          },
+          "held_out": {
+            "models": 54,
+            "both": 54,
+            "ours_better": 46,
+            "tie": 0,
+            "peer_better": 8,
+            "ours_median_ms": 401.959708,
+            "peer_median_ms": 615.455917
+          }
         }
       },
       "feedback": [
         {
           "key": "no_proof",
-          "models": 4
-        },
-        {
-          "key": "matched_without_proof",
-          "models": 3
+          "models": 154
         },
         {
           "key": "far_from_reference",
-          "models": 0
+          "models": 73
+        },
+        {
+          "key": "no_1pct_certificate",
+          "models": 152
         }
       ],
       "by_size": [
         {
-          "cities": "15–50",
-          "models": 13,
-          "matched": 13,
-          "optimal": 13
+          "customers": "100–200",
+          "models": 76,
+          "within_1pct": 58,
+          "certified_1pct": 1
         },
         {
-          "cities": "51–100",
-          "models": 14,
-          "matched": 14,
-          "optimal": 13
+          "customers": "201–400",
+          "models": 37,
+          "within_1pct": 12,
+          "certified_1pct": 1
         },
         {
-          "cities": "101–150",
+          "customers": "401–600",
+          "models": 18,
+          "within_1pct": 3,
+          "certified_1pct": 0
+        },
+        {
+          "customers": "601–800",
           "models": 13,
-          "matched": 12,
-          "optimal": 10
+          "within_1pct": 4,
+          "certified_1pct": 0
+        },
+        {
+          "customers": "801–1000",
+          "models": 10,
+          "within_1pct": 4,
+          "certified_1pct": 0
         }
       ],
+      "by_split": {
+        "held_out": [
+          {
+            "stage": "base",
+            "n": 54,
+            "improved": 0,
+            "matched": 0,
+            "optimal": 0,
+            "median_ms": 4.690875000960659,
+            "median_error_pct": 3.057261,
+            "median_gap_pct": 28.872852
+          },
+          {
+            "stage": "v22",
+            "n": 54,
+            "improved": 54,
+            "matched": 12,
+            "optimal": 0,
+            "median_ms": 175.63314550352516,
+            "median_error_pct": 0.396945,
+            "median_gap_pct": 26.138726
+          },
+          {
+            "stage": "v23",
+            "n": 54,
+            "improved": 54,
+            "matched": 12,
+            "optimal": 0,
+            "median_ms": 401.9597079968662,
+            "median_error_pct": 0.396945,
+            "median_gap_pct": 5.965082
+          }
+        ],
+        "regression": [
+          {
+            "stage": "base",
+            "n": 100,
+            "improved": 0,
+            "matched": 0,
+            "optimal": 0,
+            "median_ms": 22.720479501003865,
+            "median_error_pct": 4.133774,
+            "median_gap_pct": 21.066282
+          },
+          {
+            "stage": "v22",
+            "n": 100,
+            "improved": 100,
+            "matched": 1,
+            "optimal": 0,
+            "median_ms": 352.1797709981911,
+            "median_error_pct": 1.141657,
+            "median_gap_pct": 18.773958
+          },
+          {
+            "stage": "v23",
+            "n": 100,
+            "improved": 100,
+            "matched": 1,
+            "optimal": 0,
+            "median_ms": 732.0306670007994,
+            "median_error_pct": 1.141657,
+            "median_gap_pct": 7.031309
+          }
+        ]
+      },
       "stages": [
         {
           "stage": "base",
-          "matched": 7,
+          "n": 154,
+          "improved": 0,
+          "matched": 0,
           "optimal": 0,
-          "median_ms": 134.3125
+          "median_ms": 10.537041496718302,
+          "median_error_pct": 3.904752,
+          "median_gap_pct": 23.307865
         },
         {
-          "stage": "v20",
-          "matched": 31,
-          "optimal": 7,
-          "median_ms": 681.8895
+          "stage": "v22",
+          "n": 154,
+          "improved": 154,
+          "matched": 13,
+          "optimal": 0,
+          "median_ms": 250.20793749717996,
+          "median_error_pct": 0.976605,
+          "median_gap_pct": 21.025145
         },
         {
-          "stage": "v21",
-          "matched": 39,
-          "optimal": 36,
-          "median_ms": 825.2135
+          "stage": "v23",
+          "n": 154,
+          "improved": 154,
+          "matched": 13,
+          "optimal": 0,
+          "median_ms": 534.849874995416,
+          "median_error_pct": 0.976605,
+          "median_gap_pct": 6.537046
         }
       ],
       "acceptance": {
-        "v20": true,
-        "v21": true
+        "v22": true,
+        "v23": true
       },
       "held_out": {
-        "models": 32,
-        "matched": 31,
-        "optimal": 28
+        "models": 54,
+        "within_1pct": 43,
+        "optimal": 0
       }
     },
     "blackbox": {
@@ -1305,9 +1541,10 @@
       }
     }
   },
+  "latest_round": 23,
   "full": 12,
-  "part": 30,
-  "none": 17,
+  "part": 31,
+  "none": 16,
   "applicable": 59,
   "target": 28
 }

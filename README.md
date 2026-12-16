@@ -77,6 +77,8 @@ Read `verification.accepted` **and** `verification.claim` in `solve --json`, or 
 
 We measure **quality at a fixed deadline** and **time to reach the same quality**. We track feasible solutions, certified bounds and exact proofs separately. These experiments use research code outside the CLI.
 
+**[Rounds 22 and 23 · Vehicle routing](docs/rsi-v23/README.md)** · On 100 X regression problems and 54 XML100 held-out problems, v22 cut median deviation from the reference to **1.14%** and **0.40%**. Holding those routes fixed, v23 reduced the median certified gap on X (18.77% → 7.03%) and XML100 (26.14% → 5.97%). Of 154 problems, 81 were within 1% of the reference, 2 were certified within 1% and 0 were proved optimal. [Time and quality](docs/rsi-v23/curves.svg) · [PyVRP comparison](docs/rsi-v23/peers.csv) · [Results](docs/rsi-v23/results.csv).
+
 **[Rounds 20 and 21 · TSP tours and optimality proofs](docs/rsi-v21/README.md)** · On 40 symmetric TSPLIB instances, tours matching the published optimum rose from 7 to 31 to **39**. Independently proved optima rose from 0 to 7 to **36**, including 28 of 32 held-out instances. Cumulative medians were 134, 682 and 825 ms. [150-city tours](docs/rsi-v21/tours.svg) · [Proofs and time](docs/rsi-v21/curves.svg) · [Results](docs/rsi-v21/results.csv).
 
 **[Rounds 17–19 · Integer bounds and solutions](docs/rsi-v19/README.md)** · **13 of 16** held-out models improved on all three runs. On the same 64 MIPLIB models, v14 to v19 raised the number with solutions from 45 to 47, those within 1% of the reference from 10 to 13 and proved optima from one to two. Median cumulative time rose from 1.295 to 1.990 seconds. [Quality and time](docs/rsi-v19/curves.svg) · [Per-model results](docs/rsi-v19/results.csv).

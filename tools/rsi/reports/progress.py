@@ -280,7 +280,7 @@ def rounds(lang, homepage, panels, generated, measurements):
         detail = time_details(lang, homepage, measurements, peers=False)
     return f'''<section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
-      <h2 id="progress-title">{t('What changed in each round?', '21 轮 RSI，分别改进了什么？')}</h2>
+      <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
       <div class="oa-row oa-time oa-labels">
         <h3>{t('Runtime change · same 45 problems', '耗时变化 · 同一批 45 题')}</h3>
@@ -499,8 +499,8 @@ def render(lang, homepage=False, roadmap=None):
               f'在相同时限下测试更大的公开 LP，保住现有 {retained} 份 Netlib 最优证明，分别报告求解和复验耗时。')}</span></li>
         <li><b>{t('Nonconvex problems', '非凸优化')}</b><span>{t('We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.',
               '168 道多项式题全部达到参考值，但只有 91 题证明了最优。下一步收紧 42 道耦合问题的全局下界。')}</span></li>
-        <li><b>{t('Combinatorial optimization', '组合优化')}</b><span>{t('Retain the 40 TSPLIB problems for regression tests. Test tours above 150 cities and compare scheduling and routing methods at equal time limits. Score solution quality and certified bounds separately.',
-              '保留 40 道 TSPLIB 题做回归，测试超过 150 个城市的旅行商题。在相同时限下比较调度与路径规划算法，分别报告方案质量和已核验的界。')}</span></li>
+        <li><b>{t('Combinatorial optimization', '组合优化')}</b><span>{t('Compare vehicle routing with PyVRP under equal time limits on new problems. Keep the 154 CVRPLIB and 40 TSPLIB problems for regression tests and try tours above 150 cities.',
+              '用新题在相同时限下与 PyVRP 比较车辆路径。保留 154 道 CVRPLIB 题和 40 道 TSPLIB 题做回归，另测超过 150 个城市的旅行商题。')}</span></li>
         <li><b>{t('Convex optimization', '凸优化')}</b><span>{t('Expand beyond eight variables and verify optimality certificates on larger public quadratic programs.',
               '突破 8 个变量的限制，在更大的公开二次规划题上核验最优性证书。')}</span></li>
         <li><b>{t('Black-box optimization', '黑盒优化')}</b><span>{t('Compare tuning algorithms on unseen functions and seeds. Track how often each method reaches a target within the same evaluation budget.',

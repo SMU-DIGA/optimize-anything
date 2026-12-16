@@ -1,6 +1,7 @@
-"""Public Netlib, MIPLIB and TSPLIB experiments with separate evaluation rules."""
+"""Public Netlib, MIPLIB, TSPLIB and CVRPLIB experiments with separate evaluation rules."""
 from fractions import Fraction
 
+from . import routing
 from .milp_rounds import downloads
 
 
@@ -61,6 +62,22 @@ def overview(lang, report, lp, mip, tsp):
         detail = _decision(lang, tsp[stage]) + ' · ' + t(
             f'{stats["matched"]} matched the reference', f'{stats["matched"]} 题达到参考值')
         tours.append(row(i, label, detail, f'{a} → {b} / {n}', min(a, b), abs(b-a), n, f'{b-a:+}', stats))
+    routes, _ = routing.study()
+    group = routes['by_split']
+    vehicles = [heading(t('Vehicle routing · CVRPLIB', '组合优化 · 车辆路径'),
+                        t('Improved · X', '改善题数 · X'), 'XML100')]
+    for i, prev, metric, label in [
+            (22, 'base', 'median_error_pct', t('Shorter routes', '缩短总里程')),
+            (23, 'v22', 'median_gap_pct', t('Higher lower bounds', '提高下界'))]:
+        version = f'v{i}'
+        detail = _decision(lang, routes['gates'][version]) + ' · ' + ' · '.join(
+            f'{name} {group[key][prev][metric]:.2f}% → {group[key][version][metric]:.2f}%'
+            for key, name in routing.PANELS.items())
+        n = group['regression'][version]['n']
+        improved = group['regression'][version]['improved']
+        held = group['held_out'][version]
+        vehicles.append(row(i, label, detail, f'{improved} / {n}', 0, improved, n,
+                            f'{held["improved"]}/{held["n"]}', routes['total'][version]))
     carried = lp['total']['v15']['archived_only']
     return f'''{''.join(linear)}
       <p class="oa-foot">{t(f'We started with the v9 archive. On {carried} models v15 relied on an earlier proof. Only the new attempts have times here.',
@@ -73,7 +90,11 @@ def overview(lang, report, lp, mip, tsp):
       {''.join(tours)}
       <p class="oa-foot">{t('A tour can match the published distance while the proof is still open. We count a proof only when the tour length equals the verified lower bound in all three runs. Times accumulate from launch.',
           '路线达到公开最短距离时，可能仍缺少证明。只有三次运行中路线长度都等于独立核验的下界，才计作证明最优。耗时从启动累计。')}
-        <a href="{report}#round-20">{t('Tour lengths and proofs', '查看路线长度和最优证明')} →</a></p>'''
+        <a href="{report}#round-20">{t('Tour lengths and proofs', '查看路线长度和最优证明')} →</a></p>
+      {''.join(vehicles)}
+      <p class="oa-foot">{t('On both X and the held-out XML100 sample, v22 aimed to halve the median distance from the reference and v23 to halve the median certified gap. Improvements must hold for all three seeds on at least 85 X and 38 XML100 problems. Times include all earlier stages in this experiment.',
+          'X 回归组和 XML100 留出组各自都要把差距中位数减半。v22 衡量路线与参考值的偏差，v23 衡量可证明差距。每轮至少 85 道 X 组题、38 道 XML100 题在三种种子下都要改善。耗时从本次实验的基线启动时累计。')}
+        <a href="{report}#round-22">{t('Routes and certificates', '查看路线和证书')} →</a></p>'''
 
 
 def _assets(lang, version, alt):
@@ -262,4 +283,50 @@ def tsp_evidence(lang, summary, results):
           '120 次冷启动，单次三个阶段共用 10 秒。累计耗时先按题取中位数，再跨题取中位数。可证明差距等于路线长度减去下界，再除以路线长度。只有两者相等才算证明最优。本次没有同场求解器对照。')}
         <a href="rsi-v21/instances.csv" download>{t('Instance list','题目清单')}</a></p>
       {_assets(lang, 21, t('TSPLIB tour quality, proofs and time', 'TSPLIB 路线质量、证明和耗时'))}
+    </section>'''
+
+
+def routing_evidence(lang):
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    report, stages = routing.study()
+    groups = report['by_split']
+    sample = 'X-n101-k25'
+    old, route, bound = (stages[key][sample] for key in routing.STAGES)
+    latest = report['total']['v23']
+    rows = []
+    for split, name in routing.PANELS.items():
+        for stage in routing.STAGES:
+            s = groups[split][stage]
+            label = t('Baseline', '基线') if stage == 'base' else stage
+            rows.append(f'''<tr><th scope="row">{name} · {label}</th>
+              <td>{s["median_error_pct"]:.2f}%</td><td>{s["within_1pct"]}/{s["n"]}</td>
+              <td>{s["median_gap_pct"]:.2f}%</td><td>{s["certified_1pct"]}/{s["n"]}</td>
+              <td>{s["optimal"]}/{s["n"]}</td><td>{s["median_ms"]:.1f}</td></tr>''')
+    return f'''<section class="v5-result" id="round-22">
+      <h3>{t('Round 22 · Shorter delivery routes under capacity limits', '第 22 轮 · 在载重限制内缩短配送里程')}</h3>
+      <p class="lede">{t(f'Each customer needs one visit. Every vehicle leaves and returns to the depot without exceeding capacity. We want the shortest total distance across all vehicles. On <code>{sample}</code>, v22 changed the longest distance across three seeds from {int(old["cost"]):,} to {int(route["cost"]):,}. The reference is {int(route["reference"]):,}.',
+          f'每位客户只服务一次，车辆从仓库出发并返回，全程不能超载。目标是让所有车辆的总里程最短。以 <code>{sample}</code> 为例，取三种种子中的最长里程，v22 把 {int(old["cost"]):,} 缩短到 {int(route["cost"]):,}，参考值是 {int(route["reference"]):,}。')}</p>
+      <p><strong>v22 · {_decision(lang, report['gates']['v22'])}</strong> · {t('From the earlier iterated search, v22 rebuilds groups of nearby routes, moves customers between vehicles and exchanges route segments. Penalties let the search explore overloaded routes temporarily. Only feasible plans can replace the best plan. The target was to halve the median deviation from the reference in each group.',
+          'v22 从原有迭代搜索的解出发，重建邻近的一组路线，跨车移动客户、交换路段。搜索时对超载加罚，允许暂时超载，只有可行方案才能替换已保留的最佳方案。目标是让两组题各自与参考值的偏差中位数至少减半。')}</p>
+      <h3 id="round-23">{t('Round 23 · How much distance could we still save?', '第 23 轮 · 还可能节省多少里程？')}</h3>
+      <p><strong>v23 · {_decision(lang, report['gates']['v23'])}</strong> · {t(f'v23 keeps the v22 routes. On <code>{sample}</code> the verified lower bound changed from {int(route["lower"]):,} to {int(bound["lower"]):,}. That leaves at most {int(bound["cost"])-int(bound["lower"]):,} distance units to save. The target was to halve the median certified gap in each group.',
+          f'v23 保留 v22 的路线。<code>{sample}</code> 的可核验下界从 {int(route["lower"]):,} 变为 {int(bound["lower"]):,}，最多还能节省 {int(bound["cost"])-int(bound["lower"]):,} 个距离单位。目标是让两组题各自的可证明差距中位数至少减半。')}</p>
+      <p>{t('A group of customers requires at least its total demand divided by vehicle capacity, rounded up, in trips. Each of these trips must enter and leave the group. v23 combines these restrictions with load flow equations in a continuous LP. HiGHS proposes multipliers. An independent checker uses integer arithmetic to account for every possible edge, including those left out of the LP.',
+          '一组客户至少需要多少趟车？把总需求除以单车容量，向上取整。每一趟都要进出这组客户。v23 把这个限制和载重流量等式放入连续线性规划，用 HiGHS 提出乘子。独立核验器用整数算术复算所有可能的边，包括求解时省略的边。')}</p>
+      <div class="table-scroll"><table><thead><tr><th>CVRPLIB</th>
+        <th>{t('Median vs reference','参考偏差中位数')}</th><th>{t('Within 1% of reference','距参考值 ≤ 1%')}</th>
+        <th>{t('Median certified gap','可证明差距中位数')}</th><th>{t('Certified within 1%','可证明差距 ≤ 1%')}</th>
+        <th>{t('Proved optimal','证明最优')}</th><th>{t('Median time (ms)','累计中位耗时（毫秒）')}</th>
+      </tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+      <p>{t(f'Across {latest["n"]} problems, {latest["matched"]} matched the reference and {latest["optimal"]} have independent proofs of optimality. For distance U, reference R and lower bound L, the two gaps are (U−R)/R and (U−L)/U. On 39 of the X problems the library lists a best known solution without an optimality guarantee.',
+          f'全部 {latest["n"]} 道题中，{latest["matched"]} 道达到参考值，{latest["optimal"]} 道独立证明最优。以 U 表示总里程，R 表示参考值，L 表示下界。参考偏差为 (U−R)/R，可证明差距为 (U−L)/U。X 组有 39 道题的参考值只代表最佳已知解。')}</p>
+      <p class="note">{t('The 100 X problems are regression cases. We held out 54 of the 10,000 XML100 problems, covering three depot placements, three customer distributions and six route length classes. The two sets have related generators. Each round also required strict gains across all three seeds on at least 85 X problems and 38 XML100 problems, with no failures or weaker results.',
+          '100 道 X 组题用于回归。从 10,000 道 XML100 题中留出 54 道，覆盖三种仓库位置、三种客户分布和六类路线长度。两组题的生成方式相关。每轮还须在至少 85 道 X 组题和 38 道 XML100 题上取得严格改善，三种种子下都要成立。任何失败或退步都会导致验收不通过。')}</p>
+      <p class="note">{t(f'{report["attempts"]} cold starts, one thread per run. The three stages share 10 seconds. Each problem uses its highest distance and weakest bound. We take a median time per problem and then across the group. Independent replay is separate.',
+          f'{report["attempts"]} 次单线程冷启动，每次三个阶段共用 10 秒。每题取最长里程与最弱下界。累计耗时先按题取中位数，再跨题取中位数。独立复验另计。')}
+        <a href="benchmarks/cvrp/instances.csv">{t('X instances', 'X 组清单')}</a> ·
+        <a href="#gap">{t('PyVRP comparison', 'PyVRP 对照')}</a></p>
+      {_assets(lang, 23, t('CVRPLIB route quality, verified bounds and time', 'CVRPLIB 路线质量、核验下界与耗时'))}
     </section>'''

@@ -43,6 +43,9 @@ jobs:
           python3 -S tools/benchmarks/deadlines.py --check
           python3 -S -m tools.benchmarks.cvrp.audit
           python3 -S -m tools.benchmarks.cvrp.plot --check
+          python3 -S -m tools.rsi.cvrp22.replay
+          python3 -S -m tools.rsi.cvrp22.peer --check
+          python3 -S -m tools.rsi.cvrp22.plot --check
           python3 tools/project_page.py --check --site "$RUNNER_TEMP/site"
       - uses: actions/upload-pages-artifact@v4
         with:

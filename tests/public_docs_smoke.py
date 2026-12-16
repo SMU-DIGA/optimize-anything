@@ -2,11 +2,13 @@
 import csv
 from fractions import Fraction
 from functools import cache
+import gzip
 from html import unescape
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
+from statistics import median
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -29,6 +31,7 @@ PAIRS = [
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
     ('docs/peers/README.md', 'docs/peers/README.zh-CN.md'),
+    ('docs/rsi-v23/README.md', 'docs/rsi-v23/README.zh-CN.md'),
     ('docs/rsi-v21/README.md', 'docs/rsi-v21/README.zh-CN.md'),
     ('docs/rsi-v19/README.md', 'docs/rsi-v19/README.zh-CN.md'),
     ('docs/rsi-v16/README.md', 'docs/rsi-v16/README.zh-CN.md'),
@@ -143,12 +146,12 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 22):
+                    for version in range(11, 24):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
                                   'trials.jsonl.gz', 'proofs.jsonl.gz',
                                   'curves.svg' if lang == 'en' else 'curves.zh-CN.svg'):
-                        for version in (12, 14, 16, 19, 21):
+                        for version in (12, 14, 16, 19, 21, 23):
                             self.assertIn(f'rsi-v{version}/{asset}', content)
                     for version in (14, 16, 19, 21):
                         self.assertIn(f'rsi-v{version}/feedback.json', content)
@@ -161,6 +164,16 @@ class PublicDocs(unittest.TestCase):
                         self.assertIn(' → '.join(seen[model, v]['lower'] for v in ('base', 'v20', 'v21')), tsp)
                     self.assertIn(' → '.join(seen['ch150', v]['cost'] for v in ('base', 'v20', 'v21')), tsp)
                     self.assertIn('rsi-v21/tours' + ('.svg' if lang == 'en' else '.zh-CN.svg'), tsp)
+                    routes = content.split('id="round-22"', 1)[1].split('</section>', 1)[0]
+                    self.assertIn('id="round-23"', routes)
+                    self.assertIn('rsi-v23/heldout.csv', Page(routes).links)
+                    self.assertIn('benchmarks/cvrp/instances.csv', Page(routes).links)
+                    with (ROOT / 'docs/rsi-v23/results.csv').open(newline='') as stream:
+                        sample = [r for r in csv.DictReader(stream) if r['name'] == 'X-n101-k25']
+                    self.assertEqual(len(sample), 3)
+                    for row in sample:
+                        for key in ('cost', 'lower', 'reference'):
+                            self.assertIn(f'{int(row[key]):,}', routes)
                     for version, proof in [(8, 'project/PackingV8.lean'), (9, 'rsi-v9/example.lean'),
                                            (10, 'project/MixedV10.lean')]:
                         marker = f'id="round-{version}"'
@@ -208,7 +221,7 @@ class PublicDocs(unittest.TestCase):
                       *(ROOT / 'docs/rsi-v9').iterdir(), ROOT / 'docs/project/PackingV8.lean',
                       *(ROOT / 'docs/rsi-v12').iterdir(), *(ROOT / 'docs/rsi-v14').iterdir(),
                       *(ROOT / 'docs/rsi-v16').iterdir(), *(ROOT / 'docs/rsi-v19').iterdir(),
-                      *(ROOT / 'docs/rsi-v21').iterdir(),
+                      *(ROOT / 'docs/rsi-v21').iterdir(), *(ROOT / 'docs/rsi-v23').iterdir(),
                       *(ROOT / 'docs/rsi-v10').rglob('*'), ROOT / 'docs/project/MixedV10.lean',
                       ROOT / 'docs/project/IntegerV7.lean',
                       ROOT / 'docs/project/NetlibV6.lean']:
@@ -274,7 +287,7 @@ class PublicDocs(unittest.TestCase):
         report = 'docs/rsi.html' if name == 'index.html' else 'docs/rsi.zh.html'
         self.assertNotRegex(content, r'<(?:details|summary)\b|role="tabpanel"')
         self.assertNotIn('RSH', content)
-        self.assertNotIn('cvrp', content.lower())
+        self.assertIn('CVRPLIB', content)
         self.assertEqual(content.count('<h1>'), 1)
         self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', content),
                          ['problems', 'vision', 'scorecard', 'benchmarks', 'progress', 'gap', 'next', 'quickstart'])
@@ -296,8 +309,27 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(states.count(state), card[key])
         self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
         self.assertIn('docs/scorecard/scorecard.json', Page(content).links)
-        tsp = card['families']['combinatorial']
-        self.assertIn('RSI v21', content)
+        cvrp = card['families']['combinatorial']
+        latest = max(int(path.parent.name[5:]) for path in (ROOT / 'docs').glob('rsi-v[0-9]*/summary.json'))
+        self.assertEqual(latest, card['latest_round'])
+        self.assertIn(f'RSI v{latest}', content)
+        self.assertEqual(cvrp['version'], 'v23')
+        self.assertEqual(cvrp['cells']['panel'], {'state': 'part', 'done': 154, 'total': 10100})
+        self.assertNotIn('full', {c['state'] for c in cvrp['cells'].values()})
+        with (ROOT / 'docs/rsi-v23/results.csv').open(newline='') as stream:
+            routes = [r for r in csv.DictReader(stream) if r['engine'] == 'v23']
+        self.assertEqual(len(routes), 154)
+        held = [r for r in routes if r['split'] == 'held_out']
+        self.assertEqual(len(held), 54)
+        self.assertFalse({r['name'] for r in held if r['name'] in json.dumps(cvrp)})
+        for cell, field in [('quality', 'within_1pct'), ('time', 'certified_1pct'),
+                            ('proof', 'optimal'), ('stability', 'stable'), ('soundness', 'feasible')]:
+            self.assertEqual(cvrp['cells'][cell]['done'], sum(int(r[field]) for r in routes))
+        self.assertEqual(cvrp['cells']['unseen']['done'], sum(int(r['within_1pct']) for r in held))
+        self.assertEqual(cvrp['cells']['scale']['done'],
+                         sum(int(r['within_1pct']) for r in routes if int(r['customers']) > 800))
+        self.assertIn('PyVRP', grid)
+        tsp = cvrp['tsp']
         self.assertEqual(tsp['version'], 'v21')
         self.assertEqual(tsp['earlier'], {'library': 'PSPLIB J30', 'measured': 432})
         self.assertEqual(tsp['cells']['peers']['state'], 'none')
@@ -451,7 +483,7 @@ class PublicDocs(unittest.TestCase):
             chart = folder / ('coverage.svg' if page == 'index.html' else 'coverage.zh-CN.svg')
             self.assertEqual((self.site/chart).read_bytes(), (ROOT/chart).read_bytes())
             self.assertIn(SOURCE + 'blob/main/docs/benchmarks/' + guide, Page(block).links)
-            for library in ('Netlib', 'MIPLIB', 'TSPLIB'):
+            for library in ('Netlib', 'MIPLIB', 'TSPLIB', 'CVRPLIB'):
                 self.assertIn(library, block)
             self.assertNotIn('<table', block)
 
@@ -474,10 +506,36 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(len(choices), len(budgets))
         # Independent replay of the archives, requiring every repeat by each cutoff.
         proofs = {'lp': [28, 66, 76, 81, 85, 86, 86], 'mip': [0, 1, 2, 2, 2, 2, 2],
-                  'combinatorial': [6, 11, 18, 25, 35, 36, 36]}
+                  'tsp': [6, 11, 18, 25, 35, 36, 36]}
         feasible = [[0, 3, 15, 32, 42, 47, 47], [18, 33, 40, 40, 40, 40, 40]]
         certified = [[0, 1, 2, 2, 2, 3, 3], [6, 14, 18, 25, 36, 40, 40]]
         families = json.loads((self.site / 'docs/scorecard/scorecard.json').read_text())['families']
+        families['cvrp'] = families['combinatorial']
+        families['tsp'] = families['cvrp']['tsp']
+        directory = self.site / 'docs/rsi-v23'
+        with (directory / 'results.csv').open(newline='') as stream:
+            references = {r['name']: int(r['reference']) for r in csv.DictReader(stream)}
+        with gzip.open(directory / 'trials.jsonl.gz', 'rt') as stream:
+            trials = [json.loads(line) for line in stream]
+        # Score each seed at the latest checkpoint visible by that cutoff. Require all three.
+        def routing_counts(success):
+            result = []
+            for b in budgets:
+                hits = {}
+                for trial in trials:
+                    name = trial['name']
+                    stages = [s for s in trial.get('stages', {}).values() if s['seconds'] <= float(b)]
+                    if stages:
+                        s = max(stages, key=lambda s: s['seconds'])
+                        if success(s['cost'], s['lower'], references[name]):
+                            hits.setdefault(name, set()).add(trial['seed'])
+                result.append(sum(len(qualified) == 3 for qualified in hits.values()))
+            return result
+
+        proofs['cvrp'] = routing_counts(lambda u, l, r: u == l)
+        feasible.append(routing_counts(lambda u, l, r: u > 0))
+        certified.append(routing_counts(lambda u, l, r: 100 * (u - l) <= u))
+        near = routing_counts(lambda u, l, r: 100 * u <= 101 * r)
         report = 'docs/rsi.html' if en else 'docs/rsi.zh.html'
         for family, series in proofs.items():
             panel = families[family]
@@ -502,8 +560,9 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(re.findall(r'<b>(.*?)</b>', cell),
                              [f"{series[i]} / {families[f]['cells']['proof']['total']}" for f, series in proofs.items()])
             details = re.findall(r'<small>(.*?)</small>', cell)
-            self.assertEqual([re.findall(r'\d+', d) for d in details[1:]],
-                             [[str(f[i]), str(c[i]), '1'] for f, c in zip(feasible, certified)])
+            expected = [[str(f[i]), str(c[i]), '1'] for f, c in zip(feasible, certified)]
+            expected[-1].extend([str(near[i]), '1'])
+            self.assertEqual([re.findall(r'\d+', d) for d in details[1:]], expected)
 
     def test_quality_time(self):
         published = self.site / 'docs/quality-time.csv'
@@ -562,6 +621,29 @@ class PublicDocs(unittest.TestCase):
             row = block.split(f'<th scope="row">{label}</th>', 1)[1].split('</tr>', 1)[0]
             self.assertEqual(re.findall(r'<td>(.*?)</td>', row), [str(times['models']),
                              f"{times['ours_median_ms']:.1f}", f"{times['peer_median_ms']:.1f}"])
+        folder = self.site / 'docs/rsi-v23'
+        for asset in ('peer.json', 'peers.csv', 'peer-trials.jsonl.gz'):
+            self.assertIn(('' if report else 'docs/') + 'rsi-v23/' + asset, Page(block).links)
+        with (folder / 'results.csv').open(newline='') as stream:
+            ours = {r['name']: r for r in csv.DictReader(stream) if r['engine'] == 'v23'}
+        with (folder / 'peers.csv').open(newline='') as stream:
+            rivals = {r['name']: r for r in csv.DictReader(stream)}
+        self.assertEqual(set(ours), set(rivals))
+        self.assertIn('PyVRP 0.11.3', block)
+        self.assertIn('0.5', block)
+        self.assertIn('v23', block)
+        pairs = families['combinatorial']['peers']['by_split']
+        for split, label in [('regression', 'X'), ('held_out', 'XML100')]:
+            group = [name for name, r in ours.items() if r['split'] == split]
+            shared = [n for n in group if rivals[n]['checked'] == '1' and ours[n]['feasible'] == '1']
+            gaps = [int(ours[n]['cost'])-int(rivals[n]['cost']) for n in shared]
+            record = [sum(g < 0 for g in gaps), gaps.count(0), sum(g > 0 for g in gaps)]
+            self.assertEqual(record, [pairs[split][k] for k in ('ours_better', 'tie', 'peer_better')])
+            rows = re.findall(rf'<th scope="row">{label}</th>(.*?)</tr>', block, re.S)
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(re.findall(r'<td>(.*?)</td>', rows[0]), list(map(str, record)))
+            times = [f"{median(float(s[n]['median_ms']) for n in shared):.0f}" for s in (ours, rivals)]
+            self.assertEqual(re.findall(r'<td>(.*?)</td>', rows[1]), [f'{len(shared)}/{len(group)}', *times])
 
     def check_routing_benchmark(self):
         folder = Path('docs/benchmarks/cvrp')
@@ -658,6 +740,20 @@ class PublicDocs(unittest.TestCase):
                             f'{tsp_summary["total"][version]["median_ms"]:.0f}ms'))
             decisions[i] = decision['passed']
 
+        routing = json.loads((ROOT / 'docs/rsi-v23/summary.json').read_text())
+        routes = results(23)
+        for i, prev, metric in ((22, 'base', 'median_error_pct'), (23, 'v22', 'median_gap_pct')):
+            version = f'v{i}'
+            decisions[i] = routing['gates'][version]['passed']
+            numbers = [f'{routing["total"][version]["median_ms"]:.0f}ms']
+            for split in ('regression', 'held_out'):
+                panel = routing['by_split'][split]
+                cases = [r for r in routes if r['engine'] == version and r['split'] == split]
+                wins = sum(int(r['improved']) for r in cases)
+                numbers.append(f'{wins}/{len(cases)}')
+                numbers.append(f'{panel[prev][metric]:.2f}%→{panel[version][metric]:.2f}%')
+            changes.append(numbers)
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -722,7 +818,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 22))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 24))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 for i, (row, values) in enumerate(zip(rows, changes), 1):

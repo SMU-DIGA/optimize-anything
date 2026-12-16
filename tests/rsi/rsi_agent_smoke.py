@@ -152,7 +152,13 @@ if args[0] == 'build':
         self.assertEqual(json.loads(output.stdout), {'fixture': True})
 
     def test_agent_receives_the_published_scorecard(self):
-        card = self.manifest(self.propose())['feedback']['scorecard']
+        feedback = self.manifest(self.propose())['feedback']
+        card = feedback['scorecard']
+        self.assertEqual(set(feedback['round_targets']), {'quality', 'coverage', 'speed', 'breadth'})
+        prompt = self.read_calls()[0]['prompt']
+        self.assertIn('minimum number of affected cases', prompt)
+        self.assertIn(json.dumps(feedback['round_targets']), prompt)
+        self.assertNotIn('one small', prompt)
         published = (ROOT / 'docs/scorecard/scorecard.json').read_bytes()
         self.assertEqual(card['sha256'], hashlib.sha256(published).hexdigest())
         self.assertEqual({key: value for key, value in card.items() if key != 'sha256'}, json.loads(published))

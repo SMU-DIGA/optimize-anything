@@ -79,9 +79,12 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .oa-counts b {grid-area:1/2/3; font-size:clamp(18px,2vw,24px); white-space:nowrap}
 .oa-series-lp {--series:#006752}
 .oa-series-mip {--series:#9e4a1b}
-.oa-series-combinatorial {--series:#5354a4}
-.oa-series-combinatorial span::before {border-top-style:dashed}
-.oa-series-combinatorial polyline {stroke-dasharray:9 5}
+.oa-series-tsp {--series:#5354a4}
+.oa-series-tsp span::before {border-top-style:dashed}
+.oa-series-tsp polyline {stroke-dasharray:9 5}
+.oa-series-cvrp {--series:#006a97}
+.oa-series-cvrp span::before {border-top:4px double var(--series)}
+.oa-series-cvrp polyline {stroke-dasharray:12 3 2 3}
 .oa-series-mip span::before {border-top-style:dotted}
 .oa-series-mip polyline {stroke-dasharray:3 4}
 .oa-curve {display:block; width:100%; height:auto; font-size:15px; fill:var(--soft)}
@@ -257,6 +260,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-scorecard {width:100%; min-width:1120px; border-collapse:collapse; table-layout:fixed; font-size:14px}
 .progress-story .oa-scorecard caption {text-align:left; padding-bottom:14px; font-size:14px; color:var(--soft)}
 .progress-story .oa-scorecard thead td {width:21%; border-bottom:1px solid #93ada7}
+.progress-story .oa-scorecard thead th:first-of-type {width:102px}
 .progress-story .oa-scorecard thead th {padding:0 6px 10px; text-align:left; vertical-align:top; font-weight:650; border-bottom:1px solid #93ada7}
 .progress-story .oa-scorecard small {display:block; margin-top:2px; font-size:12.5px; font-weight:400; line-height:1.4; color:var(--soft)}
 .progress-story .oa-scorecard tbody th {padding:13px 14px 13px 0; text-align:left; font-size:16px; border-bottom:1px solid var(--rule)}
@@ -280,7 +284,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-feedback-intro p {margin:8px 0 12px; font-size:15px}
 .progress-story .oa-feedback-intro a {display:block; margin-top:6px; font-size:15px}
 .progress-story .oa-feedback h3 {padding-bottom:10px}
-.progress-story .oa-feedback-intro {grid-row:span 2}
+.progress-story .oa-feedback-intro {grid-row:span 3}
 .progress-story .oa-feedback>div+div h3 {font-size:15px; color:var(--soft); border-bottom:1px solid #93ada7}
 .progress-story .oa-finding {display:grid; grid-template-columns:38px minmax(0,1fr); gap:5px 12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--rule)}
 .progress-story .oa-finding b {grid-row:1/3; text-align:right; font-size:21px; color:#994521}
@@ -295,6 +299,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .progress-story .oa-loop {grid-template-columns:1fr 1fr}
   .progress-story .oa-step:nth-child(2)::after {display:none}
   .progress-story .oa-feedback {grid-template-columns:1fr; gap:26px}
+  .progress-story .oa-feedback-intro {grid-row:auto}
 }
 @media (max-width:520px) {
   .progress-story .oa-loop {grid-template-columns:1fr; gap:26px}

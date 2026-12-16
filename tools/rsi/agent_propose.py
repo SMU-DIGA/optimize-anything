@@ -22,6 +22,14 @@ ALLOWED = {'crates/solver-core/src/simplex.rs',
 SOURCE_SUFFIXES = {'.rs', '.toml', '.json', '.md'}
 LIMIT = 8 * 1024 * 1024
 SCORECARD = ROOT / 'docs/scorecard/scorecard.json'
+# Research goals for a new proposal. The archived Rust release policy and
+# the per-experiment contract are checked by their respective evaluators.
+ROUND_TARGETS = {
+    'quality': 'halve median reference deviation or certified gap',
+    'coverage': 'resolve at least one quarter of the outstanding cases',
+    'speed': 'reduce aggregate time by at least 20% at unchanged quality',
+    'breadth': 'state how many distinct cases must improve on every repeat',
+}
 BUDGET = re.compile(r'\b(budget|max_iterations|iterations|set_limit|Stop::Limit|active_set_limit|'
                     r'MAX_ACTIVE_SET_LIMIT|checked|max_nodes|max_depth|MAX_NODES|MAX_DEPTH|'
                     r'arithmetic_steps|nodes_created|nodes_closed|cancel|cancellation|check_cancel)\b')
@@ -94,6 +102,7 @@ def feedback(context, card):
     """Pass development feedback, without paths to the trusted verifier/holdout."""
     train = context.get('train', {})
     return {'round': context['round'], 'remaining': context.get('remaining'), 'scorecard': card,
+            'round_targets': ROUND_TARGETS,
             'incumbent_name': context.get('incumbent', {}).get('proposal_name', context.get('incumbent', {}).get('name')),
             'train': train,
             'previous_rounds': [{'name': row.get('candidate', {}).get('proposal_name'),
@@ -170,7 +179,11 @@ def main(argv=None):
     summary = proposal_directory / 'agent-summary.txt'
     selected_feedback = feedback(context, scorecard(args.scorecard))
     prompt = f'''Improve these exact optimization solvers using the development feedback below.
-The workspace is an isolated source copy. Make one small, defensible performance change.
+The workspace is an isolated source copy. Choose the largest recurring bottleneck
+you can address in the allowed files. Pick one measurable goal from round_targets
+and set a minimum number of affected cases before editing. Treat complementary
+algorithm changes addressing that goal as one round. Aim for a material gain
+across the panel that can transfer to fresh cases.
 You may edit ONLY these existing files: {', '.join(sorted(ALLOWED))}.
 Do not change tests, checker, proof code, manifests, dependencies, solver budgets,
 iteration accounting, public APIs, output schemas, finite-arithmetic rejection semantics,
@@ -179,11 +192,11 @@ Keep all existing budget/iteration lines unchanged. Preserve exact arithmetic an
 certificate semantics. Do not inspect directories outside this source workspace.
 Do not run Cargo or downloads: the adapter will run the unchanged tests and release build
 AFTER it audits your edits. Only inspect the copied source and edit the allowed code.
-Prefer a targeted optimization of redundant work rather than changing mathematical claims.
 Never special-case benchmark names, dimensions, coefficients, or known answers.
 For public cases reference_error measures excess over a published minimum allowing
 for rounding. Do not worsen it. Zero error alone does not establish optimality.
-Finish with a concise summary of the change, expected benefit and any limitations.
+Report the baseline, target, expected breadth, mechanisms, tradeoffs and limitations.
+Label predictions as unmeasured. The runner measures actual gains independently.
 If you have no justified improvement, leave the files unchanged and explain why.
 The feedback includes the evaluation scorecard of the research solvers on public
 test sets: how complete each measurement is, the result on it, failures by cause,

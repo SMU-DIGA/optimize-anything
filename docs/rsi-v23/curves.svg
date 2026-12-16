@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 532" role="img" aria-labelledby="title desc" font-family="system-ui, sans-serif">
+<title id="title">Vehicle routing on 154 CVRPLIB instances</title><desc id="desc">X  ·  Regression  ·  100. v22 shorter routes  100/100  ·  v23 stronger bounds  100/100. X Base Reference deviation 4.13%. X Base Certified gap 21.07%. X Base Cumulative time (ms) 22.7. X v22 Reference deviation 1.14%. X v22 Certified gap 18.77%. X v22 Cumulative time (ms) 352.2. X v23 Reference deviation 1.14%. X v23 Certified gap 7.03%. X v23 Cumulative time (ms) 732.0. XML100  ·  Held out  ·  54. v22 shorter routes  54/54  ·  v23 stronger bounds  54/54. XML100 Base Reference deviation 3.06%. XML100 Base Certified gap 28.87%. XML100 Base Cumulative time (ms) 4.7. XML100 v22 Reference deviation 0.40%. XML100 v22 Certified gap 26.14%. XML100 v22 Cumulative time (ms) 175.6. XML100 v23 Reference deviation 0.40%. XML100 v23 Certified gap 5.97%. XML100 v23 Cumulative time (ms) 402.0. Bars show medians on a shared scale per column. A win requires improvement in all three runs.. U is the highest route cost, L the lowest verified bound and R the published reference.. Deviation = (U − R) / R. Certified gap = (U − L) / U. Timing excludes independent replay.</desc>
+<rect x="0.00" y="0" width="900.00" height="532" fill="white"/>
+<rect x="0.00" y="0" width="900.00" height="86" fill="#113a34"/>
+<text x="26" y="30" font-size="14" fill="#b2e9d8" font-weight="600" text-anchor="start">RSI   /   ROUNDS 22 &amp; 23</text>
+<text x="26" y="64" font-size="26" fill="white" font-weight="650" text-anchor="start">Vehicle routing on 154 CVRPLIB instances</text>
+<text x="874" y="60" font-size="16" fill="#c5e9db" font-weight="500" text-anchor="end">3 seeds per instance</text>
+<text x="25" y="114" font-size="16" fill="#45665f" font-weight="600" text-anchor="start">Stage</text>
+<text x="111" y="114" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">Reference deviation</text>
+<text x="369" y="114" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">Certified gap</text>
+<text x="627" y="114" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">Cumulative time (ms)</text>
+<rect x="0.00" y="128" width="900.00" height="35" fill="#e6efeb"/>
+<text x="25" y="152" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">X  ·  Regression  ·  100</text>
+<text x="874" y="152" font-size="16" fill="#113a34" font-weight="500" text-anchor="end">v22 shorter routes  100/100  ·  v23 stronger bounds  100/100</text>
+<text x="25" y="192" font-size="16" fill="#113a34" font-weight="650" text-anchor="start">Base</text>
+<rect x="111.00" y="179" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="111.00" y="179" width="139.00" height="14" fill="#2962a7"/>
+<text x="327" y="192" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">4.13%</text>
+<rect x="369.00" y="179" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="369.00" y="179" width="101.42" height="14" fill="#08725d"/>
+<text x="585" y="192" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">21.07%</text>
+<rect x="627.00" y="179" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="627.00" y="179" width="4.31" height="14" fill="#a84f20"/>
+<text x="873" y="192" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">22.7</text>
+<text x="25" y="227" font-size="16" fill="#113a34" font-weight="650" text-anchor="start">v22</text>
+<rect x="111.00" y="214" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="111.00" y="214" width="38.39" height="14" fill="#2962a7"/>
+<text x="327" y="227" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">1.14%</text>
+<rect x="369.00" y="214" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="369.00" y="214" width="90.38" height="14" fill="#08725d"/>
+<text x="585" y="227" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">18.77%</text>
+<rect x="627.00" y="214" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="627.00" y="214" width="66.87" height="14" fill="#a84f20"/>
+<text x="873" y="227" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">352.2</text>
+<text x="25" y="262" font-size="16" fill="#113a34" font-weight="650" text-anchor="start">v23</text>
+<rect x="111.00" y="249" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="111.00" y="249" width="38.39" height="14" fill="#2962a7"/>
+<text x="327" y="262" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">1.14%</text>
+<rect x="369.00" y="249" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="369.00" y="249" width="33.85" height="14" fill="#08725d"/>
+<text x="585" y="262" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">7.03%</text>
+<rect x="627.00" y="249" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="627.00" y="249" width="139.00" height="14" fill="#a84f20"/>
+<text x="873" y="262" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">732.0</text>
+<rect x="0.00" y="282" width="900.00" height="35" fill="#e6efeb"/>
+<text x="25" y="306" font-size="17" fill="#113a34" font-weight="650" text-anchor="start">XML100  ·  Held out  ·  54</text>
+<text x="874" y="306" font-size="16" fill="#113a34" font-weight="500" text-anchor="end">v22 shorter routes  54/54  ·  v23 stronger bounds  54/54</text>
+<text x="25" y="346" font-size="16" fill="#113a34" font-weight="650" text-anchor="start">Base</text>
+<rect x="111.00" y="333" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="111.00" y="333" width="102.80" height="14" fill="#2962a7"/>
+<text x="327" y="346" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">3.06%</text>
+<rect x="369.00" y="333" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="369.00" y="333" width="139.00" height="14" fill="#08725d"/>
+<text x="585" y="346" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">28.87%</text>
+<rect x="627.00" y="333" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="627.00" y="333" width="0.89" height="14" fill="#a84f20"/>
+<text x="873" y="346" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">4.7</text>
+<text x="25" y="381" font-size="16" fill="#113a34" font-weight="650" text-anchor="start">v22</text>
+<rect x="111.00" y="368" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="111.00" y="368" width="13.35" height="14" fill="#2962a7"/>
+<text x="327" y="381" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">0.40%</text>
+<rect x="369.00" y="368" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="369.00" y="368" width="125.84" height="14" fill="#08725d"/>
+<text x="585" y="381" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">26.14%</text>
+<rect x="627.00" y="368" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="627.00" y="368" width="33.35" height="14" fill="#a84f20"/>
+<text x="873" y="381" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">175.6</text>
+<text x="25" y="416" font-size="16" fill="#113a34" font-weight="650" text-anchor="start">v23</text>
+<rect x="111.00" y="403" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="111.00" y="403" width="13.35" height="14" fill="#2962a7"/>
+<text x="327" y="416" font-size="16" fill="#2962a7" font-weight="650" text-anchor="end">0.40%</text>
+<rect x="369.00" y="403" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="369.00" y="403" width="28.72" height="14" fill="#08725d"/>
+<text x="585" y="416" font-size="16" fill="#08725d" font-weight="650" text-anchor="end">5.97%</text>
+<rect x="627.00" y="403" width="139.00" height="14" fill="#e6efeb"/>
+<rect x="627.00" y="403" width="76.33" height="14" fill="#a84f20"/>
+<text x="873" y="416" font-size="16" fill="#a84f20" font-weight="650" text-anchor="end">402.0</text>
+<rect x="25.00" y="439" width="850.00" height="1" fill="#e6efeb"/>
+<text x="25" y="466" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">Bars show medians on a shared scale per column. A win requires improvement in all three runs.</text>
+<text x="25" y="492" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">U is the highest route cost, L the lowest verified bound and R the published reference.</text>
+<text x="25" y="517" font-size="15" fill="#45665f" font-weight="400" text-anchor="start">Deviation = (U − R) / R. Certified gap = (U − L) / U. Timing excludes independent replay.</text>
+</svg>

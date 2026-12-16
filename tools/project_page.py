@@ -99,11 +99,12 @@ def publish_tree(dest, pages):
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',
                   *('benchmarks/'+item for item in project_benchmarks.ASSETS),
-                  *(f'rsi-v{v}/'+item for v in (12, 14, 16, 19, 21)
+                  *(f'rsi-v{v}/'+item for v in (12, 14, 16, 19, 21, 23)
                     for item in ('results.csv','summary.json','protocol.json','run.json','trials.jsonl.gz',
                                  'proofs.jsonl.gz','curves.svg','curves.zh-CN.svg')),
                   'rsi-v12/reference.csv', 'rsi-v14/feedback.json', 'rsi-v16/feedback.json', 'rsi-v19/feedback.json',
                   'rsi-v21/feedback.json', 'rsi-v21/instances.csv', 'rsi-v21/tours.svg', 'rsi-v21/tours.zh-CN.svg',
+                  *('rsi-v23/'+item for item in ('heldout.csv', 'peers.csv', 'peer.json', 'peer-trials.jsonl.gz')),
                   *('rsi-v5/'+item for item in v5_report.ASSETS),
                   *('rsi-v6/'+item for item in v6_report.ASSETS),
                   *('rsi-v7/'+item for item in v7_report.ASSETS),

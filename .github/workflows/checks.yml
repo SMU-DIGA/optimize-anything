@@ -85,6 +85,12 @@ jobs:
         run: |
           python3 -S -m unittest discover -s tests -p 'tsp_*_test.py'
           python3 -S tools/rsi/tsp20/replay.py
+      - name: Check CVRPLIB v22–v23 routing, acceptance and solver comparison
+        run: |
+          python3 -S -m tools.rsi.cvrp22.paired --test-rust
+          python3 -S -m tools.rsi.cvrp22.replay
+          python3 -S -m tools.rsi.cvrp22.peer --check
+          python3 -S -m tools.rsi.cvrp22.plot --check
       - name: Check the CVRPLIB X heuristic benchmark and route invariants
         run: |
           python3 -S -m tools.benchmarks.cvrp.experiment --check

@@ -106,8 +106,9 @@ def downloads(lang, version):
 
     path = f'rsi-v{version}/'
     guide = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/' + path + t('README.md','README.zh-CN.md')
-    extra = (('reference.csv', t('v38 comparison', 'v38 参考值')) if version == 12 else
-             ('feedback.json', t('Input scorecard', '本轮输入记分卡')))
+    extra = {12: ('reference.csv', t('v38 comparison', 'v38 参考值')),
+             23: ('heldout.csv', t('XML100 sample', 'XML100 留出题'))}.get(
+                 version, ('feedback.json', t('Input scorecard', '本轮输入记分卡')))
     links = ' · '.join(f'<a href="{path}{file}" download>{label}</a>' for file, label in [
         ('results.csv', t('Per model','逐题结果')), ('protocol.json', t('Protocol','实验协议')),
         extra, ('run.json', t('Versions','版本')), ('summary.json', t('Summary','汇总')),

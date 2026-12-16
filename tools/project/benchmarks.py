@@ -17,7 +17,7 @@ ASSETS = (*(key+'.csv' for key in SUITES), 'protocol.json', 'summary.json', 'res
 
 
 BUDGETS = ('0.1', '0.25', '0.5', '1', '2', '5', '10')
-PANELS = ('lp', 'mip', 'combinatorial')
+PANELS = {'lp': 'Netlib · LP', 'mip': 'MIPLIB · MILP', 'tsp': 'TSPLIB · TSP', 'cvrp': 'CVRPLIB · CVRP'}
 
 
 def integer_events(result):
@@ -40,8 +40,8 @@ def integer_events(result):
             yield event['seconds'], cost, lower
 
 
-def first_times(family, version, row):
-    """Seconds since launch, including in-process checks. Never credit reference values."""
+def first_times(family, version, row, reference=None):
+    """Seconds from launch. The reference target is distinct from a certified gap."""
     result = row.get('result', row)
     if result['status'] != 'ok':
         return {}
@@ -60,6 +60,8 @@ def first_times(family, version, row):
         if cost is None:
             continue
         times.setdefault('feasible', seconds)
+        if reference is not None and 100 * cost <= 101 * reference:
+            times.setdefault('near', seconds)
         if lower is not None:
             if lower > cost:
                 raise ValueError('Contradictory bounds in timing archive')
@@ -76,9 +78,14 @@ def deadlines(family, panel):
     journal = scorecard.DOCS / f'rsi-{version}/trials.jsonl.gz'
     if sha256(journal.read_bytes()).hexdigest() != summary['archive'][journal.name]:
         raise ValueError(f'{version} trial archive differs from the verified run')
+    references = {}
+    if family == 'cvrp':
+        references = {r['name']: int(r['reference']) for r in scorecard.table(f'rsi-{version}/results.csv')
+                      if r['engine'] == version}
     runs = defaultdict(list)
     for row in scorecard.journal(journal):
-        runs[row['name']].append((row['repeat'], first_times(family, version, row)))
+        name = row['name']
+        runs[name].append((row['repeat'], first_times(family, version, row, references.get(name))))
     repeats = [0, 1] if family == 'lp' else [0, 1, 2]
     cells = panel['cells']
     if len(runs) != cells['proof']['total'] or any(
@@ -87,6 +94,10 @@ def deadlines(family, panel):
 
     # Each model must qualify on every run. Published median times cannot answer this.
     metrics = ('proof',) if family == 'lp' else ('proof', 'feasible', 'certified')
+    if family == 'cvrp':
+        if set(runs) != set(references):
+            raise ValueError('CVRPLIB reference and timing panels differ')
+        metrics += ('near',)
     counts = {}
     for metric in metrics:
         worst = [max(t.get(metric, inf) for _, t in trials) for trials in runs.values()]
@@ -96,6 +107,8 @@ def deadlines(family, panel):
         raise ValueError(f'{version} deadline counts disagree with the scorecard')
     if family != 'lp' and counts['feasible']['10'] != summary['total'][version]['feasible']:
         raise ValueError(f'{version} solution counts disagree with the archive')
+    if family == 'cvrp' and counts['near']['10'] != cells['quality']['done']:
+        raise ValueError(f'{version} reference matches disagree with the scorecard')
     return counts
 
 
@@ -132,7 +145,8 @@ def render(lang, guide, report, families):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    labels = {'lp': 'Netlib · LP', 'mip': 'MIPLIB · MILP', 'combinatorial': 'TSPLIB · TSP'}
+    routes = families['combinatorial']
+    families = {'lp': families['lp'], 'mip': families['mip'], 'tsp': routes['tsp'], 'cvrp': routes}
     data = {key: deadlines(key, families[key]) for key in PANELS}
     choices = []
     for budget in BUDGETS:
@@ -147,7 +161,10 @@ def render(lang, guide, report, families):
                 feasible, certified = stats['feasible'][budget], stats['certified'][budget]
                 detail = t(f'{feasible} feasible · {certified} certified within 1%',
                            f'{feasible} 题有解 · {certified} 题可证明差距 ≤ 1%')
-            rows.append(f'''<div class="oa-series-{family}"><span>{labels[family]} · {panel['version']}</span>
+            if family == 'cvrp':
+                near = stats['near'][budget]
+                detail += t(f'<br>{near} within 1% of reference', f'<br>{near} 题距参考值 ≤ 1%')
+            rows.append(f'''<div class="oa-series-{family}"><span>{PANELS[family]} · {panel['version']}</span>
               <b>{proof} / {total}</b><small>{detail}</small></div>''')
         choices.append(f'''<input id="{key}" type="radio" name="deadline" value="{budget}" aria-describedby="{key}-counts"{" checked" if budget == "1" else ""}>
             <label for="{key}">{label}</label>
@@ -155,14 +172,17 @@ def render(lang, guide, report, families):
     links = ' · '.join(f'<a href="{report}#round-{v[1:]}">{v}</a>'
                        for v in (families[key]['version'] for key in PANELS))
     chart = '../benchmarks/deadlines' + t('', '.zh-CN') + '.svg'
-    lp, mip, tsp = (data[k]['proof'] for k in PANELS)
+    lp, mip, tsp = (data[k]['proof'] for k in ('lp', 'mip', 'tsp'))
     solutions = data['mip']['feasible']
+    routing = data['cvrp']['near']
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
       <p>{t(f'Extending the deadline from 1 to 10 seconds adds {lp["10"]-lp["1"]} proofs for linear programs and {tsp["10"]-tsp["1"]} for traveling salesman problems. For mixed-integer programs, the number with solutions rises from {solutions["1"]} to {solutions["10"]}, with {mip["10"]} proofs at 10 seconds.',
-            f'把时限从 1 秒延长到 10 秒，线性规划多证明了 {lp["10"]-lp["1"]} 题最优，旅行商多证明了 {tsp["10"]-tsp["1"]} 题。混合整数规划中，有可行解的题目从 {solutions["1"]} 道增至 {solutions["10"]} 道，10 秒内证明最优的有 {mip["10"]} 道。')}</p>
+            f'把时限从 1 秒延长到 10 秒，线性规划多证明了 {lp["10"]-lp["1"]} 题最优，旅行商多证明了 {tsp["10"]-tsp["1"]} 题。混合整数规划中，有可行解的题目从 {solutions["1"]} 道增至 {solutions["10"]} 道，10 秒内证明最优的有 {mip["10"]} 道。')}
+        {t(f'For vehicle routing, {routing["1"]} of {routes["measured"]} solutions were within 1% of the reference in one second and {routing["10"]} in ten seconds.',
+           f'{routes["measured"]} 道车辆路径题中，1 秒内有 {routing["1"]} 题距参考值不超过 1%，10 秒内有 {routing["10"]} 题。')}</p>
       <div id="deadlines" class="oa-deadlines">
         <div>
           <h3>{t('Proved optimal by the deadline', '按时证明最优的题数')}</h3>
@@ -170,8 +190,8 @@ def render(lang, guide, report, families):
         </div>
         {proof_chart(t, families, data)}
       </div>
-      <p class="oa-foot">{t('These are checkpoints from the same 10-second runs. Every run must meet the cutoff, twice for LPs and three times for the other problems. Times include startup and internal checks. External replay is separate. The 1% guarantee uses the solver’s own lower bound.',
-          '七档时限取自同一批 10 秒实验的记录。线性规划每题跑两次，其余每题三次，每次都按时达标才计数。计时含启动和内部核验，外部复验另计。这里的 1% 由求解器自己的下界证明。')}</p>
+      <p class="oa-foot">{t('These are checkpoints from 10-second runs. Every run must meet the cutoff, twice for LPs and three times for the other problems. Vehicle routing uses three seeds. Times include startup and internal checks. External replay is separate. A certified 1% gap uses the solver’s own lower bound. Reference distances measure route quality only.',
+          '七档时限取自 10 秒实验的记录。线性规划每题跑两次，其余每题三次，车辆路径使用三个种子。每次都按时达标才计数。计时含启动和内部核验，外部复验另计。可证明差距由求解器自己的下界计算，参考距离只用于评价路线质量。')}</p>
       <p class="oa-foot">{t('Round reports', '逐轮报告')} · {links} ·
         <a href="{chart}">{t('Historical v6 vs v9 curve', 'v6 与 v9 历史曲线')}</a> ·
         <a href="{guide}">{t('Original benchmarks', '早期基准实验')} ↗</a></p>

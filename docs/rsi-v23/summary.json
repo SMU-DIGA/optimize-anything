@@ -1,0 +1,168 @@
+{
+  "archive": {
+    "proofs.jsonl.gz": "7cf31214864e63b932ccd8eef3435be2a78961cc3f187086832342eab4218133",
+    "results.csv": "330cd386ce1e186546a0e0e0837c16a90c71b7c7d705dd04e8bb959bf72272b2",
+    "run.json": "07429629da622fa0b37d6d8373397fa11f944a1353b2263e45fa672e60d5a1af",
+    "trials.jsonl.gz": "cced835961eea2ef7dab749f727ec692a29f05396b8d8360b5031820667662e3"
+  },
+  "attempts": 462,
+  "by_split": {
+    "held_out": {
+      "base": {
+        "certified_1pct": 0,
+        "feasible": 54,
+        "improved": 0,
+        "matched": 0,
+        "median_error_pct": 3.057261,
+        "median_gap_pct": 28.872852,
+        "median_ms": 4.690875000960659,
+        "n": 54,
+        "optimal": 0,
+        "stable": 54,
+        "within_1pct": 4
+      },
+      "v22": {
+        "certified_1pct": 0,
+        "feasible": 54,
+        "improved": 54,
+        "matched": 12,
+        "median_error_pct": 0.396945,
+        "median_gap_pct": 26.138726,
+        "median_ms": 175.63314550352516,
+        "n": 54,
+        "optimal": 0,
+        "stable": 14,
+        "within_1pct": 43
+      },
+      "v23": {
+        "certified_1pct": 1,
+        "feasible": 54,
+        "improved": 54,
+        "matched": 12,
+        "median_error_pct": 0.396945,
+        "median_gap_pct": 5.965082,
+        "median_ms": 401.9597079968662,
+        "n": 54,
+        "optimal": 0,
+        "stable": 12,
+        "within_1pct": 43
+      }
+    },
+    "regression": {
+      "base": {
+        "certified_1pct": 0,
+        "feasible": 100,
+        "improved": 0,
+        "matched": 0,
+        "median_error_pct": 4.133774,
+        "median_gap_pct": 21.066282,
+        "median_ms": 22.720479501003865,
+        "n": 100,
+        "optimal": 0,
+        "stable": 100,
+        "within_1pct": 4
+      },
+      "v22": {
+        "certified_1pct": 0,
+        "feasible": 100,
+        "improved": 100,
+        "matched": 1,
+        "median_error_pct": 1.141657,
+        "median_gap_pct": 18.773958,
+        "median_ms": 352.1797709981911,
+        "n": 100,
+        "optimal": 0,
+        "stable": 2,
+        "within_1pct": 38
+      },
+      "v23": {
+        "certified_1pct": 1,
+        "feasible": 100,
+        "improved": 100,
+        "matched": 1,
+        "median_error_pct": 1.141657,
+        "median_gap_pct": 7.031309,
+        "median_ms": 732.0306670007994,
+        "n": 100,
+        "optimal": 0,
+        "stable": 2,
+        "within_1pct": 38
+      }
+    }
+  },
+  "gates": {
+    "v22": {
+      "by_split": {
+        "held_out": {
+          "breadth": true,
+          "halved": true,
+          "improved": 54
+        },
+        "regression": {
+          "breadth": true,
+          "halved": true,
+          "improved": 100
+        }
+      },
+      "passed": true
+    },
+    "v23": {
+      "by_split": {
+        "held_out": {
+          "breadth": true,
+          "halved": true,
+          "improved": 54
+        },
+        "regression": {
+          "breadth": true,
+          "halved": true,
+          "improved": 100
+        }
+      },
+      "passed": true
+    }
+  },
+  "max_seconds": 2.66016541699355,
+  "total": {
+    "base": {
+      "certified_1pct": 0,
+      "feasible": 154,
+      "improved": 0,
+      "matched": 0,
+      "median_error_pct": 3.904752,
+      "median_gap_pct": 23.307865,
+      "median_ms": 10.537041496718302,
+      "n": 154,
+      "optimal": 0,
+      "stable": 154,
+      "within_1pct": 8
+    },
+    "v22": {
+      "certified_1pct": 0,
+      "feasible": 154,
+      "improved": 154,
+      "matched": 13,
+      "median_error_pct": 0.976605,
+      "median_gap_pct": 21.025145,
+      "median_ms": 250.20793749717996,
+      "n": 154,
+      "optimal": 0,
+      "stable": 16,
+      "within_1pct": 81
+    },
+    "v23": {
+      "certified_1pct": 2,
+      "feasible": 154,
+      "improved": 154,
+      "matched": 13,
+      "median_error_pct": 0.976605,
+      "median_gap_pct": 6.537046,
+      "median_ms": 534.849874995416,
+      "n": 154,
+      "optimal": 0,
+      "stable": 14,
+      "within_1pct": 81
+    }
+  },
+  "witnesses": 1028
+}

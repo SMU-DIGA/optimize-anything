@@ -1,0 +1,51 @@
+{
+  "baseline": "3772d8d09be3f7edca0cdb452c3bed7c42c0cbf5",
+  "feedback": "In 100 X regressions iterated matched 0 references and proved 0 optima. Median deviation was 4.133774%. The inherited degree and radial bounds remain weak even on shorter routes. Use them again in a fresh baseline and close each deficit separately.",
+  "panels": {
+    "regression": "All 100 CVRPLIB X instances. Used during development.",
+    "held_out": "54 distinct XML100 replicate-01 models. Cross depot placement, customer distribution and route length. Rotate seven demand classes in that order. Related generator, no claim of application independence. No runs of either new method on this panel before freezing."
+  },
+  "input": "Single depot, unrestricted fleet, rounded EUC_2D. Strip NAME and COMMENT and set NAME to CVRP. The search never receives reference routes, objectives or archived routes.",
+  "limits": {
+    "threads": 1,
+    "wall_s": 10,
+    "seeds": [
+      22,
+      122,
+      222
+    ]
+  },
+  "order": "Serial cold processes by seed, then SHA256 of compact JSON [zero-based repeat, original name]. Common wall deadline includes both process starts, input and output. The first two stages end on receipt of the full result line. The final stage includes exit. External replay and reference scoring are separate.",
+  "base": "Original X iterated algorithm with degree and shortest-path radial bounds.",
+  "v22": "Rebuild neighboring route groups under variable overload penalties. Retain feasible plans after local exchanges and annealing. No wall-clock dependence in the iteration count.",
+  "v23": "Price signed capacity flows and rounded capacity cuts in continuous LPs. Start with incumbent adjacencies and nearby customers. Reprice all feasible pairs, including omitted columns, with scaled integer multipliers. Retain stronger of previous bound and new certificate. Use v22 even if rejected.",
+  "gate": {
+    "median_factor": [
+      1,
+      2
+    ],
+    "minimum_strict_wins": {
+      "regression": 85,
+      "held_out": 38
+    },
+    "v22": "Halve the median reference deviation from base on each panel. A strict win lowers cost in all three runs.",
+    "v23": "Halve the median certified gap from v22 on each panel. A strict win raises the lower bound in all three runs.",
+    "guard": "Require the minimum number of strict wins on each panel separately. No lost or weaker endpoints on any run. Verify every route and bound. No worker failure. Baseline endpoints must reproduce X archive. Reject incomplete evidence."
+  },
+  "metrics": "Per model U=max cost, L=min lower, R=reference. Reference deviation (U-R)/R, certified gap (U-L)/U. Compare exact fractions before rounding. Stable means identical cost and lower across seeds. Median time across the three trials, then median over models.",
+  "peer": "PyVRP 0.11.3, same inputs and seeds, 0.5 s solve stopping criterion. Distinct budgets and sessions. No equal-time ranking.",
+  "source": {
+    "tools/benchmarks/cvrp/worker.rs": "0bf9e19853a31ed5d79015736132ad221eb2c3c5297202355c9b45f0f1383f3c",
+    "tools/benchmarks/cvrp/catalog.py": "d96907b7671532689e5f5995ddd3d9f2772dd4566bf2114fa8de09751cfe663f",
+    "tools/benchmarks/cvrp/verify.py": "6ee45a9f8df9e2dbabc6b3befa34a183e9ea619604c6241f47ef5d6506e3b0a6",
+    "tools/benchmarks/cvrp/bounds.py": "01155074e87b063402b528833ad5c99460ba66acf6b5e738637ef6e3f5f79524",
+    "tools/rsi/cvrp22/panel.py": "0f050c22bb01811cbd0e64ba7c398649b750a70d7da14de926716d14a6e6cc15",
+    "tools/rsi/cvrp22/routes.rs": "abe1adfe517b515f8e6d18e52088440b042c049f855ac26726e1ca329e70079e",
+    "tools/rsi/cvrp22/worker.rs": "d14dc4e257309699c22df918735213f3b035d633ef7086397f3e56237e72b134",
+    "tools/rsi/cvrp22/flow.py": "a9d80372a8f6108fc9dcf8feaeee5f32dd4989ad840a2777c70491250a9ff8d0",
+    "tools/rsi/cvrp22/check.py": "41467c0969a6237b5215434a38a36033f1667222e501943c3b7884059c44aac5",
+    "docs/rsi-v23/heldout.csv": "d41143ae6ffd242620664a2ebdb7d722c6e3f8f5d05dbd7f1362af87a777905e",
+    "docs/benchmarks/cvrp/instances.csv": "e4568506866ad9ce58a3c2db3b38ae5340f9b90acabbae6927b7ac528d82bcec",
+    "docs/benchmarks/cvrp/results.csv": "db762222e4af116c7c08817b7b1654a5692ecf7a5a3e11b62d0613178a4539eb"
+  }
+}

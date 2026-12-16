@@ -62,10 +62,10 @@ def render(lang, plan):
     items = [
         (t('Complete the evaluation', '把评测做全'),
          t(f'HiGHS ran all {peers["public"]} timed LPs and MILPs under the same limits, and COPT ran {peers["copt"]} in its size-limited mode. '
-           'The ten dimensions now include a separate traveling salesperson study. We still need broader public tests, '
+           'We score traveling salesperson and vehicle routing problems separately. We still need broader public tests, '
            'unseen LPs, larger integer models, a second time limit and times to the first solution and a 1% gap inside each solver.',
            f'{peers["public"]} 道计时的线性规划和整数规划题都有了 HiGHS 的同限制结果，COPT 未授权版受规模限制跑了 {peers["copt"]} 道。'
-           '十个维度的记分卡已单列旅行商实验。还要扩大公开题库，补测未见的线性规划题、更大的整数规划题、第二档时限，以及求解器内部首次得到解和差距缩到 1% 的时刻。'),
+           '旅行商和车辆路径实验分别计分。还要扩大公开题库，补测未见的线性规划题、更大的整数规划题、第二档时限，以及求解器内部首次得到解和差距缩到 1% 的时刻。'),
          progress(card['full'], card['target'], card['applicable']),
          t('scorecard cells with complete data', '记分卡中数据完整的格数')),
         (t('Improve mixed-integer solutions', '改善整数规划解'),
@@ -89,16 +89,16 @@ def render(lang, plan):
          progress(lp['fresh'], goals['lp_proved'], lp['n']),
          t('Netlib optima proved within 10 seconds', 'Netlib 题 10 秒内证明最优')),
         (t('Ship the gains in the product', '把成果交付到产品'),
-         t('All 21 rounds remain experimental. The <code>oa</code> command line has not changed. '
+         t(f'All {card["latest_round"]} rounds remain experimental. The <code>oa</code> command line has not changed. '
            'Port verified methods to Rust under an independent checker, then publish a first binary release.',
-           '21 轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把经核验的算法移植到 Rust，'
+           f'{card["latest_round"]} 轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把经核验的算法移植到 Rust，'
            '沿用同一个独立核验器，并发布首个二进制版本。'),
          f'{columns} → {goals["product_columns"]:,}',
          t('integer-program variables the product accepts', '产品可接受的整数规划变量数')),
         (t('Make RSI a closed loop', '让 RSI 自动闭环'),
-         t('Rounds 15–21 used three custom evaluations. People still connect the steps. A shared candidate interface, benchmark registry and checker entry point will let one command run a round. '
+         t('The LP, MILP, tour and vehicle routing experiments each have their own evaluation. People still connect the steps. A shared candidate interface, benchmark registry and checker entry point will let one command run a round. '
            'It reads the scorecard, proposes a change, tests it on frozen problems and lets a fixed checker decide. Rejected proposals are published too.',
-           '第 15–21 轮用了三套专用评测，仍需人工衔接。统一候选算法的接口、题库和核验入口后，目标是用一条命令读取记分卡、提出改动、在冻结的题库上测试，再由固定的核验器决定去留。'
+           '线性规划、混合整数规划、旅行商和车辆路径各有一套评测，仍需人工衔接。统一候选算法的接口、题库和核验入口后，目标是用一条命令读取记分卡、提出改动、在冻结的题库上测试，再由固定的核验器决定去留。'
            '落选的方案同样公开。'),
          f'0 → {goals["unattended_rounds"]}',
          t('consecutive automated rounds with no harness changes', '不改实验框架、自动连续完成的轮次')),
