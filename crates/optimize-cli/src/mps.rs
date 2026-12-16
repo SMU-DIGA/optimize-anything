@@ -170,6 +170,8 @@ pub(super) fn run(
             advance.dive39,
             advance.support40,
             advance.search40,
+            advance.block41,
+            advance.refit41,
             advance.packing,
             advance.primal,
             advance.hybrid,

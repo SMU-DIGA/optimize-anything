@@ -189,7 +189,7 @@ class Mps(unittest.TestCase):
                                 *(f' Z{i} C 1' for i in range(n-2)), 'RHS', ' B R 1',
                                 'BOUNDS', ' BV B X', ' BV B Y', 'ENDATA', ''])).encode()
         result = self.round_trip(make(3073), '--rsi-trace')
-        self.assertEqual(list(result['stages']), ['38', '39', '40'])
+        self.assertEqual(list(result['stages']), ['38', '39', '40', '41'])
         self.assertEqual(result['result']['objective'], '1')
         self.model.write_bytes(make(8193))
         self.invoke('solve', self.model, reject=True)
@@ -377,8 +377,8 @@ ENDATA
     @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
     def test_embedded_solver_trace_and_hybrid(self):
         for raw, options, stages, cost in ((LP, (), [24, 25], '7/12'),
-                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40], '1'),
-                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 'hybrid'], '1')):
+                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 41], '1'),
+                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 41, 'hybrid'], '1')):
             with self.subTest(stages=stages):
                 solved = self.round_trip(raw, '--rsi-trace', *options)
                 self.assertEqual(set(solved['stages']), set(map(str, stages)))

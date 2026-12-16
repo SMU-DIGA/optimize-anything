@@ -165,6 +165,22 @@ def solve(raw, start, hybrid=False, trace=False):
                 with suppress(ValueError, ArithmeticError, RuntimeError):
                     offer(dive39.improve(p, point, until))
         record(40, proof)
+        # Joint integer moves and response refits are primal proposals only.
+        # Preserve earlier witnesses and the time reserved for optional hybrid.
+        if (not all(p['integer']) and not closed and not (proof and 'contradiction' in proof)
+                and monotonic() + 0.10 < until):
+            from advance import block41, refit41
+            for search, allowance in ((block41.improve, 2.1), (refit41.improve, 1.25)):
+                if monotonic() + 0.08 >= until:
+                    break
+                if point is not None:
+                    upper, lower = check.canonical(p, proof)
+                    if upper == lower:
+                        closed = True
+                        break
+                with suppress(ValueError, ArithmeticError, RuntimeError):
+                    offer(search(p, point, min(until, monotonic() + allowance)))
+        record(41, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):

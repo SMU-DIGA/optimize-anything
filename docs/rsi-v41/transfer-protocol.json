@@ -1,0 +1,250 @@
+{
+  "acceptance": "Relative to v40, retain each model with a plan, bound, tight gap or optimum on both runs for each respective metric. Improve worst costs on shared successes in at least two families. Require more wins than losses, a nonpositive median paired percentage difference and no cost increase above 1%. HiGHS scores are diagnostic only.",
+  "baseline_sha256": "05a9e84bf41fd02ea57c6e0b31f8d04ab3c99e04579f4ee8dffa403acc57fb47",
+  "engines": [
+    "v40",
+    "v41",
+    "highs"
+  ],
+  "generator_sha256": "8a236de91d0188e0d749d402babab6e0b269043408332b0a890c8d144c3b88ca",
+  "highs": "1.10.0",
+  "inputs": "Cold process. Input bytes only, no warm start. Includes startup, solve, export, shutdown. CLI uses a second verify process outside timing. A late response scores no endpoints.",
+  "models": [
+    {
+      "constraints": 168,
+      "constructed_cost": 11192,
+      "continuous": 32,
+      "family": "mip",
+      "group": "dispatch",
+      "name": "dispatch-0",
+      "seed": "oa-v41-independent-dispatch-0",
+      "sha256": "1c76f6935ddd4285f233c6199cb113cb0abc8228fdf681e7425f38abc422d810",
+      "variables": 96
+    },
+    {
+      "constraints": 233,
+      "constructed_cost": 24981,
+      "continuous": 45,
+      "family": "mip",
+      "group": "dispatch",
+      "name": "dispatch-1",
+      "seed": "oa-v41-independent-dispatch-1",
+      "sha256": "c608d1fb5281d75aad9a6120b29c7fd8523e24cb07b09c183a27ab52e9f252a5",
+      "variables": 135
+    },
+    {
+      "constraints": 308,
+      "constructed_cost": 33280,
+      "continuous": 60,
+      "family": "mip",
+      "group": "dispatch",
+      "name": "dispatch-2",
+      "seed": "oa-v41-independent-dispatch-2",
+      "sha256": "59776b856a9878afa3a4432b923461500235de4ed00fe939fba1ec2c7dc45091",
+      "variables": 180
+    },
+    {
+      "constraints": 393,
+      "constructed_cost": 35561,
+      "continuous": 77,
+      "family": "mip",
+      "group": "dispatch",
+      "name": "dispatch-3",
+      "seed": "oa-v41-independent-dispatch-3",
+      "sha256": "7ee8f6508f9c271ca1b5a8a00df20f61e39e70e852221dec3b09376410e6656e",
+      "variables": 231
+    },
+    {
+      "constraints": 488,
+      "constructed_cost": 44602,
+      "continuous": 96,
+      "family": "mip",
+      "group": "dispatch",
+      "name": "dispatch-4",
+      "seed": "oa-v41-independent-dispatch-4",
+      "sha256": "d9b456fd5e963a053ef3d723224341ae7fdc32238f6a6929713cbe49f333d082",
+      "variables": 288
+    },
+    {
+      "constraints": 60,
+      "constructed_cost": 3992,
+      "continuous": 72,
+      "family": "mip",
+      "group": "backbone",
+      "name": "backbone-0",
+      "seed": "oa-v41-independent-backbone-0",
+      "sha256": "b4c93630d7641bfabcd55ed8fb0beab4f4625404af87aef4ac0ebf9e1a2692ca",
+      "variables": 108
+    },
+    {
+      "constraints": 75,
+      "constructed_cost": 5468,
+      "continuous": 90,
+      "family": "mip",
+      "group": "backbone",
+      "name": "backbone-1",
+      "seed": "oa-v41-independent-backbone-1",
+      "sha256": "1e34dd921d25811142c4207995a40e6e156a7f1ab974b5ea635a3609dc7b4837",
+      "variables": 135
+    },
+    {
+      "constraints": 90,
+      "constructed_cost": 7655,
+      "continuous": 108,
+      "family": "mip",
+      "group": "backbone",
+      "name": "backbone-2",
+      "seed": "oa-v41-independent-backbone-2",
+      "sha256": "e4036d9e4dfd043517ece96ffa4a935b5d8e591c0a0b7c5df21341d1a3109c98",
+      "variables": 162
+    },
+    {
+      "constraints": 105,
+      "constructed_cost": 7477,
+      "continuous": 126,
+      "family": "mip",
+      "group": "backbone",
+      "name": "backbone-3",
+      "seed": "oa-v41-independent-backbone-3",
+      "sha256": "5a027c34e569b6464f3126f9c1fce998a08994fa179e42af1a09687b63e6f4c6",
+      "variables": 189
+    },
+    {
+      "constraints": 120,
+      "constructed_cost": 10527,
+      "continuous": 144,
+      "family": "mip",
+      "group": "backbone",
+      "name": "backbone-4",
+      "seed": "oa-v41-independent-backbone-4",
+      "sha256": "15081b8b233b6ca3514c44732c938c291714b2e5725cdf63019ae1e77681ea5c",
+      "variables": 216
+    },
+    {
+      "constraints": 116,
+      "constructed_cost": 6695,
+      "continuous": 45,
+      "family": "mip",
+      "group": "irrigation",
+      "name": "irrigation-0",
+      "seed": "oa-v41-independent-irrigation-0",
+      "sha256": "a83e63be3096cd689ce718d9423aebb8612087ea46cc3d0518ede3d41f613e9a",
+      "variables": 90
+    },
+    {
+      "constraints": 163,
+      "constructed_cost": 8758,
+      "continuous": 66,
+      "family": "mip",
+      "group": "irrigation",
+      "name": "irrigation-1",
+      "seed": "oa-v41-independent-irrigation-1",
+      "sha256": "eda13f79f77d8d775f5c52ed2982820285272154b1dfcc0b39281ead7bca018f",
+      "variables": 132
+    },
+    {
+      "constraints": 218,
+      "constructed_cost": 9675,
+      "continuous": 91,
+      "family": "mip",
+      "group": "irrigation",
+      "name": "irrigation-2",
+      "seed": "oa-v41-independent-irrigation-2",
+      "sha256": "a8cfe7c1f8fbe028c00a1d2f0165165c7f361e4222fe488b7edd75c1f03cc185",
+      "variables": 182
+    },
+    {
+      "constraints": 281,
+      "constructed_cost": 10506,
+      "continuous": 120,
+      "family": "mip",
+      "group": "irrigation",
+      "name": "irrigation-3",
+      "seed": "oa-v41-independent-irrigation-3",
+      "sha256": "a27b63107fb51191f529bb7c13a8d33d17b606c46569927111f18d81cc41264d",
+      "variables": 240
+    },
+    {
+      "constraints": 352,
+      "constructed_cost": 12996,
+      "continuous": 153,
+      "family": "mip",
+      "group": "irrigation",
+      "name": "irrigation-4",
+      "seed": "oa-v41-independent-irrigation-4",
+      "sha256": "7c17d1c7101d7b69972678bc4fe37cff35a88ba293d70c538fcd81d912c692fc",
+      "variables": 306
+    },
+    {
+      "constraints": 72,
+      "constructed_cost": 5981,
+      "continuous": 30,
+      "family": "mip",
+      "group": "campaign",
+      "name": "campaign-0",
+      "seed": "oa-v41-independent-campaign-0",
+      "sha256": "2e8b6017fddef719b0e00dc955ce07c339ecfab3db355644d2052d2e448f389a",
+      "variables": 90
+    },
+    {
+      "constraints": 87,
+      "constructed_cost": 7356,
+      "continuous": 36,
+      "family": "mip",
+      "group": "campaign",
+      "name": "campaign-1",
+      "seed": "oa-v41-independent-campaign-1",
+      "sha256": "589b70a33380b8289c4d18d0bff7eaf782638019496f19ce3f41fd7757c5447e",
+      "variables": 108
+    },
+    {
+      "constraints": 102,
+      "constructed_cost": 7560,
+      "continuous": 42,
+      "family": "mip",
+      "group": "campaign",
+      "name": "campaign-2",
+      "seed": "oa-v41-independent-campaign-2",
+      "sha256": "f5a5de0eb8c5f6359380f8069db200daa5d34da3a36898eeada27720262f8447",
+      "variables": 126
+    },
+    {
+      "constraints": 117,
+      "constructed_cost": 11113,
+      "continuous": 48,
+      "family": "mip",
+      "group": "campaign",
+      "name": "campaign-3",
+      "seed": "oa-v41-independent-campaign-3",
+      "sha256": "7843cf1beb935515709dfaf513e24d5996d5e7abb1e4214663fe15e48bfc3f61",
+      "variables": 144
+    },
+    {
+      "constraints": 132,
+      "constructed_cost": 12249,
+      "continuous": 54,
+      "family": "mip",
+      "group": "campaign",
+      "name": "campaign-4",
+      "seed": "oa-v41-independent-campaign-4",
+      "sha256": "26b3cd09bc60324ed974a166081f1d43f3bde4755ca579ee60fb0cd3a706a1a8",
+      "variables": 162
+    }
+  ],
+  "peer_tolerance": "1e-6 primal and MIP feasibility. Zero relative and absolute MIP gap.",
+  "purpose": "Independent synthetic transfer test. No tuning or exclusions.",
+  "queues": 2,
+  "repeats": 2,
+  "schedule_sha256": "154280b1b66469fb9facc6d32abc858681839e8af283da0c3aec479b830d028f",
+  "scoring": "Require both runs. Count feasible models. Compare worst shared costs. For CLI pairs ties are exact. For numerical HiGHS use 1e-6 * max(1, abs(peer cost)). Cost differences in percent are 100*(candidate-peer)/max(1, abs(peer)). Compare weakest bounds separately. Tight combines worst cost and weakest lower bound within 1% of the cost using max(1, abs(cost)). The construction supplies no optimum.",
+  "sources": {
+    "tools/benchmarks/gap_cli.py": "db3443756112c46c10ea75b956c4b99820b17b7ed6edf6f4ee06c3aae80e2fdb",
+    "tools/benchmarks/peers.py": "c7492418a4555648635a33eb2820b501e167b70c93fd81d49f77e14a2fd91ef9",
+    "tools/benchmarks/peers_worker.py": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc",
+    "tools/benchmarks/transfer40.py": "dd47e6fc085810939978995727f07263ab69c0cbbecc58e80eab1de89dc4eee8"
+  },
+  "threads": 1,
+  "version": "v41",
+  "wall_seconds": 10,
+  "worker_reserve": 1.3
+}
