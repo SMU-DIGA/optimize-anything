@@ -1,3 +1,5 @@
+mod batch55;
+
 fn main() {
-    optimize_cli::run_cli();
+    batch55::entry();
 }

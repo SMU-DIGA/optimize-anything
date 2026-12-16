@@ -161,6 +161,7 @@ pub(super) fn run(
         advance.cover42,
         advance.tree43,
         advance.core54,
+        advance.batch55,
         advance.distance,
         advance.stockbound,
         advance.contradiction,
@@ -212,7 +213,9 @@ pub(super) fn run(
                 advance.repair47,
                 advance.parity51,
                 advance.coreprimal54,
-                advance.scan54
+                advance.scan54,
+                advance.scan55,
+                advance.prices55
             ));
         }
         if joint {
@@ -238,6 +241,7 @@ pub(super) fn run(
             if tree { "tree" } else { "default" },
             if adaptive { "adaptive" } else { "default" },
         ])
+        .arg(std::env::current_exe().map_err(|e| e.to_string())?)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

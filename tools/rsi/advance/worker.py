@@ -38,23 +38,31 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
                     if rowproof40.verify(p, proposal) is True:
                         root_conflict = proposal
     if adaptive and discrete and root_conflict is None:
-        from advance import adaptive53, search43, scan54, core54
+        from advance import adaptive53, search43, scan54, scan55, core54
         if core54.eligible(p) and monotonic()+0.4 < end:
             # Search never receives a reference objective. Rebuild the
             # exclusion test before allowing the early exit or later merge.
             with suppress(ValueError, ArithmeticError, RuntimeError):
-                stop = min(end-0.25, monotonic()+(0.85 if hybrid else 2.1))
-                proposal = scan54.propose(p, stop, core_stats)
+                batch = scan55.eligible(p)
+                if batch:
+                    stop = min(end-0.25, monotonic()+(1.8 if hybrid else 3.95))
+                    proposal = scan55.propose(p, stop, core_stats)
+                else:
+                    stop = min(end-0.25, monotonic()+(0.85 if hybrid else 2.1))
+                    proposal = scan54.propose(p, stop, core_stats)
                 if proposal:
                     core_report = check.report(p, proposal)
                     core_cost = Fraction(core_report['objective'])
                     lower = core_report['global_bound']
                     core_bound = Fraction(lower) if lower is not None else None
                     core = proposal
-                    record(54, core)
-                    if core_cost == core_bound:
+                    record(55 if batch else 54, core)
+                    if core_cost == core_bound or (batch and not hybrid and core_bound is not None
+                                                   and core_stats['profit'] > 0
+                                                   and 100*(core_cost-core_bound) <= core_stats['profit']):
                         early = core
-                        adaptive_result.update(ran=True, lp_calls=1, stopped='complete')
+                        adaptive_result.update(ran=True, lp_calls=core_stats.get('lp_calls',1),
+                                               stopped='complete' if core_cost == core_bound else 'partial')
             if core_stats['ran'] and core is None:
                 core_stats['stopped'] = 'rejected'
         if early is None and search43.eligible(p) and monotonic()+0.25 < end:
@@ -63,7 +71,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
             with suppress(ValueError, ArithmeticError, RuntimeError):
                 stop = min(end-0.25, monotonic()+(0.6 if hybrid else 1.2))
                 candidate, cert = adaptive53.portfolio(p, None, stop, adaptive_result,
-                                                       calls=255-int(core_stats['ran']))
+                                                       calls=255-core_stats.get('lp_calls',int(core_stats['ran'])))
                 early = adaptive53.merge(p, None, candidate, cert)
                 record(53, early)
     if early and (early is core or adaptive53.closed(p, early)):
@@ -302,7 +310,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
         adaptive_result.setdefault('early_exit', False)
         if core_stats['ran']:
             if early is not core:
-                adaptive_result['lp_calls'] = adaptive_result.get('lp_calls', 0) + 1
+                adaptive_result['lp_calls'] = adaptive_result.get('lp_calls', 0) + core_stats.get('lp_calls',1)
                 adaptive_result['ran'] = True
             adaptive_result['binary_core'] = core_stats
         answer['adaptive'] = adaptive_result
@@ -317,6 +325,8 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
 
 
 def main(start):
+    from advance import batch55
+    batch55.EXECUTABLE = sys.argv[7]
     operation, mode, trace = sys.argv[1:4]
     stream = sys.stdin.buffer
     cert = None

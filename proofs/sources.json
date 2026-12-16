@@ -1,16 +1,22 @@
 {
-  "crates/optimize-cli/src/mps.rs": "7cebdf8a2d4848c2eb867b1307d04ebba24feb4e50a53a3d8d16d1dafc239658",
+  "crates/optimize-cli/src/batch55.rs": "5101ffb1d04e053829a5f732b5383c2d74a84d4e98c723e5b2532c35e2d1c3b2",
+  "crates/optimize-cli/src/bin/oa.rs": "a183a51c2c19bbc123e3a807a02851b0aacdbd71e61a395f78a46eab501a886c",
+  "crates/optimize-cli/src/main.rs": "795ed6642e288fbbfc1496bfa8061c6008e034d325c554d189482e8666e0af63",
+  "crates/optimize-cli/src/mps.rs": "71242d79a59658263a382df616fed4f2d77ed5c2f8eaff571b19daf8e8c3a9cc",
   "crates/solver-checker/Cargo.toml": "e4bf50e178bd64d4ef9010cf464c74968d73098798164b980e4ab3cc4f05175d",
   "crates/solver-checker/src/exact.rs": "c700d590d796f0c0b7761b750e70b5abdb006abe8154c819492675b07a62395b",
   "crates/solver-checker/src/lib.rs": "22e1a6f570ff7e613aed48ffaf506a858c551aba92318cd84611877432278ebd",
   "crates/solver-checker/src/mip.rs": "12e9ad67f7d27375d03dc5f2db16e9f2a4015cb02c9e8f2974843d9a896af108",
   "crates/solver-core/src/lib.rs": "d950e935297f2c753f5183cea970223c3ecfe69712de2a0ff8c7d4fb56c34a9a",
   "crates/solver-core/src/rational.rs": "3f028e9b1712a1c781bfdb600dbcaf443390e8a49c4da846d85f8abd18d8ab0e",
+  "tools/rsi/advance/batch55.py": "18de60dee521adbc080de3e7c36273d7749c1be3f274fb683e8e58683727e23d",
   "tools/rsi/advance/core54.py": "542339f85f84226c46b78b04f2edbf910fbb628b0a323f3160eb0d66cd50f2be",
   "tools/rsi/advance/cover42.py": "c7a5ecdf743202dc8bd57696b084a05902927bd6bdc703ef9e4c4cfb47e5db3c",
+  "tools/rsi/advance/cuts.py": "ef25af7db4c0c92fdc55373fab77c25475f697e0bbaddcbd6497e573a966ddc8",
   "tools/rsi/advance/large.py": "2774c59f864d98182a10a78fdfd0d285476aa835235d9dabcb646408f648c25c",
   "tools/rsi/advance/loader.py": "c3c9ec880081b83c20b61d63a98a145e22b54ea79192818f45fbd8e1239e80cb",
   "tools/rsi/advance/stockbound.py": "aa50a83a70a88a85fa8fef9b819bcbb83fea4a225a5b1cb98c7474ffcd11d400",
   "tools/rsi/advance/tree43.py": "fe9e2d6c064e37e66172da319b12d6cc3dea072bf395d22443223b4ad2cb0e81",
+  "tools/rsi/advance/worker.py": "d6fe9b40baccc64bc39a2fe08b8c5d9ff83c3c9d4582105e0118ad988395c1f7",
   "tools/rsi/milp/verify.py": "2bdba13ecaa57c1fa70d9446ead5430bfec5df95becdfa6a2626e3bfa324c1ca"
 }
