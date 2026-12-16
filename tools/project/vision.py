@@ -1,12 +1,12 @@
 """What the project is building: three goals and the improvement loop, each with today's standing."""
 
 
-def render(lang, card):
+def render(lang, card, dashboard):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    stages = card['release']['stages']
-    linear, standard, hybrid = stages['25'], stages['37'], card['release']['comparison']['hybrid']
+    metrics = dashboard['comparisons']['copt']['metrics']
+    lp, quality = metrics['lp_opt'], metrics['quality']
     measured = sum(any(c['state'] == 'full' for c in family['cells'].values()) for family in card['families'].values())
     goals = [
         (t('AI improves the solver', '由 AI 改进求解器'),
@@ -21,8 +21,8 @@ def render(lang, card):
         (t('Better than expert-built solvers, and checkable', '超越专家开发的求解器，结果人人可验'),
          t('We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.',
            '与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。'),
-         t(f'On the models COPT ran, v25 proved {linear["optimal"]}/93 LPs optimal. v37 found verified solutions for {standard["feasible"]}/38 MILPs by default and {hybrid["feasible"]}/38 in hybrid mode.',
-           f'在 COPT 实际运行的题中，v25 证明了 {linear["optimal"]}/93 道线性规划题最优。38 道混合整数规划题中，v37 默认模式有 {standard["feasible"]} 道得到经核验的可行解，混合模式有 {hybrid["feasible"]} 道。')),
+         t(f'On the COPT panel the default CLI proved {lp["oa"]}/{lp["total"]} LPs optimal. On MILPs with known optima, OA reached the 1% target on {quality["oa"]}/{quality["total"]} and COPT on {quality["peer"]}/{quality["total"]}. <a href="#gap">Compare results →</a>',
+           f'在 COPT 可运行的题上，默认 CLI 证明 {lp["oa"]}/{lp["total"]} 道线性规划题最优。已知最优值的混合整数题中，OA 达到 1% 目标的有 {quality["oa"]}/{quality["total"]} 道，COPT 有 {quality["peer"]}/{quality["total"]} 道。<a href="#gap">查看对照 →</a>')),
     ]
     cards = ''.join(f'''<article><b aria-hidden="true">{i}</b><h3>{title}</h3><p>{body}</p>
           <p class="oa-now"><span>{t('Today', '现状')}</span>{today}</p></article>''' for i, (title, body, today) in enumerate(goals, 1))

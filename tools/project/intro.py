@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
 
 
-def render(lang, progress):
+def render(lang, progress, dashboard):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -29,14 +29,14 @@ def render(lang, progress):
     card = scorecard.measure()
     latest = card['latest_round']
     lead = f'''<div class="progress-story oa-lead">
-    {vision.render(lang, card)}
+    {vision.render(lang, card, dashboard)}
     {scorecard.render(lang, plan, card)}
   </div>'''
     nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('benchmarks', 'Time', '时限'),
            ('progress', 'Rounds', '逐轮进展'), ('gap', 'Solvers', '求解器对照'),
            ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
-    public = benchmarks.render(lang, resource('benchmarks/' + readme), report, card['families'])
+    public = benchmarks.render(lang, resource('benchmarks/' + readme), report, card['families'], dashboard)
     links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
     languages = ''.join(
         f'<a lang="{locale}" hreflang="{locale}" href="{page}"'
@@ -91,7 +91,8 @@ def render(lang, progress):
         <p class="deck">{t('Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.',
           'Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。')}</p>
         <div class="actions">
-          <a class="button primary" href="#progress">{t(f'All {latest} rounds', f'查看 {latest} 轮进展')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="../comparison/{t('index.html','index.zh-CN.html')}">{t('Compare with COPT', '与 COPT 的差距')} <span aria-hidden="true">→</span></a>
+          <a class="manual" href="#progress">{t(f'All {latest} rounds', f'查看 {latest} 轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">{t('Evaluation scorecard', '评测记分卡')} <span aria-hidden="true">↓</span></a>
         </div>
       </div>

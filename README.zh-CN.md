@@ -1,6 +1,6 @@
 # Optimize Anything
 
-[English](README.md) · **简体中文** &nbsp; | &nbsp; [项目主页](https://smu-diga.github.io/optimize-anything/zh.html) · [使用指南](docs/guide.zh-CN.md) · [开发计划](docs/plan.zh-CN.md) · [文档导航](docs/README.zh-CN.md)
+[English](README.md) · **简体中文** &nbsp; | &nbsp; [项目主页](https://smu-diga.github.io/optimize-anything/zh.html) · [与 COPT 的差距](https://smu-diga.github.io/optimize-anything/docs/comparison/index.zh-CN.html) · [使用指南](docs/guide.zh-CN.md) · [开发计划](docs/plan.zh-CN.md) · [文档导航](docs/README.zh-CN.md)
 
 **AI 能更快地解决经典优化问题，并证明解的质量吗？** 工厂每天生产多少，团队如何分配任务，预算有限时哪些项目值得做？我们希望任何人都能说清自己的决策需求，拿到可执行的方案，并独立核验还有多少改进空间。
 

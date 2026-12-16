@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 494" role="img"
+      font-family="system-ui, sans-serif" fill="#173b34">
+      <title>OA / COPT · 各项达标题数占比</title><desc>LP 最优  OA 89/93  COPT 93/93 · LP 1 秒内最优  OA 69/93  COPT 89/93 · MILP 有可行解  OA 32/36  COPT 33/36 · 解距最优 ≤1%  OA 14/36  COPT 14/36 · 界距最优 ≤1%  OA 10/36  COPT 12/36 · MILP 有定论  OA 10/38  COPT 4/38</desc><rect width="1100" height="494" fill="#ffffff" rx="14"/>
+      <text x="32" y="41" font-weight="700" font-size="24">Optimize Anything × COPT</text>
+      <text x="1064" y="40" text-anchor="end" font-size="17">2026-12-16  ·  93 LP  +  38 MILP  ·  10 s</text>
+      <path d="M32 64 H1068" stroke="#ccd9d4"/>
+      <g transform="translate(0 73)"><polygon fill="#edf3ee" stroke="#c5d6ce" points="270.00,44.00 399.90,119.00 399.90,269.00 270.00,344.00 140.10,269.00 140.10,119.00"/><polygon fill="#f9fbf7" stroke="#c5d6ce" points="270.00,81.50 367.43,137.75 367.43,250.25 270.00,306.50 172.57,250.25 172.57,137.75"/><polygon fill="#edf3ee" stroke="#c5d6ce" points="270.00,119.00 334.95,156.50 334.95,231.50 270.00,269.00 205.05,231.50 205.05,156.50"/><polygon fill="#f9fbf7" stroke="#c5d6ce" points="270.00,156.50 302.48,175.25 302.48,212.75 270.00,231.50 237.52,212.75 237.52,175.25"/><path stroke="#b7ccc3" d="M270 194 L270.00 44.00"/><path stroke="#b7ccc3" d="M270 194 L399.90 119.00"/><path stroke="#b7ccc3" d="M270 194 L399.90 269.00"/><path stroke="#b7ccc3" d="M270 194 L270.00 344.00"/><path stroke="#b7ccc3" d="M270 194 L140.10 269.00"/><path stroke="#b7ccc3" d="M270 194 L140.10 119.00"/><polygon points="270.00,44.00 394.32,122.23 389.08,262.75 270.00,252.33 226.70,219.00 256.33,186.11" fill="#b54c19" fill-opacity="0.13" stroke="#b54c19" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5"/><circle cx="270.00" cy="44.00" r="5.4" fill="white" stroke="#b54c19" stroke-width="3"/><circle cx="394.32" cy="122.23" r="5.4" fill="white" stroke="#b54c19" stroke-width="3"/><circle cx="389.08" cy="262.75" r="5.4" fill="white" stroke="#b54c19" stroke-width="3"/><circle cx="270.00" cy="252.33" r="5.4" fill="white" stroke="#b54c19" stroke-width="3"/><circle cx="226.70" cy="219.00" r="5.4" fill="white" stroke="#b54c19" stroke-width="3"/><circle cx="256.33" cy="186.11" r="5.4" fill="white" stroke="#b54c19" stroke-width="3"/><polygon points="270.00,50.45 366.38,138.35 385.47,260.67 270.00,252.33 233.92,214.83 235.81,174.26" fill="#006b58" fill-opacity="0.13" stroke="#006b58" stroke-width="3" stroke-linejoin="round" /><rect x="266.00" y="46.45" width="8" height="8" fill="#006b58"/><rect x="362.38" y="134.35" width="8" height="8" fill="#006b58"/><rect x="381.47" y="256.67" width="8" height="8" fill="#006b58"/><rect x="266.00" y="248.33" width="8" height="8" fill="#006b58"/><rect x="229.92" y="210.83" width="8" height="8" fill="#006b58"/><rect x="231.81" y="170.26" width="8" height="8" fill="#006b58"/><text x="259" y="198.0" font-size="13" text-anchor="end" fill="#48615a" stroke="#fff" stroke-width="3" paint-order="stroke">0%</text><text x="259" y="160.5" font-size="13" text-anchor="end" fill="#48615a" stroke="#fff" stroke-width="3" paint-order="stroke">25%</text><text x="259" y="123.0" font-size="13" text-anchor="end" fill="#48615a" stroke="#fff" stroke-width="3" paint-order="stroke">50%</text><text x="259" y="85.5" font-size="13" text-anchor="end" fill="#48615a" stroke="#fff" stroke-width="3" paint-order="stroke">75%</text><text x="259" y="48.0" font-size="13" text-anchor="end" fill="#48615a" stroke="#fff" stroke-width="3" paint-order="stroke">100%</text><text x="270" y="23" text-anchor="middle" font-size="16" font-weight="600">LP 最优</text><text x="437" y="85" text-anchor="middle" font-size="16" font-weight="600">LP 1 秒内最优</text><text x="437" y="311" text-anchor="middle" font-size="16" font-weight="600">MILP 有可行解</text><text x="270" y="377" text-anchor="middle" font-size="16" font-weight="600">解距最优 ≤1%</text><text x="103" y="311" text-anchor="middle" font-size="16" font-weight="600">界距最优 ≤1%</text><text x="103" y="85" text-anchor="middle" font-size="16" font-weight="600">MILP 有定论</text></g>
+      <g font-size="16" font-weight="600"><text x="552" y="106">目标</text>
+      <text x="830" y="106" text-anchor="end" fill="#006b58">■ OA</text>
+      <text x="938" y="106" text-anchor="end" fill="#a94718">○ COPT</text>
+      <text x="1060" y="106" text-anchor="end">差值 / 百分点</text></g><g font-size="17"><text x="552" y="139">LP 最优</text>
+          <text x="830" y="139" text-anchor="end" fill="#006b58">89/93</text>
+          <text x="938" y="139" text-anchor="end" fill="#a94718">93/93</text>
+          <text x="1060" y="139" text-anchor="end">-4.3</text>
+          <path d="M552 153 H1060" stroke="#e0e9e4"/></g><g font-size="17"><text x="552" y="187">LP 1 秒内最优</text>
+          <text x="830" y="187" text-anchor="end" fill="#006b58">69/93</text>
+          <text x="938" y="187" text-anchor="end" fill="#a94718">89/93</text>
+          <text x="1060" y="187" text-anchor="end">-21.5</text>
+          <path d="M552 201 H1060" stroke="#e0e9e4"/></g><g font-size="17"><text x="552" y="235">MILP 有可行解</text>
+          <text x="830" y="235" text-anchor="end" fill="#006b58">32/36</text>
+          <text x="938" y="235" text-anchor="end" fill="#a94718">33/36</text>
+          <text x="1060" y="235" text-anchor="end">-2.8</text>
+          <path d="M552 249 H1060" stroke="#e0e9e4"/></g><g font-size="17"><text x="552" y="283">解距最优 ≤1%</text>
+          <text x="830" y="283" text-anchor="end" fill="#006b58">14/36</text>
+          <text x="938" y="283" text-anchor="end" fill="#a94718">14/36</text>
+          <text x="1060" y="283" text-anchor="end">0.0</text>
+          <path d="M552 297 H1060" stroke="#e0e9e4"/></g><g font-size="17"><text x="552" y="331">界距最优 ≤1%</text>
+          <text x="830" y="331" text-anchor="end" fill="#006b58">10/36</text>
+          <text x="938" y="331" text-anchor="end" fill="#a94718">12/36</text>
+          <text x="1060" y="331" text-anchor="end">-5.6</text>
+          <path d="M552 345 H1060" stroke="#e0e9e4"/></g><g font-size="17"><text x="552" y="379">MILP 有定论</text>
+          <text x="830" y="379" text-anchor="end" fill="#006b58">10/38</text>
+          <text x="938" y="379" text-anchor="end" fill="#a94718">4/38</text>
+          <text x="1060" y="379" text-anchor="end">+15.8</text>
+          <path d="M552 393 H1060" stroke="#e0e9e4"/></g><g font-size="15" fill="#425e55">
+      <text x="552" y="426">每次重复都须达标。仅比较本次 COPT 许可允许的模型。</text>
+      <text x="552" y="455">OA 核验精确证书。COPT 为数值报告。有定论指最优或不可行。</text></g></svg>

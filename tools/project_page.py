@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 from rsi.reports import history_path, progress, proof_rounds, release, v5_report, v6_report, v7_report
 from scaling import round4
-from project import intro, impact
+from project import intro, impact, comparison
 from project import benchmarks as project_benchmarks
 from project import matched as project_matched
 from project import roadmap as project_roadmap
@@ -98,6 +98,7 @@ def publish_tree(dest, pages):
                   'rsi-tracks/results.csv', 'rsi-tracks/summary.json', 'rsi-tracks/schedule.csv',
                   'project/StE01.lean', 'project/KnapsackV5.lean', 'project/NetlibV6.lean',
                   'project/IntegerV7.lean', 'project/PackingV8.lean', 'project/MixedV10.lean', 'project/validation.css',
+                  *('comparison/'+item for item in comparison.ASSETS),
                   *('benchmarks/'+item for item in project_benchmarks.ASSETS),
                   *(f'rsi-v{v}/'+item for v in (12, 14, 16, 19, 21, 23)
                     for item in ('results.csv','summary.json','protocol.json','run.json','trials.jsonl.gz',
@@ -180,6 +181,7 @@ def main():
             raise SystemExit('Stale scorecard.json. Run python3 tools/project_page.py')
         project_scorecard.OUTPUT.parent.mkdir(exist_ok=True)
         project_scorecard.OUTPUT.write_text(feedback)
+    dashboard = comparison.build(check=args.check)
     pages = {}
     for lang, (filename, _) in PAGES.items():
         old = (ROOT / filename).read_text()
@@ -194,7 +196,9 @@ def main():
                 if args.check:
                     raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
                 sheet.write_text(chart)
-        pages[lang] = intro.render(lang, progress.render(lang, homepage=True, roadmap=project_roadmap.render))
+        story = progress.render(lang, homepage=True, roadmap=project_roadmap.render,
+                                preview=comparison.preview(lang, dashboard))
+        pages[lang] = intro.render(lang, story, dashboard)
         if args.check and old != pages[lang]:
             raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')
     if not args.check:

@@ -36,7 +36,8 @@
         <h1>Can AI design<br><em>a better solver?</em></h1>
         <p class="deck">Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.</p>
         <div class="actions">
-          <a class="button primary" href="#progress">All 38 rounds <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="../comparison/index.html">Compare with COPT <span aria-hidden="true">→</span></a>
+          <a class="manual" href="#progress">All 38 rounds <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">Evaluation scorecard <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -86,7 +87,7 @@
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>AI improves the solver</h3><p>AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.</p>
           <p class="oa-now"><span>Today</span>After 38 rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
           <p class="oa-now"><span>Today</span>Only 2 of the 6 families have at least one fully measured dimension.</p></article><article><b aria-hidden="true">3</b><h3>Better than expert-built solvers, and checkable</h3><p>We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.</p>
-          <p class="oa-now"><span>Today</span>On the models COPT ran, v25 proved 89/93 LPs optimal. v37 found verified solutions for 32/38 MILPs by default and 33/38 in hybrid mode.</p></article></div>
+          <p class="oa-now"><span>Today</span>On the COPT panel the default CLI proved 89/93 LPs optimal. On MILPs with known optima, OA reached the 1% target on 14/36 and COPT on 14/36. <a href="#gap">Compare results →</a></p></article></div>
       <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.en.md">Algorithm proofs in Lean ↗</a>
         The finite-domain solver returns a global minimum whenever one exists. Lean checks selected v35–v38 rules and functions extracted from Rust and Python. Linear certificate checks now promote overflowing arithmetic to arbitrary precision. Full CLI verification remains open.</p>
       <div class="oa-loop-frame">
@@ -162,7 +163,10 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
-      <h3>Release CLI · 10 seconds per MPS model</h3>
+      <h3>2026-12-16 · Default Release CLI · cold starts</h3>
+      <p>Across 98 LPs, 69 returned a verified optimum within one second and 91 within ten. In ten seconds the CLI proved 8 of 95 MILPs optimal and 2 infeasible. Every repeat must qualify.
+        <a href="../comparison/index.html">Compare COPT and HiGHS →</a></p>
+      <h3>Earlier release experiments · 10 seconds per MPS model</h3>
       <p>On models COPT ran, <b>v25 proved 89/93 LPs optimal</b>. On 38 MILPs, <b>v37 proved 8 optimal and 2 infeasible</b> by default. It found 32/38 feasible solutions, with 15/36 within 1% of the reference.</p>
       <p>In a separate run on the same MILPs, <code>--hybrid</code> found 33/38 feasible solutions, 18/36 within 1% of reference costs, 8 verified optima and 2 proofs of infeasibility.</p>
       <p><b>v38 tested 31 additional MILPs separately.</b> Default search established 26 finite lower bounds and found 14 feasible points. Hybrid search found 17 feasible points.
@@ -503,7 +507,13 @@
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">05 / Solver comparison</span>
       <h2 id="gap-title">How do we compare with other solvers?</h2>
-      <h3 id="mps-comparison">10 seconds on models COPT ran</h3>
+      <div class="oa-benchmark">
+      <b>2026-12-16 · Release CLI 0.1.0 · 1,443 attempts</b>
+      <p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p>
+      <a href="../comparison/index.html"><img src="../comparison/copt.svg" loading="lazy" width="1100" height="494"
+        alt="Radar and counts on the COPT panel"></a>
+      <a class="button primary" href="../comparison/index.html">Explore the comparison and next steps →</a>
+      </div><h3>Earlier release experiments by RSI round</h3><h3 id="mps-comparison">10 seconds on models COPT ran</h3>
       <p>The CLI checks solutions and proofs exactly. COPT 9.0.1 reported numerical results in an earlier run on the same machine. All inputs were known.</p>
       <div class="oa-pair oa-current"><div><div><table class="oa-match"><caption>Netlib · LP</caption>
             <thead><tr><th scope="col">Method</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT report</th><td>93/93</td></tr></tbody></table></div>

@@ -1,0 +1,366 @@
+"""Generate the bilingual comparison and the homepage preview from the same measurements."""
+from collections import Counter
+from html import escape
+import json
+
+from . import gap_chart, gap_features, gap_scores
+
+DATA = gap_scores.DATA
+SITE = 'https://smu-diga.github.io/optimize-anything/'
+REPO = 'https://github.com/SMU-DIGA/optimize-anything/'
+SRC = REPO + 'blob/main/'
+PAGES = {'en': 'index.html', 'zh': 'index.zh-CN.html'}
+CHARTS = {'en': 'copt.svg', 'zh': 'copt.zh-CN.svg'}
+ASSETS = [*PAGES.values(), *CHARTS.values(), 'summary.json', 'models.csv', 'dashboard.css', 'dashboard.js']
+
+
+def findings(lang, data):
+    t = gap_chart.words(lang)
+    copt = data['comparisons']['copt']
+    lp, mip = copt['metrics']['lp_opt'], copt['metrics']['quality']
+    large = data['scale']['expanded']
+    return t(f'On the {lp["total"]} LPs COPT could run, OA proved {lp["oa"]} optimal and COPT reported {lp["peer"]}. '
+             f'On the {mip["total"]} shared MILPs with known optima, OA reached the 1% target on {mip["oa"]} '
+             f'and COPT on {mip["peer"]}. Only {mip["both"]} overlapped. '
+             f'On {large["known"]} larger MILPs outside the license, OA met that target on '
+             f'<strong>{large["oa"]["quality"]}/{large["known"]}</strong> and HiGHS on {large["highs"]["quality"]}/{large["known"]}.',
+             f'同测 {lp["total"]} 道线性规划题，OA 证明 {lp["oa"]} 道最优，COPT 报告 {lp["peer"]} 道最优。'
+             f'同测的 {mip["total"]} 道已知最优值的混合整数题中，达到 1% 目标的有 OA {mip["oa"]} 道、'
+             f'COPT {mip["peer"]} 道，重合 {mip["both"]} 道。'
+             f'换到 COPT 许可外的 {large["known"]} 道已知最优值的大题，'
+             f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
+
+
+def preview(lang, data):
+    t = gap_chart.words(lang)
+    page = '../comparison/' + PAGES[lang]
+    title = t('Explore the comparison and next steps', '查看完整差距分析与改进顺序')
+    return f'''<div class="oa-benchmark">
+      <b>{data['date']} · Release CLI {data["versions"]["oa"]} · {data["trials"]:,} {t("attempts", "次尝试")}</b>
+      <p>{findings(lang, data)}</p>
+      <a href="{page}"><img src="../comparison/{CHARTS[lang]}" loading="lazy" width="1100" height="494"
+        alt="{t('Radar and counts on the COPT panel', 'COPT 同题雷达图与达标题数')}"></a>
+      <a class="button primary" href="{page}">{title} →</a>
+      </div><h3>{t('Earlier release experiments by RSI round', '此前各轮 RSI 的发布版实验')}</h3>'''
+
+
+def compare(lang, data):
+    t = gap_chart.words(lang)
+    panels = data['comparisons']
+    c, full = panels['copt'], panels['highs']
+    refused_lp, refused_mip = full['lp'] - c['lp'], full['mip'] - c['mip']
+    toggles = ''.join(f'<button data-panel="{key}" aria-controls="panel-{key}" '
+                      f'aria-pressed="{str(key == "copt").lower()}">{label}</button>'
+                      for key, label in gap_chart.names(lang).items())
+    return f'''<section class="box" id="compare">
+      <div class="bar"><h2>{t('How often did each solver meet the target?', '同一道题，双方各有多少达标？')}</h2>
+      <div class="tabs" role="group" aria-label="{t("Comparator","选择对照方")}">{toggles}</div></div>
+      <p class="sub">{t(f'COPT and Best observed use the same subset. The local COPT license blocked {refused_lp} LPs and {refused_mip} MILPs, including all {data["scale"]["expanded"]["total"]} larger additions. Select HiGHS for the full set. Every repeat must pass.',
+      f'COPT 与实测最佳使用相同子集。受本机许可限制，COPT 未跑 {refused_lp} 道 LP、{refused_mip} 道 MILP，含全部 {data["scale"]["expanded"]["total"]} 道新增大题。选 HiGHS 查看全部题目。每题所有重复均达标才计入。')}</p>
+      {''.join(gap_chart.render(lang, peer, p) for peer, p in panels.items())}
+      <p class="note">{t('Further out is better. The 1% targets compare cost and bound separately with the optimum. When its magnitude is below 1, the limit is 0.01 in absolute units. A conclusion means optimal or infeasible. OA checks exact certificates. Peers report numerical results.',
+         '越靠外达标率越高。两个 1% 指标分别对照公开最优值。最优值绝对值低于 1 时，要求绝对误差不超过 0.01。“有定论”指最优或不可行。OA 复验精确证书，对照方采用其数值报告。')}</p>
+      </section>'''
+
+
+def size_table(lang, data):
+    t = gap_chart.words(lang)
+    s = data['scale']
+    names = dict(base=t('Original set', '原有样本'), expanded=t('Larger models', '扩大规模后新增'), all=t('Combined', '合计'))
+    head = [t('MILP sample', 'MILP 样本'), t('Feasible', '有可行解'), t('Cost within 1%', '解距最优 ≤1%'),
+            t('Bound within 1%', '界距最优 ≤1%'), t('Concluded', '最优或不可行')]
+    body = []
+    for cohort, group in s.items():
+        cells = []
+        for key in ('point', 'quality', 'dual', 'closed'):
+            n = group['total' if key == 'closed' else 'known']
+            counts = [group[e][key] for e in ('oa', 'highs')]
+            pair = ''.join(f'<span class="{e}">{v}/{n}<i style="width:{v*100/n:.2f}%"></i></span>'
+                           for v, e in zip(counts, ('oa', 'peer')))
+            cells.append(f'<td>{pair}</td>')
+        body.append(f'<tr><th scope="row"><button class="jump" data-pick="{cohort}">{names[cohort]} '
+                    f'· {group["total"]} ↘</button></th>{"".join(cells)}</tr>')
+    a = s['all']
+    retained = data['scope']['mip']
+    n, m = s['base'], s['expanded']
+    return f'''<section id="scale"><div class="kicker">01 / {t("Scale", "规模")}</div>
+      <h2>{t(f'From {n["oa"]["point"]}/{n["known"]} to {m["oa"]["point"]}/{m["known"]} with a feasible solution',
+            f'扩大规模后，稳定有解从 {n["oa"]["point"]}/{n["known"]} 降至 {m["oa"]["point"]}/{m["known"]}')}</h2>
+      <p>{t(f'We selected all {a["total"]} MIPLIB models within the CLI row and column limits. The remaining {retained["total"] - retained["done"]} were outside those limits. The two groups contain different models, so the difference also reflects problem mix.',
+         f'在 MIPLIB 中，行列数符合 CLI 限制的 {a["total"]} 题全部纳入，其余 {retained["total"] - retained["done"]} 题超出限制。两组题型也有差异，不能把落差全部归因于规模。')}</p>
+      <div class="box"><div class="key"><span class="oa">■ Optimize Anything</span><span class="peer">■ HiGHS</span></div>
+      <div class="scroll"><table class="scale"><thead><tr>{''.join(f'<th>{label}</th>' for label in head)}</tr></thead>
+      <tbody>{''.join(body)}</tbody></table></div>
+      <p class="note">{t(f'Feasibility and both 1% columns exclude {a["total"]-a["known"]} known infeasible cases. The final column includes them. {a["oa"]["rejected"]} CLI input rejections stay in the sample. OA returned a solution on only some repeats on {a["oa"]["partial"]} models. HiGHS did so on {a["highs"]["partial"]}.',
+          f'前三项排除 {a["total"]-a["known"]} 道已知不可行题，最后一项包含它们。分母保留 CLI 读入失败的 {a["oa"]["rejected"]} 题。仅部分重复能得出可行解的题，OA 有 {a["oa"]["partial"]} 道，HiGHS 有 {a["highs"]["partial"]} 道。')}</p></div></section>'''
+
+
+def stages(lang):
+    t = gap_chart.words(lang)
+    return {
+        'quality': (t('Improve a feasible solution', '降低已有可行解的成本'),
+                    t('Try local branching and fix-and-optimize. Keep improvements only after exact checks. Count how many cross the 1% line in all three runs.',
+                      '尝试局部分支和分块固定优化，改进后做精确复验。统计三次都进入最优值 1% 内的新增题数。')),
+        'point': (t('Find a first solution reliably', '稳定找到首个可行解'),
+                  t('Refine rounding, constraint repair and the feasibility pump. Track new three-run successes within ten seconds.',
+                    '改进舍入后的约束修复和已有的可行性泵。检查有多少题能在三次运行中都于十秒内给出可行解。')),
+        'bound': (t('Close the gap on near-optimal solutions', '为接近最优的解收紧下界'),
+                  t('Try stronger valid inequalities and replayable branching. Require the solver’s own bound gap to fall to 1% or less.',
+                    '尝试更强的有效不等式和可复验分支。在保留好解的前提下，把自身上下界差收紧到 1% 以内。')),
+        'proof': (t('Finish the optimality proof', '补齐最优证明'),
+                  t('Check exact dual recovery and integer rounding. Require matching bounds in every run.',
+                    '检查对偶恢复和整数舍入，要求每次上下界精确相等。')),
+        'input': (t('Read more models', '让更多题能读入'),
+                  t('Handle the BOUNDS syntax in leo1, stream large files and measure peak memory before lifting limits. Verify model hashes and dimensions.',
+                    '兼容 leo1 的 BOUNDS 写法，改用流式读入，先测峰值内存再调上限。核对模型摘要与行列数。')),
+        'lp': (t('Recover more LP optima', '提高 LP 最优证书恢复率'),
+               t('Separate timeouts from reconstruction failures. Profile basis recovery and check exact primal and dual equality.',
+                 '分开追踪超时和重建失败。测量基恢复耗时，并复验原始、对偶目标精确相等。')),
+        'infeasible': (t('Prove infeasibility', '证明不可行'),
+                       t('Export a checkable contradiction or a complete branch tree. A timeout never counts as a proof.',
+                         '导出可复验的矛盾证据或完整分支树。超时不算证明。')),
+        'closed': (t('Concluded', '已有定论'), ''),
+    }
+
+
+def roadmap(lang, data, rows):
+    t = gap_chart.words(lang)
+    counts = data['stages']
+    cards = []
+    for k, (label, text) in stages(lang).items():
+        if k == 'closed' or not counts.get(k):
+            continue
+        models = [r['name'] for r in rows if r['stage'] == k]
+        cards.append(f'''<article><button class="jump" data-pick="stage-{k}">{label}
+          <b>{counts[k]} ↘</b></button><p>{text}</p><small>{' · '.join(map(escape, models[:3]))}</small></article>''')
+    total = len(rows) - counts['closed']
+    current = data['scale']['all']
+    target = data['scale']['expanded']
+    metrics = data['comparisons']['copt']['metrics']
+    missed = ', '.join(metrics['quality']['behind'])
+    priority = t(
+        f'Target the {len(metrics["quality"]["behind"])} cases where only COPT reached 1% ({missed}). '
+        f'The next benchmark is to raise OA from {current["oa"]["quality"]} to the HiGHS count of '
+        f'{current["highs"]["quality"]}/{current["known"]} on the full set, including at least '
+        f'{target["highs"]["quality"]}/{target["known"]} on the larger set. Retain all {counts["closed"]} verified conclusions.',
+        f'先复查仅 COPT 达到 1% 目标的 {len(metrics["quality"]["behind"])} 题（{missed}）。'
+        f'建议以本次 HiGHS 为下一阶段目标，将全部已知最优整数题的达标数从 {current["oa"]["quality"]} 提至 '
+        f'{current["highs"]["quality"]}/{current["known"]}，其中新增大题至少 {target["highs"]["quality"]}/{target["known"]}。'
+        f'同时保住已有的 {counts["closed"]} 道可核验结论。')
+    speed = metrics['lp_fast']
+    latency = t(f'In parallel, profile startup, parsing and certificate recovery on the {len(speed["behind"])} LPs '
+                f'where only COPT finished optimally within one second. Aim for {speed["peer"]}/{speed["total"]} '
+                'without losing any ten-second optima.',
+                f'并行排查仅 COPT 在一秒内得出最优结果的 {len(speed["behind"])} 道 LP，分段计时启动、解析和证书恢复。'
+                f'争取一秒内达到 {speed["peer"]}/{speed["total"]}，保留十秒内已证明的全部最优结果。')
+    return f'''<section id="next"><div class="kicker">02 / {t("Next experiments","下一步")}</div>
+      <h2>{t('Improve incumbents first, then expand coverage', '先改进已有解，再扩大稳定有解的范围')}</h2>
+      <p>{t(f'Of {len(rows)} models, {counts["closed"]} have a verified conclusion. Each of the other {total} appears once below by first unmet target. Select a count for examples. These are proposed experiments. Recheck on unseen models before promotion.',
+          f'{len(rows)} 道题中有 {counts["closed"]} 道已有可核验的定论。其余 {total} 道按首个未达到的目标各归一类。点击可查看具体题目。以下是建议实验，合入前还需在未参与开发的新题上复测。')}</p>
+      <aside><b>{t("Proposed acceptance criteria", "建议验收目标")}</b><p>{priority}</p>
+        <p>{latency}</p><div class="costs">
+        <button data-pick="copt-quality">{t("Inspect cost misses", "查看成本落后题")} ↘</button>
+        <button data-pick="copt-lp_fast">{t("Inspect slow LPs", "查看一秒内未达标题")} ↘</button>
+        </div></aside>
+      <div class="cards">{''.join(cards)}</div></section>'''
+
+
+def families(lang, data):
+    t = gap_chart.words(lang)
+    scope = []
+    for key, s in data['scope'].items():
+        value = t('No CLI', '无 CLI') if s['done'] is None else f'{s["done"]}/{s["total"]}'
+        bar = '' if s['done'] is None else f'<i style="width:{s["done"]*100/s["total"]:.2f}%"></i>'
+        extra = f' · <a href="{SRC+s["extra_path"]}">XML100</a>' if 'extra_path' in s else ''
+        scope.append(f'''<tr><th><a href="{SRC+s["path"]}">{s["name"].split(" + ")[0]}</a>{extra}</th>
+          <td><strong>{value}</strong><div class="meter">{bar}</div></td><td>{s["note"][lang]}</td></tr>''')
+    more = []
+    kinds = dict(screen=t('Size screen', '规模筛查'), release=t('Release', '发布版'), research=t('Research', '研究版'))
+    for item in data['families']:
+        metrics = ''.join(f'<li><span>{kinds[m["kind"]]} · {m["label"][lang]}</span> '
+                          f'<b>{m["done"]}/{m["total"]} {m["unit"][lang]}</b></li>' for m in item['metrics'])
+        links = ' · '.join(f'<a href="{SRC + src["path"]}">{src["label"][lang]}</a>' for src in item['sources'])
+        more.append(f'''<details><summary><b>{item['title'][lang]}</b> {item["headline"][lang]}</summary>
+            <small>{item["status"][lang]}</small><ul>{metrics}</ul><p>{item["gap"][lang]}</p><p>{item["action"][lang]}</p>
+            <small>{links}</small></details>''')
+    return f'''<section id="scope"><div class="kicker">03 / {t("Coverage","能力边界")}</div>
+      <h2>{t('Which problems even fit?', '哪些问题连规模门槛都过不了？')}</h2>
+      <p>{t('These are upper limits on eligibility from catalogue dimensions. Parsing, memory use and solving can reduce coverage further. Only LP and MILP were timed against commercial software.',
+            '这里只按目录中的规模信息计算最多能容纳多少题。实际读入、内存和求解还会进一步限制覆盖。只有 LP 和 MILP 做了本轮商业求解器同题计时。')}</p>
+      <div class="box"><div class="scroll"><table class="sizes"><thead><tr>
+      <th>{t('Catalogue', '题库')}</th><th>{t('At most','最多符合')}</th><th>{t('Screen', '筛查条件')}</th></tr></thead>
+      <tbody>{''.join(scope)}</tbody></table></div>
+      <h3>{t('Other problem families · archived evidence', '其他四类问题 · 展开查看已有证据')}</h3>{''.join(more)}</div>
+      </section><section id="features"><div class="kicker">04 / {t("Product features","产品功能")}</div>
+      <h2>{t('What does the CLI still lack?', '与商用产品相比，CLI 还缺什么？')}</h2>
+      <p>{t('Compare the documented COPT 9.0 interfaces with public commands and model types at the tested revision. A missing switch says nothing about internal routines or their speed.',
+            '按 COPT 9.0 官方手册，对照实测版本公开的命令与模型类型。缺少公开入口不能用来推断内部算法是否存在或运行快慢。')}</p>
+      <div class="box">{gap_features.render(lang)}</div></section>'''
+
+
+def endpoint(lang, result):
+    t = gap_chart.words(lang)
+    if not result['licensed']:
+        return t('License limit', '许可受限')
+    if result['reason']:
+        return {'file_limit': t('File too large', '文件超限'), 'dimension_limit': t('Size limit', '规模超限'),
+                'unsupported_bound': t('Bounds syntax', '变量界格式')}[result['reason']]
+    if result['infeasible']:
+        return t('Infeasible', '不可行')
+    if result['optimal']:
+        title = t('Optimal', '最优')
+    elif result['point']:
+        title = t('Feasible', '可行')
+    elif result['points']:
+        title = t('Some runs only', '部分有解')
+    elif result['bounded']:
+        title = t('Bound only', '仅有界')
+    elif 'wall_limit' in result['status'] or 'time_limit' in result['status']:
+        title = t('Time limit', '超时')
+    else:
+        title = t('No claim', '无结论')
+    value = ''
+    if result['upper'] is not None:
+        value = f' {float(result["upper"]):.7g}'
+    if result['lower'] is not None and not result['optimal']:
+        value += f'<small>{t("Bound","下界")} {float(result["lower"]):.7g}</small>'
+    return title + value
+
+
+def filters(lang, data, rows):
+    t = gap_chart.words(lang)
+    picks = {'': t('All models', '全部题目'), 'lp': 'Netlib', 'all': 'MIPLIB',
+             'base': t('Original MILPs', '原有 MILP'), 'expanded': t('Larger MILPs', '新增大题'),
+             'refused': t('COPT license limit', 'COPT 许可受限'), 'unstable': t('OA status changed', 'OA 状态波动')}
+    picks.update({'stage-' + k: v[0] for k, v in stages(lang).items() if k in data['stages']})
+    members = {r['name']: [r['cohort'], 'all' if r['family'] == 'mip' else 'lp', 'stage-' + r['stage']]
+               for r in rows}
+    for r in rows:
+        if not r['copt']['licensed']:
+            members[r['name']].append('refused')
+        if r['oa']['unstable']:
+            members[r['name']].append('unstable')
+    for peer, name in gap_chart.names(lang).items():
+        record = data['comparisons'][peer]
+        for metric, item in record['metrics'].items():
+            for side, label in [('behind', t('OA missed', '仅对照达标')), ('ahead', t('OA only', '仅 OA 达标'))]:
+                if not item[side]:
+                    continue
+                key = f'{peer}-{metric}' + ('' if side == 'behind' else '-ahead')
+                picks[key] = f'{name} · {gap_chart.labels(lang)[metric]} · {label}'
+                for model in item[side]:
+                    members[model].append(key)
+        for key, label in costs(lang).items():
+            if record.get('cost', {}).get(key):
+                picks[f'{peer}-{key}'] = f'{name} · {label}'
+                for r in rows:
+                    if r[peer + '_cost'] == key:
+                        members[r['name']].append(f'{peer}-{key}')
+    counts = Counter(k for keys in members.values() for k in set(keys))
+    counts[''] = len(rows)
+    options = ''.join(f'<option value="{key}">{label} ({counts[key]})</option>' for key, label in picks.items())
+    return members, options
+
+
+def costs(lang):
+    t = gap_chart.words(lang)
+    return dict(win=t('OA cheaper', 'OA 成本低'), tie=t('Tied', '成本持平'), loss=t('OA costlier', 'OA 成本高'),
+                oa_only=t('OA alone feasible', '仅 OA 稳定有解'), peer_only=t('Peer alone feasible', '仅对照稳定有解'),
+                neither=t('Neither consistently feasible', '双方均未稳定有解'))
+
+
+def explorer(lang, data, rows):
+    t = gap_chart.words(lang)
+    members, options = filters(lang, data, rows)
+    results = []
+    for r in rows:
+        name = escape(r['name'])
+        ref = t('Infeasible', '不可行') if r['reference'] == 'inf' else (
+            '—' if r['value'] is None else f'{float(r["value"]):.7g}')
+        cells = ''.join(f'<td>{endpoint(lang, r[e])}<small>{r[e]["median_ms"]:g} ms</small></td>'
+                        if r[e]['licensed'] else f'<td>{endpoint(lang, r[e])}</td>' for e in gap_scores.ENGINES)
+        err = r['oa']['error']
+        quality = '—' if err is None else f'{float(err)*100:.3g}%'
+        tags = ' '.join(sorted(set(members[r['name']])))
+        results.append(f'''<tr data-tags="{tags}" data-name="{name}"><th scope="row">{name}
+          <small>{'LP' if r['family']=='lp' else 'MILP'} · {r["variables"]} × {r["constraints"]}</small></th>
+          <td>{ref}</td>{cells}<td>{quality}</td><td>{stages(lang)[r["stage"]][0]}</td></tr>''')
+    return f'''<section id="cases"><div class="kicker">05 / {t("Model explorer","逐题复核")}</div>
+      <div class="bar"><h2>{t("Look up a model", "定位到具体题目")}</h2><a href="models.csv" download>{t("Download CSV", "下载逐题 CSV")} ↓</a></div>
+      <div class="box"><div class="controls">
+      <select id="pick" aria-label="{t('Filter models','筛选题目')}">{options}</select>
+      <input type="search" id="search" aria-label="{t('Model name','题目名称')}" placeholder="{t('Model name','搜索题名')}">
+      <button id="clear">{t('Reset', '重置')}</button><output id="count">{len(rows)} / {len(rows)}</output></div>
+      <p class="note">{t('Columns × rows. Worst cost and weakest bound over repeats, median wall time. An optimal result has matching bounds within the solver’s tolerance. OA error is the scaled distance to the reference. Times on rejections measure input handling.',
+         '题名下为列数 × 行数。显示各次中最高成本、最弱下界和耗时中位数。最优时上下界在各自容差内相等。OA 误差按参考值归一化。拒收耗时只反映读入过程。')}</p>
+      <div class="scroll ledger" tabindex="0"><table><thead><tr><th>{t('Model', '题名')}</th><th>{t('Reference', '参考值')}</th>
+        <th class="oa">OA</th><th>COPT</th><th>HiGHS</th><th>{t('OA error', 'OA 误差')}</th><th>{t('OA next step', 'OA 下一步')}</th>
+        </tr></thead><tbody>{''.join(results)}</tbody></table>
+        <p id="empty" hidden>{t("No matching models. Clear the filters and try again.", "没有符合条件的题目，请重置筛选。")}</p>
+      </div></div></section>'''
+
+
+def methodology(lang, data):
+    t = gap_chart.words(lang)
+    v = data['versions']
+    links = [(f'{REPO}tree/{data["git"]}', data['git'][:7]),
+             (SRC+'docs/comparison/'+t('README.md','README.zh-CN.md'), t('Reproduce', '复现方法')),
+             ('summary.json', t('Summary JSON', '汇总 JSON')), ('models.csv', t('Models CSV', '逐题 CSV')),
+             (CHARTS[lang], t('Chart SVG', '雷达图 SVG')), (REPO+'tree/main/docs/comparison', t('Trials & proofs', '原始记录与证书')),
+             (SRC+'tools/project/gap_scores.py', t('Scoring code', '计分代码'))]
+    source = '<a href="https://miplib.zib.de/">MIPLIB 2017</a>'
+    archive = f'<a href="{SRC}docs/rsi-v19/results.csv">v19</a> + <a href="{SRC}docs/rsi-v38/reference.csv">v38</a>'
+    return f'''<section id="method"><div class="kicker">06 / {t("Method","方法")}</div>
+      <h2>{t('What this test establishes', '如何复核，结论适用到哪里')}</h2>
+      <p>{t(f'Release CLI {v["oa"]} in default MPS mode uses HiGHS for continuous relaxations. Integer search via --hybrid was off. COPT {v["copt"]} ran in size-limited mode. HiGHS {v["highs"]} also ran independently as an open-source baseline. The tested models include development cases. These results cannot establish the global state of the art.',
+          f'Release CLI {v["oa"]} 用默认 MPS 模式，由 HiGHS 求连续松弛。未开 --hybrid 整数搜索。COPT {v["copt"]} 有许可规模限制。HiGHS {v["highs"]} 也单独作为开源基线运行。样本包含开发时用过的题，无法推断全球 SOTA 排名。')}</p>
+      <p>{t('Apple M2 Pro, one solver thread per process, three queues per engine with overlapping campaigns. Two cold starts per LP and three per MILP. The 10 s wall limit includes startup, parsing and return, including OA export. Peer workers reserve 0.5 s for shutdown. Input staging and separate proof replay are outside the clock. Timings depend on competing load. Medians use per-model medians.',
+          'Apple M2 Pro，每个进程求解单线程，各引擎三队列，测试时段有重叠。LP 冷启动两次，MILP 三次。10 秒墙钟包括启动、解析和返回，OA 计入证书导出。对照程序为退出预留 0.5 秒。输入准备和独立复验不计时。负载会影响速度，耗时先逐题取中位数，再跨题取中位数。')}</p>
+      <p>{t(f'Frozen {source} references ({archive}) were used only after solving. LP references are earlier exact certificates where available. The 1% test uses |x − r| / max(1, |r|) ≤ 0.01. Use the published optimum as r for cost and bound, and the solver’s own cost for the gap between its endpoints. An objective tie uses the same scale with the peer cost as r and a threshold of 10⁻⁶.',
+          f'{source} 的冻结参考值（{archive}）只在求解后用于评分。LP 参考值来自已有的精确证书，缺失处留空。1% 指 |x − r| / max(1, |r|) ≤ 0.01。解和下界对照公开最优值 r，自身上下界差用本方成本作 r。目标值持平取对照方成本为 r，阈值为 10⁻⁶。')}</p>
+      <p>{t(f'All {data["proofs"]} distinct OA certificates were replayed on original inputs. This verifies individual claims. It leaves whole-program equivalence between Rust, Python and Lean open. Peer optima use numerical tolerances. No peer certificate is assumed.',
+          f'OA 去重后的 {data["proofs"]} 份证书均在原始输入上回放通过。验证范围是这些实例的结论，Rust、Python 与 Lean 整个实现的等价性仍待证明。对照方按数值容差报告，未声称其结果带精确证书。')}</p>
+      <div class="downloads">{''.join(f'<a href="{p}">{label} ↗</a>' for p, label in links)}</div></section>'''
+
+
+def page(lang, data, rows):
+    t = gap_chart.words(lang)
+    title = t('How close are we to COPT?', '离 COPT 还有多远？')
+    links = [('compare', t('Comparison','同题对照')), ('scale', t('Scale','规模')),
+             ('next', t('Next steps','下一步')), ('scope', t('Coverage','能力')), ('features', t('Features','功能')),
+             ('cases', t('Models','逐题')), ('method', t('Method','方法'))]
+    intro = t('LP coverage is close. Integer solutions need work.', '线性规划接近，<span>大规模整数题差距明显</span>')
+    return f'''<!doctype html>
+<html lang="{t('en','zh-CN')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · Optimize Anything</title><link rel="stylesheet" href="dashboard.css">
+<script src="dashboard.js" defer></script></head><body>
+<header><div class="wrap"><a class="brand" href="{SITE + t('', 'zh.html')}">← Optimize Anything</a>
+<nav>{''.join(f'<a href="#{k}">{v}</a>' for k, v in links)}</nav>
+<a href="{t(PAGES['zh'],PAGES['en'])}">{t('中文','English')}</a></div></header>
+<main class="wrap"><div class="hero">
+<div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
+<h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{compare(lang,data)}
+{size_table(lang,data)}
+{roadmap(lang,data,rows)}
+{families(lang,data)}
+{explorer(lang,data,rows)}
+{methodology(lang,data)}
+<footer><a href="#compare">↑ {t("Back to comparison","回到对照图")}</a></footer></main></body></html>'''
+
+
+def build(check=False):
+    data, rows = gap_scores.score()
+    files = {'summary.json': json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False),
+             'models.csv': gap_scores.export(rows)}
+    for lang in PAGES:
+        files[CHARTS[lang]] = gap_chart.chart(lang, 'copt', data['comparisons']['copt'], standalone=True)
+        files[PAGES[lang]] = page(lang, data, rows)
+    for filename, content in files.items():
+        path = DATA / filename
+        new = content.rstrip() + '\n'
+        if not path.exists() or path.read_text() != new:
+            if check:
+                raise SystemExit(f'Stale {path.name}. Run python3 tools/project_page.py')
+            path.write_text(new)
+    return data

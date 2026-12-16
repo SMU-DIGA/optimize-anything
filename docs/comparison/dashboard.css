@@ -1,0 +1,162 @@
+:root {
+  --ink:#143b33; --muted:#4e6860; --green:#006b58; --copper:#a5471b; --line:#d8e3db;
+  --paper:#fafbf7; --pale:#ecf5ef;
+  color:var(--ink); background:var(--paper); font:16px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+* {box-sizing:border-box}
+body,h1,h2,h3,p,ul {margin:0}
+a,button {color:var(--green); text-underline-offset:4px; cursor:pointer}
+a:hover,.jump:hover {color:var(--copper)}
+[hidden] {display:none!important}
+button,select,input {font:inherit; color:inherit}
+button {border:none; background:none; padding:0}
+:focus-visible {outline:3px solid #b24b13; outline-offset:3px}
+.wrap {width:min(1136px,91%); margin:auto}
+header {border-bottom:1px solid var(--line); background:white}
+header .wrap,nav,.bar,.key,.controls,.tabs,.downloads {display:flex; align-items:center; gap:20px; flex-wrap:wrap}
+header .wrap,.bar {justify-content:space-between}
+header .wrap {padding:17px 0; font-size:15px}
+header a {text-decoration:none; font-weight:600}
+nav a {color:var(--muted); font-weight:500}
+.brand {font-size:18px; letter-spacing:-.4px}
+.hero {padding:clamp(25px,3.4vw,52px) 0 26px}
+.kicker {color:var(--green); font-size:14px; font-weight:690; letter-spacing:.03em}
+h1,h2 {line-height:1.2; text-wrap:balance}
+h1 {margin:10px 0 14px; font-size:clamp(31px,3.6vw,52px); letter-spacing:-.04em}
+h2 {font-size:clamp(25px,2.4vw,34px); margin:9px 0 16px; letter-spacing:-.025em}
+h3 {font-size:20px; margin:23px 0 8px}
+p {color:#38574e; max-width:78em; line-height:1.75}
+.hero p {font-size:clamp(16px,1.4vw,19px); max-width:62em}
+section {scroll-margin-top:16px}
+section+section {margin-top:64px}
+.box,.cards article {background:white; border:1px solid var(--line); border-radius:16px; padding:clamp(16px,2.45vw,32px)}
+p+.box,.cards {margin-top:22px}
+#compare h2 {font-size:clamp(21px,2vw,27px); margin:0}
+.bar {gap:12px}
+.tabs {background:#eff3ed; border-radius:9px; padding:4px; gap:2px; font-size:15px}
+.tabs button {padding:7px 17px; font-weight:600; border-radius:6px}
+.tabs button[aria-pressed=true] {color:white; background:var(--green)}
+.tabs button[aria-pressed=false]:hover {background:#dae7df}
+.sub {margin:13px 0 15px; font-size:15px}
+.panel {border-top:1px solid var(--line)}
+.key {font-weight:650; font-size:15px; padding:5px 0 12px; gap:8px 20px}
+.panel .key {padding-top:18px}
+.key b {color:var(--muted); margin-left:auto; font-weight:500}
+.oa {color:var(--green)}
+.peer {color:var(--copper)}
+.grid {display:grid; grid-template-columns:46% 1fr; align-items:center; gap:2%}
+.grid svg {display:block; width:100%; height:auto}
+table {width:100%; border-collapse:collapse; font-size:15px; text-align:left; line-height:1.42}
+td,th {padding:15px 14px; border-bottom:1px solid #e2eae4; vertical-align:top}
+thead th {font-size:14px; font-weight:600; color:var(--muted); background:#f4f7f3}
+tbody th {font-weight:600; width:22%}
+tr:last-child td,tr:last-child th {border-bottom:none}
+tbody tr:hover {background:#f5faf7}
+td small {display:block; font-size:.84em; color:var(--muted); margin-top:2px}
+.axes td,.axes th {padding:7px 5px; vertical-align:middle; text-align:right; white-space:nowrap}
+.axes th:first-child {text-align:left; padding-left:10px}
+.axes th:last-child,.axes td:last-child {padding-right:10px}
+.axes td {line-height:1.25}
+.axes small {font-size:13px}
+.axes strong {font-size:17px}
+.axes tbody th {width:auto}
+.jump,.costs button {color:var(--green); text-decoration:underline; text-decoration-color:#8db7aa; text-underline-offset:4px}
+.axes button {padding:6px 0 6px 9px}
+.note {font-size:14px; color:var(--muted); line-height:1.6; margin:14px 0 0}
+aside {margin-top:18px; padding:14px 19px; background:var(--pale); border-left:3px solid #398974; font-size:15px}
+aside p {margin-top:5px}
+.costs {display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:6px}
+.scroll {overflow-x:auto; overscroll-behavior-inline:contain}
+.scroll table {min-width:730px}
+.scale td,.scale th {vertical-align:middle}
+.scale th {width:20%}
+.scale span {display:block; font-weight:630; position:relative; line-height:1.4; font-size:14px}
+.scale span+span {margin-top:9px}
+.scale i,.meter i {display:block; height:5px; background:currentColor; border-radius:2px}
+.scale tr:last-child {background:#f7faf6}
+.cards {display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px}
+.cards article {padding:21px; display:flex; flex-direction:column}
+.cards button {display:flex; align-items:baseline; gap:8px; justify-content:space-between; text-align:left; font-size:18px; font-weight:630; text-decoration:none}
+.cards button b {white-space:nowrap; font-size:22px}
+.cards p {margin:11px 0; font-size:15px}
+.cards small {margin-top:auto; overflow-wrap:anywhere}
+small {color:var(--muted)}
+.sizes td:nth-child(2) {width:18%}
+.meter {margin-top:5px; border-radius:2px; background:#e3ece5}
+.meter i {color:var(--green)}
+details {border-top:1px solid var(--line); padding:15px 0}
+summary {cursor:pointer}
+summary b {color:var(--green); margin-right:10px}
+details ul {padding:0; margin:12px 0}
+details li {display:flex; justify-content:space-between; gap:15px; max-width:650px; padding:3px 0}
+details li b {white-space:nowrap}
+#features td {width:39%}
+.controls {font-size:15px; gap:10px}
+.controls input,.controls select,.controls button {padding:9px 13px; background:white; border:1px solid #bfcfc6; border-radius:7px; min-width:0; max-width:100%}
+.controls button {background:var(--pale)}
+output {margin-left:auto; color:var(--green); font-weight:700}
+.ledger {max-height:525px; border-top:1px solid var(--line); margin-top:16px}
+.ledger table {font-size:14px; min-width:1000px}
+.ledger td,.ledger th {padding:12px 9px; overflow-wrap:anywhere}
+.ledger th {width:17%}
+.ledger small {display:block; margin-top:3px}
+.ledger thead {position:sticky; top:0; z-index:1}
+#method p+p {margin-top:12px}
+.downloads {margin:25px 0; gap:12px 23px}
+footer {text-align:center; padding:30px 0 60px; border-top:1px solid var(--line)}
+@media (max-width:1000px) {
+  .grid {grid-template-columns:42% 1fr}
+  .axes {font-size:14px}
+  .cards {grid-template-columns:1fr 1fr}
+}
+@media (max-width:880px) {
+  .grid {display:block}
+  .chart {max-width:515px; margin:0 auto 18px}
+  .axes td,.axes th {padding:9px 7px}
+  header .wrap {gap:10px}
+  nav {order:3; width:100%; gap:12px 18px; font-size:14px}
+}
+@media (max-width:600px) {
+  .wrap {width:93%}
+  .box {padding:15px 12px}
+  .bar {align-items:start}
+  .tabs {display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:0; width:100%; font-size:13px}
+  .tabs button {padding:9px 3px}
+  .key {font-size:13px}
+  .key b {width:100%; margin:0}
+  .kicker {font-size:12px}
+  .hero {padding:24px 0 19px}
+  .hero p,.sub {font-size:15px}
+  .chart {margin-inline:-10px}
+  .chart svg text {font-size:18px}
+  .axes {font-size:12px}
+  .axes th,.axes td,.axes th:first-child,.axes th:last-child,.axes td:last-child {padding:8px 3px}
+  .axes thead th {font-size:11px; white-space:normal}
+  .axes tbody th {width:30%; white-space:normal}
+  .axes small {font-size:11px}
+  .axes strong {font-size:13px}
+  .axes button {padding-left:0}
+  .cards {grid-template-columns:minmax(0,1fr)}
+  section+section {margin-top:43px}
+  aside {padding:12px}
+  .controls select {width:100%}
+  .controls input {width:47%}
+  .note {font-size:13px}
+  details {font-size:14px}
+  #features .scroll table {min-width:630px}
+}
+@media print {
+  .wrap {width:100%}
+  header,.controls,.tabs,footer {display:none}
+  .box,article {break-inside:avoid}
+  .ledger {max-height:none}
+  .scroll {overflow:visible}
+  .ledger table {min-width:0; font-size:9px}
+}
+.hero p strong {color:var(--ink)}
+@media (max-width:600px) {
+  .hero .kicker span,.hero h1 span {display:block}
+  .hero h1:lang(zh-CN) {font-size:clamp(26px,7.8vw,34px)}
+  nav {flex-wrap:nowrap; overflow:auto; white-space:nowrap; gap:16px}
+}

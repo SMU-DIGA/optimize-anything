@@ -142,7 +142,7 @@ def proof_chart(t, families, data):
         </svg>'''
 
 
-def render(lang, guide, report, families):
+def render(lang, guide, report, families, dashboard):
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -180,11 +180,17 @@ def render(lang, guide, report, families):
     linear, standard = cli['stages']['25'], cli['stages']['37']
     hybrid = cli['comparison']['hybrid']
     extra, extra_hybrid = cli['stages']['38'], cli['comparison']['expanded_hybrid']
+    full = dashboard['comparisons']['highs']
+    timed = full['metrics']
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
-      <h3>{t('Release CLI · 10 seconds per MPS model', 'Release 命令行 · MPS 每题 10 秒')}</h3>
+      <h3>{dashboard['date']} · {t('Default Release CLI · cold starts', 'Release 命令行默认模式 · 冷启动实测')}</h3>
+      <p>{t(f'Across {full["lp"]} LPs, {timed["lp_fast"]["oa"]} returned a verified optimum within one second and {timed["lp_opt"]["oa"]} within ten. In ten seconds the CLI proved {full["oa"]["optimal"]} of {full["mip"]} MILPs optimal and {full["oa"]["infeasible"]} infeasible. Every repeat must qualify.',
+            f'{full["lp"]} 道线性规划题中，1 秒内返回已核验最优解的有 {timed["lp_fast"]["oa"]} 道，10 秒内有 {timed["lp_opt"]["oa"]} 道。{full["mip"]} 道混合整数题中，10 秒内证明 {full["oa"]["optimal"]} 道最优、{full["oa"]["infeasible"]} 道不可行。每题所有重复都须达标。')}
+        <a href="../comparison/{t('index.html','index.zh-CN.html')}">{t('Compare COPT and HiGHS', '查看 COPT 与 HiGHS 同题对照')} →</a></p>
+      <h3>{t('Earlier release experiments · 10 seconds per MPS model', '早期发布版实验 · MPS 每题 10 秒')}</h3>
       <p>{t(f'On models COPT ran, <b>v25 proved {linear["optimal"]}/93 LPs optimal</b>. On 38 MILPs, <b>v37 proved {standard["optimal"]} optimal and {standard["infeasible"]} infeasible</b> by default. It found {standard["feasible"]}/38 feasible solutions, with {standard["near"]}/36 within 1% of the reference.',
             f'在 COPT 实际运行的题中，<b>v25 证明了 {linear["optimal"]}/93 道线性规划题最优</b>。38 道混合整数规划题中，<b>v37 默认模式证明 {standard["optimal"]} 题最优、{standard["infeasible"]} 题不可行</b>。共有 {standard["feasible"]}/38 题找到可行解，{standard["near"]}/36 题距参考值不超过 1%。')}</p>
       <p>{t(f'In a separate run on the same MILPs, <code>--hybrid</code> found {hybrid["feasible"]}/38 feasible solutions, {hybrid["near"]}/36 within 1% of reference costs, {hybrid["optimal"]} verified optima and {hybrid["infeasible"]} proofs of infeasibility.',

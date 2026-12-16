@@ -1,0 +1,991 @@
+{
+  "date": "2026-12-16",
+  "git": "8cb26f0ddbdabe4dca4158e734569f0fdbefba34",
+  "versions": {
+    "oa": "0.1.0",
+    "copt": "9.0.1",
+    "highs": "1.10.0"
+  },
+  "trials": 1443,
+  "proofs": 209,
+  "hashes": {
+    "cli.jsonl": "f1f28b73b1dd0033d746b60d8bc9d4a00325d85cd5909b07da5688fa70dbac16",
+    "highs.jsonl": "836d22887b1d9b370cbed4feb0f34a9074c1284a847882b8885ce41f3491c8ac",
+    "copt.jsonl": "0695500fbaaccfb089a4196f000d86a7e8683d33292fbbfacbc415de26c9b3e3",
+    "cli-proofs.jsonl.gz": "282bbbfb813383c659631a557073c1712a21750c39192948a8dd5e65d499192e",
+    "cli-run.json": "ed79e19f26709ab3b7cbd0b62f9a90d11c785065270a6c0ce880c52584713780",
+    "copt-run.json": "4fcb447440a5d76365ee3665fb00ca370ee49c6e61573f1e717d317a34951338",
+    "highs-run.json": "7cf207f666a7602763b0b63291040196e90c22497078ff772876f40321398c6a"
+  },
+  "comparisons": {
+    "copt": {
+      "metrics": {
+        "lp_opt": {
+          "total": 93,
+          "oa": 89,
+          "peer": 93,
+          "both": 89,
+          "behind": [
+            "maros-r7",
+            "pilot",
+            "pilot87",
+            "qap12"
+          ],
+          "ahead": [],
+          "delta_pp": -4.3
+        },
+        "lp_fast": {
+          "total": 93,
+          "oa": 69,
+          "peer": 89,
+          "both": 69,
+          "behind": [
+            "25fv47",
+            "80bau3b",
+            "d2q06c",
+            "d6cube",
+            "degen3",
+            "greenbea",
+            "greenbeb",
+            "grow15",
+            "grow22",
+            "maros-r7",
+            "nesm",
+            "perold",
+            "pilot.ja",
+            "pilot.we",
+            "pilot4",
+            "pilotnov",
+            "qap8",
+            "stair",
+            "wood1p",
+            "woodw"
+          ],
+          "ahead": [],
+          "delta_pp": -21.5
+        },
+        "point": {
+          "total": 36,
+          "oa": 32,
+          "peer": 33,
+          "both": 32,
+          "behind": [
+            "csched008"
+          ],
+          "ahead": [],
+          "delta_pp": -2.8
+        },
+        "quality": {
+          "total": 36,
+          "oa": 14,
+          "peer": 14,
+          "both": 10,
+          "behind": [
+            "gmu-35-40",
+            "gmu-35-50",
+            "neos17",
+            "tr12-30"
+          ],
+          "ahead": [
+            "gen-ip002",
+            "mas74",
+            "neos-3627168-kasai",
+            "neos-911970"
+          ],
+          "delta_pp": 0.0
+        },
+        "dual": {
+          "total": 36,
+          "oa": 10,
+          "peer": 12,
+          "both": 6,
+          "behind": [
+            "gen-ip002",
+            "gen-ip054",
+            "ic97_potential",
+            "neos-3046615-murg",
+            "neos17",
+            "tr12-30"
+          ],
+          "ahead": [
+            "cod105",
+            "markshare_4_0",
+            "neos-3627168-kasai",
+            "neos-911970"
+          ],
+          "delta_pp": -5.6
+        },
+        "closed": {
+          "total": 38,
+          "oa": 10,
+          "peer": 4,
+          "both": 4,
+          "behind": [],
+          "ahead": [
+            "cod105",
+            "fhnw-binpack4-4",
+            "markshare_4_0",
+            "neos-3627168-kasai",
+            "neos-911970",
+            "neos859080"
+          ],
+          "delta_pp": 15.8
+        }
+      },
+      "lp": 93,
+      "mip": 38,
+      "oa": {
+        "optimal": 8,
+        "infeasible": 2,
+        "bounded": 36,
+        "tight": 8
+      },
+      "copt": {
+        "optimal": 4,
+        "infeasible": 0,
+        "bounded": 38,
+        "tight": 8
+      },
+      "timing_ms": {
+        "oa": 257.1,
+        "copt": 259.4
+      },
+      "lp_agree": 89,
+      "cost": {
+        "win": 8,
+        "tie": 9,
+        "loss": 15,
+        "oa_only": 0,
+        "peer_only": 1,
+        "neither": 3
+      }
+    },
+    "highs": {
+      "metrics": {
+        "lp_opt": {
+          "total": 98,
+          "oa": 91,
+          "peer": 96,
+          "both": 91,
+          "behind": [
+            "dfl001",
+            "maros-r7",
+            "pilot",
+            "pilot87",
+            "stocfor3"
+          ],
+          "ahead": [],
+          "delta_pp": -5.1
+        },
+        "lp_fast": {
+          "total": 98,
+          "oa": 69,
+          "peer": 89,
+          "both": 69,
+          "behind": [
+            "25fv47",
+            "80bau3b",
+            "d6cube",
+            "degen3",
+            "fit2d",
+            "greenbea",
+            "greenbeb",
+            "grow15",
+            "grow22",
+            "maros-r7",
+            "nesm",
+            "perold",
+            "pilot.ja",
+            "pilot.we",
+            "pilot4",
+            "pilotnov",
+            "stair",
+            "stocfor3",
+            "wood1p",
+            "woodw"
+          ],
+          "ahead": [],
+          "delta_pp": -20.4
+        },
+        "point": {
+          "total": 92,
+          "oa": 63,
+          "peer": 70,
+          "both": 55,
+          "behind": [
+            "csched008",
+            "icir97_tension",
+            "leo1",
+            "lotsize",
+            "milo-v12-6-r2-40-1",
+            "neos-1456979",
+            "neos-3381206-awhea",
+            "neos-4738912-atrato",
+            "neos-860300",
+            "ns1830653",
+            "rococoB10-011000",
+            "rococoC10-001000",
+            "roll3000",
+            "trento1",
+            "wachplan"
+          ],
+          "ahead": [
+            "air05",
+            "cod105",
+            "cvs16r128-89",
+            "eil33-2",
+            "enlight_hard",
+            "neos-3024952-loue",
+            "neos-4387871-tavua",
+            "reblock115"
+          ],
+          "delta_pp": -7.6
+        },
+        "quality": {
+          "total": 92,
+          "oa": 17,
+          "peer": 27,
+          "both": 13,
+          "behind": [
+            "beasleyC3",
+            "gmu-35-40",
+            "gmu-35-50",
+            "mc11",
+            "neos-3381206-awhea",
+            "neos-860300",
+            "neos17",
+            "nu25-pr12",
+            "pg",
+            "seymour1",
+            "swath1",
+            "swath3",
+            "tr12-30",
+            "wachplan"
+          ],
+          "ahead": [
+            "cod105",
+            "enlight_hard",
+            "markshare_4_0",
+            "mas74"
+          ],
+          "delta_pp": -10.9
+        },
+        "dual": {
+          "total": 92,
+          "oa": 13,
+          "peer": 21,
+          "both": 7,
+          "behind": [
+            "binkar10_1",
+            "ic97_potential",
+            "icir97_tension",
+            "neos-1171448",
+            "neos-3381206-awhea",
+            "neos-4738912-atrato",
+            "neos17",
+            "nu25-pr12",
+            "p200x1188c",
+            "pg",
+            "pg5_34",
+            "sct2",
+            "tr12-30",
+            "trento1"
+          ],
+          "ahead": [
+            "cod105",
+            "enlight_hard",
+            "markshare_4_0",
+            "mik-250-20-75-4",
+            "neos-3627168-kasai",
+            "neos-911970"
+          ],
+          "delta_pp": -8.7
+        },
+        "closed": {
+          "total": 95,
+          "oa": 10,
+          "peer": 6,
+          "both": 3,
+          "behind": [
+            "neos-3381206-awhea",
+            "neos17",
+            "p200x1188c"
+          ],
+          "ahead": [
+            "cod105",
+            "enlight_hard",
+            "fhnw-binpack4-4",
+            "markshare_4_0",
+            "mik-250-20-75-4",
+            "neos-3627168-kasai",
+            "neos-911970"
+          ],
+          "delta_pp": 4.2
+        }
+      },
+      "lp": 98,
+      "mip": 95,
+      "oa": {
+        "optimal": 8,
+        "infeasible": 2,
+        "bounded": 85,
+        "tight": 8
+      },
+      "highs": {
+        "optimal": 5,
+        "infeasible": 1,
+        "bounded": 85,
+        "tight": 12
+      },
+      "timing_ms": {
+        "oa": 271.9,
+        "highs": 209.5
+      },
+      "lp_agree": 91,
+      "cost": {
+        "win": 8,
+        "tie": 11,
+        "loss": 36,
+        "oa_only": 8,
+        "peer_only": 15,
+        "neither": 14
+      }
+    },
+    "best": {
+      "metrics": {
+        "lp_opt": {
+          "total": 93,
+          "oa": 89,
+          "peer": 93,
+          "both": 89,
+          "behind": [
+            "maros-r7",
+            "pilot",
+            "pilot87",
+            "qap12"
+          ],
+          "ahead": [],
+          "delta_pp": -4.3
+        },
+        "lp_fast": {
+          "total": 93,
+          "oa": 69,
+          "peer": 89,
+          "both": 69,
+          "behind": [
+            "25fv47",
+            "80bau3b",
+            "d2q06c",
+            "d6cube",
+            "degen3",
+            "greenbea",
+            "greenbeb",
+            "grow15",
+            "grow22",
+            "maros-r7",
+            "nesm",
+            "perold",
+            "pilot.ja",
+            "pilot.we",
+            "pilot4",
+            "pilotnov",
+            "qap8",
+            "stair",
+            "wood1p",
+            "woodw"
+          ],
+          "ahead": [],
+          "delta_pp": -21.5
+        },
+        "point": {
+          "total": 36,
+          "oa": 32,
+          "peer": 34,
+          "both": 32,
+          "behind": [
+            "csched008",
+            "neos-860300"
+          ],
+          "ahead": [],
+          "delta_pp": -5.6
+        },
+        "quality": {
+          "total": 36,
+          "oa": 14,
+          "peer": 18,
+          "both": 13,
+          "behind": [
+            "gmu-35-40",
+            "gmu-35-50",
+            "neos-860300",
+            "neos17",
+            "tr12-30"
+          ],
+          "ahead": [
+            "mas74"
+          ],
+          "delta_pp": -11.1
+        },
+        "dual": {
+          "total": 36,
+          "oa": 10,
+          "peer": 12,
+          "both": 6,
+          "behind": [
+            "gen-ip002",
+            "gen-ip054",
+            "ic97_potential",
+            "neos-3046615-murg",
+            "neos17",
+            "tr12-30"
+          ],
+          "ahead": [
+            "cod105",
+            "markshare_4_0",
+            "neos-3627168-kasai",
+            "neos-911970"
+          ],
+          "delta_pp": -5.6
+        },
+        "closed": {
+          "total": 38,
+          "oa": 10,
+          "peer": 6,
+          "both": 5,
+          "behind": [
+            "neos17"
+          ],
+          "ahead": [
+            "cod105",
+            "fhnw-binpack4-4",
+            "markshare_4_0",
+            "neos-3627168-kasai",
+            "neos-911970"
+          ],
+          "delta_pp": 10.5
+        }
+      },
+      "lp": 93,
+      "mip": 38,
+      "oa": {
+        "optimal": 8,
+        "infeasible": 2,
+        "bounded": 36,
+        "tight": 8
+      },
+      "best": {
+        "optimal": 5,
+        "infeasible": 1,
+        "bounded": 38,
+        "tight": 8
+      }
+    }
+  },
+  "scale": {
+    "base": {
+      "total": 64,
+      "known": 62,
+      "oa": {
+        "rejected": 1,
+        "closed": 10,
+        "unstable": 1,
+        "point": 50,
+        "quality": 17,
+        "dual": 11,
+        "bounded": 60,
+        "tight": 8,
+        "partial": 1
+      },
+      "highs": {
+        "rejected": 0,
+        "closed": 6,
+        "unstable": 3,
+        "point": 55,
+        "quality": 23,
+        "dual": 14,
+        "bounded": 59,
+        "tight": 11,
+        "partial": 2
+      }
+    },
+    "expanded": {
+      "total": 31,
+      "known": 30,
+      "oa": {
+        "rejected": 4,
+        "closed": 0,
+        "unstable": 2,
+        "point": 13,
+        "quality": 0,
+        "dual": 2,
+        "bounded": 24,
+        "tight": 0,
+        "partial": 1
+      },
+      "highs": {
+        "rejected": 0,
+        "closed": 0,
+        "unstable": 5,
+        "point": 15,
+        "quality": 4,
+        "dual": 7,
+        "bounded": 24,
+        "tight": 1,
+        "partial": 6
+      }
+    },
+    "all": {
+      "total": 95,
+      "known": 92,
+      "oa": {
+        "rejected": 5,
+        "closed": 10,
+        "unstable": 3,
+        "point": 63,
+        "quality": 17,
+        "dual": 13,
+        "bounded": 84,
+        "tight": 8,
+        "partial": 2
+      },
+      "highs": {
+        "rejected": 0,
+        "closed": 6,
+        "unstable": 8,
+        "point": 70,
+        "quality": 27,
+        "dual": 21,
+        "bounded": 83,
+        "tight": 12,
+        "partial": 8
+      }
+    }
+  },
+  "stages": {
+    "closed": 101,
+    "lp": 5,
+    "input": 7,
+    "quality": 46,
+    "bound": 9,
+    "point": 24,
+    "infeasible": 1
+  },
+  "scope": {
+    "lp": {
+      "name": "Netlib",
+      "path": "docs/benchmarks/lp.csv",
+      "note": {
+        "en": "MPS ≤ 16,384 columns and 16,384 rows. File size, nonzeros and parsing unchecked.",
+        "zh": "MPS 至多 16,384 列、16,384 行。未检查文件大小、非零项数和解析。"
+      },
+      "total": 98,
+      "done": 96
+    },
+    "mip": {
+      "name": "MIPLIB 2017",
+      "path": "docs/benchmarks/mip.csv",
+      "note": {
+        "en": "MPS ≤ 8,192 columns and 16,384 rows. File size, nonzeros and parsing unchecked.",
+        "zh": "MPS 至多 8,192 列、16,384 行。未检查文件大小、非零项数和解析。"
+      },
+      "total": 240,
+      "done": 95
+    },
+    "convex": {
+      "name": "Maros–Mészáros",
+      "path": "docs/benchmarks/convex.csv",
+      "note": {
+        "en": "Unique models, ≤ 8 variables and ≤ 64 rows including variable bounds. Equalities may add rows.",
+        "zh": "按模型去重，至多 8 个变量，计入变量界后至多 64 行。等式展开还可能增加行数。"
+      },
+      "total": 137,
+      "done": 11
+    },
+    "nonconvex": {
+      "name": "QPLIB",
+      "path": "docs/benchmarks/nonconvex.csv",
+      "note": {
+        "en": "≤ 8 variables and 64 constraints. Finite bounds and term limits unchecked.",
+        "zh": "至多 8 个变量、64 条约束。未检查有限变量界和项数限制。"
+      },
+      "total": 102,
+      "done": 0
+    },
+    "combinatorial": {
+      "name": "CVRPLIB X + XML100",
+      "path": "docs/benchmarks/cvrp/instances.csv",
+      "extra_path": "docs/rsi-v23/heldout.csv",
+      "total": 154,
+      "done": 88,
+      "note": {
+        "en": "CVRP only, 1–256 customers excluding the depot. X plus the XML100 sample.",
+        "zh": "仅检查车辆路径客户数（1–256，不含仓库）。包含 X 全集及 XML100 样本。"
+      }
+    },
+    "blackbox": {
+      "name": "BBOB",
+      "path": "docs/rsi-validation/bbob.csv",
+      "done": null,
+      "total": 600,
+      "note": {
+        "en": "Research only. Each function, dimension and instance counts once across seeds.",
+        "zh": "仅研究版支持。按函数、维度和实例计题，不重复计算随机种子。"
+      }
+    }
+  },
+  "families": [
+    {
+      "id": "convex",
+      "title": {
+        "en": "Convex quadratic programming",
+        "zh": "凸二次规划"
+      },
+      "status": {
+        "en": "CLI limits · research sample",
+        "zh": "CLI 上限 · 研究样本"
+      },
+      "headline": {
+        "en": "Small QPs have exact KKT evidence.",
+        "zh": "小型凸二次规划已有精确 KKT 证据。"
+      },
+      "gap": {
+        "en": "The size screen removes most models. The research sample gives no release timing or conic coverage.",
+        "zh": "多数题超出规模上限。研究样本未测发布版耗时，也未覆盖一般锥规划。"
+      },
+      "action": {
+        "en": "Add sparse KKT solves and exact replay. Test DUALC2, DUALC5 and DUALC8 next.",
+        "zh": "实现稀疏 KKT 求解和精确复验，优先测试 DUALC2、DUALC5、DUALC8。"
+      },
+      "metrics": [
+        {
+          "kind": "screen",
+          "label": {
+            "en": "Maros–Mészáros · size screen",
+            "zh": "Maros–Mészáros · 尺寸预筛"
+          },
+          "done": 11,
+          "total": 137,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "research",
+          "label": {
+            "en": "Maros–Mészáros · proved optimal",
+            "zh": "Maros–Mészáros · 证明最优"
+          },
+          "done": 11,
+          "total": 11,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/benchmarks/convex.csv",
+          "label": {
+            "en": "Catalogue",
+            "zh": "题库目录"
+          }
+        },
+        {
+          "path": "docs/rsi-tracks/results.csv",
+          "label": {
+            "en": "Research results",
+            "zh": "研究结果"
+          }
+        }
+      ]
+    },
+    {
+      "id": "nonconvex",
+      "title": {
+        "en": "Nonconvex optimization",
+        "zh": "非凸优化"
+      },
+      "status": {
+        "en": "CLI limits · research sample",
+        "zh": "CLI 上限 · 研究样本"
+      },
+      "headline": {
+        "en": "The smallest QPLIB model here has 17 variables.",
+        "zh": "这组 QPLIB 题最少也有 17 个变量。"
+      },
+      "gap": {
+        "en": "Only small polynomials have research results. QPLIB performance remains unknown.",
+        "zh": "现有研究只测了小型多项式，尚无这组 QPLIB 的性能数据。"
+      },
+      "action": {
+        "en": "Strengthen interval bounds and spatial branching. Target the 30-variable QPLIB_1507 and QPLIB_1922.",
+        "zh": "收紧区间界并改进空间分支，先挑战 30 变量的 QPLIB_1507 和 QPLIB_1922。"
+      },
+      "metrics": [
+        {
+          "kind": "screen",
+          "label": {
+            "en": "QPLIB · size screen",
+            "zh": "QPLIB · 尺寸预筛"
+          },
+          "done": 0,
+          "total": 102,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "research",
+          "label": {
+            "en": "MINLPLib + CUTEst · proved optimal",
+            "zh": "MINLPLib + CUTEst · 证明最优"
+          },
+          "done": 3,
+          "total": 9,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        }
+      ],
+      "sources": [
+        {
+          "path": "docs/benchmarks/nonconvex.csv",
+          "label": {
+            "en": "Catalogue",
+            "zh": "题库目录"
+          }
+        },
+        {
+          "path": "docs/rsi-tracks/results.csv",
+          "label": {
+            "en": "Research results",
+            "zh": "研究结果"
+          }
+        }
+      ]
+    },
+    {
+      "id": "combinatorial",
+      "title": {
+        "en": "Combinatorial optimization",
+        "zh": "组合优化"
+      },
+      "status": {
+        "en": "Archived Rust release · v21 research",
+        "zh": "Rust 发布版存档 · v21 研究版"
+      },
+      "headline": {
+        "en": "Many routes match the reference while their proofs remain open.",
+        "zh": "多条路线已达到参考值，仍缺最优证明。"
+      },
+      "metrics": [
+        {
+          "kind": "release",
+          "label": {
+            "en": "TSP · within 1% of reference",
+            "zh": "TSP · 距参考值 ≤ 1%"
+          },
+          "done": 40,
+          "total": 40,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "TSP · matched reference",
+            "zh": "TSP · 与参考值相同"
+          },
+          "done": 33,
+          "total": 40,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "TSP · certified gap ≤ 1%",
+            "zh": "TSP · 证书差距 ≤ 1%"
+          },
+          "done": 31,
+          "total": 40,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "TSP · proved optimal",
+            "zh": "TSP · 证明最优"
+          },
+          "done": 15,
+          "total": 40,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "CVRP · XML100 · within 1% of reference",
+            "zh": "CVRP · XML100 · 距参考值 ≤ 1%"
+          },
+          "done": 48,
+          "total": 54,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "CVRP · XML100 · matched reference",
+            "zh": "CVRP · XML100 · 与参考值相同"
+          },
+          "done": 21,
+          "total": 54,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "CVRP · XML100 · certified gap ≤ 1%",
+            "zh": "CVRP · XML100 · 证书差距 ≤ 1%"
+          },
+          "done": 0,
+          "total": 54,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "release",
+          "label": {
+            "en": "CVRP · XML100 · proved optimal",
+            "zh": "CVRP · XML100 · 证明最优"
+          },
+          "done": 0,
+          "total": 54,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        },
+        {
+          "kind": "research",
+          "label": {
+            "en": "TSP v21 · proved optimal",
+            "zh": "TSP v21 · 证明最优"
+          },
+          "done": 36,
+          "total": 40,
+          "unit": {
+            "en": "models",
+            "zh": "题"
+          }
+        }
+      ],
+      "gap": {
+        "en": "Reference error uses the published cost. Certified gap uses our cost and lower bound. v21 used a different search protocol.",
+        "zh": "参考误差以公开成本为分母。证书差距为成本与下界之差除以本方成本。v21 的搜索协议不同。"
+      },
+      "action": {
+        "en": "Port v21 subtour cuts and strengthen CVRP capacity cuts. Retest proofs under equal budgets.",
+        "zh": "移植 v21 子回路割，加强车辆容量割，在同等预算下重测最优证明数。"
+      },
+      "sources": [
+        {
+          "path": "docs/rsi-history/native-release.csv",
+          "label": {
+            "en": "Rust release",
+            "zh": "Rust 发布版"
+          }
+        },
+        {
+          "path": "docs/rsi-v21/results.csv",
+          "label": {
+            "en": "TSP v21",
+            "zh": "旅行商 v21"
+          }
+        },
+        {
+          "path": "docs/rsi-v23/heldout.csv",
+          "label": {
+            "en": "XML100 sample",
+            "zh": "XML100 样本"
+          }
+        }
+      ]
+    },
+    {
+      "id": "blackbox",
+      "title": {
+        "en": "Black-box optimization",
+        "zh": "黑盒优化"
+      },
+      "status": {
+        "en": "Research only · no CLI support",
+        "zh": "仅研究版 · CLI 暂不支持"
+      },
+      "headline": {
+        "en": "BBOB covers 600 problems and three seeds per problem.",
+        "zh": "BBOB 覆盖 600 题，每题三个随机种子。"
+      },
+      "metrics": [
+        {
+          "kind": "research",
+          "label": {
+            "en": "Diagonal CMA-ES beats DE",
+            "zh": "对角 CMA-ES 优于差分进化"
+          },
+          "done": 1464,
+          "total": 1800,
+          "unit": {
+            "en": "paired trials",
+            "zh": "次配对试验"
+          }
+        }
+      ],
+      "gap": {
+        "en": "At 100 calls per dimension, DE wins more often on F11, F23. The comparison measures final values only. Commercial performance is unknown.",
+        "zh": "每维调用 100 次时，差分进化在 F11, F23 上胜场更多。这里只比较最终目标值，与商业求解器的差距未知。"
+      },
+      "action": {
+        "en": "Expose CLI budgets and seeds. Measure calls to target against an independent optimizer.",
+        "zh": "为 CLI 增加评估预算和种子设置，对比独立优化器达到目标值所需的调用次数。"
+      },
+      "sources": [
+        {
+          "path": "docs/rsi-validation/bbob.csv",
+          "label": {
+            "en": "Paired trials",
+            "zh": "配对试验"
+          }
+        },
+        {
+          "path": "docs/rsi-validation/bbob-summary.json",
+          "label": {
+            "en": "Protocol and counts",
+            "zh": "协议与计数"
+          }
+        }
+      ]
+    }
+  ]
+}

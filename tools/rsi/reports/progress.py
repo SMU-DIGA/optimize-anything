@@ -356,11 +356,11 @@ def public_mips(public):
     return models, records
 
 
-def comparison(lang, homepage, panels, measurements):
+def comparison(lang, homepage, panels, measurements, preview):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    current = peer_comparison.render(lang, homepage)
+    current = peer_comparison.render(lang, homepage, preview)
     if homepage:
         return f'''<section id="gap" aria-labelledby="gap-title">
       {current}
@@ -498,7 +498,7 @@ def comparison(lang, homepage, panels, measurements):
     </section>'''
 
 
-def render(lang, homepage=False, roadmap=None):
+def render(lang, homepage=False, roadmap=None, preview=''):
     """`roadmap` renders the homepage milestones from the plan URL. The report keeps its list by family."""
     def t(en, zh):
         return en if lang == 'en' else zh
@@ -537,7 +537,7 @@ def render(lang, homepage=False, roadmap=None):
       </ol>'''
     return f'''<div class="progress-story">
     {rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'], measurements)}
-    {comparison(lang, homepage, panels, measurements)}
+    {comparison(lang, homepage, panels, measurements, preview)}
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">{index}</span>
       <h2 id="next-title">{question}</h2>

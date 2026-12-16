@@ -30,6 +30,7 @@ PAIRS = [
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
     ('docs/rsi-tracks/methods.md', 'docs/rsi-tracks/methods.zh-CN.md'),
     ('docs/rsi-validation/README.md', 'docs/rsi-validation/README.zh-CN.md'),
+    ('docs/comparison/README.md', 'docs/comparison/README.zh-CN.md'),
     ('docs/peers/README.md', 'docs/peers/README.zh-CN.md'),
     ('docs/rsi-v23/README.md', 'docs/rsi-v23/README.zh-CN.md'),
     ('docs/rsi-v21/README.md', 'docs/rsi-v21/README.zh-CN.md'),
@@ -123,6 +124,19 @@ class PublicDocs(unittest.TestCase):
                 with self.subTest(page=path.name, directory=path.parent):
                     self.assertIn(Path(other).name, document(path).links)
                     self.check_links(path)
+
+    def test_solver_dashboard(self):
+        for lang, home, filename in [('en', 'index.html', 'index.html'), ('zh-CN', 'zh.html', 'index.zh-CN.html')]:
+            page = 'docs/comparison/' + filename
+            self.assertEqual(document(self.site / page).lang, lang)
+            self.check_links(self.site / page)
+            text = (self.site / home).read_text()
+            self.assertIn(page, document(self.site / home).links)
+            for section in ('benchmarks', 'gap'):
+                self.assertIn(page, text.split('id="' + section + '"', 1)[1].split('</section>', 1)[0])
+        for asset in ('summary.json', 'models.csv', 'dashboard.js', 'dashboard.css', 'copt.svg', 'copt.zh-CN.svg'):
+            path = Path('docs/comparison') / asset
+            self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
 
     def test_site(self):
         # Repository copies link to the archive. Pages keeps the original public CSV URLs.

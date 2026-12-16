@@ -1,6 +1,6 @@
 # Optimize Anything
 
-**English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [Project site](https://smu-diga.github.io/optimize-anything/) · [User guide](docs/guide.md) · [Roadmap](docs/plan.md) · [Documentation](docs/README.md)
+**English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [Project site](https://smu-diga.github.io/optimize-anything/) · [COPT comparison](https://smu-diga.github.io/optimize-anything/docs/comparison/index.html) · [User guide](docs/guide.md) · [Roadmap](docs/plan.md) · [Documentation](docs/README.md)
 
 **Can AI solve classic optimization problems faster and prove how good the answers are?** A factory has to plan production, a team has to assign work and a business has to choose projects within a budget. We want anyone to be able to describe such decisions, get a feasible plan and verify how much room for improvement remains.
 
