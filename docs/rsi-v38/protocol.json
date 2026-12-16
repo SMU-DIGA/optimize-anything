@@ -1,0 +1,26 @@
+{
+  "baseline": "8587fd5",
+  "panels": {
+    "known": "Every one of the 38 MIPLIB models with engine=copt and ran=1 in docs/peers/results.csv. Checkpoints 34, 35, 36 and 37 in one default run. Independent hybrid retest.",
+    "expanded": "Every docs/benchmarks/mip.csv entry with at most 8192 columns and 16384 structural rows outside the 64 MIPLIB models timed in docs/peers/results.csv. Dimensions only, 31 additional models. Previous limit 3072 columns and 6144 rows. No selection by model content, references, import status or outcome.",
+    "excluded": "Other members of the 240-model catalog are outside this comparison. No COPT timing or result assumed on the expanded panel."
+  },
+  "limits": {
+    "threads": 1,
+    "wall_seconds": 10,
+    "repeats": 3,
+    "queues": {
+      "default": 3,
+      "hybrid": 3
+    }
+  },
+  "score": "Count only results obtained on every cold run. Use the worst checked cost with abs(cost-reference)/max(1,abs(reference)) <= 0.01 for published optima. Infeasibility requires exact replay. Bounds alone do not count as feasible. Keep every model including rejected inputs, missing witnesses and timeouts.",
+  "timing": "Single solver thread per process. Independent queues may overlap. Measure launch to export including internal verification. Replay separately. No comparative speed claims.",
+  "rounds": {
+    "35": "Prove at least one new optimum by checking fixed-charge inventory structure exactly.",
+    "36": "Establish infeasibility for at least one of the two known infeasible models with no false positives.",
+    "37": "Strengthen three additional lower bounds by more than one part per million of max(1,abs(previous)), including at least one additional exact optimum.",
+    "38": "Increase MILP dimension limits and use sparse LP reoptimization. On all 31 additional models obtain 24 finite lower bounds and 10 feasible solutions in default mode, plus at least 15 feasible solutions with the optional hybrid mode."
+  },
+  "safeguards": "Do not provide the search with paths, names as hints, reference values or archived proofs. Freeze before running the 31 additional cases. All MPS claims require replay in exact arithmetic on the original bytes. Only hybrid mode may use HiGHS MIP."
+}

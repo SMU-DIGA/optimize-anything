@@ -177,17 +177,21 @@ def render(lang, guide, report, families):
     solutions = data['mip']['feasible']
     routing = data['cvrp']['near']
     cli = release.study()
-    linear, standard = cli['stages']['25'], cli['stages']['34']
-    control, hybrid = cli['retests']['30'], cli['retests']['hybrid']
+    linear, standard = cli['stages']['25'], cli['stages']['37']
+    hybrid = cli['comparison']['hybrid']
+    extra, extra_hybrid = cli['stages']['38'], cli['comparison']['expanded_hybrid']
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
       <h3>{t('Release CLI · 10 seconds per MPS model', 'Release 命令行 · MPS 每题 10 秒')}</h3>
-      <p>{t(f'On the models COPT ran, <b>v25 proved {linear["optimal"]}/93 LPs optimal</b>. On the 38 MILPs, default search went from {control["feasible"]} verified solutions in the v30 rerun to <b>{standard["feasible"]} in v34</b>. The number of verified optima rose from {control["optimal"]} to {standard["optimal"]}. Among 36 models with reference costs, {standard["near"]} were within 1% in v34.',
-            f'在 COPT 实际运行的题中，<b>v25 证明了 {linear["optimal"]}/93 道线性规划题最优</b>。38 道混合整数规划题中，默认搜索找到可行解的题数从 v30 复测的 {control["feasible"]} 增至 <b>v34 的 {standard["feasible"]}</b>，证明最优的题数从 {control["optimal"]} 增至 {standard["optimal"]}。36 道有参考值的题中，v34 有 {standard["near"]} 道距参考值不超过 1%。')}</p>
-      <p>{t(f'We also retested the <code>--hybrid</code> option introduced in v31. In v34 it found {hybrid["feasible"]}/38 feasible solutions, {hybrid["near"]}/36 within 1% of reference costs and {hybrid["optimal"]} verified optima.',
-            f'另行复测了 v31 引入的 <code>--hybrid</code> 选项。v34 混合模式有 {hybrid["feasible"]}/38 题找到可行解，{hybrid["near"]}/36 题距参考值不超过 1%，{hybrid["optimal"]} 题证明最优。')}</p>
+      <p>{t(f'On models COPT ran, <b>v25 proved {linear["optimal"]}/93 LPs optimal</b>. On 38 MILPs, <b>v37 proved {standard["optimal"]} optimal and {standard["infeasible"]} infeasible</b> by default. It found {standard["feasible"]}/38 feasible solutions, with {standard["near"]}/36 within 1% of the reference.',
+            f'在 COPT 实际运行的题中，<b>v25 证明了 {linear["optimal"]}/93 道线性规划题最优</b>。38 道混合整数规划题中，<b>v37 默认模式证明 {standard["optimal"]} 题最优、{standard["infeasible"]} 题不可行</b>。共有 {standard["feasible"]}/38 题找到可行解，{standard["near"]}/36 题距参考值不超过 1%。')}</p>
+      <p>{t(f'In a separate run on the same MILPs, <code>--hybrid</code> found {hybrid["feasible"]}/38 feasible solutions, {hybrid["near"]}/36 within 1% of reference costs, {hybrid["optimal"]} verified optima and {hybrid["infeasible"]} proofs of infeasibility.',
+            f'在同一组题上单独复测 <code>--hybrid</code>，有 {hybrid["feasible"]}/38 题找到可行解，{hybrid["near"]}/36 题距参考值不超过 1%，证明 {hybrid["optimal"]} 题最优、{hybrid["infeasible"]} 题不可行。')}</p>
+      <p>{t(f'<b>v38 tested 31 additional MILPs separately.</b> Default search established {extra["bounded"]} finite lower bounds and found {extra["feasible"]} feasible points. Hybrid search found {extra_hybrid["feasible"]} feasible points.',
+            f'<b>v38 另测了 31 道新增的混合整数规划题。</b>默认模式得到 {extra["bounded"]} 个有限下界和 {extra["feasible"]} 个可行解，混合模式得到 {extra_hybrid["feasible"]} 个可行解。')}
+        <a href="#mps-expanded">{t('Additional results', '查看新增题成绩')} →</a></p>
       <p class="oa-foot">{t('Each run includes cold startup, reading the file, search, checking and export. Both LP runs or all three MILP runs must qualify. Only the 10-second results are shown for this regression set.',
            '每次从冷启动计时，含读取文件、搜索、核验和导出。线性规划两次、混合整数规划三次均达标才计数。这组回归题只展示 10 秒结果。')}
         <a href="#mps-comparison">{t('Compare the same models', '查看同题对照')} →</a></p>

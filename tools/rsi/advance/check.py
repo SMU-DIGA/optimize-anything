@@ -27,7 +27,7 @@ def read(raw):
         p = model.parse(fixed)
         require(not any(p['integer']), 'Ambiguous fixed-width integer model')
     n, m = len(p['cost']), len(p['rows'])
-    cols, rows = (3072, 6144) if any(p['integer']) else (16384, 16384)
+    cols, rows = (8192, 16384) if any(p['integer']) else (16384, 16384)
     require(n <= cols and m <= rows and sum(len(row) for _, row, _ in p['rows']) <= 500000,
             'Sparse dimension or nonzero limit exceeded')
     return p
@@ -102,6 +102,14 @@ def canonical(p, proof):
 
 
 def report(p, proof):
+    # A contradiction is a separate conclusion. It has neither a solution
+    # nor a finite objective and cannot be attached to a point or price.
+    if type(proof) is dict and set(proof) == {'contradiction'}:
+        from advance import propagate
+        require(any(p['integer']) and propagate.verify(p, proof['contradiction']) is True,
+                'Unproved contradiction')
+        return dict(accepted=True, claim='exact_infeasible', objective=None, global_bound=None,
+                    absolute_gap=None, solution=None, columns=p['names'], kernel_formally_verified=False)
     upper, lower = canonical(p, proof)
     gap = None
     if upper is None:

@@ -661,8 +661,8 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <span class="oa-index">01 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>RSI v24–v34 add sparse MPS solving to the Release CLI.</b>
-        This mode needs Python and HiGHS. v32–v34 improve the default search with first feasible solutions, inventory schedules and a new bound for binary packing. Only <code>--hybrid</code> enables HiGHS integer search. The CLI checks all results exactly.
+      <p><b>RSI v24–v38 add sparse MPS solving to the Release CLI.</b>
+        This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. Only <code>--hybrid</code> enables HiGHS integer search. The CLI checks all results exactly.
         <a href="#round-24">MPS results →</a></p>
       <p><b>The native Rust solver uses selected methods from RSI v1–v23.</b>
         We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
@@ -910,7 +910,27 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <span class="oa-version">v34</span><span><b>Packing bounds from binary codes</b><small>Passed · 3 proved optimal</small></span>
           <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
           <strong>1</strong><span class="oa-cost">15 / 36<small>Within 1% of reference</small></span>
-          <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 returns to default search and compares with a fresh v30 run. The v34 hybrid comparison adds no extra round. All inputs were known. <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a></p>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB · Proofs<small class="oa-compact-note">Optimal · Gains · Infeasible</small></h3>
+              <span>Optimal</span><span>Gains</span><span>Infeasible</span></div><a class="oa-row oa-proof" data-round="35" href="#round-35">
+          <span class="oa-version">v35</span><span><b>Inventory optimality proofs</b><small>Passed · 32 feasible</small></span>
+          <span class="oa-bar">5 / 38<span aria-hidden="true"><i style="width:13.158%"></i></span></span>
+          <strong>2</strong><span class="oa-cost">0 / 38<small>Proved infeasible</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="36" href="#round-36">
+          <span class="oa-version">v36</span><span><b>Infeasibility certificates</b><small>Passed · 32 feasible</small></span>
+          <span class="oa-bar">5 / 38<span aria-hidden="true"><i style="width:13.158%"></i></span></span>
+          <strong>2</strong><span class="oa-cost">2 / 38<small>Proved infeasible</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="37" href="#round-37">
+          <span class="oa-version">v37</span><span><b>Tighter integer bounds</b><small>Passed · 32 feasible</small></span>
+          <span class="oa-bar">8 / 38<span aria-hidden="true"><i style="width:21.053%"></i></span></span>
+          <strong>3</strong><span class="oa-cost">2 / 38<small>Proved infeasible</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB · Additional models<small class="oa-compact-note">Feasible · Bounds · Hybrid feasible</small></h3>
+              <span>Feasible</span><span>Bounds</span><span>Hybrid feasible</span></div><a class="oa-row oa-proof" data-round="38" href="#round-38">
+          <span class="oa-version">v38</span><span><b>Larger sparse MILPs</b><small>Passed · 26 finite lower bounds</small></span>
+          <span class="oa-bar">14 / 31<span aria-hidden="true"><i style="width:45.161%"></i></span></span>
+          <strong>26</strong><span class="oa-cost">17 / 31<small>Hybrid feasible</small></span>
+          <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score. <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Solver comparison</span>
@@ -920,20 +940,30 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <div class="oa-pair oa-current"><div><div><table class="oa-match"><caption>Netlib · LP</caption>
             <thead><tr><th scope="col">Method</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>5/93</td></tr><tr><th scope="row">v24</th><td>83/93</td></tr><tr><th scope="row">v25</th><td>89/93</td></tr><tr><th scope="row">COPT report</th><td>93/93</td></tr></tbody></table></div>
         <p><b>Default search met all three targets.</b> The targets are 90% of each COPT count, rounded up. We need 84 LP proofs, 30 MILPs with a feasible point and 15 MILPs within 1% of the reference.</p>
-        <p>The v34 comparison reuses the v25 LP results and retests all 38 MILPs. Different job schedules preclude speed rankings.</p>
-      </div><div><table class="oa-match"><caption>MIPLIB · MILP</caption>
-            <thead><tr><th scope="col">Method</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th></tr></thead><tbody><tr><th scope="row">Previous CLI</th><td>4/38</td>
-            <td>1/36</td><td>1/38</td></tr><tr><th scope="row">v30</th><td>28/38</td>
-            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v31 hybrid</th><td>33/38</td>
-            <td>18/36</td><td>2/38</td></tr><tr><th scope="row">v30 rerun</th><td>28/38</td>
-            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v32</th><td>32/38</td>
-            <td>13/36</td><td>2/38</td></tr><tr><th scope="row">v33</th><td>32/38</td>
-            <td>15/36</td><td>2/38</td></tr><tr><th scope="row">v34 default</th><td>32/38</td>
-            <td>15/36</td><td>3/38</td></tr><tr><th scope="row">v34 hybrid</th><td>33/38</td>
-            <td>18/36</td><td>3/38</td></tr><tr><th scope="row">COPT report</th><td>33/38</td>
-            <td>16/36</td><td>6/38</td></tr></tbody></table></div></div>
-      <p class="oa-foot">Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v30 rerun is the control for v32–v34. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.
-        <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a></p>
+        <p>We retain v25 LP results and retest all 38 MILPs. These counts establish neither speed nor performance on other models.</p>
+      </div><div><div class="oa-scroll"><table class="oa-match"><caption>MIPLIB · MILP</caption>
+            <thead><tr><th scope="col">Method</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th><th scope="col">Infeasible</th></tr></thead><tbody><tr><th scope="row">v31 hybrid</th><td>33/38</td>
+            <td>18/36</td><td>2/38</td>
+            <td>0/38</td></tr><tr><th scope="row">v34 default</th><td>32/38</td>
+            <td>15/36</td><td>3/38</td>
+            <td>0/38</td></tr><tr><th scope="row">v34 hybrid</th><td>33/38</td>
+            <td>18/36</td><td>3/38</td>
+            <td>0/38</td></tr><tr><th scope="row">v34 rerun</th><td>32/38</td>
+            <td>15/36</td><td>3/38</td>
+            <td>0/38</td></tr><tr><th scope="row">v37 default</th><td>32/38</td>
+            <td>15/36</td><td>8/38</td>
+            <td>2/38</td></tr><tr><th scope="row">Latest hybrid</th><td>33/38</td>
+            <td>18/36</td><td>8/38</td>
+            <td>2/38</td></tr><tr><th scope="row">COPT report</th><td>33/38</td>
+            <td>16/36</td><td>6/38</td>
+            <td>1/38</td></tr></tbody></table></div></div></div>
+      <p class="oa-foot">Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v34 rerun is the control for v35–v37. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.
+        <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a></p>
+      <h3 id="mps-expanded">A separate test on larger models</h3>
+      <div class="oa-scroll"><table class="oa-match"><caption>v38 · 31 additional MILPs</caption>
+            <thead><tr><th scope="col">Mode</th><th scope="col">Finite bound</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th><th scope="col">Infeasible</th></tr></thead><tbody><tr><th scope="row">Default</th><td>26/31</td><td>14/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr><tr><th scope="row">Hybrid</th><td>26/31</td><td>17/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr></tbody></table></div>
+      <p class="oa-foot">We selected the 31 additional models by size alone, outside the earlier 64-model panel. The 1% column uses the 30 models with published optima. We kept the four rejected models in the totals. A finite bound alone does not establish feasibility. This set has no COPT comparison.
+        <a href="rsi-v38/expanded.csv">Model list (CSV)</a></p>
       <h3>Earlier research on the full v16 and v19 panels</h3>
       <p>HiGHS ran all 162 LPs and MILPs. COPT ran 131 in size-limited mode. The 31 models it refused still count in the totals. We compare vehicle routing with PyVRP separately.</p>
       <div class="oa-pair oa-current">
@@ -1126,12 +1156,12 @@ main.wrap .progress-story>section:first-child {padding-top:0}
   <section class="report-group" id="rounds" aria-labelledby="overview-title">
     <h2 id="overview-title">Evidence by round</h2>
     <details class="report-entry">
-      <summary><b>Rounds 24–34</b><span>Release CLI · Sparse MPS mode</span><small>93 LPs · 38 MILPs</small></summary>
+      <summary><b>Rounds 24–38</b><span>Release CLI · Sparse MPS mode</span><small>93 LPs · 38 MILPs · 31 additional MILPs</small></summary>
       <section class="v5-result" id="mps-release">
       <h2>Sparse MPS in the release CLI</h2>
-      <p>The previous CLI and the new MPS mode ran on familiar models accepted by COPT. The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. The v31 experiment and the separate v34 hybrid run also enable its integer search. Every claimed solution and bound must pass exact checks on the original model.</p>
-      <p>The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. Only the 36 MILPs with a reference enter the 1% comparison.</p>
-      <p>The v31 study used one LP queue and two MILP queues. The v34 study retained the archived LP results and reran all 38 MILPs with two queues per mode. Each mode ran in separate processes. We compare outcomes within the time limit. The MPS verifier cannot certify infeasibility.</p>
+      <p>The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.</p>
+      <p>The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.</p>
+      <p>The latest study ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in 24 trials and 0 timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.</p>
       <h3 id="round-24">v24 · Sparse LP certificates</h3>
           <p>Fit rational values, then reconstruct the simplex basis if needed. The goal was 75 exact proofs.</p><p><strong>Passed</strong> · 83/93 proved optimal · 78 improved</p><h3 id="round-25">v25 · Integer row elimination</h3>
           <p>Clear row denominators, remove common factors and reverse the row operations to recover prices. The goal was 89 proofs while retaining all earlier successes.</p><p><strong>Passed</strong> · 89/93 proved optimal · 6 improved</p><h3 id="round-26">v26 · Integer repair</h3>
@@ -1143,10 +1173,16 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <p>With <code>--hybrid</code>, HiGHS can also suggest integer solutions. Recover and check each point exactly. The goal was 30 feasible points and 15 within 1% without losing a verified solution.</p><p><strong>Passed</strong> · 2/38 proved optimal, 33/38 feasible, 18/36 within 1% of the reference · 18 improved</p><h3 id="round-32">v32 · First feasible solutions</h3>
           <p>Choose separation directions and propagate bounds in periodic schedules. The target was to find first feasible solutions on at least three more models and reach 31 in default mode.</p><p><strong>Passed</strong> · 2/38 proved optimal, 32/38 feasible, 13/36 within 1% of the reference · 4 improved</p><h3 id="round-33">v33 · Inventory networks</h3>
           <p>Choose replenishment periods by dynamic programming, resolve competing setups and refit the flows. The target was three lower costs and two more results within 1% of the reference.</p><p><strong>Passed</strong> · 2/38 proved optimal, 32/38 feasible, 15/36 within 1% of the reference · 3 improved</p><h3 id="round-34">v34 · Packing bounds from binary codes</h3>
-          <p>Label the conflict graph with binary words. The verifier checks the minimum distance between compatible pairs and applies the Plotkin bound to limit how many items can be selected. The target was one more optimality proof and all three COPT count targets with default search.</p><p><strong>Passed</strong> · 3/38 proved optimal, 32/38 feasible, 15/36 within 1% of the reference · 1 improved</p>
+          <p>Label the conflict graph with binary words. The verifier checks the minimum distance between compatible pairs and applies the Plotkin bound to limit how many items can be selected. The target was one more optimality proof and all three COPT count targets with default search.</p><p><strong>Passed</strong> · 3/38 proved optimal, 32/38 feasible, 15/36 within 1% of the reference · 1 improved</p><h3 id="round-35">v35 · Inventory optimality proofs</h3>
+          <p>Check the inventory balances and fixed charges. Use exact dynamic programming to bound replenishment costs, accounting for shared suppliers or setup conflicts. The target was at least one more verified optimum.</p><p><strong>Passed</strong> · 5/38 proved optimal, 32/38 feasible, 15/36 within 1% of the reference, 0/38 proved infeasible, 38/38 finite bounds · 2 improved</p><h3 id="round-36">v36 · Infeasibility certificates</h3>
+          <p>Replay contradictions from the original constraints in exact arithmetic. The target was to prove at least one of two known infeasible cases with no false positives.</p><p><strong>Passed</strong> · 5/38 proved optimal, 32/38 feasible, 15/36 within 1% of the reference, 2/38 proved infeasible, 36/38 finite bounds · 2 improved</p><h3 id="round-37">v37 · Tighter integer bounds</h3>
+          <p>Price shared resources and the fixed costs of positive flows. The target was to improve three lower bounds by more than one part per million of max(1, |previous bound|), including one more proof of optimality.</p><p><strong>Passed</strong> · 8/38 proved optimal, 32/38 feasible, 15/36 within 1% of the reference, 2/38 proved infeasible, 36/38 finite bounds · 3 improved</p><h3 id="round-38">v38 · Larger sparse MILPs</h3>
+          <p>Raise the size limits and reoptimize sparse LPs. On 31 additional models, the default targets were 24 finite lower bounds and 10 feasible solutions. The hybrid target was 15 feasible solutions.</p><p><strong>Passed</strong> · 0/31 proved optimal, 0/31 proved infeasible, 26/31 finite bounds, 14/31 feasible</p>
       <p>The v30 control rerun found 28/38 feasible solutions, with 13/36 within 1% of the reference and 2 verified optima. We counted the v32 gains against this rerun.</p>
       <p><b>v34 hybrid</b> · The separate <code>--hybrid</code> rerun found 33/38 feasible solutions, 18/36 within 1% and 3 verified optima. It counts as a comparison within v34.</p>
-      <p><br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a></p>
+      <p><b>Latest hybrid</b> · On the original 38 MILPs the separate run found 33 feasible solutions and proved 8 optimal and 2 infeasible. We used a fresh v34 control for the default search.</p>
+      <p><b>v38 hybrid</b> · The MILP limits rose from 3,072 columns and 6,144 rows to 8,192 columns and 16,384 rows. On the 31 additional models the hybrid run found 17 feasible solutions and 26 finite lower bounds. Of 30 models with a published optimum, 1 were within 1% in default mode and 1 in hybrid mode. These cases are scored separately.</p>
+      <p><br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a></p>
     </section>
     </details>
     <details class="report-entry">

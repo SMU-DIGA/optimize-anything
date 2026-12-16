@@ -1542,7 +1542,7 @@
     }
   },
   "release": {
-    "version": "v34",
+    "version": "v38",
     "stages": {
       "24": {
         "models": 93,
@@ -1653,6 +1653,58 @@
         "better_point": 0,
         "better_bound": 1,
         "accepted": true
+      },
+      "35": {
+        "models": 38,
+        "references": 36,
+        "feasible": 32,
+        "bounded": 38,
+        "optimal": 5,
+        "infeasible": 0,
+        "near": 15,
+        "improved": 2,
+        "better_point": 0,
+        "better_bound": 2,
+        "accepted": true
+      },
+      "36": {
+        "models": 38,
+        "references": 36,
+        "feasible": 32,
+        "bounded": 36,
+        "optimal": 5,
+        "infeasible": 2,
+        "near": 15,
+        "improved": 2,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "37": {
+        "models": 38,
+        "references": 36,
+        "feasible": 32,
+        "bounded": 36,
+        "optimal": 8,
+        "infeasible": 2,
+        "near": 15,
+        "improved": 3,
+        "better_point": 0,
+        "better_bound": 3,
+        "accepted": true
+      },
+      "38": {
+        "models": 31,
+        "references": 30,
+        "feasible": 14,
+        "bounded": 26,
+        "optimal": 0,
+        "infeasible": 0,
+        "near": 1,
+        "improved": 14,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
       }
     },
     "baseline": {
@@ -1714,6 +1766,62 @@
         "hybrid": 2
       }
     },
+    "comparison": {
+      "34": {
+        "models": 38,
+        "references": 36,
+        "feasible": 32,
+        "bounded": 38,
+        "optimal": 3,
+        "infeasible": 0,
+        "near": 15,
+        "improved": 0,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "hybrid": {
+        "models": 38,
+        "references": 36,
+        "feasible": 33,
+        "bounded": 36,
+        "optimal": 8,
+        "infeasible": 2,
+        "near": 18,
+        "improved": 0,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
+      },
+      "expanded_hybrid": {
+        "models": 31,
+        "references": 30,
+        "feasible": 17,
+        "bounded": 26,
+        "optimal": 0,
+        "infeasible": 0,
+        "near": 1,
+        "improved": 0,
+        "better_point": 0,
+        "better_bound": 0,
+        "accepted": true
+      }
+    },
+    "comparison_limits": {
+      "threads": 1,
+      "wall_seconds": 10,
+      "repeats": 3,
+      "queues": {
+        "default": 3,
+        "hybrid": 3
+      }
+    },
+    "copt_infeasible": 1,
+    "trial_counts": {
+      "trials": 414,
+      "timeouts": 0,
+      "rejected": 24
+    },
     "near_copt": {
       "lp_optimal": 84,
       "mip_feasible": 30,
@@ -1736,9 +1844,9 @@
       }
     },
     "mip_with_reference": 36,
-    "panel": "Known inputs run by COPT. Regression only."
+    "panel": "COPT comparison through v37. The 31 additional v38 models are scored separately."
   },
-  "latest_round": 34,
+  "latest_round": 38,
   "full": 12,
   "part": 31,
   "none": 16,

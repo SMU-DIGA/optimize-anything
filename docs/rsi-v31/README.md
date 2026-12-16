@@ -23,7 +23,7 @@ oa solve examples/shipping.mps --output proof.json
 oa verify proof.json --model examples/shipping.mps --json
 ```
 
-Use Python 3.10+ (tested with 3.10.10). The example costs 23, with four local and three express units. The executable embeds the MPS code. Verification needs Python's standard library and the identical original bytes. The JSON interface stays native. The MPS subset is uncompressed minimization, ≤16 MiB, ≤500,000 matrix entries. LP limits are 16,384 rows and columns. MILP limits are 6,144 rows and 3,072 columns. Certificates are limited to 24 MiB. A `certified_lower_bound` alone provides no solution. Compare the verified upper and lower endpoints to measure the certified gap. The 1% statistic uses an external reference and gives no proof.
+Use Python 3.10+ (tested with 3.10.10). The example costs 23, with four local and three express units. The executable embeds the MPS code. Verification needs Python's standard library and the identical original bytes. The JSON interface stays native. The MPS subset is uncompressed minimization, ≤16 MiB, ≤500,000 matrix entries. LP limits are 16,384 rows and columns. The v31 MILP limits were 6,144 rows and 3,072 columns. [v38](../rsi-v38/README.md) supports 16,384 rows and 8,192 columns. Certificates are limited to 24 MiB. A `certified_lower_bound` alone provides no solution. Compare the verified upper and lower endpoints to measure the certified gap. The 1% statistic uses an external reference and gives no proof.
 
 ## Reproduce
 

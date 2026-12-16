@@ -71,9 +71,9 @@ def render(lang, plan):
         (t('Improve mixed-integer solutions', '改善整数规划解'),
          t(f'On the original {mip["n"]} MIPLIB models, v19 found {mip["feasible"]} verified solutions. '
            f'It proved optimality on {mip["optimal"]} against a target of {goals["mip_optimal"]}. '
-           f'We still need a first infeasibility certificate and must retain all {mip["bounded"]} lower bounds.',
+           f'The next full-panel evaluation should check infeasibility proofs and retain all {mip["bounded"]} lower bounds.',
            f'在原来 {mip["n"]} 道 MIPLIB 题上，v19 得到 {mip["feasible"]} 个核验过的解，证明了 {mip["optimal"]} 题最优，目标是 {goals["mip_optimal"]} 题。'
-           f'还要给出首份不可行证明，并保住全部 {mip["bounded"]} 个下界。'),
+           f'下一次全组评测还要核验不可行证明，并保住全部 {mip["bounded"]} 个下界。'),
          progress(mip['within_1pct'], goals['near_reference'], mip['n']),
          t(f'within 1% of the reference optimum (target {goals["near_reference"]})',
            f'距参考最优值 1% 以内（目标 {goals["near_reference"]} 题）')),

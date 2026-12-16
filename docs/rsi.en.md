@@ -6,7 +6,7 @@ Recursive self-improvement (RSI) is how we develop and test algorithms for linea
 
 The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. An ordinary solve runs only the methods embedded in the executable and their dependencies.
 
-**[RSI v24–v34 · Sparse MPS](rsi-v34/README.md)** · On familiar inputs that COPT ran on the same machine, the default MPS mode proved 89/93 LPs optimal, found 32/38 feasible integer solutions and reached 1% of the reference on 15/36. Each count reached 90% of the COPT count. The CLI proved 3 integer optima and COPT reported 6. Speed and transfer to new problems remain open.
+**[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · New integer bounds and infeasibility certificates are tested on the 38 models COPT ran. A separate test covers 31 larger MIPLIB models selected by size outside the previous 64-model panel.
 
 ## CLI integration
 

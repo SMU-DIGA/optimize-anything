@@ -21,10 +21,18 @@ def solve(raw, start, hybrid=False, trace=False):
         record(25, proof)
     else:
         from advance import mip, packing, cuts, restore, intensify, distance
-        proof = mip.solve(p, end, 28, record)
-        if not proof.get('point') and proof.get('prices') is None and not proof.get('bound17'):
-            proof = None
-        record(28, proof)
+        expanded = len(p['cost']) > 3072 or len(p['rows']) > 6144
+        if expanded:
+            from advance import large
+            # Leave room for final exact replay and the exported assignment.
+            nnz = sum(len(row) for _, row, _ in p['rows'])
+            end -= min(2.0, nnz * 0.000004)
+            proof = large.solve(p, min(end, start + (4.8 if hybrid else 7.5)))
+        else:
+            proof = mip.solve(p, end, 28, record)
+            if all(v is None for v in proof.values()):
+                proof = None
+            record(28, proof)
         point = list(map(Fraction, proof['point'])) if proof and proof['point'] is not None else None
         def offer(candidate):
             nonlocal proof, point
@@ -41,29 +49,70 @@ def solve(raw, start, hybrid=False, trace=False):
             if max(map(len, tokens)) <= 2048:
                 proof = dict(proof or {'prices': None}, point=tokens)
                 point = candidate
-        offer(packing.improve(p, point, min(end, monotonic()+1.1)))
-        record(29, proof)
-        proof = cuts.improve(p, proof, min(end, monotonic()+0.75))
-        record(30, proof)
-        if point is None:
-            offer(restore.restore(p, min(end, monotonic()+1.0)))
-        record(32, proof)
-        offer(intensify.improve(p, point, min(end, monotonic()+1.3)))
-        record(33, proof)
-        cert = distance.propose(p, min(end, monotonic()+0.65))
-        if cert is not None:
-            _, bound = check.canonical(p, proof) if proof else (None, None)
-            stronger = distance.verify(p, cert)
-            if bound is None or stronger > bound:
+
+        closed = False
+
+        def strengthen(cert):
+            nonlocal proof, closed
+            if cert is None:
+                return
+            upper, lower = check.canonical(p, proof) if proof else (None, None)
+            value = cuts.replay(p, cert)
+            if (lower is None or value > lower) and (upper is None or value <= upper):
                 proof = dict(proof or {'point': None, 'prices': None}, cuts=cert)
-            if point is None or check.canonical(p, proof)[0] > stronger:
-                offer(distance.point(p, cert, end))
-        record(34, proof)
+                closed = upper == value
+
+        def prove_empty():
+            from advance import propagate, contradiction
+            if point is not None or monotonic() >= end:
+                return proof
+            cert = (contradiction.propose(p, min(end, monotonic()+1.8)) or
+                    propagate.propose(p, min(end, monotonic()+0.5)))
+            if cert is not None and propagate.verify(p, cert) is True:
+                return dict(contradiction=cert)
+            return proof
+
+        if expanded:
+            proof = prove_empty()
+            record(38, proof)
+        else:
+            offer(packing.improve(p, point, min(end, monotonic()+1.1)))
+            record(29, proof)
+            proof = cuts.improve(p, proof, min(end, monotonic()+0.75))
+            record(30, proof)
+            if point is None:
+                offer(restore.restore(p, min(end, monotonic()+1.0)))
+            record(32, proof)
+            offer(intensify.improve(p, point, min(end, monotonic()+1.3)))
+            record(33, proof)
+            cert = distance.propose(p, min(end, monotonic()+0.65))
+            if cert is not None:
+                _, bound = check.canonical(p, proof) if proof else (None, None)
+                stronger = distance.verify(p, cert)
+                if bound is None or stronger > bound:
+                    proof = dict(proof or {'point': None, 'prices': None}, cuts=cert)
+                if point is None or check.canonical(p, proof)[0] > stronger:
+                    offer(distance.point(p, cert, end))
+            record(34, proof)
+            from advance import sharpen, stockbound
+            if monotonic() < end:
+                strengthen(stockbound.propose(p, min(end, monotonic()+1.3)))
+            record(35, proof)
+            proof = prove_empty()
+            record(36, proof)
+            if not closed and not (proof and 'contradiction' in proof) and monotonic() < end:
+                strengthen(sharpen.propose(p, point, min(end, monotonic()+1.4)))
+            record(37, proof)
         if hybrid:
             from advance import hybrid as extra
-            incumbent, bound = check.canonical(p, proof) if proof else (None, None)
-            if incumbent is None or incumbent != bound:
-                offer(extra.improve(p, point, end))
+            if not closed and not (proof and 'contradiction' in proof):
+                if expanded:
+                    # The final report does the exact evaluation of the large price vector.
+                    offer(extra.improve(p, point, end))
+                else:
+                    incumbent, bound = check.canonical(p, proof) if proof else (None, None)
+                    if incumbent is None or incumbent != bound:
+                        offer(extra.improve(p, point, end))
             record('hybrid', proof)
     if proof is not None:
         status = check.report(p, proof)

@@ -124,6 +124,35 @@ class Mps(unittest.TestCase):
                 self.assertEqual(out['columns'], ['X'])
                 self.assertEqual(out['solution'], x)
 
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_large_mixed_integer_entrypoint(self):
+        # Earlier releases rejected this dimension even for a sparse LP basis.
+        def make(n):
+            return ('\n'.join(['NAME LARGE', 'ROWS', ' N C', ' G R', 'COLUMNS',
+                                ' X C 1 R 2', ' Y C 1 R 2',
+                                *(f' Z{i} C 1' for i in range(n-2)), 'RHS', ' B R 1',
+                                'BOUNDS', ' BV B X', ' BV B Y', 'ENDATA', ''])).encode()
+        result = self.round_trip(make(3073), '--rsi-trace')
+        self.assertEqual(list(result['stages']), ['38'])
+        self.assertEqual(result['result']['objective'], '1')
+        self.model.write_bytes(make(8193))
+        self.invoke('solve', self.model, reject=True)
+
+    def test_empty_lattice_is_an_independent_conclusion(self):
+        raw = RESIDUAL.replace(b'S OBJ 1 EQ 1', b'S OBJ 1').replace(b'EQ 3', b'EQ 1')
+        evidence = dict(contradiction=dict(kind='integer_rows'))
+        checked = self.verify(raw, witness(raw, **evidence))
+        self.assertEqual(checked['claim'], 'exact_infeasible')
+        for field in ('solution', 'objective', 'global_bound', 'absolute_gap'):
+            self.assertIsNone(checked[field])
+        for change in (dict(point=['1','0']), dict(prices=['0']),
+                       dict(contradiction=dict(kind='integer_rows', extra=True))):
+            self.verify(raw, witness(raw, **dict(evidence, **change)), reject=True)
+        feasible = raw.replace(b'R EQ 1', b'R EQ 2')
+        self.verify(feasible, witness(feasible, **evidence), reject=True)
+        if NUMERIC:
+            self.assertEqual(self.round_trip(raw)['result']['status'], 'exact_infeasible')
+
     def test_split_checks_both_integer_children(self):
         root = dict(point=['0', '1'], prices=['1/2', '1/2'])
         split = dict(column='0', floor='0', left=['0', '1'], right=['1', '0'])
@@ -249,8 +278,8 @@ ENDATA
     @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
     def test_embedded_solver_trace_and_hybrid(self):
         for raw, options, stages, cost in ((LP, (), [24, 25], '7/12'),
-                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34], '1'),
-                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 'hybrid'], '1')):
+                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37], '1'),
+                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 'hybrid'], '1')):
             with self.subTest(stages=stages):
                 solved = self.round_trip(raw, '--rsi-trace', *options)
                 self.assertEqual(set(solved['stages']), set(map(str, stages)))

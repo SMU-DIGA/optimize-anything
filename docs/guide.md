@@ -6,7 +6,14 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 [First run](#first-run) · [Installation](#installation) · [Modeling](#describe-your-decision) · [Commands](#terminal-reference) · [Providers](#modeling-providers-and-privacy) · [Dictation](#dictation) · [JSON](#write-a-model) · [Results](#read-and-verify-a-result) · [Troubleshooting](#troubleshooting)
 
-**[RSI v24–v34 · Sparse MPS](rsi-v34/README.md)** · Run `oa solve model.mps --output proof.json` and keep the input file for `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Replay needs only the Python standard library. [Setup and shipping example](rsi-v31/README.md).
+**[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · Run `oa solve model.mps --output proof.json` and keep the input file for `oa verify proof.json --model model.mps`. Solving needs Python, NumPy and HiGHS. Replay needs only the Python standard library. [Setup and shipping example](rsi-v31/README.md).
+
+For example, a shipment of exactly three items in full two-item boxes is impossible. Run both commands from the repository root to generate and replay the contradiction. Both should return `exact_infeasible`.
+
+```sh
+oa solve examples/infeasible.mps --output empty.cert.json
+oa verify empty.cert.json --model examples/infeasible.mps --json
+```
 
 ## First run
 

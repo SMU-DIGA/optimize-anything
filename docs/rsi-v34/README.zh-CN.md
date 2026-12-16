@@ -19,7 +19,7 @@
 - **v33** 分解库存网络。exp-1-500-5-5 和 neos-3627168-kasai 与公开参考值精确到小数点后六位一致，tr12-30 的成本从 136765 降至 133823。
 - **v34** 证明 cod105 最优。从装填约束推出，任意两个被选对象的二元标签在 11 位中至少有 6 位不同。若选了 M 个，所有无序对的距离总和至少为 6M(M−1)/2，至多为 11M²/4，所以最多选 12 个。已核验的解恰好选了 12 个。核验器逐对检查可能兼容的标签，并独立核对原始约束。
 
-36 道有参考值的题中，双方都在 1% 内的有 11 道，只有默认搜索达标的有 4 道，只有 COPT 达标的有 5 道。38 道整数题里，COPT 在 csched008 上多找到一个解，还报告 neos859080 不可行。当前 MPS 核验器不能证明不可行。题目此前均已见过，未计入 COPT 因规模限制拒绝的模型。
+36 道有参考值的题中，双方都在 1% 内的有 11 道，只有默认搜索达标的有 4 道，只有 COPT 达标的有 5 道。38 道整数题里，COPT 在 csched008 上多找到一个解，还报告 neos859080 不可行。v34 核验器不能证明不可行。[v36](../rsi-v38/README.zh-CN.md) 已新增这一能力。题目此前均已见过，未计入 COPT 因规模限制拒绝的模型。
 
 ## 复现
 
@@ -32,4 +32,4 @@ python3 -S tools/rsi/advance/audit34.py --full
 .venv/bin/python tools/rsi/advance/audit34.py --cross
 ```
 
-前两项只需归档文件。完整复验和交叉检查需要原始模型缓存。重新测量可运行 [panel.py](../../tools/rsi/advance/panel.py)，固定参数 `--binary PATH --output NEW --family mip --shards 2`，分别组合 `--mode default`、`--mode hybrid` 与 `--shard 0`、`--shard 1`。将 protocol.json 复制到新的计分目录，运行 [audit34.py](../../tools/rsi/advance/audit34.py) 并传入 `--archive NEW --directory SCORES --cross`。限时搜索可能波动。
+前两项只需归档文件。完整复验和交叉检查需要原始模型缓存。重新测量可在提交 `8587fd5` 上运行 [panel.py](../../tools/rsi/advance/panel.py)，固定参数 `--binary PATH --output NEW --family mip --shards 2`，分别组合 `--mode default`、`--mode hybrid` 与 `--shard 0`、`--shard 1`。将 protocol.json 复制到新的计分目录，运行 [audit34.py](../../tools/rsi/advance/audit34.py) 并传入 `--archive NEW --directory SCORES --cross`。限时搜索可能波动。

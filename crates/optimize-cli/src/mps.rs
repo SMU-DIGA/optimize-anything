@@ -52,6 +52,10 @@ pub(super) fn run(
         advance.check,
         advance.cuts,
         advance.distance,
+        advance.stockbound,
+        advance.contradiction,
+        advance.propagate,
+        advance.sharpen,
         milp.model,
         milp.verify,
         milp.check17,
@@ -67,6 +71,7 @@ pub(super) fn run(
         files.extend(modules!(
             advance.lp,
             advance.mip,
+            advance.large,
             advance.packing,
             advance.primal,
             advance.hybrid,

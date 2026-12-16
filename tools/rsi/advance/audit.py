@@ -36,13 +36,13 @@ def stages(k, mode=None):
     return list(map(str, range(24,26) if k=='lp' else range(26,32)))
 
 
-def archive(directory, output, mode=None):
+def archive(directory, output, mode=None, *, extra=None):
     """Group identical evidence by digest. Model hashes bind certificates to their input."""
     seen = set()
     with gzip.open(output/'trials.jsonl.gz','xb') as log, gzip.open(output/'proofs.jsonl.gz','xb') as store:
-        for (family, name), sha in population(mode).items():
+        for (family, name), sha in (population(mode) | (extra or {})).items():
             raw = load((family,name),sha)
-            p = check.read(raw)
+            p = None
             cached = {}
             for repeat in range(REPEATS[family]):
                 f = directory/f'{family}-{name}-{repeat}.json.gz'
@@ -52,6 +52,8 @@ def archive(directory, output, mode=None):
                 for key,(seconds,proof) in trial['stages'].items():
                     ref = None
                     if proof:
+                        if p is None:
+                            p = check.read(raw)
                         bundle = dict(format=check.SCHEMA,sha256=sha,evidence=proof)
                         ref = digest(encode(bundle))
                         if ref not in cached:
@@ -65,8 +67,10 @@ def archive(directory, output, mode=None):
                 log.write(encode(trial)+b'\n')
 
 
-def verify_records(output, full, cross, mode=None):
+def verify_records(output, full, cross, mode=None, *, extra=None):
     catalog, trials, binaries, used = population(mode), {}, set(), {}
+    if extra:
+        catalog.update(extra)
     for trial in records(output/'trials.jsonl.gz'):
         key = trial['family'],trial['name']
         require(trial.get('mode') == mode, 'Wrong solver mode')
@@ -77,12 +81,18 @@ def verify_records(output, full, cross, mode=None):
         binaries.add(trial['binary'])
         elapsed = trial['seconds']
         entries = trial['stages']
+        expected = stages(key[0],mode)
+        if extra and mode=='default':
+            expected = ['38'] if key in extra else ['34','35','36','37']
         if trial['state']=='timeout':
             require(elapsed>=9.99 and not entries, 'Unexpected deadline')
+        elif trial['state']=='rejected' and extra:
+            require(0<elapsed<=10 and not entries, 'Invalid rejection')
         else:
-            require(0<elapsed<=10 and list(entries)==stages(key[0],mode) and
-                    trial['state']==entries[stages(key[0],mode)[-1]]['claim'], 'Invalid completion')
+            require(0<elapsed<=10 and list(entries)==expected and
+                    trial['state']==entries[expected[-1]]['claim'], 'Invalid completion')
         previous = (None,None)
+        empty = False
         for stage in entries.values():
             ref = stage['witness']
             require(0<=stage['seconds']<=elapsed+.002, 'Invalid checkpoint time')
@@ -93,9 +103,13 @@ def verify_records(output, full, cross, mode=None):
                 match = key,data
                 require(used.setdefault(ref,match)==match, 'Inconsistent proof target')
             now = endpoints(stage)
-            require((previous[0] is None or now[0] is not None and now[0]<=previous[0])
-                    and (previous[1] is None or now[1] is not None and now[1]>=previous[1]),
-                    'Worse verified endpoint')
+            if stage['claim']=='exact_infeasible':
+                require(extra and previous[0] is None and now==(None,None), 'Conflicting contradiction')
+                empty = True
+            else:
+                require(not empty and (previous[0] is None or now[0] is not None and now[0]<=previous[0])
+                        and (previous[1] is None or now[1] is not None and now[1]>=previous[1]),
+                        'Worse verified endpoint')
             previous = now
         trials[key,i] = trial
     expected = sum(REPEATS[key[0]] for key in catalog)
@@ -105,6 +119,12 @@ def verify_records(output, full, cross, mode=None):
         from lp16.cross import check as compare
         for key, sha in catalog.items():
             raw = load(key,sha)
+            if extra and all(trials[key,i]['state']=='rejected' for i in range(REPEATS[key[0]])):
+                # No evidence was scored. Skip oversized inputs an independent reader would load.
+                try:
+                    check.read(raw)
+                except ValueError:
+                    continue
             if key[0]=='lp':
                 compare(ROOT/'artifacts/benchmarks/lp'/(key[1]+'.mps'),check.read(raw))
             else:

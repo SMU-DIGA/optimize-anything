@@ -4,7 +4,7 @@
 
 Optimize Anything checks mathematical evidence against the model you reviewed. The search procedure may stop early. A separate checker decides which conclusion the evidence supports. A valid certificate cannot tell you whether the model captures the business decision you intended.
 
-**[RSI v24–v34 · Sparse MPS](rsi-v34/README.md)** · The SHA-256 digest binds each proof to the input bytes. The checker recomputes points, prices, splits and discrete bounds against the original constraints. A `certified_lower_bound` alone says nothing about feasibility. An `exact_integer_optimal` result requires a feasible integer solution with cost equal to the verified lower bound.
+**[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · The SHA-256 digest binds each proof to the input bytes. The checker recomputes points, prices, splits and discrete bounds against the original constraints. A `certified_lower_bound` alone says nothing about feasibility. An `exact_integer_optimal` result requires a feasible integer solution with cost equal to the verified lower bound. The checker accepts `exact_infeasible` only when the original constraints imply a contradiction. The solution, objective, bound and gap are then null. The rules are incomplete. Failure to find a solution can leave a lower bound or `no_claim`.
 
 ## Read a result
 

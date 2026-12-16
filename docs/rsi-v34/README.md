@@ -19,7 +19,7 @@
 - **v33** decomposed inventory networks. The search matched the published values to six decimal places on exp-1-500-5-5 and neos-3627168-kasai and cut the cost of tr12-30 from 136765 to 133823.
 - **v34** proved cod105 optimal. Binary labels and the original packing constraints ensure that any two selected labels differ in at least 6 of 11 positions. With M selected labels, total pairwise distance lies between 6M(M−1)/2 and 11M²/4, so M ≤ 12. A verified selection of 12 attains this bound. The verifier checks every potentially compatible pair and the original solution independently.
 
-On the 36 models with a reference, 11 were within 1% for both default search and COPT. Four qualified only for default search and five only for COPT. Among 38 MILPs, COPT found a solution to csched008 where default search had only a bound. COPT also reported neos859080 infeasible. The MPS verifier cannot yet prove infeasibility. These known inputs exclude models rejected by COPT's size limit.
+On the 36 models with a reference, 11 were within 1% for both default search and COPT. Four qualified only for default search and five only for COPT. Among 38 MILPs, COPT found a solution to csched008 where default search had only a bound. COPT also reported neos859080 infeasible. The v34 verifier cannot prove infeasibility. [v36](../rsi-v38/README.md) added this capability. These known inputs exclude models rejected by COPT's size limit.
 
 ## Reproduce
 

@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 DIRECTORY = Path(__file__).resolve().parents[3] / 'docs/rsi-v31'
-VERSIONS = ('v31', 'v34')
-ASSETS = ('summary.json', 'results.csv', 'protocol.json')
+COMMON = ('summary.json', 'results.csv', 'protocol.json')
+ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',)}
 
 
 def study():
@@ -28,34 +28,66 @@ def study():
             or retest['limits'] != {'threads': 1, 'wall_seconds': 10, 'repeats': {'mip': 3},
                                     'shards': {'default': 2, 'hybrid': 2}}):
         raise ValueError('Review the v32–34 panel and timing descriptions')
-    # Keep the historical v30 checkpoint. The new default run includes its
-    # own v30 control and the hybrid rerun is a separate comparison.
+    latest = DIRECTORY.with_name('rsi-v38')
+    followup = json.loads((latest / 'summary.json').read_text())
+    experiment = json.loads((latest / 'protocol.json').read_text())
+    current = followup['stages']
+    if (followup['version'] != 'v38' or followup['trials'] != 414
+            or set(current) != {'34', '35', '36', '37', 'hybrid', '38', 'expanded_hybrid'}
+            or followup['v34_summary_sha256'] != sha256((recent / 'summary.json').read_bytes()).hexdigest()
+            or experiment['limits'] != {'threads': 1, 'wall_seconds': 10, 'repeats': 3,
+                                       'queues': {'default': 3, 'hybrid': 3}}):
+        raise ValueError('Review the v35–38 panels and timing descriptions')
+    # Keep the original checkpoints. A later control or separate hybrid
+    # measurement cannot replace the archived result or add another round.
     stages = data['stages'] | {k: extra[k] for k in ('32', '33', '34')}
-    for stage, record in (*data['stages'].items(), *extra.items()):
+    stages.update({k: current[k] for k in ('35', '36', '37', '38')})
+    for stage, record in current.items():
+        size = 31 if stage in ('38', 'expanded_hybrid') else 38
+        if (not 0 <= record['bounded'] <= size or not 0 <= record['near'] <= record['references'] <= size or
+                (size == 38 and record['references'] != 36) or
+                not 0 <= record['infeasible'] <= size - record['feasible']):
+            raise ValueError('Inconsistent bounds or infeasibility counts for ' + stage)
+    for stage, record in (*data['stages'].items(), *extra.items(), *current.items()):
         size = counts['lp' if stage in ('24', '25') else 'mip']
+        if stage in ('38', 'expanded_hybrid'):
+            size = 31
         if (record['models'] != size or type(record['accepted']) is not bool
                 or not 0 <= record['optimal'] <= record['feasible'] <= size
-                or not 0 <= record['near'] <= min(record['feasible'], counts['mip_with_reference'])
+                or not 0 <= record['near'] <= min(record['feasible'], record.get('references', 36))
                 or not 0 <= record['improved'] <= size):
             raise ValueError('Inconsistent MPS measurements for v' + stage)
     for source in ('baseline', 'copt'):
         for family in ('lp', 'mip'):
             if data[source][family]['models'] != counts[family]:
                 raise ValueError('MPS comparison panels differ')
+    peer = json.loads((DIRECTORY.parent / 'peers/summary.json').read_text())
+    copt = peer['families']['mip']['engines']['copt']
+    if copt['ran'] != counts['mip']:
+        raise ValueError('COPT coverage changed')
+    goals = update['near_copt']
+    reached = {mode: (stages['25']['optimal'] >= goals['lp_optimal']
+                      and current[key]['feasible'] >= goals['mip_feasible']
+                      and current[key]['near'] >= goals['mip_within_1pct'])
+               for mode, key in (('default', '37'), ('hybrid', 'hybrid'))}
     return {
-        'version': update['version'], 'stages': stages, 'baseline': data['baseline'], 'copt': data['copt'],
+        'version': followup['version'], 'stages': stages, 'baseline': data['baseline'], 'copt': data['copt'],
         'retests': {k: extra[k] for k in ('30', 'hybrid')}, 'retest_limits': retest['limits'],
-        'near_copt': update['near_copt'], 'reached': update['reached'],
+        'comparison': {k: current[k] for k in ('34', 'hybrid', 'expanded_hybrid')},
+        'comparison_limits': experiment['limits'], 'copt_infeasible': copt['infeasible'],
+        'trial_counts': {k: followup[k] for k in ('trials', 'timeouts', 'rejected')},
+        'near_copt': goals, 'reached': reached,
         'limits': protocol['limits'], 'mip_with_reference': counts['mip_with_reference'],
-        'panel': 'Known inputs run by COPT. Regression only.'}
+        'panel': 'COPT comparison through v37. The 31 additional v38 models are scored separately.'}
 
 
 def downloads(t, prefix):
     labels = t(('Summary', 'Per-model results', 'Protocol'), ('汇总', '逐题结果', '实验协议'))
     groups = []
-    for version in VERSIONS:
+    for version, files in ASSETS.items():
+        titles = labels + ((t('Additional models', '新增模型'),) if version == 'v38' else ())
         links = ' · '.join(f'<a href="{prefix}rsi-{version}/{name}">{label} ({name.split(".")[-1].upper()})</a>'
-                           for name, label in zip(ASSETS, labels, strict=True))
+                           for name, label in zip(files, titles, strict=True))
         groups.append(f'<b>{version}</b> · {links}')
     return '<br>' + '<br>'.join(groups)
 
@@ -95,6 +127,18 @@ def _rounds(t):
         34: (t('Packing bounds from binary codes', '用二元码证明装填上界'),
              t('Label the conflict graph with binary words. The verifier checks the minimum distance between compatible pairs and applies the Plotkin bound to limit how many items can be selected. The target was one more optimality proof and all three COPT count targets with default search.',
                '为互斥图中的顶点分配二元码。核验器检查所有可同时选取的顶点对之间的最小汉明距离，用 Plotkin 界限制入选物品数量。目标是新增 1 题最优证明，并让默认搜索达到与 COPT 对照的三项目标。')),
+        35: (t('Inventory optimality proofs', '库存网络最优证明'),
+             t('Check the inventory balances and fixed charges. Use exact dynamic programming to bound replenishment costs, accounting for shared suppliers or setup conflicts. The target was at least one more verified optimum.',
+               '核对库存平衡与固定费用，用精确动态规划计算补货成本下界，并处理共用供应商或排产冲突。目标是至少新增 1 题最优证明。')),
+        36: (t('Infeasibility certificates', '不可行证明'),
+             t('Replay contradictions from the original constraints in exact arithmetic. The target was to prove at least one of two known infeasible cases with no false positives.',
+               '从原始约束出发，用精确算术复核矛盾。两道已知不可行的题中，目标是至少证明 1 题不可行，且不能误判其他题。')),
+        37: (t('Tighter integer bounds', '加强整数下界'),
+             t('Price shared resources and the fixed costs of positive flows. The target was to improve three lower bounds by more than one part per million of max(1, |previous bound|), including one more proof of optimality.',
+               '计算共用资源和正流量触发的固定费用。目标是加强 3 题下界，增量各超过 max(1, |原下界|) 的百万分之一，并新增 1 题最优证明。')),
+        38: (t('Larger sparse MILPs', '更大的稀疏整数规划'),
+             t('Raise the size limits and reoptimize sparse LPs. On 31 additional models, the default targets were 24 finite lower bounds and 10 feasible solutions. The hybrid target was 15 feasible solutions.',
+               '放宽规模限制并重新优化稀疏线性松弛。在新增的 31 题上，默认模式的目标是得到 24 个有限下界和 10 个可行解，混合模式的目标是得到 15 个可行解。')),
     }
 
 
@@ -106,23 +150,39 @@ def overview(t, report):
     data = study()
     rows = []
     for i, (title, _) in _rounds(t).items():
-        if i in (24, 26):
+        if i in (24, 26, 35, 38):
             panel = t('Netlib LP · MPS', 'Netlib 线性规划 · MPS') if i == 24 else t(
                 'MIPLIB · MPS', 'MIPLIB 混合整数规划 · MPS')
             primary = t('Proved optimal', '证明最优') if i == 24 else t('Feasible', '可行解')
             other = t('Previous count', '上一版题数') if i == 24 else t('Within 1% of ref.', '距参考值 ≤ 1%')
             gain = t('Gains', '改善')
+            if i == 35:
+                panel = t('MIPLIB · Proofs', 'MIPLIB · 证明')
+                primary, other = t('Optimal', '最优'), t('Infeasible', '不可行')
+            if i == 38:
+                panel = t('MIPLIB · Additional models', 'MIPLIB · 新增模型')
+                gain, other = t('Bounds', '下界'), t('Hybrid feasible', '混合模式可行解')
             rows.append(f'''<div class="oa-row oa-proof oa-labels">
               <h3>{panel}<small class="oa-compact-note">{primary} · {gain} · {other}</small></h3>
               <span>{primary}</span><span>{gain}</span><span>{other}</span></div>''')
         stage = data['stages'][str(i)]
         n = stage['models']
-        total = stage['optimal' if i < 26 else 'feasible']
+        total = stage['optimal' if i < 26 or 35 <= i <= 37 else 'feasible']
+        change = stage['improved']
         if i < 26:
             prev = data['baseline']['lp'] if i == 24 else data['stages']['24']
             result = str(prev['optimal'])
             detail = t('Previous proofs', '上一版最优证明数')
             note = t('LP proofs', '线性规划最优证明')
+        elif i == 38:
+            change = stage['bounded']
+            result = f'{data["comparison"]["expanded_hybrid"]["feasible"]} / {n}'
+            detail = t('Hybrid feasible', '混合模式可行解')
+            note = t(f'{change} finite lower bounds', f'{change} 个有限下界')
+        elif i >= 35:
+            result = f'{stage["infeasible"]} / {n}'
+            detail = t('Proved infeasible', '证明不可行')
+            note = t(f'{stage["feasible"]} feasible', f'{stage["feasible"]} 题有可行解')
         else:
             result = f'{stage["near"]} / {data["mip_with_reference"]}'
             detail = t('Within 1% of reference', '距参考值 ≤ 1%')
@@ -130,10 +190,10 @@ def overview(t, report):
         rows.append(f'''<a class="oa-row oa-proof" data-round="{i}" href="{report}#round-{i}">
           <span class="oa-version">v{i}</span><span><b>{title}</b><small>{_decision(t, stage)} · {note}</small></span>
           <span class="oa-bar">{total} / {n}<span aria-hidden="true"><i style="width:{100*total/n:.3f}%"></i></span></span>
-          <strong>{stage["improved"]}</strong><span class="oa-cost">{result}<small>{detail}</small></span>
+          <strong>{change}</strong><span class="oa-cost">{result}<small>{detail}</small></span>
           <span aria-hidden="true">↗</span></a>''')
-    note = t('Gains count models improved under each round’s rule. v32 returns to default search and compares with a fresh v30 run. The v34 hybrid comparison adds no extra round. All inputs were known.',
-             '改善题数按各轮目标分别统计。v32 回到默认模式，以 v30 复测为基线。v34 混合模式的对照实验不另计轮次。全部是已知题。')
+    note = t('Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score.',
+             '改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。')
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -146,16 +206,26 @@ def comparison(t, prefix, table):
     lp_rows, mip_rows = [], []
     for name, row in ((old, base['lp']), ('v24', stages['24']), ('v25', stages['25']), (copt, peer['lp'])):
         lp_rows.append(f'<tr><th scope="row">{name}</th><td>{row["optimal"]}/{row["models"]}</td></tr>')
-    repeats = data['retests']
-    for name, row in ((old, base['mip']), ('v30', stages['30']), ('v31 hybrid', stages['31']),
-                      (t('v30 rerun', 'v30 复测'), repeats['30']), ('v32', stages['32']),
-                      ('v33', stages['33']), (t('v34 default', 'v34 默认'), stages['34']),
-                      ('v34 hybrid', repeats['hybrid']), (copt, peer['mip'])):
+    repeats, current = data['retests'], data['comparison']
+    for name, row in (('v31 hybrid', stages['31']), (t('v34 default', 'v34 默认'), stages['34']),
+                      ('v34 hybrid', repeats['hybrid']), (t('v34 rerun', 'v34 复测'), current['34']),
+                      (t('v37 default', 'v37 默认'), stages['37']), (t('Latest hybrid', '本次 hybrid'), current['hybrid']),
+                      (copt, dict(peer['mip'], infeasible=data['copt_infeasible']))):
         mip_rows.append(f'''<tr><th scope="row">{name}</th><td>{row["feasible"]}/{row["models"]}</td>
-            <td>{row["near"]}/{data["mip_with_reference"]}</td><td>{row["optimal"]}/{row["models"]}</td></tr>''')
+            <td>{row["near"]}/{data["mip_with_reference"]}</td><td>{row["optimal"]}/{row["models"]}</td>
+            <td>{row.get("infeasible", 0)}/{row["models"]}</td></tr>''')
     lp = table(t('Netlib · LP', 'Netlib · 线性规划'), t(('Method', 'Optimal'), ('方法', '最优')), lp_rows)
     mip = table(t('MIPLIB · MILP', 'MIPLIB · 混合整数规划'),
-                t(('Method', 'Feasible', '≤ 1%', 'Optimal'), ('方法', '可行', '≤ 1%', '最优')), mip_rows)
+                t(('Method', 'Feasible', '≤ 1%', 'Optimal', 'Infeasible'),
+                  ('方法', '可行', '≤ 1%', '最优', '不可行')), mip_rows)
+    extra_rows = []
+    for mode, row in ((t('Default', '默认'), stages['38']), ('Hybrid', current['expanded_hybrid'])):
+        cells = ''.join(f'<td>{row[k]}/{row["references"] if k=="near" else row["models"]}</td>'
+                        for k in ('bounded', 'feasible', 'near', 'optimal', 'infeasible'))
+        extra_rows.append(f'<tr><th scope="row">{mode}</th>{cells}</tr>')
+    extra = table(t('v38 · 31 additional MILPs', 'v38 · 新增 31 道混合整数规划题'),
+                  t(('Mode', 'Finite bound', 'Feasible', '≤ 1%', 'Optimal', 'Infeasible'),
+                    ('模式', '有限下界', '可行', '≤ 1%', '最优', '不可行')), extra_rows)
     goals = data['near_copt']
     lp_goal, feasible_goal, quality_goal = (
         goals[k] for k in ('lp_optimal', 'mip_feasible', 'mip_within_1pct'))
@@ -168,12 +238,17 @@ def comparison(t, prefix, table):
       <div class="oa-pair oa-current"><div><div>{lp}</div>
         <p><b>{decision}</b> {t(f'The targets are 90% of each COPT count, rounded up. We need {lp_goal} LP proofs, {feasible_goal} MILPs with a feasible point and {quality_goal} MILPs within 1% of the reference.',
             f'目标按 COPT 三项题数的 90% 向上取整。线性规划需证明 {lp_goal} 题最优，混合整数规划需有 {feasible_goal} 题找到可行解，{quality_goal} 题距参考值不超过 1%。')}</p>
-        <p>{t('The v34 comparison reuses the v25 LP results and retests all 38 MILPs. Different job schedules preclude speed rankings.',
-            'v34 对照沿用 v25 的线性规划成绩，重新测试全部 38 道混合整数规划题。各批任务调度不同，无法据此比较速度。')}</p>
-      </div><div>{mip}</div></div>
-      <p class="oa-foot">{t('Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v30 rerun is the control for v32–v34. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.',
-           '38 道混合整数规划题中只有 36 道有参考值。1% 一栏统计绝对误差不超过 0.01 × max(1, |参考值|) 的题数。要证明最优，还须有与目标值相等的已核验界。v30 复测是 v32–v34 的对照。只有标为 hybrid 的两行通过 <code>--hybrid</code> 启用了 HiGHS 整数搜索。')}
-        {downloads(t, prefix)}</p>'''
+        <p>{t('We retain v25 LP results and retest all 38 MILPs. These counts establish neither speed nor performance on other models.',
+            '本次对照沿用 v25 的线性规划成绩，复测全部 38 道混合整数规划题。这些题数无法说明速度差异或在其他模型上的表现。')}</p>
+      </div><div><div class="oa-scroll">{mip}</div></div></div>
+      <p class="oa-foot">{t('Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v34 rerun is the control for v35–v37. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.',
+           '38 道混合整数规划题中只有 36 道有参考值。1% 一栏统计绝对误差不超过 0.01 × max(1, |参考值|) 的题数。要证明最优，还须有与目标值相等的已核验界。v34 复测是 v35–v37 的对照。只有标为 hybrid 的行通过 <code>--hybrid</code> 启用了 HiGHS 整数搜索。')}
+        {downloads(t, prefix)}</p>
+      <h3 id="mps-expanded">{t('A separate test on larger models', '扩大规模后的独立测试')}</h3>
+      <div class="oa-scroll">{extra}</div>
+      <p class="oa-foot">{t('We selected the 31 additional models by size alone, outside the earlier 64-model panel. The 1% column uses the 30 models with published optima. We kept the four rejected models in the totals. A finite bound alone does not establish feasibility. This set has no COPT comparison.',
+          '从此前计时的 64 题之外，仅按规模筛出 31 道新增模型。1% 一栏使用有公开最优值的 30 题。4 道拒读题仍保留在统计中。仅有有限下界无法说明存在可行解。此组没有 COPT 对照。')}
+        <a href="{prefix}rsi-v38/expanded.csv">{t('Model list', '模型清单')} (CSV)</a></p>'''
 
 
 def evidence(lang):
@@ -183,29 +258,44 @@ def evidence(lang):
     data = study()
     hybrid = data['retests']['hybrid']
     control = data['retests']['30']
+    current = data['comparison']
+    latest, expanded = current['hybrid'], current['expanded_hybrid']
+    larger = data['stages']['38']
+    runs = data['trial_counts']
     sections = []
     for i, (title, description) in _rounds(t).items():
         row = data['stages'][str(i)]
         n, opt, gains = row['models'], row['optimal'], row['improved']
         result = t(f'{opt}/{n} proved optimal', f'{opt}/{n} 题证明最优')
-        if i >= 26:
+        if 26 <= i <= 37:
             feasible, near = row['feasible'], row['near']
             result += t(f', {feasible}/{n} feasible, {near}/36 within 1% of the reference',
                         f'，{feasible}/{n} 题有可行解，{near}/36 题距参考值不超过 1%')
+        if i >= 35:
+            result += t(f', {row["infeasible"]}/{n} proved infeasible, {row["bounded"]}/{n} finite bounds',
+                        f'，{row["infeasible"]}/{n} 题证明不可行，{row["bounded"]}/{n} 题有有限下界')
+        if i == 38:
+            result += t(f', {row["feasible"]}/{n} feasible', f'，{row["feasible"]}/{n} 题有可行解')
+        else:
+            result += ' · ' + t(f'{gains} improved', f'{gains} 题改善')
         sections.append(f'''<h3 id="round-{i}">v{i} · {title}</h3>
-          <p>{description}</p><p><strong>{_decision(t, row)}</strong> · {result} · {t(f'{gains} improved', f'{gains} 题改善')}</p>''')
+          <p>{description}</p><p><strong>{_decision(t, row)}</strong> · {result}</p>''')
     return f'''<section class="v5-result" id="mps-release">
       <h2>{t('Sparse MPS in the release CLI', 'Release 命令行中的稀疏 MPS 求解')}</h2>
-      <p>{t('The previous CLI and the new MPS mode ran on familiar models accepted by COPT. The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. The v31 experiment and the separate v34 hybrid run also enable its integer search. Every claimed solution and bound must pass exact checks on the original model.',
-          '旧版 CLI 和新版 MPS 模式使用 COPT 能运行的已知题。MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。v31 实验和 v34 混合模式复测额外启用了 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
-      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. Only the 36 MILPs with a reference enter the 1% comparison.',
-          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划需两次达标，混合整数规划需三次达标，质量按最差一次核验成本计。只有 36 道有参考值的混合整数规划题参与 1% 比较。')}</p>
-      <p>{t('The v31 study used one LP queue and two MILP queues. The v34 study retained the archived LP results and reran all 38 MILPs with two queues per mode. Each mode ran in separate processes. We compare outcomes within the time limit. The MPS verifier cannot certify infeasibility.',
-          'v31 实验使用一个线性规划队列和两个混合整数规划队列。v34 沿用已归档的线性规划成绩，两种模式各用两个队列，在独立进程中复测全部 38 道混合整数规划题。只比较时限内的结果。当前 MPS 核验器无法证明模型不可行。')}</p>
+      <p>{t('The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.',
+          'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
+      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
+          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划需两次达标，混合整数规划需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
+      <p>{t(f'The latest study ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
+          f'本次在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
       <p>{t(f'The v30 control rerun found {control["feasible"]}/38 feasible solutions, with {control["near"]}/36 within 1% of the reference and {control["optimal"]} verified optima. We counted the v32 gains against this rerun.',
             f'v30 对照复测有 {control["feasible"]}/38 题得到可行解，{control["near"]}/36 题距参考值不超过 1%，{control["optimal"]} 题证明最优。v32 的改善题数以这次复测为基线。')}</p>
       <p><b>v34 hybrid</b> · {t(f'The separate <code>--hybrid</code> rerun found {hybrid["feasible"]}/38 feasible solutions, {hybrid["near"]}/36 within 1% and {hybrid["optimal"]} verified optima. It counts as a comparison within v34.',
             f'单独复测 <code>--hybrid</code> 后，{hybrid["feasible"]}/38 题有可行解，{hybrid["near"]}/36 题距参考值不超过 1%，{hybrid["optimal"]} 题证明最优。这次复测只作 v34 轮内对照。')}</p>
+      <p><b>{t('Latest hybrid', '本次 hybrid')}</b> · {t(f'On the original 38 MILPs the separate run found {latest["feasible"]} feasible solutions and proved {latest["optimal"]} optimal and {latest["infeasible"]} infeasible. We used a fresh v34 control for the default search.',
+            f'原有 38 题中，混合模式单独复测得到 {latest["feasible"]} 个可行解，证明 {latest["optimal"]} 题最优、{latest["infeasible"]} 题不可行。默认搜索以 v34 复测为对照。')}</p>
+      <p><b>v38 hybrid</b> · {t(f'The MILP limits rose from 3,072 columns and 6,144 rows to 8,192 columns and 16,384 rows. On the 31 additional models the hybrid run found {expanded["feasible"]} feasible solutions and {expanded["bounded"]} finite lower bounds. Of {larger["references"]} models with a published optimum, {larger["near"]} were within 1% in default mode and {expanded["near"]} in hybrid mode. These cases are scored separately.',
+            f'混合整数规划规模上限从 3,072 列、6,144 行放宽到 8,192 列、16,384 行。新增的 31 题中，混合模式有 {expanded["feasible"]} 题找到可行解，{expanded["bounded"]} 题得到有限下界。已公布最优值的 {larger["references"]} 题中，默认模式有 {larger["near"]} 题、混合模式有 {expanded["near"]} 题距参考值不超过 1%。新增题单独计分。')}</p>
       <p>{downloads(t, '')}</p>
     </section>'''

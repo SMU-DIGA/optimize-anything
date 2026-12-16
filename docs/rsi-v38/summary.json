@@ -1,0 +1,117 @@
+{
+  "version": "v38",
+  "stages": {
+    "34": {
+      "models": 38,
+      "references": 36,
+      "feasible": 32,
+      "bounded": 38,
+      "optimal": 3,
+      "infeasible": 0,
+      "near": 15,
+      "improved": 0,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "35": {
+      "models": 38,
+      "references": 36,
+      "feasible": 32,
+      "bounded": 38,
+      "optimal": 5,
+      "infeasible": 0,
+      "near": 15,
+      "improved": 2,
+      "better_point": 0,
+      "better_bound": 2,
+      "accepted": true
+    },
+    "36": {
+      "models": 38,
+      "references": 36,
+      "feasible": 32,
+      "bounded": 36,
+      "optimal": 5,
+      "infeasible": 2,
+      "near": 15,
+      "improved": 2,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "37": {
+      "models": 38,
+      "references": 36,
+      "feasible": 32,
+      "bounded": 36,
+      "optimal": 8,
+      "infeasible": 2,
+      "near": 15,
+      "improved": 3,
+      "better_point": 0,
+      "better_bound": 3,
+      "accepted": true
+    },
+    "hybrid": {
+      "models": 38,
+      "references": 36,
+      "feasible": 33,
+      "bounded": 36,
+      "optimal": 8,
+      "infeasible": 2,
+      "near": 18,
+      "improved": 0,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "38": {
+      "models": 31,
+      "references": 30,
+      "feasible": 14,
+      "bounded": 26,
+      "optimal": 0,
+      "infeasible": 0,
+      "near": 1,
+      "improved": 14,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    },
+    "expanded_hybrid": {
+      "models": 31,
+      "references": 30,
+      "feasible": 17,
+      "bounded": 26,
+      "optimal": 0,
+      "infeasible": 0,
+      "near": 1,
+      "improved": 0,
+      "better_point": 0,
+      "better_bound": 0,
+      "accepted": true
+    }
+  },
+  "v34_summary_sha256": "1cb6812c0345baa67fececdc67a7240507a8e8fce8b975569096da84bda55b62",
+  "trials": 414,
+  "timeouts": 0,
+  "rejected": 24,
+  "rejection_reasons": {
+    "leo1": "MPS line 132411: Invalid bound entry",
+    "roi2alpha3n4": "Expected an uncompressed MPS of at most 16 MiB",
+    "splice1k1": "Expected an uncompressed MPS of at most 16 MiB",
+    "var-smallemery-m6j6": "Expected an uncompressed MPS of at most 16 MiB"
+  },
+  "binary_sha256": "4bcac62a5b7f9831b4b9c3b5b65a43b9f8437997479d18ffaf9f3dd27156e239",
+  "sha256": {
+    "protocol.json": "fc7fefcf8c400a88e27dc34998aed718b47dbc5d271334f94194f6ae8e9762ae",
+    "expanded.csv": "e034223cd21df1f77cf3af0ccdb11e29b5b4f15a1887945f9dd64ab1b64d2355",
+    "reference.csv": "21cb158dea6cd97c54a64072cb1bb2f792e20580fd2cfc224374739a05f63641",
+    "results.csv": "303d12aa630f15c623293c0199fe29a258006936b009f8513631d93c20e586cc",
+    "default/trials.jsonl.gz": "47a1b514b82ab2b39c362ff0a9ffe354667e30be93e778f64f15858945061138",
+    "default/proofs.jsonl.gz": "ababab67758ce83a536827a1baf455272f4e558080974817b5624dc4dd5d9f8e",
+    "hybrid/trials.jsonl.gz": "1222d2995ecb4320fa57f6cc615c03043ae9aceaa388c3b3765e042342f5f13e",
+    "hybrid/proofs.jsonl.gz": "b99b84a4c17648d923cd1510a77f2f2b5d93490f0047c8e4639418f10f0b6865"
+  }
+}
