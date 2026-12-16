@@ -52,11 +52,24 @@ The rule required retaining every success for plans, bounds, gaps within 1% and 
 * **Repeatability.** On salvage-5 the original cost of 7,333 fell to 6,557 and 6,821. By worse cost the premium over HiGHS at 5,536 fell from 32.46% to 23.21%. The packaged CLI with `--joint` delivered verified plans on all 42 mixed problems and reproduced a recorded cost and bound on 41. The exception was salvage-5. Three alternating pairs of fresh runs with the frozen candidate and package all reached only 7,289, a premium of 31.67%. All [six certificates](sensitivity.json.gz) replayed. The cause remains unresolved.
 * **97 previously seen MIPLIB problems.** Three runs per model versus historical v40. Among 63 shared consistent plans, 12 improved, 42 tied and nine worsened. The largest increase was 18.68% on sp98ir. Bounds weakened on toll-like and csched010. The two subsets with reference optima held at 22/38 and 41/50 consistent plans, with 5/38 and 16/50 within 1% of reference. The [journal](regression.jsonl.gz) includes the 20 earlier applications. It covers 331 attempts with 328 certificate replays and one rejected input three times. The [neos-1223462 reference conflict](../rsi-v39/README.md) stays in the denominator without credit.
 
+## Does the cheapest starting plan always lead to a cheaper result?
+
+On salvage-5 it did not. The [single-model diagnostic](../../tools/benchmarks/starts41.py) keeps the v27 incumbent and each strict improvement from the two v28 searches. From each of these 21 starts, run the v39 LP neighborhood search and then the v41 LP refit. The respective caps are 3,000 inner LP calls and 1,600 solves including the initial relaxation. This omits the integer block search. Two fresh collections produced the same [63 vectors](starts.json.gz), all checked exactly on the original model.
+
+| Starting cost | After v39 search | After v41 refit |
+|---:|---:|---:|
+| 10,185 | 5,594 | 5,594 |
+| 10,151 (lowest) | 7,333 | 7,289 |
+
+Across [all 21 paths](starts.csv), the final median was 7,188 and the range was 5,594 to 8,321. Thirteen more expensive starts beat the cheapest start. Of 210 pairs, 109 reversed their cost ranking. All paths share one model and cannot count as independent samples. The 5,594 plan was already available before the v41 refit. Trying all starts after the fact also exceeds one CLI run’s budget. This counterexample establishes sensitivity to earlier choices. The original 6,557 and 6,821 results remain unexplained. A follow-up can test a single start against several distinct starts under the same total budget.
+
 ## Audit and next experiment
 
 ```sh
 python3 -S -m tools.benchmarks.transfer41 --replay
 python3 -S -m tools.benchmarks.stress41 --replay
+python3 -S -m tools.benchmarks.starts41 --check
+"$OA_MPS_PYTHON" -m tools.benchmarks.starts41 --repeat
 python3 -S -m tools.benchmarks.audit41 --check
 python3 -S -m tools.benchmarks.ablation41 --check
 python3 -S -m unittest discover -s tests/benchmarks -p test_ablation41.py

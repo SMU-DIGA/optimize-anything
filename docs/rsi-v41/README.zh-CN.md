@@ -52,11 +52,24 @@ python3 -S -m tools.benchmarks.transfer40 --export "$demo/inputs"
 * **复现限制。** 首测 salvage-5 的成本从 7,333 降至 6,557 和 6,821，按较差值计算，相对 HiGHS 的 5,536，超支从 32.46% 降至 23.21%。打包版启用 `--joint` 在 42 道混合题上均交付可复验方案，41 道复现原记录的成本和下界。例外就是这题。冻结版和打包版随后交替各跑三次，全部只降至 7,289，超支 31.67%。[六次复测证书](sensitivity.json.gz)均通过，原因尚未查明。
 * **97 道已见 MIPLIB 题。** 每题三次，与历史 v40 比较。共同稳定有解的 63 题中，12 题降本、42 题持平、9 题退步，sp98ir 最多涨 18.68%。toll-like 和 csched010 下界变弱。两个有参考最优值的子集仍分别有 22/38 和 41/50 稳定有解，5/38 和 16/50 距参考不超过 1%。[旧题日志](regression.jsonl.gz)含 20 道应用题，共 331 次，复验 328 份证书，同一个输入被拒三次。[neos-1223462 的参考冲突](../rsi-v39/README.zh-CN.md)仍保留且不计成功。
 
+## 先选最便宜的起点，最后一定更便宜吗？
+
+在 salvage-5 上，答案是否定的。[单题诊断](../../tools/benchmarks/starts41.py)从 v27 的方案开始，保留 v28 两段搜索每次严格改善的方案，加上原方案共 21 个起点。对每个起点独立运行 v39 的 LP 邻域搜索，再运行 v41 的 LP 重算。各自的调用上限固定为 3,000 次循环内 LP 求解和 1,600 次含初始松弛的求解，未执行整数块搜索。两次从头运行的 [63 个向量](starts.json.gz)逐项相同，均在原模型上精确复验。
+
+| 起点成本 | v39 搜索后 | v41 重算后 |
+|---:|---:|---:|
+| 10,185 | 5,594 | 5,594 |
+| 10,151（最低） | 7,333 | 7,289 |
+
+[全部 21 条路径](starts.csv)的最终成本中位数为 7,188，范围为 5,594 至 8,321。13 个较贵起点最后优于最低成本起点。在 210 对起点中，有 109 对出现成本排序反转。这些路径来自同一道题，不能当作独立样本。5,594 在进入 v41 前就已取得，不能记作 v41 的收益。事后跑完所有起点也超出单次 CLI 预算。这个反例说明早期选择会影响结果，尚不能解释首测为何得到 6,557 和 6,821。后续可在相同总预算下比较保留单个起点与多个差异较大的起点。
+
 ## 复核与下一步
 
 ```sh
 python3 -S -m tools.benchmarks.transfer41 --replay
 python3 -S -m tools.benchmarks.stress41 --replay
+python3 -S -m tools.benchmarks.starts41 --check
+"$OA_MPS_PYTHON" -m tools.benchmarks.starts41 --repeat
 python3 -S -m tools.benchmarks.audit41 --check
 python3 -S -m tools.benchmarks.ablation41 --check
 python3 -S -m unittest discover -s tests/benchmarks -p test_ablation41.py

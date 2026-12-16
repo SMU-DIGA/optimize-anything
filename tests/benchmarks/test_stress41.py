@@ -1,15 +1,33 @@
 """Keep the post-panel v41 diagnostic separate and replay every available proof."""
 from collections import Counter
+import csv
 import gzip
+from itertools import combinations
 from pathlib import Path
+from statistics import median
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.benchmarks import stress41 as stress
+from tools.benchmarks import starts41, stress41 as stress
 
 
 class Stress41(unittest.TestCase):
+    def test_single_model_start_sensitivity(self):
+        data = starts41.audit()
+        with (stress.PUBLIC / 'starts.csv').open(newline='') as f:
+            costs = [int(r['refit']) for r in csv.DictReader(f)]
+        self.assertEqual((min(costs), median(costs), max(costs), costs[-1]), (5594, 7188, 8321, 7289))
+        self.assertEqual(sum(a < b for a, b in combinations(costs, 2)), 109)
+        self.assertEqual(sum(c < costs[-1] for c in costs), 13)
+        rows = data['points']
+        for changed in (rows[:-1], rows[::-1], [rows[0][:2], *rows[1:]]):
+            with self.assertRaises(ValueError):
+                starts41.report(dict(data, points=changed))
+        rows[0][0][0] = '-1'
+        with self.assertRaises(ValueError):
+            starts41.report(data)
+
     def test_diagnostic_protocol_has_an_independent_schedule(self):
         spec = stress.frozen()
         self.assertTrue(spec['diagnostic_only'])
