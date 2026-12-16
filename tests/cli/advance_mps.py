@@ -231,10 +231,10 @@ class Mps(unittest.TestCase):
             self.assertEqual(self.round_trip(raw)['result']['status'], 'exact_infeasible')
 
     def test_tree_switches_are_exclusive_and_solve_only(self):
-        for option in ('--tree', '--no-tree'):
+        for option in ('--adaptive', '--tree', '--no-tree'):
             self.invoke('verify', self.cert, '--model', self.model, option, reject=True)
             self.invoke('solve', ROOT / 'examples/production.json', option, reject=True)
-            for other in ('--tree', '--no-tree'):
+            for other in ('--adaptive', '--tree', '--no-tree'):
                 self.invoke('solve', self.model, option, other, reject=True)
 
     def test_replay_tree_from_original_bytes_without_solver(self):
@@ -260,6 +260,28 @@ class Mps(unittest.TestCase):
         self.assertEqual(self.round_trip(raw, '--tree')['bundle'], bundle)
         bundle['evidence']['cuts']['root']['split'].pop()
         self.verify(raw, bundle, reject=True)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_adaptive_short_cycles_and_original_replay(self):
+        raw = triangles(5)
+        result = self.round_trip(raw, '--adaptive', '--rsi-trace')
+        self.assertEqual(result['result']['global_bound'], '10')
+        self.assertEqual(result['stages']['53'][1], 'final')
+        stats = result['adaptive']
+        self.assertTrue(stats['early_exit'])
+        self.assertEqual(stats['attempts'][0]['cycles'], 5)
+        self.assertEqual(stats['depth'], 0)
+        self.assertLessEqual(stats['lp_calls'], 255)
+        self.assertIn('自适应搜索', self.text_output('solve', self.model, '--adaptive'))
+        proof = result['bundle']
+        proof['evidence']['cuts']['rows'][0][0].pop()
+        self.verify(raw, proof, reject=True)
+        self.assertFalse(self.round_trip(LP, '--adaptive')['adaptive']['ran'])
+        mixed = self.round_trip(MIP, '--joint', '--adaptive', '--hybrid')
+        self.assertEqual(mixed['result']['status'], 'exact_integer_optimal')
+        self.assertFalse(mixed['joint']['ran'])
+        self.assertTrue(mixed['adaptive']['early_exit'])
+        self.assertEqual(mixed['result']['proposal'], 'continuous_lp')
 
     def test_joint_flag_is_a_solve_option_only(self):
         self.model.write_bytes(MIP)

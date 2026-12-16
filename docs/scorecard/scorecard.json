@@ -4096,7 +4096,746 @@
     },
     "version": "v43"
   },
-  "latest_round": 43,
+  "adaptive": {
+    "accepted": false,
+    "baseline_open_groups": [
+      "mknap"
+    ],
+    "baseline_open_models": [
+      "mknapcb1-1",
+      "mknapcb1-4",
+      "mknapcb1-18",
+      "mknapcb1-19",
+      "mknapcb1-23",
+      "mknapcb1-28"
+    ],
+    "by_group": {
+      "cap": {
+        "highs": {
+          "bounded": 5,
+          "gaps": 5,
+          "matches_published_optimum": 5,
+          "matches_reference": 5,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 236.87,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 5,
+          "optimum_references": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "cap61",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "cap63",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "paired_timing": {
+          "highs": {
+            "faster": 0,
+            "median_ratio": 2.454059,
+            "slower": 5,
+            "tied": 0
+          },
+          "v43": {
+            "faster": 5,
+            "median_ratio": 0.197118,
+            "slower": 0,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 5,
+          "v43": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v53": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v43": {
+          "bounded": 5,
+          "gaps": 5,
+          "matches_published_optimum": 5,
+          "matches_reference": 5,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 2586.907,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 5,
+          "optimum_references": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        },
+        "v43_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v43_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v43_delta": {
+          "best_model": "cap51",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "cap64",
+          "worst_pct": 0.0
+        },
+        "v53": {
+          "bounded": 5,
+          "gaps": 5,
+          "matches_published_optimum": 5,
+          "matches_reference": 5,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 509.927,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 5,
+          "optimum_references": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        }
+      },
+      "gap": {
+        "highs": {
+          "bounded": 10,
+          "gaps": 10,
+          "matches_published_optimum": 10,
+          "matches_reference": 10,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 275.596,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 10,
+          "optimum_references": 10,
+          "point": 10,
+          "tight": 10,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 10,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 10,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "gap3-4",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 10,
+          "worst_model": "gap6-5",
+          "worst_pct": 0.0
+        },
+        "models": 10,
+        "paired_timing": {
+          "highs": {
+            "faster": 0,
+            "median_ratio": 1.48848,
+            "slower": 10,
+            "tied": 0
+          },
+          "v43": {
+            "faster": 7,
+            "median_ratio": 0.133995,
+            "slower": 3,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 10,
+          "v43": {
+            "median_pct": 0.0,
+            "within_one_pct": 10,
+            "worst_pct": 0.0
+          },
+          "v53": {
+            "median_pct": 0.0,
+            "within_one_pct": 10,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 60,
+        "v43": {
+          "bounded": 10,
+          "gaps": 10,
+          "matches_published_optimum": 10,
+          "matches_reference": 10,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 3029.408,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 10,
+          "optimum_references": 10,
+          "point": 10,
+          "tight": 10,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        },
+        "v43_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 10,
+          "win": 0
+        },
+        "v43_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 10,
+          "win": 0
+        },
+        "v43_delta": {
+          "best_model": "gap3-1",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 10,
+          "worst_model": "gap6-5",
+          "worst_pct": 0.0
+        },
+        "v53": {
+          "bounded": 10,
+          "gaps": 10,
+          "matches_published_optimum": 10,
+          "matches_reference": 10,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 406.009,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 10,
+          "optimum_references": 10,
+          "point": 10,
+          "tight": 10,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        }
+      },
+      "mknap": {
+        "highs": {
+          "bounded": 6,
+          "gaps": 6,
+          "matches_published_optimum": 0,
+          "matches_reference": 5,
+          "mean_gap_pct": 0.2263,
+          "median_gap_pct": 0.133274,
+          "median_ms": 7100.037,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 3,
+          "optimum_references": 0,
+          "point": 6,
+          "tight": 6,
+          "time_limits": 6,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.640841
+        },
+        "highs_bound": {
+          "loss": 6,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 4,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 2,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "mknapcb1-18",
+          "best_pct": 0.0,
+          "median_pct": 0.16392,
+          "shared": 6,
+          "worst_model": "mknapcb1-4",
+          "worst_pct": 1.117532
+        },
+        "models": 6,
+        "paired_timing": {
+          "highs": {
+            "faster": 4,
+            "median_ratio": 0.720723,
+            "slower": 2,
+            "tied": 0
+          },
+          "v43": {
+            "faster": 0,
+            "median_ratio": 1.372816,
+            "slower": 6,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 6,
+          "v43": {
+            "median_pct": 0.16392,
+            "within_one_pct": 5,
+            "worst_pct": 1.117532
+          },
+          "v53": {
+            "median_pct": 0.16392,
+            "within_one_pct": 5,
+            "worst_pct": 1.117532
+          }
+        },
+        "trials": 36,
+        "v43": {
+          "bounded": 6,
+          "gaps": 6,
+          "matches_published_optimum": 0,
+          "matches_reference": 2,
+          "mean_gap_pct": 0.731687,
+          "median_gap_pct": 0.53783,
+          "median_ms": 3510.912,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 6,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 1.774741
+        },
+        "v43_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 2
+        },
+        "v43_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 6,
+          "win": 0
+        },
+        "v43_delta": {
+          "best_model": "mknapcb1-1",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 6,
+          "worst_model": "mknapcb1-4",
+          "worst_pct": 0.0
+        },
+        "v53": {
+          "bounded": 6,
+          "gaps": 6,
+          "matches_published_optimum": 0,
+          "matches_reference": 2,
+          "mean_gap_pct": 0.730586,
+          "median_gap_pct": 0.536673,
+          "median_ms": 4852.517,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 6,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 1.770444
+        }
+      },
+      "scp": {
+        "highs": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 4,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 149.881,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 4,
+          "optimum_references": 4,
+          "point": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "scp410",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "scp47",
+          "worst_pct": 0.0
+        },
+        "models": 4,
+        "paired_timing": {
+          "highs": {
+            "faster": 0,
+            "median_ratio": 1.871932,
+            "slower": 4,
+            "tied": 0
+          },
+          "v43": {
+            "faster": 0,
+            "median_ratio": 1.327803,
+            "slower": 4,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 4,
+          "v43": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          },
+          "v53": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 24,
+        "v43": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 4,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 212.167,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 4,
+          "optimum_references": 4,
+          "point": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        },
+        "v43_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v43_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v43_delta": {
+          "best_model": "scp410",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "scp47",
+          "worst_pct": 0.0
+        },
+        "v53": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 4,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 281.022,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 4,
+          "optimum_references": 4,
+          "point": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        }
+      }
+    },
+    "conflicts": [],
+    "highs": {
+      "bounded": 25,
+      "gaps": 25,
+      "matches_published_optimum": 19,
+      "matches_reference": 24,
+      "mean_gap_pct": 0.054312,
+      "median_gap_pct": 0.0,
+      "median_ms": 272.437,
+      "missing_bounds": [],
+      "missing_points": [],
+      "optimal": 22,
+      "optimum_references": 19,
+      "point": 25,
+      "tight": 25,
+      "time_limits": 6,
+      "wall_limits": 0,
+      "worst_gap_pct": 0.640841
+    },
+    "highs_bound": {
+      "loss": 6,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 19,
+      "win": 0
+    },
+    "highs_cost": {
+      "loss": 4,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 21,
+      "win": 0
+    },
+    "highs_delta": {
+      "best_model": "gap3-4",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 25,
+      "worst_model": "mknapcb1-4",
+      "worst_pct": 1.117532
+    },
+    "improved": [
+      "mknapcb1-4",
+      "mknapcb1-19"
+    ],
+    "improved_groups": [
+      "mknap"
+    ],
+    "lost": {
+      "bounded": [],
+      "optimal": [],
+      "point": [],
+      "tight": []
+    },
+    "mean_gap_pct": {
+      "v43": 0.175605,
+      "v53": 0.175341
+    },
+    "median_gap_pct": {
+      "v43": 0.0,
+      "v53": 0.0
+    },
+    "models": 25,
+    "note": "Use the larger cost and smaller lower bound over both runs. Gate means and medians use the same paired models. Individual summaries use all stable endpoints for each engine. CLI claims replay exactly. HiGHS is numerical. Reference matches do not certify optimality. Elapsed times from separate sessions are indicative.",
+    "paired_timing": {
+      "highs": {
+        "faster": 4,
+        "median_ratio": 1.871724,
+        "slower": 21,
+        "tied": 0
+      },
+      "v43": {
+        "faster": 12,
+        "median_ratio": 1.099796,
+        "slower": 13,
+        "tied": 0
+      }
+    },
+    "proofs": 43,
+    "regressed": [],
+    "regressions_over_one_pct": [],
+    "runs": {
+      "highs": {
+        "binary_sha256": null,
+        "engine": "highs",
+        "machine": "arm64",
+        "protocol_sha256": "fc10237bbfb0410f813af6ad2c6b4c49094239584955f171fb1779c3ad488eed",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v43": {
+        "binary_sha256": "33ea5748c746c85d55ba358b41c7e2f4ae55897e66af78e2fd142197599d134a",
+        "engine": "v43",
+        "machine": "arm64",
+        "protocol_sha256": "fc10237bbfb0410f813af6ad2c6b4c49094239584955f171fb1779c3ad488eed",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v53": {
+        "binary_sha256": "fdc6bb500692dabfa04eaf9bd099b7e98eb27c98a9250f15a3fa7e5b98b05050",
+        "engine": "v53",
+        "machine": "arm64",
+        "protocol_sha256": "fc10237bbfb0410f813af6ad2c6b4c49094239584955f171fb1779c3ad488eed",
+        "python": "3.10.10",
+        "system": "Darwin"
+      }
+    },
+    "sha256": {
+      "external-protocol.json": "fc10237bbfb0410f813af6ad2c6b4c49094239584955f171fb1779c3ad488eed",
+      "external-trials.jsonl.gz": "2da48ec62457d36fd775e22656f9e7dfdb60c0bfc870bf4de14838e60b59ed45",
+      "external.csv": "aa7aea023ef8bb821d218dc23284df1550437dfd792f4a19ed82f9c57121de23"
+    },
+    "shared_gaps": 25,
+    "shared_vs_highs": {
+      "shared": 25,
+      "v43": {
+        "median_pct": 0.0,
+        "within_one_pct": 24,
+        "worst_pct": 1.117532
+      },
+      "v53": {
+        "median_pct": 0.0,
+        "within_one_pct": 24,
+        "worst_pct": 1.117532
+      }
+    },
+    "trials": 150,
+    "unpaired_gaps": [],
+    "v43": {
+      "bounded": 25,
+      "gaps": 25,
+      "matches_published_optimum": 19,
+      "matches_reference": 21,
+      "mean_gap_pct": 0.175605,
+      "median_gap_pct": 0.0,
+      "median_ms": 3021.078,
+      "missing_bounds": [],
+      "missing_points": [],
+      "optimal": 19,
+      "optimum_references": 19,
+      "point": 25,
+      "tight": 23,
+      "time_limits": 0,
+      "wall_limits": 0,
+      "worst_gap_pct": 1.774741
+    },
+    "v43_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 23,
+      "win": 2
+    },
+    "v43_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 25,
+      "win": 0
+    },
+    "v43_delta": {
+      "best_model": "cap51",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 25,
+      "worst_model": "scp47",
+      "worst_pct": 0.0
+    },
+    "v53": {
+      "bounded": 25,
+      "gaps": 25,
+      "matches_published_optimum": 19,
+      "matches_reference": 21,
+      "mean_gap_pct": 0.175341,
+      "median_gap_pct": 0.0,
+      "median_ms": 525.981,
+      "missing_bounds": [],
+      "missing_points": [],
+      "optimal": 19,
+      "optimum_references": 19,
+      "point": 25,
+      "tight": 23,
+      "time_limits": 0,
+      "wall_limits": 0,
+      "worst_gap_pct": 1.770444
+    },
+    "version": "v53"
+  },
+  "latest_round": 53,
   "full": 12,
   "part": 31,
   "none": 16,

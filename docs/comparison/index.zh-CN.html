@@ -8,6 +8,36 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 193 题 · 1,443 次尝试 · 10 s</span></div>
 <h1>线性规划接近，<span>大规模整数题差距明显</span></h1><p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p></div>
+<div class="box" id="adaptive-study">
+      <div class="kicker">RSI v44–v53 · OR-Library · 25 道新增公开题 · 2 × 10 s</div>
+      <h3>最优题数 &nbsp; <span><strong>v53 19/25</strong> · HiGHS 22/25</span></h3>
+      <div class="cover-grid">
+        <div class="transfer-marks">
+          <small>最优题数 · v53 / HiGHS / 总题数</small>
+          <div><span>仓库选址</span>
+          <b><strong>5</strong> / 5 / 5</b>
+          <span class="marks" aria-hidden="true"><i class="both" title="cap51"></i><i class="both" title="cap61"></i><i class="both" title="cap62"></i><i class="both" title="cap63"></i><i class="both" title="cap64"></i></span></div><div><span>广义指派</span>
+          <b><strong>10</strong> / 10 / 10</b>
+          <span class="marks" aria-hidden="true"><i class="both" title="gap3-1"></i><i class="both" title="gap3-2"></i><i class="both" title="gap3-3"></i><i class="both" title="gap3-4"></i><i class="both" title="gap3-5"></i><i class="both" title="gap6-1"></i><i class="both" title="gap6-2"></i><i class="both" title="gap6-3"></i><i class="both" title="gap6-4"></i><i class="both" title="gap6-5"></i></span></div><div><span>集合覆盖</span>
+          <b><strong>4</strong> / 4 / 4</b>
+          <span class="marks" aria-hidden="true"><i class="both" title="scp46"></i><i class="both" title="scp42"></i><i class="both" title="scp410"></i><i class="both" title="scp47"></i></span></div><div><span>多维背包</span>
+          <b><strong>0</strong> / 3 / 6</b>
+          <span class="marks" aria-hidden="true"><i class="open" title="mknapcb1-1"></i><i class="open" title="mknapcb1-4"></i><i class="open" title="mknapcb1-18"></i><i class="peer" title="mknapcb1-19"></i><i class="peer" title="mknapcb1-23"></i><i class="peer" title="mknapcb1-28"></i></span></div>
+          <small class="legend"><i class="both"></i>双方 <i class="peer"></i>仅 HiGHS <i class="open"></i>均未证明</small>
+        </div>
+        <table aria-label="题数要求两次运行都达标">
+          <thead><tr><th scope="col">指标</th><th scope="col">v43</th>
+            <th scope="col">v53</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">有方案</th><td>25/25</td><td>25/25</td><td>25/25</td></tr><tr><th scope="row">差距 ≤ 1%</th><td>23/25</td><td>23/25</td><td>25/25</td></tr><tr><th scope="row">最优</th><td>19/25</td><td>19/25</td><td>22/25</td></tr><tr><th scope="row">平均差距</th><td>0.176%</td><td>0.175%</td><td>0.054%</td></tr><tr><th scope="row">耗时中位数</th><td>3.02 s</td><td>0.53 s</td><td>0.27 s</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>六道未证明最优的题全是背包题。</b> 与 HiGHS 相比，v53 方案成本 21 平、4 负，最差一题高出 1.12%。OA 精确复验证书，HiGHS 按数值容差报告。题数要求两次运行均达标。</p>
+      <p><b>默认保留 v43。</b> <code>--adaptive</code> 提高了 2 道题的下界，平均差距从 0.175605% 降至 0.175341%。验收要求至少两类题有提升，v43 已证明背包以外的全部题最优。分批计时，v53 逐题快于 v43 的有 12/25，快于 HiGHS 的有 4/25。</p>
+      <p><b>难题复测</b> · 打包版复测 20 道 MIPLIB 旧题，仍未证明任何一道最优。与 v43 存档相比，6 道下界提高，2 道下界变弱，1 道方案成本升高。差距在 1% 内的题数从 2 降到 1。</p>
+      <p><a href="../rsi-v53/external.csv">25 道逐题结果 ↓</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v53/package.csv">打包复测 ↗</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v53/README.zh-CN.md">十轮实验与证明 ↗</a></p>
+    </div>
 <div class="box" id="tree-study">
       <div class="kicker">RSI v43 · OR-Library · 16 道新公开题 · 2 × 10 s</div>
       <h3>精确证明最优 <span>1/16 → <strong>15/16</strong></span></h3>

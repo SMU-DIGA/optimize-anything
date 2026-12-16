@@ -10,6 +10,7 @@ import OptimizeProofs.RowSupport
 import OptimizeProofs.BlockRecourse
 import OptimizeProofs.ResidualCover
 import OptimizeProofs.TreeBound
+import OptimizeProofs.Portfolio
 import OptimizeProofs.CutPacking
 import OptimizeProofs.Anytime
 import OptimizeProofs.IntegerKernel

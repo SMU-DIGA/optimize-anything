@@ -299,8 +299,8 @@ def collect(engine, binary, cache):
 
 # FROZEN PROTOCOL
 FROZEN = 'fc10237bbfb0410f813af6ad2c6b4c49094239584955f171fb1779c3ad488eed'
-CANDIDATE = None
-ARCHIVE = None
+CANDIDATE = 'fdc6bb500692dabfa04eaf9bd099b7e98eb27c98a9250f15a3fa7e5b98b05050'
+ARCHIVE = '2da48ec62457d36fd775e22656f9e7dfdb60c0bfc870bf4de14838e60b59ed45'
 BINARIES = dict(v43=BASELINE, v53=CANDIDATE, highs=None)
 
 
@@ -356,6 +356,14 @@ def summarize(rows):
     result = prior.summarize([prior.translate(r, ENGINES, prior.ENGINES) for r in rows])
     result['shared_vs_highs'] = prior.translate(result['shared_vs_highs'], prior.ENGINES, ENGINES)
     result = prior.translate(result, prior.ENGINES, ENGINES)
+    # A ratio of two panel medians can hide how often the candidate is slower.
+    result['paired_timing'] = {}
+    for peer in ('v43', 'highs'):
+        ratios = [r['v53']['median_ms']/r[peer]['median_ms'] for r in rows]
+        result['paired_timing'][peer] = dict(faster=sum(x < 1 for x in ratios),
+                                             slower=sum(x > 1 for x in ratios),
+                                             tied=sum(x == 1 for x in ratios),
+                                             median_ratio=round(median(ratios), 6))
     for engine in ENGINES:
         entries = [r[engine] for r in rows]
         gaps = [prior.gap(r) for r in entries if r['point'] and r['bounded']]

@@ -157,6 +157,26 @@ import OptimizeProofs
 #print axioms OptimizeProofs.TreeBound.switch_min
 #print axioms OptimizeProofs.TreeBound.pair_min
 #print axioms OptimizeProofs.TreeBound.separation_family
+#print axioms OptimizeProofs.Portfolio.start_checked
+#print axioms OptimizeProofs.Portfolio.check_checked
+#print axioms OptimizeProofs.Portfolio.merge_checked
+#print axioms OptimizeProofs.Portfolio.merge_best
+#print axioms OptimizeProofs.Portfolio.Improves.refl
+#print axioms OptimizeProofs.Portfolio.Improves.trans
+#print axioms OptimizeProofs.Portfolio.run_checked
+#print axioms OptimizeProofs.Portfolio.run_improves
+#print axioms OptimizeProofs.Portfolio.prefix_improves
+#print axioms OptimizeProofs.Portfolio.lower_sound
+#print axioms OptimizeProofs.Portfolio.infeasible
+#print axioms OptimizeProofs.Portfolio.optimal
+#print axioms OptimizeProofs.Portfolio.gap_mono
+#print axioms OptimizeProofs.Portfolio.replay_compact
+#print axioms OptimizeProofs.Portfolio.compact_eq
+#print axioms OptimizeProofs.Portfolio.bound_pad
+#print axioms OptimizeProofs.Portfolio.replay_pad
+#print axioms OptimizeProofs.Portfolio.verify_pad
+#print axioms OptimizeProofs.Portfolio.Switches.cut_valid
+#print axioms OptimizeProofs.Portfolio.Switches.weaker_after_split
 
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
@@ -433,6 +453,18 @@ example {p : PythonSparse.Problem} {cuts : List PythonSparse.Row} {t : Tree} {a 
     (d : Nat) (early : verify p cuts (trim d t) = some (.finite a))
     (full : verify p cuts t = some (.finite b)) : a ≤ b :=
   completion_le (trim_earlier d t) early full
+
+open Portfolio in
+example (p : PythonSparse.Problem) (π : Policy) (n k : Nat) (valid : Valid p π) :
+    Checked p (run p π 0 start n) ∧ Improves (run p π 0 start n) (run p π 0 start (n+k)) :=
+  ⟨run_checked _ _ valid (start_checked p), prefix_improves ..⟩
+
+open Portfolio TreeBound in
+example {p : PythonSparse.Problem} {cuts : List PythonSparse.Row} {tree : Tree} {r : Result}
+    (ok : verify p cuts tree = some r) (more : List PythonSparse.Row) :
+    verify p (cuts ++ more) (extendTree more (compact (ResidualCover.added p cuts) r tree)) =
+      some r := by
+  rw [verify_pad, compact_eq ok]
 
 open CutPacking in
 example (q : Problem) (groups : List (List Nat)) (l : Rat) (ok : verify q groups = some l) :

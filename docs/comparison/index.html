@@ -8,6 +8,36 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">How close are we to COPT? &nbsp; / &nbsp; 2026-12-16 <span>· v38 regression panel · 193 models · 1,443 attempts · 10 s</span></div>
 <h1>LP coverage is close. Integer solutions need work.</h1><p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p></div>
+<div class="box" id="adaptive-study">
+      <div class="kicker">RSI v44–v53 · OR-Library · 25 new models · 2 × 10 s</div>
+      <h3>Optimal results &nbsp; <span><strong>v53 19/25</strong> · HiGHS 22/25</span></h3>
+      <div class="cover-grid">
+        <div class="transfer-marks">
+          <small>Optimal counts · v53 / HiGHS / total</small>
+          <div><span>Warehouse location</span>
+          <b><strong>5</strong> / 5 / 5</b>
+          <span class="marks" aria-hidden="true"><i class="both" title="cap51"></i><i class="both" title="cap61"></i><i class="both" title="cap62"></i><i class="both" title="cap63"></i><i class="both" title="cap64"></i></span></div><div><span>Generalized assignment</span>
+          <b><strong>10</strong> / 10 / 10</b>
+          <span class="marks" aria-hidden="true"><i class="both" title="gap3-1"></i><i class="both" title="gap3-2"></i><i class="both" title="gap3-3"></i><i class="both" title="gap3-4"></i><i class="both" title="gap3-5"></i><i class="both" title="gap6-1"></i><i class="both" title="gap6-2"></i><i class="both" title="gap6-3"></i><i class="both" title="gap6-4"></i><i class="both" title="gap6-5"></i></span></div><div><span>Set covering</span>
+          <b><strong>4</strong> / 4 / 4</b>
+          <span class="marks" aria-hidden="true"><i class="both" title="scp46"></i><i class="both" title="scp42"></i><i class="both" title="scp410"></i><i class="both" title="scp47"></i></span></div><div><span>Multidimensional knapsack</span>
+          <b><strong>0</strong> / 3 / 6</b>
+          <span class="marks" aria-hidden="true"><i class="open" title="mknapcb1-1"></i><i class="open" title="mknapcb1-4"></i><i class="open" title="mknapcb1-18"></i><i class="peer" title="mknapcb1-19"></i><i class="peer" title="mknapcb1-23"></i><i class="peer" title="mknapcb1-28"></i></span></div>
+          <small class="legend"><i class="both"></i>Both <i class="peer"></i>HiGHS only <i class="open"></i>Neither</small>
+        </div>
+        <table aria-label="Counts require success in both runs">
+          <thead><tr><th scope="col">Metric</th><th scope="col">v43</th>
+            <th scope="col">v53</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">Plan</th><td>25/25</td><td>25/25</td><td>25/25</td></tr><tr><th scope="row">Gap ≤ 1%</th><td>23/25</td><td>23/25</td><td>25/25</td></tr><tr><th scope="row">Optimal</th><td>19/25</td><td>19/25</td><td>22/25</td></tr><tr><th scope="row">Mean gap</th><td>0.176%</td><td>0.175%</td><td>0.054%</td></tr><tr><th scope="row">Median time</th><td>3.02 s</td><td>0.53 s</td><td>0.27 s</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>All six open cases are knapsacks.</b> Against HiGHS, v53 tied on 21 costs and lost on 4. The worst deficit was 1.12%. OA replays exact certificates. HiGHS uses numerical tolerances. Counts require two successful runs.</p>
+      <p><b>v43 remains the default.</b> <code>--adaptive</code> raised 2 lower bounds. Mean gap moved from 0.175605% to 0.175341%. The test required gains in two groups, but v43 already proved every optimum outside knapsack. v53 was faster on 12/25 models against v43 and 4/25 against HiGHS in separate sessions.</p>
+      <p><b>Harder models</b> · On 20 earlier MIPLIB cases, the package proved no optima. Compared with archived v43 runs, 6 bounds improved, 2 weakened and 1 plan cost more. The count within 1% fell from 2 to 1.</p>
+      <p><a href="../rsi-v53/external.csv">All 25 comparisons ↓</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v53/package.csv">Package check ↗</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v53/README.md">Ten rounds and proofs ↗</a></p>
+    </div>
 <div class="box" id="tree-study">
       <div class="kicker">RSI v43 · OR-Library · 16 new public models · 2 × 10 s</div>
       <h3>Exact optimality proofs <span>1/16 → <strong>15/16</strong></span></h3>

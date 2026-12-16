@@ -13,7 +13,8 @@ ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39'
                   'regression.json', 'regression.csv', 'ablation.json', 'ablation.csv'),
           'v42': ('transfer.json', 'transfer.csv', 'transfer-protocol.json', 'public.json', 'public.csv',
                   'ablation.json', 'ablation.csv', 'starts.json', 'starts.csv', 'cli.json', 'cli.csv'),
-          'v43': ('external.json', 'external.csv', 'external-protocol.json')}
+          'v43': ('external.json', 'external.csv', 'external-protocol.json'),
+          'v53': ('external.json', 'external.csv', 'external-protocol.json', 'rounds.json', 'pricing.json', 'package.json')}
 SUPPORT = DIRECTORY.with_name('rsi-v40')
 
 
@@ -97,6 +98,60 @@ def tree():
             or len(data['improved_groups']) < 2 or gaps['v43'] >= gaps['v42']):
         raise ValueError('Review the v43 CLI default and comparison results')
     return data
+
+
+def adaptive():
+    """Independent transfer panel. Keep the predeclared decision and its limitations visible."""
+    source = DIRECTORY.with_name('rsi-v53')
+    data = json.loads((source / 'external.json').read_text())
+    protocol = json.loads((source / 'external-protocol.json').read_text())
+    for name in ('external.csv', 'external-protocol.json', 'external-trials.jsonl.gz'):
+        if sha256((source / name).read_bytes()).hexdigest() != data['sha256'][name]:
+            raise ValueError('Stale v53 external summary for ' + name)
+    n = data['models']
+    if (data['version'] != 'v53' or protocol['version'] != 'v53'
+            or n != 25 or len(protocol['models']) != n or data['trials'] != n * 6
+            or protocol['engines'] != ['v43', 'v53', 'highs']
+            or protocol['cli_options'] != {'v43': [], 'v53': ['--adaptive']}
+            or (protocol['repeats'], protocol['wall_seconds'], protocol['threads']) != (2, 10, 1)
+            or set(data['by_group']) != {'cap', 'gap', 'mknap', 'scp'}):
+        raise ValueError('Review the v53 OR-Library comparison panel')
+    for engine in protocol['engines']:
+        row = data[engine]
+        if (row['point'] != n or row['bounded'] != n or row['optimum_references'] != 19
+                or not 0 <= row['optimal'] <= row['tight'] <= n):
+            raise ValueError('Review the v53 coverage for ' + engine)
+    if (data['accepted'] is not False or data['conflicts'] or data['regressed']
+            or any(data['lost'].values()) or data['shared_gaps'] != n
+            or data['v43_cost']['tie'] != n or data['v43_bound']['win'] != 2
+            or data['baseline_open_groups'] != ['mknap'] or data['improved_groups'] != ['mknap']
+            or data['v43']['optimal'] != data['v53']['optimal']
+            or data['mean_gap_pct']['v53'] >= data['mean_gap_pct']['v43']):
+        raise ValueError('Review the v53 decision and comparison results')
+    return data
+
+
+def _levels():
+    """Component tests are separate from full CLI trials."""
+    source = DIRECTORY.with_name('rsi-v53')
+    data = json.loads((source / 'rounds.json').read_text())
+    for name in ('rounds.csv', 'rounds-trials.jsonl.gz'):
+        if sha256((source / name).read_bytes()).hexdigest() != data['sha256'][name]:
+            raise ValueError('Stale v53 tree diagnostics for ' + name)
+    levels = data['levels']
+    if (set(levels) != {str(i) for i in range(43, 54)} or not data['diagnostic_only']
+            or len(data['rows']) != data['trials'] or data['trials'] != 24 * 11):
+        raise ValueError('Missing adaptive search stage')
+    initial = {r['name'] for r in data['rows'] if str(r['level']) == '43'}
+    for i, level in levels.items():
+        trials = [r for r in data['rows'] if str(r['level']) == i]
+        if (not len(trials) == level['n'] == len(initial) == 24
+                or {r['name'] for r in trials} != initial or sum(r['fixed'] for r in trials) != 16
+                or sum(r['lp_calls'] for r in trials) != level['lp_calls']
+                or sum(r['closed'] for r in trials) != level['closed']
+                or sum(r['cost'] is not None for r in trials) != level['plans']):
+            raise ValueError('Inconsistent adaptive diagnostics for v' + i)
+    return levels
 
 
 def challenge():
@@ -203,6 +258,8 @@ def downloads(t, prefix):
         titles = labels
         if version == 'v38':
             titles += (t('Additional models', '新增模型'),)
+        elif version == 'v53':
+            titles += (t('Tree diagnostics', '逐轮树搜索诊断'), t('Pricing', '定价对照'), t('Package', '打包版复测'))
         elif version == 'v42':
             titles += (t('MIPLIB summary', 'MIPLIB 汇总'), t('MIPLIB bounds', 'MIPLIB 下界'),
                        t('Ablation summary', '消融汇总'), t('Components', '组件对照'),
@@ -375,6 +432,81 @@ def _tree_row(t, report):
         <span aria-hidden="true">↗</span></a>'''
 
 
+def _adaptive_stages(t):
+    return {
+        44: (t('Spend less on unproductive cuts', '减少无效割的开销'),
+             t('Track the bound gain per added term. Stop separating after repeated weak gains and preserve a path without extra cuts on dense packing models.',
+               '按新增非零项计算下界收益。连续多次收益过低就停止加割，在稠密背包问题上保留不加割的搜索路径。')),
+        45: (t('Probe both branches', '试探分支两侧'),
+             t('At shallow nodes, compare up to three variables. Rank complete child pairs by the weaker verified bound, then the stronger one. Reuse the selected pair.',
+               '在浅层节点试探最多三个变量。先比较两侧中较弱的核验下界，再比较较强的一侧，选中后复用两个子节点。')),
+        46: (t('Reuse integer row encodings', '复用约束行的整数表示'),
+             t('Cache the integer coefficients of each row. At every node combine denominators only for rows with a nonzero price, using the current variable bounds.',
+               '逐行缓存系数的整数表示。每个节点只合并非零定价行的分母，按当前变量界重新计算下界。')),
+        47: (t('Repair sparse dual prices', '修复稀疏对偶定价'),
+             t('Solve small systems of integer equations to repair approximate LP prices. The original rational checker must accept the result.',
+               '解小规模整数系数方程组，修复 LP 的近似对偶定价。候选定价仍须通过原有有理数核验。')),
+        48: (t('Find a first plan by rounding', '分批舍入寻找首个解'),
+             t('When the root has no incumbent, fix several near-integer values and solve another LP. Retry with a single value or the opposite rounding. These restrictions never enter the proof.',
+               '根节点还没有可行解时，先固定一批接近整数的取值再求 LP，失败时改单个变量或反向舍入。这些临时限制不进入证明。')),
+        49: (t('Check child bounds before solving', '先核对子节点的界'),
+             t('Try the parent price with the tighter child bounds. If a single row already contradicts the box, verify its ray. Both checks can save an LP solve.',
+               '在收紧后的子节点上重新核算父节点定价。若单条约束已与变量范围矛盾，就核验该行的反证。两种检查都有机会省去一次 LP 求解。')),
+        50: (t('Separate short odd cycles', '从短奇环生成割'),
+             t('Link pairs of variables with odd coefficients and an odd right-hand side. Sum the rows on a short odd cycle, then divide by two and round using the existing cut checker.',
+               '把两个系数均为奇数且右端为奇数的约束连成图。对短奇环的约束求和后除以二，再用已有割核验器检查舍入。')),
+        51: (t('Find cuts by parity elimination', '用模二消元寻找割'),
+             t('Use elimination over GF(2) to find up to eight rows whose coefficients sum to even numbers but whose right-hand sides sum to an odd number. Rebuild the signed sum from the original rows.',
+               '在 GF(2) 上消元，寻找至多八条约束，使每列系数之和为偶数，右端之和为奇数。再从原始约束还原带符号的求和式。')),
+        52: (t('Retain evidence across searches', '跨搜索保留最强证据'),
+             t('Run independent trees with and without additional cuts within one LP budget. Replay each complete tree. Keep the lowest verified plan cost and the highest verified lower bound, even across trees.',
+               '在同一 LP 预算下，分别运行加割和不加割的独立搜索树。逐棵核验完整证据，保留成本最低的可行解和最强下界，二者可以来自不同的树。')),
+        53: (t('Stop early on an exact proof', '精确证明后提前结束'),
+             t('Skip a redundant restart if no cuts were added. With <code>--adaptive</code>, try a short search first. Exit on a checked optimum or contradiction. Otherwise continue the existing search and retain the strongest verified evidence.',
+               '若没有新增割，就省去重复搜索。指定 <code>--adaptive</code> 后，先运行短时搜索。核验到最优或不可行时提前结束，否则继续原有搜索，并保留最强的核验证据。')),
+    }
+
+
+def _adaptive_rows(t, report):
+    levels = _levels()
+    data = adaptive()
+    labels = t(('Optimal', 'Plans', 'LP calls'), ('最优', '有解', 'LP 调用'))
+    rows = [f'''<div class="oa-row oa-proof oa-labels">
+      <h3>{t('Tree diagnostics · same inputs', '搜索树诊断 · 同一题组')}
+        <small class="oa-compact-note">{' · '.join(labels)}</small></h3>
+      <span>{labels[0]}</span><span>{labels[1]}</span><span>{labels[2]}</span></div>''']
+    base = levels['43']
+    rows.append(f'''<p class="oa-foot">{t(
+        f'Of {base["n"]} models, 16 start with earlier plans and eight are constructed tests with no initial plan. The v43 tree proved {base["closed"]} optimal using {base["lp_calls"]} LP calls. Each row adds one method. The full CLI has a separate comparison below.',
+        f'{base["n"]} 题中，16 道旧题沿用已有解，8 道构造题不提供初始解。v43 搜索树调用 LP {base["lp_calls"]} 次，证明 {base["closed"]} 题最优。下列各轮逐项增加方法。完整 CLI 的对照另列在后。')}</p>''')
+    stages = _adaptive_stages(t)
+    for i in range(44, 53):
+        level = levels[str(i)]
+        n, closed = level['n'], level['closed']
+        rows.append(f'''<a class="oa-row oa-proof" data-round="{i}" href="{report}#round-{i}">
+          <span class="oa-version">v{i}</span><span><b>{stages[i][0]}</b></span>
+          <span class="oa-bar">{closed} / {n}<span aria-hidden="true"><i style="width:{100*closed/n:.3f}%"></i></span></span>
+          <strong>{level["plans"]}</strong>
+          <span class="oa-cost">{level["lp_calls"]}<small>{labels[2]}</small></span>
+          <span aria-hidden="true">↗</span></a>''')
+    n = data['models']
+    before, after, peer = (data[e]['optimal'] for e in ('v43', 'v53', 'highs'))
+    rows.append(f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('New OR-Library models · Optimal in both runs', 'OR-Library 新题 · 两次均判定最优')}
+          <small class="oa-compact-note">v43 → v53 · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>v43 → v53</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="53" href="{report}#round-53">
+        <span class="oa-version">v53</span><span><b>{stages[53][0]}</b>
+        <small>{_decision(t, data)} · {t('Two stronger bounds in one family. The rule required gains in two families.',
+          '两题下界改善，均来自同一题型。验收要求至少两类题有改善。')}</small></span>
+        <span class="oa-bar">{before} → {after} / {n}
+          <span aria-hidden="true"><i style="width:{100*after/n:.3f}%"></i></span></span>
+        <strong>{after-before:+}</strong>
+        <span class="oa-cost">{peer} / {n}<small>{t('Numerical optima', '数值最优')}</small></span>
+        <span aria-hidden="true">↗</span></a>''')
+    return ''.join(rows)
+
+
 def overview(t, report):
     data = study()
     rows = []
@@ -428,6 +560,7 @@ def overview(t, report):
     rows.append(_recourse_row(t, report))
     rows.append(_cover_row(t, report))
     rows.append(_tree_row(t, report))
+    rows.append(_adaptive_rows(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -664,6 +797,79 @@ def _cover_evidence(t):
             f'在 {old["models"]} 道 MIPLIB 旧题中，组件适用 {old["eligible"]} 题，改善 {old["outcomes"]["stronger"]} 题下界并新增 1 题下界。另在 12 道旧题上均分搜索预算给两个起点，{starts["wins"]} 胜 {starts["ties"]} 平 {starts["losses"]} 负，暂不启用。')}</p>'''
 
 
+def _adaptive_evidence(t):
+    levels = _levels()
+    data = adaptive()
+    source = DIRECTORY.with_name('rsi-v53')
+    pricing = json.loads((source / 'pricing.json').read_text())
+    package = json.loads((source / 'package.json').read_text())
+    for summary, names in ((pricing, ('pricing46.csv', 'pricing47.csv', 'pricing-trials.jsonl.gz')),
+                           (package, ('package.csv', 'package-trials.jsonl.gz'))):
+        if not summary['diagnostic_only'] or any(
+                sha256((source / name).read_bytes()).hexdigest() != summary['sha256'][name]
+                for name in names):
+            raise ValueError('Review the v53 component experiments')
+    price, repair = pricing['v46']['all'], pricing['v47']['history']
+    cap = levels['48']
+    shortcut = levels['49']
+    extras = {
+        44: t('The diagnostic ran each stage once with at most 255 LP calls per model. Sixteen familiar OR-Library models start with earlier evidence. Eight constructed models start without a plan or bound. Improvements on these cases require a separate test on new inputs.',
+              '各阶段每题测一次，最多调用 LP 255 次。16 道 OR-Library 旧题沿用先前证据，8 道构造题不提供初始解或下界。诊断组的改善还需在新题上检验。'),
+        45: t(f'The search used {levels["45"]["probes"]} additional child probes. These count against the same LP limit.',
+              f'额外试探了 {levels["45"]["probes"]} 个子节点，求解时占用同一个 LP 预算。'),
+        46: t(f'In a separate test of {price["calls"]} pricing calls across {price["trees"]} archived trees, the sum of per-tree median times fell from {price["v43_ms"]:.0f} to {price["v46_ms"]:.0f} ms. This measures pricing alone.',
+              f'另测 {price["trees"]} 棵归档树上的 {price["calls"]} 次定价。逐树计时取中位数后加总，从 {price["v43_ms"]:.0f} 毫秒降至 {price["v46_ms"]:.0f} 毫秒。这只衡量定价环节。'),
+        47: t(f'Of {repair["optimal_lp"]} solved relaxations in a separate test, the number yielding finite bounds rose from {repair["finite"]["legacy_best"]} to {repair["finite"]["v47_best"]}. Each box was priced independently.',
+              f'单独对 {repair["optimal_lp"]} 个已求解的松弛问题定价，不沿用祖先下界。能核验出有限下界的从 {repair["finite"]["legacy_best"]} 个增至 {repair["finite"]["v47_best"]} 个。'),
+        48: t(f'The dive found a plan in {cap["dive_found"]} cases. Across all methods, models with a plan rose from {levels["47"]["plans"]} to {cap["plans"]}.',
+              f'舍入搜索在 {cap["dive_found"]} 题上找到了可行解。合计所有方法，有解的题数从 {levels["47"]["plans"]} 增至 {cap["plans"]}。'),
+        49: t(f'This panel had {shortcut["conflicts"]} single-row contradictions and {shortcut["repriced"]} early closures from reusing a price.',
+              f'本组出现 {shortcut["conflicts"]} 次单行反证，复用定价提前结束了 {shortcut["repriced"]} 个子节点。'),
+        50: t(f'The tree added {levels["50"]["cycles"]} odd-cycle cuts.',
+              f'搜索树加入 {levels["50"]["cycles"]} 条奇环割。'),
+        51: t(f'The tree added {levels["51"]["parity"]} more cuts via elimination. The additional proofs came from constructed models.',
+              f'通过消元加入 {levels["51"]["parity"]} 条割。新增的最优证明来自构造题。'),
+        52: t('A Lean counterexample explains why keeping the earlier tree matters. A valid cut raises the root bound from 5.2 to 7.6 but changes which variable is most fractional. After a single split the bound falls from 9.2 to 8.4.',
+              'Lean 中的反例说明了为什么要保留前一棵树。有效割让根下界从 5.2 提高到 7.6，却改变了距整数最远的变量。若只允许分支一次，最终下界从 9.2 降到了 8.4。'),
+        53: t('The diagnostic counts below cover the tree alone. The new public panel tests the complete CLI.',
+              '下列诊断只统计搜索树。另用公开新题测试完整 CLI。'),
+    }
+    sections = []
+    for i, (title, method) in _adaptive_stages(t).items():
+        row = levels[str(i)]
+        prev = levels[str(i-1)]
+        result = t(f'Tree diagnostic · Optima proved {prev["closed"]} → {row["closed"]} / {row["n"]}. Plans {row["plans"]}. LP calls {row["lp_calls"]}.',
+                   f'树搜索诊断 · 证明最优 {prev["closed"]} → {row["closed"]} / {row["n"]} 题。{row["plans"]} 题有解，调用 LP {row["lp_calls"]} 次。')
+        sections.append(f'''<h3 id="round-{i}">v{i} · {title}</h3>
+          <p>{method} {extras[i]}</p><p><b>{result}</b></p>''')
+    n = data['models']
+    old, new, peer = (data[e] for e in ('v43', 'v53', 'highs'))
+    mean = data['mean_gap_pct']
+    times = data['paired_timing']
+    mip = package['by_panel']['miplib']
+    return f'''{''.join(sections)}
+      <p><strong>{_decision(t, data)}</strong> · {t(
+          f'On {n} new OR-Library models, v53 matched all v43 costs and improved {data["v43_bound"]["win"]} bounds. Both gains came from multidimensional knapsack. The frozen rule required improvements in at least two families. Only one family had any unproved v43 cases. The default remains v43.',
+          f'在 {n} 道 OR-Library 新题上，v53 与 v43 的成本逐题相同，改善了 {data["v43_bound"]["win"]} 题下界。改善都来自多维背包。预先规定至少两类题要有改善，但 v43 只有这一类题尚未全部证明最优。默认策略仍为 v43。')}</p>
+      <div class="table-wrap"><table id="v53-comparison">
+        <thead><tr><th scope="col">{t('Both runs', '两次均达标')}</th><th scope="col">v43</th>
+        <th scope="col">v53</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{_application_rows(t, data, ('v43', 'v53', 'highs'))}</tbody>
+      </table></div>
+      <p>{t(
+          f'Each solver had 10 seconds per run, twice per model on one thread. The CLI checks exact evidence. HiGHS reports numerical optima. On the {n} shared models the mean gap moved from {mean["v43"]:.6f}% to {mean["v53"]:.6f}%. HiGHS reached {peer["mean_gap_pct"]:.6f}%. The gap uses the worse cost and weaker bound over both runs.',
+          f'每个求解器每题单线程运行两次，每次 10 秒。CLI 核验精确证据，HiGHS 按数值容差报告最优。在共同的 {n} 题上，平均差距从 {mean["v43"]:.6f}% 降至 {mean["v53"]:.6f}%，HiGHS 为 {peer["mean_gap_pct"]:.6f}%。逐题使用两次中较差的成本和较弱的下界。')}</p>
+      <p>{t(
+          f'Against HiGHS, v53 tied on {data["highs_cost"]["tie"]} costs and lost on {data["highs_cost"]["loss"]}. Its worst deficit was {data["highs_delta"]["worst_pct"]:.2f}%. Bounds tied on {data["highs_bound"]["tie"]} models and were weaker on {data["highs_bound"]["loss"]}. The next target is the {n-new["optimal"]} unresolved knapsacks.',
+          f'与 HiGHS 相比，v53 的成本有 {data["highs_cost"]["tie"]} 题持平、{data["highs_cost"]["loss"]} 题落后，最大差距 {data["highs_delta"]["worst_pct"]:.2f}%。下界有 {data["highs_bound"]["tie"]} 题持平、{data["highs_bound"]["loss"]} 题较弱。下一步要解决仍未证明最优的 {n-new["optimal"]} 道多维背包题。')}</p>
+      <p>{t(
+          f'The medians across models were {old["median_ms"]:.0f} ms for v43, {new["median_ms"]:.0f} ms for v53 and {peer["median_ms"]:.0f} ms for HiGHS. Comparing each model separately, v53 was faster than v43 on {times["v43"]["faster"]}/{n} and faster than HiGHS on {times["highs"]["faster"]}/{n}. The median v53/v43 time ratio was {times["v43"]["median_ratio"]:.2f}. This timing comparison was added after scoring and uses separate sessions.',
+          f'跨题耗时中位数为 v43 的 {old["median_ms"]:.0f} 毫秒、v53 的 {new["median_ms"]:.0f} 毫秒和 HiGHS 的 {peer["median_ms"]:.0f} 毫秒。逐题比较，v53 只在 {times["v43"]["faster"]}/{n} 题快于 v43，在 {times["highs"]["faster"]}/{n} 题快于 HiGHS。逐题耗时比 v53/v43 的中位数为 {times["v43"]["median_ratio"]:.2f}。这项计时对照在评分后补充，各批次运行时段不同。')}</p>
+      <p>{t(
+          f'A separate package rerun on {mip["models"]} earlier MIPLIB models also showed regressions. Relative to archived v43 runs, {mip["bound"]["win"]} bounds improved, {mip["bound"]["loss"]} weakened and {mip["cost"]["loss"]} plan cost worsened. This was one run per model.',
+          f'另在 {mip["models"]} 道 MIPLIB 旧题上逐题复测打包版一次。相较于归档的 v43 结果，{mip["bound"]["win"]} 题下界改善，{mip["bound"]["loss"]} 题下界变差，还有 {mip["cost"]["loss"]} 题可行解成本上升。')}</p>'''
+
+
 def evidence(lang):
     def t(en, zh):
         return en if lang == 'en' else zh
@@ -697,8 +903,8 @@ def evidence(lang):
       <h2>{t('Sparse MPS in the release CLI', 'Release 命令行中的稀疏 MPS 求解')}</h2>
       <p>{t('The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.',
           'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
-      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and the v43 OR-Library panel require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
-          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和 v43 的 OR-Library 公开题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
+      <p>{t('In full CLI comparisons, the 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and both OR-Library panels require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
+          '完整 CLI 对照每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
       <p>{t(f'In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
           f'v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
@@ -713,7 +919,8 @@ def evidence(lang):
       {_challenge_evidence(t)}
       {_support_evidence(t)}
       {_recourse_evidence(t)}
-      {_tree_evidence(t)}
       {_cover_evidence(t)}
+      {_tree_evidence(t)}
+      {_adaptive_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

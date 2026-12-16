@@ -7,7 +7,7 @@ from milp.primal import _recover
 from milp.verify import objective
 
 
-def improve(p, point, end):
+def improve(p, point, end, *, stats=None):
     import highspy as h
     if end - monotonic() < 0.2:
         return
@@ -27,6 +27,8 @@ def improve(p, point, end):
         left = min(3.8, end - monotonic() - reserve)
         if left <= 0 or m.setOptionValue('time_limit', left) != h.HighsStatus.kOk:
             return
+        if stats is not None:
+            stats['ran'] = True
         if m.run() == h.HighsStatus.kError:
             return
         s = m.getSolution()

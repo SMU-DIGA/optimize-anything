@@ -169,25 +169,25 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard .overview b span {white-space:nowrap}
 #oa-dashboard .overview p {margin-top:6px; max-width:64em; font-size:clamp(16px,1.3vw,18px)}
 #oa-dashboard .overview strong {color:var(--ink)}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) {margin:0 0 24px; scroll-margin-top:90px}
-body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) {margin:30px 0}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) h3 {font-size:clamp(20px,2.2vw,27px); margin:4px 0 14px; line-height:1.3}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) {margin:0 0 24px; scroll-margin-top:90px}
+body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) {margin:30px 0}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) h3 {font-size:clamp(20px,2.2vw,27px); margin:4px 0 14px; line-height:1.3}
 #oa-dashboard #joint-study h3 span {display:inline-block}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) table {table-layout:fixed}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) :is(th,td) {padding:8px; vertical-align:middle}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) th:first-child {width:34%}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) td {font-weight:700; color:var(--muted)}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) td:nth-child(3) {color:var(--green)}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) td:last-child {color:var(--copper)}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) i {display:block; background:currentColor; height:4px; border-radius:4px; margin-top:4px}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) p {font-size:15px; margin-top:10px}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) p+p {color:var(--muted); font-size:14px}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) p b {color:var(--ink)}
-#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) a {white-space:nowrap}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) table {table-layout:fixed}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) :is(th,td) {padding:8px; vertical-align:middle}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) th:first-child {width:34%}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) td {font-weight:700; color:var(--muted)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) td:nth-child(3) {color:var(--green)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) td:last-child {color:var(--copper)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) i {display:block; background:currentColor; height:4px; border-radius:4px; margin-top:4px}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) p {font-size:15px; margin-top:10px}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) p+p {color:var(--muted); font-size:14px}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) p b {color:var(--ink)}
+#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) a {white-space:nowrap}
 @media(max-width:560px) {
-  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) {padding:13px}
-  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) :is(th,td) {padding:6px 2px; font-size:13px}
-  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study) .kicker {font-size:12px}
+  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) {padding:13px}
+  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) :is(th,td) {padding:6px 2px; font-size:13px}
+  #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study) .kicker {font-size:12px}
 }
 #oa-dashboard .folds {margin-top:20px; border-bottom:1px solid var(--line)}
 #oa-dashboard .fold {margin:0; padding:0; border-top:1px solid var(--line)}
@@ -215,16 +215,16 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
   #oa-dashboard .fold > summary::after {grid-column:2; grid-row:1/3}
   #oa-dashboard .fold-body {padding:14px 0}
 }
-#oa-dashboard :is(#cover-study,#tree-study) h3 span {white-space:nowrap}
-#oa-dashboard :is(#cover-study,#tree-study) strong {color:var(--green)}
+#oa-dashboard :is(#cover-study,#tree-study,#adaptive-study) h3 span {white-space:nowrap}
+#oa-dashboard :is(#cover-study,#tree-study,#adaptive-study) strong {color:var(--green)}
 #oa-dashboard .cover-grid {display:grid; grid-template-columns:1fr 1fr; gap:5%; align-items:stretch; margin:14px 0 18px}
 #oa-dashboard .cover-bars {font-size:14px; display:grid; gap:10px}
 #oa-dashboard .cover-bars small {font-size:13px; color:var(--muted)}
 #oa-dashboard .cover-bars div {display:flex; justify-content:space-between; flex-wrap:wrap; gap:3px 10px}
 #oa-dashboard .cover-bars span {color:var(--muted)}
-#oa-dashboard :is(#cover-study,#tree-study) .cover-bars i {display:block; margin:0; height:6px; border-radius:3px; background:#acbeb8}
-#oa-dashboard :is(#cover-study,#tree-study) .cover-bars div>i {width:100%; background:#edf2ef; position:relative}
-#oa-dashboard :is(#cover-study,#tree-study) .cover-bars i i:last-child {position:absolute; top:0; left:0; background:var(--green)}
+#oa-dashboard :is(#cover-study,#tree-study,#adaptive-study) .cover-bars i {display:block; margin:0; height:6px; border-radius:3px; background:#acbeb8}
+#oa-dashboard :is(#cover-study,#tree-study,#adaptive-study) .cover-bars div>i {width:100%; background:#edf2ef; position:relative}
+#oa-dashboard :is(#cover-study,#tree-study,#adaptive-study) .cover-bars i i:last-child {position:absolute; top:0; left:0; background:var(--green)}
 @media(max-width:850px) {
   #oa-dashboard .cover-grid {grid-template-columns:100%; gap:16px}
   #oa-dashboard .cover-bars {font-size:13px}
@@ -232,3 +232,19 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
 #oa-dashboard #tree-study .cover-bars div>i {height:9px}
 #oa-dashboard #tree-study .cover-bars i i {height:9px}
 #oa-dashboard #tree-study .cover-bars i i:first-child {position:relative;z-index:1;background:var(--muted)}
+
+#oa-dashboard .transfer-marks {display:grid;gap:9px;align-content:space-between;font-size:14px}
+#oa-dashboard .transfer-marks>div {display:grid;grid-template-columns:1fr auto;gap:5px}
+#oa-dashboard .transfer-marks small {font-size:13px;color:var(--muted)}
+#oa-dashboard .transfer-marks .marks {display:grid;grid-template-columns:repeat(10,1fr);grid-column:1/-1;gap:4px}
+#oa-dashboard #adaptive-study .transfer-marks i {height:10px;color:var(--green);margin:0;border-radius:2px}
+#oa-dashboard #adaptive-study i.peer {color:var(--copper)}
+#oa-dashboard #adaptive-study i.open {color:#d5dedb}
+#oa-dashboard .transfer-marks .legend {display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+#oa-dashboard #adaptive-study .legend i {width:10px}
+#oa-dashboard #adaptive-study .legend i:not(:first-child) {margin-left:10px}
+@media(max-width:400px) {
+  #oa-dashboard #adaptive-study :is(th,td) {font-size:12px}
+  #oa-dashboard #adaptive-study th:first-child {width:28%}
+  #oa-dashboard #adaptive-study h3 span {white-space:normal}
+}

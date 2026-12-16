@@ -1,0 +1,145 @@
+{
+  "binary": "fdc6bb500692dabfa04eaf9bd099b7e98eb27c98a9250f15a3fa7e5b98b05050",
+  "by_panel": {
+    "miplib": {
+      "bound": {
+        "absent": 1,
+        "loss": 2,
+        "new": 1,
+        "tie": 10,
+        "win": 6
+      },
+      "cost": {
+        "absent": 2,
+        "loss": 1,
+        "tie": 17
+      },
+      "early": 0,
+      "gap": {
+        "absent": 2,
+        "loss": 3,
+        "new": 1,
+        "tie": 9,
+        "win": 5
+      },
+      "median_s": 7.3466115,
+      "models": 20,
+      "past_10s": [
+        "k16x240b"
+      ],
+      "ran": 20,
+      "shared": {
+        "n": 17,
+        "v43": {
+          "mean_gap_pct": 30.230971,
+          "median_gap_pct": 14.285714
+        },
+        "v53": {
+          "mean_gap_pct": 28.85902,
+          "median_gap_pct": 14.285714
+        }
+      },
+      "v43": {
+        "median_gap_pct": 14.285714,
+        "optimal": 0,
+        "paired": 17,
+        "tight": 2
+      },
+      "v53": {
+        "median_gap_pct": 14.352534,
+        "optimal": 0,
+        "paired": 18,
+        "tight": 1
+      }
+    },
+    "public": {
+      "bound": {
+        "tie": 15,
+        "win": 1
+      },
+      "cost": {
+        "tie": 16
+      },
+      "early": 16,
+      "gap": {
+        "tie": 15,
+        "win": 1
+      },
+      "median_s": 0.180108,
+      "models": 16,
+      "past_10s": [],
+      "ran": 16,
+      "shared": {
+        "n": 16,
+        "v43": {
+          "mean_gap_pct": 0.006475,
+          "median_gap_pct": 0.0
+        },
+        "v53": {
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0
+        }
+      },
+      "v43": {
+        "median_gap_pct": 0.0,
+        "optimal": 15,
+        "paired": 16,
+        "tight": 16
+      },
+      "v53": {
+        "median_gap_pct": 0.0,
+        "optimal": 16,
+        "paired": 16,
+        "tight": 16
+      }
+    },
+    "synthetic": {
+      "bound": {
+        "tie": 20
+      },
+      "cost": {
+        "tie": 20
+      },
+      "early": 14,
+      "gap": {
+        "tie": 20
+      },
+      "median_s": 0.351054,
+      "models": 20,
+      "past_10s": [],
+      "ran": 20,
+      "shared": {
+        "n": 20,
+        "v43": {
+          "mean_gap_pct": 5.044768,
+          "median_gap_pct": 0.0
+        },
+        "v53": {
+          "mean_gap_pct": 5.044768,
+          "median_gap_pct": 0.0
+        }
+      },
+      "v43": {
+        "median_gap_pct": 0.0,
+        "optimal": 15,
+        "paired": 20,
+        "tight": 15
+      },
+      "v53": {
+        "median_gap_pct": 0.0,
+        "optimal": 15,
+        "paired": 20,
+        "tight": 15
+      }
+    }
+  },
+  "diagnostic_only": true,
+  "note": "One --adaptive --rsi-trace run per model vs archived v43 default, separate sessions. All runs retained including those beyond 10s. Timing excludes separate replay.",
+  "queues": 2,
+  "sha256": {
+    "baseline_decompressed": "3518b8b43eee13129120b1a3b4f3b2862d6f3f9487b3d6ac8dd200391de27b71",
+    "package-trials.jsonl.gz": "7f491646c1d11379e89f8f08554e90ddf18055dabd75e8a6ca5c6285501da868",
+    "package.csv": "608e02a4071b6ee199302883507d58ad306bb7aaa53eff37b4420681959c2236"
+  },
+  "timeout_s": 33
+}

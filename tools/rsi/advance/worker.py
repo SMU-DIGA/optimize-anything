@@ -14,6 +14,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     end = start + 8.7
     stages = {}
     tree_result = dict(ran=False)
+    hybrid_result = dict(ran=False)
     early, adaptive_result = None, dict(ran=False)
     joint_result = dict(ran=False, before=None, improved_objective=None)
     def record(stage, proof):
@@ -251,11 +252,11 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
             if not closed and not (proof and 'contradiction' in proof):
                 if expanded:
                     # The final report does the exact evaluation of the large price vector.
-                    offer(extra.improve(p, point, end))
+                    offer(extra.improve(p, point, end, stats=hybrid_result))
                 else:
                     incumbent, bound = check.canonical(p, proof) if proof else (None, None)
                     if incumbent is None or incumbent != bound:
-                        offer(extra.improve(p, point, end))
+                        offer(extra.improve(p, point, end, stats=hybrid_result))
             record('hybrid', proof)
     if proof is not None:
         status = check.report(p, proof)
@@ -264,7 +265,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
         status = dict(accepted=False, claim='no_claim', kernel_formally_verified=False)
         bundle = None
     answer = dict(result=dict(status=status['claim'], algorithm='sparse_mps',
-                              proposal='highs_mip' if discrete and hybrid else 'continuous_lp',
+                              proposal='highs_mip' if hybrid_result['ran'] else 'continuous_lp',
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),
                   verification={k:status[k] for k in ('accepted','claim','kernel_formally_verified')},
                   bundle=bundle)

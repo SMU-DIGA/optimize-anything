@@ -34,6 +34,76 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def adaptive_study(lang):
+    """Keep the new transfer set and the historical package checks separate."""
+    t = gap_chart.words(lang)
+    folder = DATA.parent / 'rsi-v53'
+    d = json.loads((folder / 'external.json').read_bytes())
+    mip = json.loads((folder / 'package.json').read_bytes())['by_panel']['miplib']
+    with (folder / 'external.csv').open(newline='') as stream:
+        records = list(csv.DictReader(stream))
+    n = d['models']
+    if (d['accepted'] or d['baseline_open_groups'] != ['mknap'] or
+            any(r['v53_optimal'] > r['highs_optimal'] for r in records) or mip['v53']['optimal']):
+        raise ValueError('Review the v53 comparison and recommendation')
+    groups = []
+    for key, label in [('cap', t('Warehouse location', '仓库选址')),
+                       ('gap', t('Generalized assignment', '广义指派')),
+                       ('scp', t('Set covering', '集合覆盖')),
+                       ('mknap', t('Multidimensional knapsack', '多维背包'))]:
+        g = d['by_group'][key]
+        marks = []
+        for r in records:
+            if r['group'] == key:
+                state = 'both' if int(r['v53_optimal']) else 'peer' if int(r['highs_optimal']) else 'open'
+                marks.append(f'<i class="{state}" title="{escape(r["name"])}"></i>')
+        groups.append(f'''<div><span>{label}</span>
+          <b><strong>{g["v53"]["optimal"]}</strong> / {g["highs"]["optimal"]} / {g["models"]}</b>
+          <span class="marks" aria-hidden="true">{''.join(marks)}</span></div>''')
+    rows = []
+    for key,label in [('point',t('Plan','有方案')), ('tight',t('Gap ≤ 1%', '差距 ≤ 1%')),
+                      ('optimal',t('Optimal','最优')), ('mean_gap_pct',t('Mean gap','平均差距')),
+                      ('median_ms',t('Median time','耗时中位数'))]:
+        values = []
+        for engine in ('v43','v53','highs'):
+            v = d[engine][key]
+            item = f'{v/1000:.2f} s' if key == 'median_ms' else f'{v:.3f}%' if key == 'mean_gap_pct' else f'{v}/{n}'
+            values.append(f'<td>{item}</td>')
+        rows.append(f'<tr><th scope="row">{label}</th>{"".join(values)}</tr>')
+    a,b = d['v53']['optimal'],d['highs']['optimal']
+    prev, now = (d[e]['mean_gap_pct'] for e in ('v43','v53'))
+    wins = d['v43_bound']['win']
+    faster,peer = (d['paired_timing'][e]['faster'] for e in ('v43','highs'))
+    return f'''<div class="box" id="adaptive-study">
+      <div class="kicker">RSI v44–v53 · OR-Library · {t('25 new models','25 道新增公开题')} · 2 × 10 s</div>
+      <h3>{t('Optimal results', '最优题数')} &nbsp; <span><strong>v53 {a}/{n}</strong> · HiGHS {b}/{n}</span></h3>
+      <div class="cover-grid">
+        <div class="transfer-marks">
+          <small>{t('Optimal counts','最优题数')} · v53 / HiGHS / {t('total','总题数')}</small>
+          {''.join(groups)}
+          <small class="legend"><i class="both"></i>{t('Both','双方')} <i class="peer"></i>{t('HiGHS only','仅 HiGHS')} <i class="open"></i>{t('Neither','均未证明')}</small>
+        </div>
+        <table aria-label="{t('Counts require success in both runs', '题数要求两次运行都达标')}">
+          <thead><tr><th scope="col">{t('Metric','指标')}</th><th scope="col">v43</th>
+            <th scope="col">v53</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody>{''.join(rows)}</tbody>
+        </table>
+      </div>
+      <p><b>{t('All six open cases are knapsacks.', '六道未证明最优的题全是背包题。')}</b> {t(
+      f'Against HiGHS, v53 tied on {d["highs_cost"]["tie"]} costs and lost on {d["highs_cost"]["loss"]}. The worst deficit was {d["highs_delta"]["worst_pct"]:.2f}%. OA replays exact certificates. HiGHS uses numerical tolerances. Counts require two successful runs.',
+      f'与 HiGHS 相比，v53 方案成本 {d["highs_cost"]["tie"]} 平、{d["highs_cost"]["loss"]} 负，最差一题高出 {d["highs_delta"]["worst_pct"]:.2f}%。OA 精确复验证书，HiGHS 按数值容差报告。题数要求两次运行均达标。')}</p>
+      <p><b>{t('v43 remains the default.', '默认保留 v43。')}</b> {t(
+      f'<code>--adaptive</code> raised {wins} lower bounds. Mean gap moved from {prev:.6f}% to {now:.6f}%. The test required gains in two groups, but v43 already proved every optimum outside knapsack. v53 was faster on {faster}/{n} models against v43 and {peer}/{n} against HiGHS in separate sessions.',
+      f'<code>--adaptive</code> 提高了 {wins} 道题的下界，平均差距从 {prev:.6f}% 降至 {now:.6f}%。验收要求至少两类题有提升，v43 已证明背包以外的全部题最优。分批计时，v53 逐题快于 v43 的有 {faster}/{n}，快于 HiGHS 的有 {peer}/{n}。')}</p>
+      <p><b>{t('Harder models', '难题复测')}</b> · {t(
+      f'On {mip["models"]} earlier MIPLIB cases, the package proved no optima. Compared with archived v43 runs, {mip["bound"]["win"]} bounds improved, {mip["bound"]["loss"]} weakened and {mip["cost"]["loss"]} plan cost more. The count within 1% fell from {mip["v43"]["tight"]} to {mip["v53"]["tight"]}.',
+      f'打包版复测 {mip["models"]} 道 MIPLIB 旧题，仍未证明任何一道最优。与 v43 存档相比，{mip["bound"]["win"]} 道下界提高，{mip["bound"]["loss"]} 道下界变弱，{mip["cost"]["loss"]} 道方案成本升高。差距在 1% 内的题数从 {mip["v43"]["tight"]} 降到 {mip["v53"]["tight"]}。')}</p>
+      <p><a href="../rsi-v53/external.csv">{t('All 25 comparisons','25 道逐题结果')} ↓</a> ·
+         <a href="{SRC}docs/rsi-v53/package.csv">{t('Package check','打包复测')} ↗</a> ·
+         <a href="{SRC}docs/rsi-v53/{t('README.md','README.zh-CN.md')}">{t('Ten rounds and proofs','十轮实验与证明')} ↗</a></p>
+    </div>'''
+
+
 def tree_study(lang):
     """Use the frozen OR-Library sample separately from the v38 radar."""
     t = gap_chart.words(lang)
@@ -331,7 +401,8 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
-      {tree_study(lang)}
+      {adaptive_study(lang)}
+{tree_study(lang)}
 {cover_study(lang)}
       <div class="overview">
         <b>{t("Earlier regression panel", "此前的回归测试")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
@@ -676,6 +747,7 @@ def page(lang, data, rows):
 <main class="wrap"><div class="hero">
 <div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{adaptive_study(lang)}
 {tree_study(lang)}
 {cover_study(lang)}
 {compare(lang,data)}

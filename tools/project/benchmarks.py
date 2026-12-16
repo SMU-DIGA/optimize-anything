@@ -186,6 +186,9 @@ def render(lang, guide, report, families, dashboard):
     current, peer, known = trial['v39'], trial['highs'], trial['known']
     apps = release.support()
     candidate, rival, size = apps['v40'], apps['highs'], apps['models']
+    adaptive = release.adaptive()
+    base, opt, peer53 = (adaptive[k] for k in ('v43','v53','highs'))
+    paired = adaptive['paired_timing']['v43']
     tree = release.tree()
     ta, tb, th = (tree[k]['median_ms']/1000 for k in ('v42', 'v43', 'highs'))
     cover = release.cover()
@@ -196,6 +199,10 @@ def render(lang, guide, report, families, dashboard):
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>RSI v53 · {t('25 new OR-Library models', '25 道新增 OR-Library 公开题')} · 2 × 10 s</h3>
+      <p>{t(f'v43 and v53 both proved <b>{opt["optimal"]}/25</b> optimal. HiGHS reported <b>{peer53["optimal"]}/25</b> numerical optima. Median times were {base["median_ms"]/1000:.2f} s, {opt["median_ms"]/1000:.2f} s and {peer53["median_ms"]/1000:.2f} s respectively. Comparing the same models, v53 beat v43 on time in {paired["faster"]}/25 cases. Its median time ratio was {paired["median_ratio"]:.2f}×. Timings come from separate sessions.',
+          f'v43 和 v53 均精确证明 <b>{opt["optimal"]}/25</b> 道最优，HiGHS 报告数值最优 <b>{peer53["optimal"]}/25</b>。三者耗时中位数依次为 {base["median_ms"]/1000:.2f} 秒、{opt["median_ms"]/1000:.2f} 秒、{peer53["median_ms"]/1000:.2f} 秒。逐题对照，v53 仅在 {paired["faster"]}/25 题上快于 v43，两者耗时比的中位数为 {paired["median_ratio"]:.2f} 倍。分批计时仅供参考。')}
+        <a href="#adaptive-study">{t('Where the gaps remain','查看差距集中在哪些题')} →</a></p>
       <h3>RSI v43 · {t('16 public models from OR-Library', '16 道 OR-Library 公开题')} · 2 × 10 s</h3>
       <p>{t(f'Exact optimality proofs rose from <b>{tree["v42"]["optimal"]}/16</b> to <b>{tree["v43"]["optimal"]}/16</b>. HiGHS reported {tree["highs"]["optimal"]}/16 numerical optima. Median cold-start times in separate sessions were {ta:.2f} s for v42, {tb:.2f} s for v43 and {th:.2f} s for HiGHS.',
             f'精确证明最优的题数从 <b>{tree["v42"]["optimal"]}/16</b> 升至 <b>{tree["v43"]["optimal"]}/16</b>，HiGHS 报告数值最优 {tree["highs"]["optimal"]}/16。分批冷启动中位用时为 v42 {ta:.2f} 秒、v43 {tb:.2f} 秒、HiGHS {th:.2f} 秒。')}

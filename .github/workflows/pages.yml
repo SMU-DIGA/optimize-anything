@@ -60,6 +60,10 @@ jobs:
           python3 -S -m tools.benchmarks.external43 --check
           python3 -S -m tools.benchmarks.depth43 --check
           python3 -S -m tools.benchmarks.package43 --check
+          python3 -S -m tools.benchmarks.external53 --check
+          python3 -S -m tools.benchmarks.pricing47 --check
+          python3 -S -m tools.benchmarks.rounds53 --check
+          python3 -S -m tools.benchmarks.package53 --check
           python3 -S -m unittest discover -s tests/benchmarks
           python3 -S tools/benchmarks/audit.py
           python3 -S tools/benchmarks/coverage.py --check

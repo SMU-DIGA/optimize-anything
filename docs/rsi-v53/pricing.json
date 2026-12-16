@@ -1,0 +1,154 @@
+{
+  "diagnostic_only": true,
+  "note": "v46 compares exact single-box pricing on the same exported trees. Timings sum per-tree medians including a cold pricer each repeat. v47 compares independent LP box prices with no incumbent or inherited bound. HiGHS 1.10.0 simplex, one thread, presolve off. No end-to-end solver comparison.",
+  "package43_uncompressed_sha256": "3518b8b43eee13129120b1a3b4f3b2862d6f3f9487b3d6ac8dd200391de27b71",
+  "repeats": 6,
+  "sha256": {
+    "pricing-trials.jsonl.gz": "819d07c5b0971c8a79e45cb22954d17ab4cccc6d265b8c954586d29a3385df06",
+    "pricing46.csv": "72c1f96434281aeee934f395814099979529c326738f16de322f5264d7b98737",
+    "pricing47.csv": "bfbac45838115490c247d1c9cf21d8532595b4ce67d70a5b1d95a8b2ce5fa1b5"
+  },
+  "v46": {
+    "all": {
+      "calls": 1654,
+      "faster": 39,
+      "rays": 157,
+      "speedup": 4.5427,
+      "trees": 39,
+      "v43_ms": 2324.237,
+      "v46_ms": 511.648
+    },
+    "miplib": {
+      "calls": 445,
+      "faster": 5,
+      "rays": 5,
+      "speedup": 4.8,
+      "trees": 5,
+      "v43_ms": 1476.502,
+      "v46_ms": 307.606
+    },
+    "public": {
+      "calls": 253,
+      "faster": 15,
+      "rays": 1,
+      "speedup": 6.3034,
+      "trees": 15,
+      "v43_ms": 129.046,
+      "v46_ms": 20.472
+    },
+    "synthetic": {
+      "calls": 956,
+      "faster": 19,
+      "rays": 151,
+      "speedup": 3.9151,
+      "trees": 19,
+      "v43_ms": 718.69,
+      "v46_ms": 183.569
+    }
+  },
+  "v47": {
+    "children": {
+      "boxes": 112,
+      "changes": [
+        "qiu/left",
+        "qiu/right",
+        "danoint/right"
+      ],
+      "finite": {
+        "direct": 106,
+        "legacy_best": 108,
+        "v47_best": 111
+      },
+      "median_repair_us": 1290.125,
+      "optimal_lp": 111,
+      "vs_direct": {
+        "new": 5,
+        "tie": 77,
+        "win": 29
+      },
+      "vs_legacy": {
+        "new": 3,
+        "tie": 108
+      }
+    },
+    "control_optima": {
+      "legacy_best": 6,
+      "v47_best": 8
+    },
+    "controls": {
+      "boxes": 8,
+      "changes": [
+        "free-512-1000003/root",
+        "box-512-1000003/root"
+      ],
+      "finite": {
+        "direct": 6,
+        "legacy_best": 7,
+        "v47_best": 8
+      },
+      "median_repair_us": 2194.2915,
+      "optimal_lp": 8,
+      "vs_direct": {
+        "new": 2,
+        "tie": 4,
+        "win": 2
+      },
+      "vs_legacy": {
+        "new": 1,
+        "tie": 6,
+        "win": 1
+      }
+    },
+    "history": {
+      "boxes": 168,
+      "changes": [
+        "qiu/root",
+        "qiu/left",
+        "qiu/right",
+        "danoint/root",
+        "danoint/right"
+      ],
+      "finite": {
+        "direct": 161,
+        "legacy_best": 163,
+        "v47_best": 167
+      },
+      "median_repair_us": 1307.209,
+      "optimal_lp": 167,
+      "vs_direct": {
+        "new": 6,
+        "tie": 114,
+        "win": 47
+      },
+      "vs_legacy": {
+        "new": 4,
+        "tie": 162,
+        "win": 1
+      }
+    },
+    "roots": {
+      "boxes": 56,
+      "changes": [
+        "qiu/root",
+        "danoint/root"
+      ],
+      "finite": {
+        "direct": 55,
+        "legacy_best": 55,
+        "v47_best": 56
+      },
+      "median_repair_us": 1420.3125,
+      "optimal_lp": 56,
+      "vs_direct": {
+        "new": 1,
+        "tie": 37,
+        "win": 18
+      },
+      "vs_legacy": {
+        "new": 1,
+        "tie": 54,
+        "win": 1
+      }
+    }
+  }
+}
