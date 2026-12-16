@@ -181,7 +181,7 @@ def main():
             raise SystemExit('Stale scorecard.json. Run python3 tools/project_page.py')
         project_scorecard.OUTPUT.parent.mkdir(exist_ok=True)
         project_scorecard.OUTPUT.write_text(feedback)
-    dashboard = comparison.build(check=args.check)
+    dashboard, cases = comparison.build(check=args.check)
     pages = {}
     for lang, (filename, _) in PAGES.items():
         old = (ROOT / filename).read_text()
@@ -197,7 +197,7 @@ def main():
                     raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
                 sheet.write_text(chart)
         story = progress.render(lang, homepage=True, roadmap=project_roadmap.render,
-                                preview=comparison.preview(lang, dashboard))
+                                preview=comparison.inline_dashboard(lang, dashboard, cases))
         pages[lang] = intro.render(lang, story, dashboard)
         if args.check and old != pages[lang]:
             raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')

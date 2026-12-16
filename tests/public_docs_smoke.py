@@ -131,9 +131,24 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(document(self.site / page).lang, lang)
             self.check_links(self.site / page)
             text = (self.site / home).read_text()
-            self.assertIn(page, document(self.site / home).links)
-            for section in ('benchmarks', 'gap'):
-                self.assertIn(page, text.split('id="' + section + '"', 1)[1].split('</section>', 1)[0])
+            links = document(self.site / home).links
+            self.assertNotIn(page, links)
+            for asset in ('dashboard.css', 'dashboard.js', 'summary.json', 'models.csv'):
+                self.assertIn('docs/comparison/' + asset, links)
+            self.assertIn('class="button primary" href="#gap"', text)
+            self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
+            radar, folds = gap.split('<div class="folds">', 1)
+            self.assertEqual(re.findall(r'data-panel="(\w+)"', radar), ['copt', 'highs', 'best'])
+            self.assertEqual(radar.count('<svg '), 3)
+            self.assertNotIn('<details', radar)
+            self.assertEqual(re.findall(r'<details id="([^"]+)" class="fold">', folds),
+                             ['cases', 'gap-next', 'scale', 'scope', 'features', 'method'])
+            standalone = (self.site / page).read_text()
+            for field in ('data-name', 'data-pick', 'data-tags'):
+                pattern = field + r'="([^"]+)"'
+                self.assertCountEqual(re.findall(pattern, gap), re.findall(pattern, standalone))
+            self.assertEqual(len(re.findall(r'\bid="next"', text)), 1)
         for asset in ('summary.json', 'models.csv', 'dashboard.js', 'dashboard.css', 'copt.svg', 'copt.zh-CN.svg'):
             path = Path('docs/comparison') / asset
             self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
@@ -306,7 +321,8 @@ class PublicDocs(unittest.TestCase):
     def check_homepage(self, name, content):
         # A short overview links directly to the full evidence in the same language.
         report = 'docs/rsi.html' if name == 'index.html' else 'docs/rsi.zh.html'
-        self.assertNotRegex(content, r'<(?:details|summary)\b|role="tabpanel"')
+        outside_comparison = re.sub(r'<section id="gap".*?</section>', '', content, flags=re.S)
+        self.assertNotRegex(outside_comparison, r'<(?:details|summary)\b|role="tabpanel"')
         self.assertNotIn('RSH', content)
         self.assertIn('CVRPLIB', content)
         scope = 'formal-verification.en.md' if name == 'index.html' else 'formal-verification.md'
