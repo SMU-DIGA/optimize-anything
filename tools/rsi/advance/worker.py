@@ -16,10 +16,31 @@ def solve(raw, start, hybrid=False, trace=False):
     def record(stage, proof):
         if trace:
             stages[str(stage)] = (round(monotonic() - start, 6), proof)
+    system = root_conflict = None
+    if discrete:
+        from advance import search40, support40
+        if search40.eligible(p):
+            cutoff = min(end, monotonic() + 0.22)
+            system = support40.System(p, cutoff)
+            proposal = system.contradiction(cutoff)
+            if not system.rows:
+                system = None
+            if proposal is not None:
+                # The search may abandon a row or run out of time. Only the
+                # separate, bounded replay can authorize an infeasibility claim.
+                from advance import rowproof40
+                with suppress(ValueError, ArithmeticError):
+                    if rowproof40.verify(p, proposal) is True:
+                        root_conflict = proposal
     if not discrete:
         from advance import lp
         proof = lp.solve(p, end, 25, record)
         record(25, proof)
+    elif root_conflict is not None:
+        proof = dict(contradiction=root_conflict)
+        record(40, proof)
+        if hybrid:
+            record('hybrid', proof)
     else:
         from advance import mip, packing, cuts, restore, intensify, distance
         expanded = len(p['cost']) > 3072 or len(p['rows']) > 6144
@@ -28,7 +49,9 @@ def solve(raw, start, hybrid=False, trace=False):
             # Leave room for final exact replay and the exported assignment.
             nnz = sum(len(row) for _, row, _ in p['rows'])
             end -= min(2.0, nnz * 0.000004)
-            proof = large.solve(p, min(end, start + (4.8 if hybrid else 7.5)))
+            # Leave a first-point dive for models with discrete equalities.
+            limit = 5.35 if system is not None else 7.5
+            proof = large.solve(p, min(end, start + (4.8 if hybrid else limit)))
         else:
             proof = mip.solve(p, end, 28, record)
             if all(v is None for v in proof.values()):
@@ -127,10 +150,21 @@ def solve(raw, start, hybrid=False, trace=False):
                 with suppress(ValueError, ArithmeticError, RuntimeError):
                     value = offer(flip39.improve(p, point, min(now + 1.7, now + 0.45*(until-now))))
                     closed = value is not None and value == lower
-                if not closed and monotonic() < until:
+                if not closed and monotonic() < until and (point is not None or system is None):
                     with suppress(ValueError, ArithmeticError, RuntimeError):
                         offer(dive39.improve(p, point, until))
         record(39, proof)
+        if (system is not None and point is None and not (proof and 'contradiction' in proof)
+                and monotonic() + 0.08 < until):
+            from advance import dive39
+            with suppress(ValueError, ArithmeticError, RuntimeError):
+                offer(search40.first(p, min(until, monotonic() + 2.8), system=system))
+            # Spend the remaining time improving the new point, or keep the
+            # previous fallback if the new dive did not deliver a solution.
+            if monotonic() < until:
+                with suppress(ValueError, ArithmeticError, RuntimeError):
+                    offer(dive39.improve(p, point, until))
+        record(40, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):

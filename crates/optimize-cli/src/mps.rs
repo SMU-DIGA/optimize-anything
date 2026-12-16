@@ -9,6 +9,7 @@ use std::process::{Command, Stdio};
 const CERT_LIMIT: u64 = 24 * 1024 * 1024;
 const MODEL_LIMIT: u64 = 16 * 1024 * 1024;
 const LOADER: &str = include_str!("../../../tools/rsi/advance/loader.py");
+const PREVIEW: usize = 12;
 
 macro_rules! modules {
     ($($pkg:ident . $name:ident),*) => {
@@ -21,15 +22,72 @@ fn read(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     std::fs::File::open(path)
         .and_then(|f| f.take(limit + 1).read_to_end(&mut bytes))
-        .map_err(|e| format!("无法读取 {}：{e}", path.display()))?;
+        .map_err(|e| format!("无法读取 {}：{e}", path.to_string_lossy().escape_debug()))?;
     if bytes.len() as u64 > limit {
         return Err(format!(
             "{} 超出 {} MiB 上限。",
-            path.display(),
+            path.to_string_lossy().escape_debug(),
             limit >> 20
         ));
     }
     Ok(bytes)
+}
+
+fn show_result(claim: &str, values: &Value) {
+    // Only an accepted point authorizes showing an assignment. A valid
+    // lower-bound certificate also exits successfully but delivers no plan.
+    let explanation = match claim {
+        "exact_optimal" | "exact_integer_optimal" => {
+            "已精确核验可行方案，并证明它在原模型上全局最优。"
+        }
+        "certified_global_gap" => "已精确核验可行方案。与最优值的误差不超过下方的绝对差距。",
+        "exact_feasible" => "已精确核验可行方案。尚未证明最优，也没有误差上界。",
+        "certified_lower_bound" => "仅核验了目标值下界，尚无可用方案。原模型是否可行仍未知。",
+        "exact_infeasible" => {
+            "已证明原模型无可行解。请核对变量范围和约束，尤其是整数等式中的小数精度。"
+        }
+        _ => return,
+    };
+    println!("{explanation}");
+    for (key, label) in [
+        ("objective", "目标值"),
+        ("global_bound", "全局下界"),
+        ("absolute_gap", "绝对差距"),
+    ] {
+        if let Some(v) = values[key].as_str() {
+            println!("{label}  {}", safe_text(v));
+        }
+    }
+    if matches!(claim, "certified_lower_bound" | "exact_infeasible") {
+        return;
+    }
+    if let (Some(cols), Some(xs)) = (values["columns"].as_array(), values["solution"].as_array()) {
+        let large = xs.len() > PREVIEW;
+        if large {
+            let nonzero = xs.iter().filter(|x| x.as_str() != Some("0")).count();
+            if nonzero == 0 {
+                println!("共 {} 个变量，取值均为 0。", xs.len());
+            } else {
+                println!(
+                    "共 {} 个变量，{nonzero} 个非零。下方显示 {} 个非零变量。",
+                    xs.len(),
+                    nonzero.min(PREVIEW)
+                );
+            }
+        }
+        for (name, x) in cols
+            .iter()
+            .zip(xs)
+            .filter(|(_, x)| !large || x.as_str() != Some("0"))
+            .take(PREVIEW)
+        {
+            println!(
+                "{} = {}",
+                name.as_str().unwrap_or("?").escape_debug(),
+                safe_text(x.as_str().unwrap_or("?"))
+            );
+        }
+    }
 }
 
 pub(super) fn run(
@@ -55,6 +113,7 @@ pub(super) fn run(
         advance.stockbound,
         advance.contradiction,
         advance.propagate,
+        advance.rowproof40,
         advance.sharpen,
         milp.model,
         milp.verify,
@@ -74,6 +133,8 @@ pub(super) fn run(
             advance.large,
             advance.flip39,
             advance.dive39,
+            advance.support40,
+            advance.search40,
             advance.packing,
             advance.primal,
             advance.hybrid,
@@ -125,10 +186,17 @@ pub(super) fn run(
     let output = child.wait_with_output().map_err(|e| e.to_string())?;
     if !output.status.success() {
         let message = String::from_utf8_lossy(&output.stderr);
+        let hint = if cert.is_some() {
+            "复验失败。请确认原始 MPS 文件与求解时逐字节一致，并检查证书。"
+        } else if message.contains("MPS requires Python") {
+            "请通过 OA_MPS_PYTHON 指定装有 highspy 和 numpy 的 Python 3.10+ 解释器。"
+        } else {
+            "请检查 MPS 格式和求解环境。"
+        };
         return Err(format!(
-            "MPS 处理失败（{}） {}",
+            "MPS 处理失败（{}）{hint} {}",
             output.status,
-            message.trim()
+            message.trim().escape_debug()
         ));
     }
     sent.map_err(|e| e.to_string())?;
@@ -142,36 +210,35 @@ pub(super) fn run(
     if json {
         print_json(&answer)?;
     } else {
-        println!(
-            "MPS · {}",
-            safe_text(report["claim"].as_str().unwrap_or("no_claim"))
-        );
-        for (key, label) in [
-            ("objective", "目标值"),
-            ("global_bound", "全局下界"),
-            ("absolute_gap", "绝对差距"),
-        ] {
-            if let Some(v) = values[key].as_str() {
-                println!("{label}  {}", safe_text(v));
-            }
+        let claim = report["claim"].as_str().unwrap_or("no_claim");
+        println!("MPS · {}", safe_text(claim));
+        if report["accepted"] == true {
+            show_result(claim, values);
         }
-        if let (Some(cols), Some(xs)) =
-            (values["columns"].as_array(), values["solution"].as_array())
-        {
-            for (name, x) in cols.iter().zip(xs) {
-                println!(
-                    "{} = {}",
-                    safe_text(name.as_str().unwrap_or("?")),
-                    safe_text(x.as_str().unwrap_or("?"))
-                );
-            }
+        if cert.is_none() && !hybrid && matches!(claim, "certified_lower_bound" | "no_claim") {
+            println!("如果模型含整数变量，可在求解时加 --hybrid，尝试用 HiGHS 搜索可行解。");
         }
     }
     if report["accepted"] != true {
-        return Err("未得到可复验的结果。".into());
+        return Err("未得到可复验的结果。尚无可用方案，原模型是否可行仍未知。".into());
     }
     if let Some(path) = target {
         save_limited(path, &answer["bundle"], CERT_LIMIT)?;
+        if !json {
+            println!("已保存证书  {}", path.to_string_lossy().escape_debug());
+            println!("保留原始 MPS 文件。复验示例  oa verify proof.json --model model.mps --json");
+        }
+    }
+    if !json
+        && values["solution"]
+            .as_array()
+            .is_some_and(|x| x.len() > PREVIEW)
+    {
+        if cert.is_some() || target.is_some() {
+            println!("复验时加 --json 可读取全部变量。按顺序对应 columns 和 solution。");
+        } else {
+            println!("下次求解加 --json 可读取 result.columns 和 result.solution。加 --output proof.json 可保留当次方案供复验。");
+        }
     }
     Ok(())
 }

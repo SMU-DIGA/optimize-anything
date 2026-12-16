@@ -1,0 +1,248 @@
+{
+  "baseline_sha256": "dd7053d6fdd527d5e43905a16d24ed0c5246be4eba9b883c5656f895bd22c20c",
+  "engines": [
+    "v39",
+    "v40",
+    "highs"
+  ],
+  "generator_sha256": "1cce295299812cbd1506882dc14c8d12642c8149bf468aceaab0eb1df7301909",
+  "highs": "1.10.0",
+  "inputs": "Cold process. Input bytes only, no warm start. Includes startup, solve, export, shutdown. CLI uses a second verify process outside timing. A late response scores no endpoints.",
+  "models": [
+    {
+      "constraints": 182,
+      "constructed_cost": 1458,
+      "continuous": 0,
+      "family": "mip",
+      "group": "roster",
+      "name": "roster-0",
+      "seed": "20261216-v40-roster-0",
+      "sha256": "e6c953ca9975c3399673896e32ca6a0dbc74c20b2a553f9921356adc55f39182",
+      "variables": 301
+    },
+    {
+      "constraints": 182,
+      "constructed_cost": 1540,
+      "continuous": 0,
+      "family": "mip",
+      "group": "roster",
+      "name": "roster-1",
+      "seed": "20261216-v40-roster-1",
+      "sha256": "c25c55ecd59732f99475c8e599a882ee7f81dcae0e9e7c68df3090c0e390cc22",
+      "variables": 274
+    },
+    {
+      "constraints": 250,
+      "constructed_cost": 2197,
+      "continuous": 0,
+      "family": "mip",
+      "group": "roster",
+      "name": "roster-2",
+      "seed": "20261216-v40-roster-2",
+      "sha256": "c9c0d8890ce5854a68fbf92446d19cc72b3590d4fb3f57ee9ab31ecdbc9b6fe0",
+      "variables": 376
+    },
+    {
+      "constraints": 250,
+      "constructed_cost": 2168,
+      "continuous": 0,
+      "family": "mip",
+      "group": "roster",
+      "name": "roster-3",
+      "seed": "20261216-v40-roster-3",
+      "sha256": "33c7633faca5e789b80bbe5dab5f47108f1bb652ad3b2615f68937c5a5aefdd0",
+      "variables": 360
+    },
+    {
+      "constraints": 316,
+      "constructed_cost": 2858,
+      "continuous": 0,
+      "family": "mip",
+      "group": "roster",
+      "name": "roster-4",
+      "seed": "20261216-v40-roster-4",
+      "sha256": "c02add2589b57eecdab0ccd2657169ae0bb2a70b95a7761b7fd4b69477e893c8",
+      "variables": 438
+    },
+    {
+      "constraints": 35,
+      "constructed_cost": 5619,
+      "continuous": 5,
+      "family": "mip",
+      "group": "factory",
+      "name": "factory-0",
+      "seed": "20261216-v40-factory-0",
+      "sha256": "ecdd8aa0280f045c42efc3f71834793732549bc5daf60a0c40f4eb284b86efd5",
+      "variables": 124
+    },
+    {
+      "constraints": 46,
+      "constructed_cost": 6498,
+      "continuous": 6,
+      "family": "mip",
+      "group": "factory",
+      "name": "factory-1",
+      "seed": "20261216-v40-factory-1",
+      "sha256": "d3be1d9d8d9af4b038abe577f93770b5b20b9d03209de573db4a4c82d8c7b2a1",
+      "variables": 202
+    },
+    {
+      "constraints": 57,
+      "constructed_cost": 8850,
+      "continuous": 7,
+      "family": "mip",
+      "group": "factory",
+      "name": "factory-2",
+      "seed": "20261216-v40-factory-2",
+      "sha256": "973a21a699a2b219b642147bef05ab312f8f0694156e3efe8ff30f301c546f94",
+      "variables": 285
+    },
+    {
+      "constraints": 68,
+      "constructed_cost": 9402,
+      "continuous": 8,
+      "family": "mip",
+      "group": "factory",
+      "name": "factory-3",
+      "seed": "20261216-v40-factory-3",
+      "sha256": "a8c9b33f0e2a5c7d5cc7ae422569b62b7966f2166226ec943316c2efbd246715",
+      "variables": 389
+    },
+    {
+      "constraints": 79,
+      "constructed_cost": 11554,
+      "continuous": 9,
+      "family": "mip",
+      "group": "factory",
+      "name": "factory-4",
+      "seed": "20261216-v40-factory-4",
+      "sha256": "872e4c3a469a370de70a08e53c784194b99f402bbfe089fb794f970b9dbc77ca",
+      "variables": 514
+    },
+    {
+      "constraints": 154,
+      "constructed_cost": 1138,
+      "continuous": 0,
+      "family": "mip",
+      "group": "freight",
+      "name": "freight-0",
+      "seed": "20261216-v40-freight-0",
+      "sha256": "fa9fd7279d64a0f29f182fe4960d234fbad0aecea2ffea84dec2457eb1006e3b",
+      "variables": 203
+    },
+    {
+      "constraints": 243,
+      "constructed_cost": 1306,
+      "continuous": 0,
+      "family": "mip",
+      "group": "freight",
+      "name": "freight-1",
+      "seed": "20261216-v40-freight-1",
+      "sha256": "4d8f3a464d5eed28ea73b49d179714f01f482e9028926a3fbedcfaa0069862c3",
+      "variables": 333
+    },
+    {
+      "constraints": 484,
+      "constructed_cost": 1591,
+      "continuous": 0,
+      "family": "mip",
+      "group": "freight",
+      "name": "freight-2",
+      "seed": "20261216-v40-freight-2",
+      "sha256": "e62114489c0a4594af62cbcecb109deab2774f6abb39d07cba50849d61112563",
+      "variables": 495
+    },
+    {
+      "constraints": 624,
+      "constructed_cost": 2119,
+      "continuous": 0,
+      "family": "mip",
+      "group": "freight",
+      "name": "freight-3",
+      "seed": "20261216-v40-freight-3",
+      "sha256": "ec24003a401c77e25065072f62a0c518763f54882deb06be8dee7a7ec2eba097",
+      "variables": 689
+    },
+    {
+      "constraints": 1095,
+      "constructed_cost": 2268,
+      "continuous": 0,
+      "family": "mip",
+      "group": "freight",
+      "name": "freight-4",
+      "seed": "20261216-v40-freight-4",
+      "sha256": "4da464e49f06b15a2df2bb5a3600acc79cb6249d91edda76dfcb9142e62e0c8d",
+      "variables": 915
+    },
+    {
+      "constraints": 29,
+      "constructed_cost": 1262,
+      "continuous": 4,
+      "family": "mip",
+      "group": "blending",
+      "name": "blending-0",
+      "seed": "20261216-v40-blending-0",
+      "sha256": "b018ece6dd51888c52d395a028fa594562d652a1bcdb01c619537095c1b089c6",
+      "variables": 109
+    },
+    {
+      "constraints": 34,
+      "constructed_cost": 1521,
+      "continuous": 5,
+      "family": "mip",
+      "group": "blending",
+      "name": "blending-1",
+      "seed": "20261216-v40-blending-1",
+      "sha256": "9019c37bd182a3c142d06971f9fe77d8f3da0981012c2bf67cd9ab7412d757cf",
+      "variables": 149
+    },
+    {
+      "constraints": 39,
+      "constructed_cost": 1999,
+      "continuous": 6,
+      "family": "mip",
+      "group": "blending",
+      "name": "blending-2",
+      "seed": "20261216-v40-blending-2",
+      "sha256": "46da6379ff746be1961ca3a52ac849a63c56d213bbd09210cb0fdaf6b11f0a57",
+      "variables": 195
+    },
+    {
+      "constraints": 44,
+      "constructed_cost": 2133,
+      "continuous": 7,
+      "family": "mip",
+      "group": "blending",
+      "name": "blending-3",
+      "seed": "20261216-v40-blending-3",
+      "sha256": "e465d231c245c4525a890da27f7137acd9e7cdb771ebbae3cb830de4f77ad96e",
+      "variables": 247
+    },
+    {
+      "constraints": 49,
+      "constructed_cost": 2883,
+      "continuous": 8,
+      "family": "mip",
+      "group": "blending",
+      "name": "blending-4",
+      "seed": "20261216-v40-blending-4",
+      "sha256": "20d0c09fbeb74de55cef641c56e97f8c0d727111ffb87b08e3ff1da8ed8fefdc",
+      "variables": 305
+    }
+  ],
+  "peer_tolerance": "1e-6 primal and MIP feasibility. Zero relative and absolute MIP gap.",
+  "purpose": "Independent synthetic transfer test. No tuning or exclusions.",
+  "queues": 2,
+  "repeats": 2,
+  "schedule_sha256": "c3256710632ee574077deccbdcf35c66942611231614a7cbb6081c781c4c05d4",
+  "scoring": "Require both runs. Count feasible models. Compare worst shared costs. For CLI pairs ties are exact. For numerical HiGHS use 1e-6 * max(1, abs(peer cost)). Report bounds, optimal conclusions and median wall times separately. No attempt to infer a reference optimum from the planted feasible solution.",
+  "sources": {
+    "tools/benchmarks/gap_cli.py": "db3443756112c46c10ea75b956c4b99820b17b7ed6edf6f4ee06c3aae80e2fdb",
+    "tools/benchmarks/peers.py": "c7492418a4555648635a33eb2820b501e167b70c93fd81d49f77e14a2fd91ef9",
+    "tools/benchmarks/peers_worker.py": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
+  },
+  "threads": 1,
+  "version": "v40",
+  "wall_seconds": 10,
+  "worker_reserve": 1.3
+}

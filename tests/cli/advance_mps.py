@@ -102,6 +102,62 @@ class Mps(unittest.TestCase):
             return
         return json.loads(run.stdout)
 
+    def text_output(self, *args):
+        run = subprocess.run([BIN, *args], cwd=self.model.parent, text=True,
+                             capture_output=True, timeout=40)
+        self.assertEqual(run.returncode, 0, run.stderr[:500])
+        return run.stdout
+
+    def test_text_differentiates_points_bounds_and_proofs(self):
+        for point, prices, message in (
+                (['1/3'], ['1/3'], '全局最优'),
+                (['1'], ['1/3'], '误差不超过'),
+                (['1'], None, '尚未证明最优'),
+                (None, ['1/3'], '尚无可用方案')):
+            with self.subTest(message=message):
+                report = self.verify(LP, witness(LP, point=point, prices=prices))
+                text = self.text_output('verify', self.cert, '--model', self.model)
+                self.assertIn('MPS · ' + report['claim'], text)
+                self.assertIn(message, text)
+                self.assertEqual('X = ' in text, point is not None)
+                self.assertEqual('全局下界  7/12' in text, prices is not None)
+                self.assertEqual('绝对差距' in text, report['absolute_gap'] is not None)
+        raw = RESIDUAL.replace(b'S OBJ 1 EQ 1', b'S OBJ 1').replace(b'EQ 3', b'EQ 1')
+        self.verify(raw, witness(raw, contradiction=dict(kind='integer_rows')))
+        text = self.text_output('verify', self.cert, '--model', self.model)
+        self.assertIn('已证明原模型无可行解', text)
+        self.assertNotIn(' = ', text)
+        self.model.write_bytes(LP)
+        failed = subprocess.run([BIN, 'verify', self.cert, '--model', self.model],
+                                capture_output=True, text=True, timeout=40)
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn('逐字节一致', failed.stderr)
+        self.assertEqual(failed.stdout, '')
+
+    def test_large_preview_keeps_complete_json_and_skips_zeroes(self):
+        raw = LP.replace(b'RHS', b''.join(f' P{i} OBJ 1\n'.encode() for i in range(14)) + b'RHS')
+        point = ['1', '0'] + ['1'] * 13
+        report = self.verify(raw, witness(raw, point=point, prices=None))
+        self.assertEqual(report['solution'], point)
+        self.assertEqual(report['columns'][-1], 'P13')
+        text = self.text_output('verify', self.cert, '--model', self.model)
+        self.assertIn('共 15 个变量，14 个非零', text)
+        self.assertEqual(text.count(' = '), 12)
+        self.assertNotIn('P0 = ', text)
+        self.assertNotIn('P13 = ', text)
+        for item in ('--json', 'columns', 'solution'):
+            self.assertIn(item, text)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_text_export_and_replay(self):
+        self.model.write_bytes(LP)
+        text = self.text_output('solve', self.model, '--output', self.cert)
+        self.assertIn('X = 1/3', text)
+        self.assertIn('已保存证书', text)
+        self.assertIn('oa verify', text)
+        self.assertIn('--model', text)
+        self.assertEqual(self.invoke('verify', self.cert, '--model', self.model)['solution'], ['1/3'])
+
     def verify(self, raw, cert, reject=False):
         self.model.write_bytes(raw)
         self.cert.write_bytes(cert if isinstance(cert, bytes) else json.dumps(cert).encode())
@@ -133,7 +189,7 @@ class Mps(unittest.TestCase):
                                 *(f' Z{i} C 1' for i in range(n-2)), 'RHS', ' B R 1',
                                 'BOUNDS', ' BV B X', ' BV B Y', 'ENDATA', ''])).encode()
         result = self.round_trip(make(3073), '--rsi-trace')
-        self.assertEqual(list(result['stages']), ['38', '39'])
+        self.assertEqual(list(result['stages']), ['38', '39', '40'])
         self.assertEqual(result['result']['objective'], '1')
         self.model.write_bytes(make(8193))
         self.invoke('solve', self.model, reject=True)
@@ -278,8 +334,8 @@ ENDATA
     @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
     def test_embedded_solver_trace_and_hybrid(self):
         for raw, options, stages, cost in ((LP, (), [24, 25], '7/12'),
-                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39], '1'),
-                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 'hybrid'], '1')):
+                                           (MIP, (), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40], '1'),
+                                           (MIP, ('--hybrid',), [26, 27, 28, 29, 30, 32, 33, 34, 35, 36, 37, 39, 40, 'hybrid'], '1')):
             with self.subTest(stages=stages):
                 solved = self.round_trip(raw, '--rsi-trace', *options)
                 self.assertEqual(set(solved['stages']), set(map(str, stages)))

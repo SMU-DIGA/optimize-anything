@@ -96,6 +96,9 @@ def propose(p, end):
 
 
 def verify(p, evidence):
+    if type(evidence) is dict and evidence.get('kind') == 'equality_support':
+        from advance import rowproof40
+        return rowproof40.verify(p, evidence)
     if evidence == RULE:
         require(_inconsistent(p), 'No row contradiction')
         return True
