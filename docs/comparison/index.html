@@ -6,7 +6,7 @@
 <nav><a href="#compare">Comparison</a><a href="#scale">Scale</a><a href="#next">Next steps</a><a href="#scope">Coverage</a><a href="#features">Features</a><a href="#cases">Models</a><a href="#method">Method</a></nav>
 <a href="index.zh-CN.html">中文</a></div></header>
 <main class="wrap"><div class="hero">
-<div class="kicker">How close are we to COPT? &nbsp; / &nbsp; 2026-12-16 <span>· 193 models · 1,443 attempts · 10 s</span></div>
+<div class="kicker">How close are we to COPT? &nbsp; / &nbsp; 2026-12-16 <span>· v38 regression panel · 193 models · 1,443 attempts · 10 s</span></div>
 <h1>LP coverage is close. Integer solutions need work.</h1><p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p></div>
 <section class="box" id="compare">
       <div class="bar"><h2>Share meeting each target in 10 seconds</h2>
@@ -42,6 +42,22 @@
         <aside><strong>MILP counts (OA / Best observed) · Optimal 8 / 5 · Infeasible 2 / 1 · Own gap ≤1% 8 / 8</strong><p>For each target and model, count a pass if either COPT or HiGHS met it in every run. This combination does not describe one solver or establish a world record.</p></aside></article>
       <p class="note">Further out is better. The 1% targets compare cost and bound separately with the optimum. When its magnitude is below 1, the limit is 0.01 in absolute units. A conclusion means optimal or infeasible. OA checks exact certificates. Peers report numerical results.</p>
       </section>
+<div id="highs-challenge" class="box">
+        <div class="kicker">RSI v39 · 42 new MILPs across 30 held-out groups · 3 × 10 s · Diagnostic only</div>
+        <h3>HiGHS reached the 1% target on 2 more models</h3>
+        <table aria-label="All three runs must qualify">
+          <thead><tr><th scope="col">All 3 runs</th>
+          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">Within 1% of reference</th><td>1/38<i aria-hidden="true" style="width:2.63%"></i></td><td>5/38<i aria-hidden="true" style="width:13.16%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td></tr><tr><th scope="row">Feasible</th><td>16/38<i aria-hidden="true" style="width:42.11%"></i></td><td>18/38<i aria-hidden="true" style="width:47.37%"></i></td><td>19/38<i aria-hidden="true" style="width:50.00%"></i></td></tr><tr><th scope="row">Bound within 1%</th><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>12/38<i aria-hidden="true" style="width:31.58%"></i></td></tr><tr><th scope="row">Optimal or infeasible</th><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>2/42<i aria-hidden="true" style="width:4.76%"></i></td></tr></tbody>
+        </table>
+        <p>On the 11 shared successes, v39 recorded 3 wins, 3 ties and 5 losses by worst cost. HiGHS alone delivered consistent solutions on 8 other models. On all 7 where only v39 delivered a solution every time, HiGHS missed a hard deadline.</p>
+        <p><b>Timing sensitivity.</b> With the same 10 s cap and 1.3 s instead of 0.5 s reserved for shutdown, a separate HiGHS rerun delivered 23/38 feasible solutions and 8/38 within 1%.</p>
+        <p>On the earlier development set, the 1% count rose from 9 to 16 out of 50. HiGHS reached 22. Two of the four new gains above came from a single group.</p>
+        <p>One model has a published optimum but is infeasible under exact decimal arithmetic. It stays in the totals and earns no credit for infeasibility. The CLI uses HiGHS for continuous relaxations only and verifies certificates exactly. Standalone HiGHS reports numerical results.
+          <a href="../rsi-v39/results.csv">Results by model ↓</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/development.csv">Development set ↗</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/README.md">Reproduce ↗</a></p>
+      </div>
 <section id="scale"><div class="kicker">01 / Scale</div>
       <h2>From 50/62 to 13/30 with a feasible solution</h2>
       <p>We selected all 95 MIPLIB models within the CLI row and column limits. The remaining 145 were outside those limits. The two groups contain different models, so the difference also reflects problem mix.</p>

@@ -1,0 +1,461 @@
+{
+  "models": 42,
+  "groups": 30,
+  "known": 38,
+  "v38": {
+    "optimal": 0,
+    "infeasible": 0,
+    "closed": 0,
+    "bounded": 40,
+    "wall_limits": 0,
+    "time_limits": 0,
+    "rejected": 1,
+    "point": 16,
+    "quality": 1,
+    "dual": 7,
+    "tight": 0,
+    "partial": 1
+  },
+  "v39": {
+    "optimal": 0,
+    "infeasible": 0,
+    "closed": 0,
+    "bounded": 40,
+    "wall_limits": 0,
+    "time_limits": 0,
+    "rejected": 1,
+    "point": 18,
+    "quality": 5,
+    "dual": 7,
+    "tight": 0,
+    "partial": 2
+  },
+  "highs": {
+    "optimal": 2,
+    "infeasible": 0,
+    "closed": 2,
+    "bounded": 33,
+    "wall_limits": 20,
+    "time_limits": 100,
+    "rejected": 0,
+    "point": 19,
+    "quality": 7,
+    "dual": 12,
+    "tight": 2,
+    "partial": 3
+  },
+  "v38_cost": {
+    "win": 12,
+    "tie": 3,
+    "loss": 1,
+    "oa_only": 2,
+    "peer_only": 0,
+    "neither": 20
+  },
+  "v38_point": {
+    "gained": [
+      "neos-3665875-lesum",
+      "neos-555424"
+    ],
+    "lost": [],
+    "shared": 16
+  },
+  "v38_quality": {
+    "gained": [
+      "iis-glass-cov",
+      "iis-hc-cov",
+      "neos-1324574",
+      "neos-1330346"
+    ],
+    "lost": [],
+    "shared": 1
+  },
+  "highs_cost": {
+    "win": 3,
+    "tie": 3,
+    "loss": 5,
+    "oa_only": 7,
+    "peer_only": 8,
+    "neither": 12
+  },
+  "highs_point": {
+    "gained": [
+      "blp-ir98",
+      "mine-166-5",
+      "mine-90-10",
+      "neos-1324574",
+      "neos-3660371-kurow",
+      "neos-3665875-lesum",
+      "opm2-z6-s1"
+    ],
+    "lost": [
+      "lectsched-4-obj",
+      "neos-503737",
+      "neos-5178119-nalagi",
+      "neos-555343",
+      "neos-555884",
+      "neos-850681",
+      "neos2",
+      "ns2071214"
+    ],
+    "shared": 11
+  },
+  "highs_quality": {
+    "gained": [
+      "neos-1324574",
+      "neos-1330346"
+    ],
+    "lost": [
+      "n2seq36f",
+      "neos-555884",
+      "neos-850681",
+      "neos18"
+    ],
+    "shared": 3
+  },
+  "version": "v39",
+  "revision": "5d8063b3a83a71686920727c1f490bd5ba876c74",
+  "accepted": false,
+  "reference_conflicts": [
+    "neos-1223462"
+  ],
+  "diagnostic_only": true,
+  "without_conflicts": {
+    "models": 41,
+    "groups": 30,
+    "known": 37,
+    "v38": {
+      "optimal": 0,
+      "infeasible": 0,
+      "closed": 0,
+      "bounded": 40,
+      "wall_limits": 0,
+      "time_limits": 0,
+      "rejected": 1,
+      "point": 16,
+      "quality": 1,
+      "dual": 7,
+      "tight": 0,
+      "partial": 1
+    },
+    "v39": {
+      "optimal": 0,
+      "infeasible": 0,
+      "closed": 0,
+      "bounded": 40,
+      "wall_limits": 0,
+      "time_limits": 0,
+      "rejected": 1,
+      "point": 18,
+      "quality": 5,
+      "dual": 7,
+      "tight": 0,
+      "partial": 2
+    },
+    "highs": {
+      "optimal": 2,
+      "infeasible": 0,
+      "closed": 2,
+      "bounded": 32,
+      "wall_limits": 20,
+      "time_limits": 97,
+      "rejected": 0,
+      "point": 19,
+      "quality": 7,
+      "dual": 11,
+      "tight": 2,
+      "partial": 3
+    },
+    "v38_cost": {
+      "win": 12,
+      "tie": 3,
+      "loss": 1,
+      "oa_only": 2,
+      "peer_only": 0,
+      "neither": 19
+    },
+    "v38_point": {
+      "gained": [
+        "neos-3665875-lesum",
+        "neos-555424"
+      ],
+      "lost": [],
+      "shared": 16
+    },
+    "v38_quality": {
+      "gained": [
+        "iis-glass-cov",
+        "iis-hc-cov",
+        "neos-1324574",
+        "neos-1330346"
+      ],
+      "lost": [],
+      "shared": 1
+    },
+    "highs_cost": {
+      "win": 3,
+      "tie": 3,
+      "loss": 5,
+      "oa_only": 7,
+      "peer_only": 8,
+      "neither": 11
+    },
+    "highs_point": {
+      "gained": [
+        "blp-ir98",
+        "mine-166-5",
+        "mine-90-10",
+        "neos-1324574",
+        "neos-3660371-kurow",
+        "neos-3665875-lesum",
+        "opm2-z6-s1"
+      ],
+      "lost": [
+        "lectsched-4-obj",
+        "neos-503737",
+        "neos-5178119-nalagi",
+        "neos-555343",
+        "neos-555884",
+        "neos-850681",
+        "neos2",
+        "ns2071214"
+      ],
+      "shared": 11
+    },
+    "highs_quality": {
+      "gained": [
+        "neos-1324574",
+        "neos-1330346"
+      ],
+      "lost": [
+        "n2seq36f",
+        "neos-555884",
+        "neos-850681",
+        "neos18"
+      ],
+      "shared": 3
+    }
+  },
+  "trials": 378,
+  "proofs": 70,
+  "by_size": {
+    "base": {
+      "models": 17,
+      "groups": 14,
+      "known": 14,
+      "v38": {
+        "optimal": 0,
+        "infeasible": 0,
+        "closed": 0,
+        "bounded": 16,
+        "wall_limits": 0,
+        "time_limits": 0,
+        "rejected": 1,
+        "point": 5,
+        "quality": 1,
+        "dual": 5,
+        "tight": 0,
+        "partial": 1
+      },
+      "v39": {
+        "optimal": 0,
+        "infeasible": 0,
+        "closed": 0,
+        "bounded": 16,
+        "wall_limits": 0,
+        "time_limits": 0,
+        "rejected": 1,
+        "point": 5,
+        "quality": 3,
+        "dual": 5,
+        "tight": 0,
+        "partial": 2
+      },
+      "highs": {
+        "optimal": 1,
+        "infeasible": 0,
+        "closed": 1,
+        "bounded": 16,
+        "wall_limits": 2,
+        "time_limits": 46,
+        "rejected": 0,
+        "point": 8,
+        "quality": 3,
+        "dual": 6,
+        "tight": 1,
+        "partial": 1
+      },
+      "v38_cost": {
+        "win": 3,
+        "tie": 1,
+        "loss": 1,
+        "oa_only": 0,
+        "peer_only": 0,
+        "neither": 9
+      },
+      "v38_point": {
+        "gained": [],
+        "lost": [],
+        "shared": 5
+      },
+      "v38_quality": {
+        "gained": [
+          "iis-glass-cov",
+          "neos-1330346"
+        ],
+        "lost": [],
+        "shared": 1
+      },
+      "highs_cost": {
+        "win": 3,
+        "tie": 2,
+        "loss": 0,
+        "oa_only": 0,
+        "peer_only": 3,
+        "neither": 6
+      },
+      "highs_point": {
+        "gained": [],
+        "lost": [
+          "neos-503737",
+          "neos-850681",
+          "neos2"
+        ],
+        "shared": 5
+      },
+      "highs_quality": {
+        "gained": [
+          "neos-1330346"
+        ],
+        "lost": [
+          "neos-850681"
+        ],
+        "shared": 2
+      }
+    },
+    "large": {
+      "models": 25,
+      "groups": 21,
+      "known": 24,
+      "v38": {
+        "optimal": 0,
+        "infeasible": 0,
+        "closed": 0,
+        "bounded": 24,
+        "wall_limits": 0,
+        "time_limits": 0,
+        "rejected": 0,
+        "point": 11,
+        "quality": 0,
+        "dual": 2,
+        "tight": 0,
+        "partial": 0
+      },
+      "v39": {
+        "optimal": 0,
+        "infeasible": 0,
+        "closed": 0,
+        "bounded": 24,
+        "wall_limits": 0,
+        "time_limits": 0,
+        "rejected": 0,
+        "point": 13,
+        "quality": 2,
+        "dual": 2,
+        "tight": 0,
+        "partial": 0
+      },
+      "highs": {
+        "optimal": 1,
+        "infeasible": 0,
+        "closed": 1,
+        "bounded": 17,
+        "wall_limits": 18,
+        "time_limits": 54,
+        "rejected": 0,
+        "point": 11,
+        "quality": 4,
+        "dual": 6,
+        "tight": 1,
+        "partial": 2
+      },
+      "v38_cost": {
+        "win": 9,
+        "tie": 2,
+        "loss": 0,
+        "oa_only": 2,
+        "peer_only": 0,
+        "neither": 11
+      },
+      "v38_point": {
+        "gained": [
+          "neos-3665875-lesum",
+          "neos-555424"
+        ],
+        "lost": [],
+        "shared": 11
+      },
+      "v38_quality": {
+        "gained": [
+          "iis-hc-cov",
+          "neos-1324574"
+        ],
+        "lost": [],
+        "shared": 0
+      },
+      "highs_cost": {
+        "win": 0,
+        "tie": 1,
+        "loss": 5,
+        "oa_only": 7,
+        "peer_only": 5,
+        "neither": 6
+      },
+      "highs_point": {
+        "gained": [
+          "blp-ir98",
+          "mine-166-5",
+          "mine-90-10",
+          "neos-1324574",
+          "neos-3660371-kurow",
+          "neos-3665875-lesum",
+          "opm2-z6-s1"
+        ],
+        "lost": [
+          "lectsched-4-obj",
+          "neos-5178119-nalagi",
+          "neos-555343",
+          "neos-555884",
+          "ns2071214"
+        ],
+        "shared": 6
+      },
+      "highs_quality": {
+        "gained": [
+          "neos-1324574"
+        ],
+        "lost": [
+          "n2seq36f",
+          "neos-555884",
+          "neos18"
+        ],
+        "shared": 1
+      }
+    }
+  },
+  "sha256": {
+    "inputs.csv": "ffb91174a5dbb7563d67ba064b1d6628d599e3d82f54af7d6f8436da4e3011eb",
+    "protocol.json": "192ace8463891c18b5c5874106c66918f5f1b8bb3adcd345441bda5f22c4b0a0",
+    "catalog.csv.gz": "cb7acbc553049d771e407619a3ab60150c769e7c77ccf5d88532423e2e395c8c",
+    "highs.jsonl": "068b7a4b779fb6ede6fadaeefa9327f8274886f48beb8baeffad5c1e2c0a2387",
+    "highs-run.json": "347318efd7d7baf8372e70333a9b511405740347b3decb65a74c5386bafddc0d",
+    "highs-deadline.json": "36dacebbc3b3053cda52578f418a56b3643bbec010b94afefa7ffe7f78d1e093",
+    "cli.jsonl": "a4b2dc367ac2540613ad8b649933fce9f972ae6dddd0c4baac4655ae758be544",
+    "proofs.jsonl.gz": "a8bc6556d272744da7321b391e911880657919142782d6bfda6edb439e5f5691",
+    "results.csv": "a0be2c1c30ed19a9b60bf19895aa6334f9d0135062bc851068b13bd117f2eb4d"
+  },
+  "collector": {
+    "tools/benchmarks/gap_cli.py": "db3443756112c46c10ea75b956c4b99820b17b7ed6edf6f4ee06c3aae80e2fdb",
+    "tools/benchmarks/challenge_cli.py": "bfa9b793332c4f75fdde10c15051171f1d640bc70afe85dd7907ca53db4fefca"
+  }
+}

@@ -22,6 +22,7 @@ HOMEPAGES = ('docs/project/index.html', 'docs/project/index.zh-CN.html')
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
+    ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
     ('docs/README.md', 'docs/README.zh-CN.md'),
     ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
     ('docs/benchmarks/README.md', 'docs/benchmarks/README.zh-CN.md'),
@@ -139,6 +140,17 @@ class PublicDocs(unittest.TestCase):
             self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
             radar, folds = gap.split('<div class="folds">', 1)
+            report = json.loads((ROOT / 'docs/rsi-v39/summary.json').read_text())
+            self.assertIn('docs/rsi-v39/results.csv', links)
+            fresh = radar.split('id="highs-challenge"', 1)[1].split('</table>', 1)[0]
+            self.assertIn('RSI v39', fresh)
+            self.assertIn('Diagnostic only' if lang == 'en' else '仅作诊断', fresh)
+            sensitivity = json.loads((ROOT / 'docs/rsi-v39/reserve.json').read_bytes())['summary']
+            self.assertIn(f'{sensitivity["quality"]}/{report["known"]}', radar.split('</table>', 1)[1])
+            self.assertIn(f'{sensitivity["point"]}/{report["known"]}', radar.split('</table>', 1)[1])
+            self.assertEqual(re.findall(r'<td>(\d+/\d+)<i', fresh), [
+                f'{report[e][field]}/{report["models" if field == "closed" else "known"]}'
+                for field in ('quality', 'point', 'dual', 'closed') for e in ('v38', 'v39', 'highs')])
             self.assertEqual(re.findall(r'data-panel="(\w+)"', radar), ['copt', 'highs', 'best'])
             self.assertEqual(radar.count('<svg '), 3)
             self.assertNotIn('<details', radar)
@@ -175,12 +187,13 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 39):
+                    for version in range(11, 40):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     self.assertIn('id="mps-release"', content)
                     release = content.split('id="mps-release"', 1)[1].split('</section>', 1)[0]
                     for token in ('v32', 'v33', 'v34', 'Plotkin', 'v34 hybrid',
-                                  'v35', 'v36', 'v37', 'v38', 'v38 hybrid', '8,192', '16,384'):
+                                  'v35', 'v36', 'v37', 'v38', 'v38 hybrid', '8,192', '16,384',
+                                  'v39', 'HiGHS', 'id="v39-comparison"'):
                         self.assertIn(token, release)
                     self.assertNotIn('cannot certify infeasibility', release)
                     self.assertNotIn('无法证明模型不可行', release)
@@ -353,6 +366,8 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
         self.assertEqual(card['release']['version'], 'v38')
+        self.assertEqual(card['latest_round'], 39)
+        self.assertEqual(card['challenge'], json.loads((ROOT / 'docs/rsi-v39/summary.json').read_text()))
         release = json.loads((ROOT / 'docs/rsi-v31/summary.json').read_text())
         retest = json.loads((ROOT / 'docs/rsi-v34/summary.json').read_text())
         recent = retest['stages']
@@ -673,7 +688,7 @@ class PublicDocs(unittest.TestCase):
 
     def check_solver_comparison(self, block, report):
         mps, extra = block.split('id="mps-comparison"', 1)[1].split('<h3>', 1)[0].split('id="mps-expanded"')
-        for version in ('v31', 'v34', 'v38'):
+        for version in ('v31', 'v34', 'v38', 'v39'):
             files = ('summary.json', 'results.csv', 'protocol.json')
             for name in files + (('expanded.csv',) if version == 'v38' else ()):
                 path = f'docs/rsi-{version}/' + name
@@ -806,7 +821,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'RSI v24–v38', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v39', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -967,6 +982,33 @@ class PublicDocs(unittest.TestCase):
                 values.append(f'{stage["near"]}/36')
             changes.append(values)
 
+        # Recompute the separate v39 comparison from all three columns of the new panel.
+        challenge = json.loads((ROOT / 'docs/rsi-v39/summary.json').read_text())
+        panel = results(39)
+        known = sum(r['reference'] == 'opt' for r in panel)
+        self.assertEqual({r['reference'] for r in panel}, {'opt', 'inf'})
+        self.assertEqual((challenge['version'], challenge['groups'], challenge['models'],
+                          challenge['known']), ('v39', 30, 42, known))
+        self.assertEqual(len(panel), 42)
+        self.assertEqual(len({r['name'] for r in panel}), 42)
+        denominators = {'quality': known, 'point': known, 'dual': known, 'bounded': len(panel),
+                        'optimal': known, 'infeasible': len(panel)-known, 'closed': len(panel)}
+        challenge_cells = []
+        for key, denominator in denominators.items():
+            for engine in ('v38', 'v39', 'highs'):
+                values = [r[f'{engine}_{key}'] for r in panel]
+                self.assertTrue(set(values) <= {'0', '1'})
+                total = sum(map(int, values))
+                self.assertEqual(total, challenge[engine][key], (engine, key))
+                challenge_cells.append(f'{total}/{denominator}')
+        old, ours, peer = (challenge[k] for k in ('v38', 'v39', 'highs'))
+        decisions[39] = (not challenge['reference_conflicts'] and ours['quality'] > peer['quality']
+                         and ours['point'] >= peer['point'])
+        self.assertIs(challenge['accepted'], decisions[39])
+        changes.append([f'{old["quality"]}→{ours["quality"]}/{known}',
+                        f'{ours["quality"]-old["quality"]:+}', f'{peer["quality"]}/{known}',
+                        f'{ours["point"]}/{known}', f'{peer["point"]}/{known}'])
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -1031,13 +1073,13 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 39))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 40))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
+                choices = ('Missed', 'Passed') if name in ('index.html', 'docs/rsi.html') else ('未通过', '通过')
                 for i, (row, values) in enumerate(zip(rows, changes), 1):
                     self.assertRegex(row, rf'href="[^"]*#round-{i}"')
                     if i in decisions:
-                        choices = ('Missed', 'Passed') if name in ('index.html', 'docs/rsi.html') else ('未通过', '通过')
                         self.assertIn(f'<small>{choices[decisions[i]]} · ', row)
                     for value in values:
                         self.assertIn(value, visible_numbers(row), f'Round {i}')
@@ -1051,6 +1093,11 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn(f'{report}#gap', Page(gap).links)
                     self.assertNotIn('data-model=', gap)
                     continue
+                detail = content.split('id="round-39"', 1)[1].split('</section>', 1)[0]
+                self.assertIn(f'<strong>{choices[decisions[39]]}</strong>', detail)
+                table = detail.split('id="v39-comparison"', 1)[1].split('</table>', 1)[0]
+                self.assertRegex(table, r'(?s)<thead>.*?v38.*?v39.*?HiGHS.*?</thead>')
+                self.assertEqual(re.findall(r'<td>(\d+/\d+)</td>', table), challenge_cells)
                 gap = gap.split('<details id="legacy-gap">', 1)[1]
                 self.assertCountEqual(re.findall(r'data-peer="([^"]+)" data-record="([^"]+)"', gap), records)
                 self.assertIn('27.5%', gap)

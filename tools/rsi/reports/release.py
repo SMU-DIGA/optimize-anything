@@ -5,7 +5,31 @@ from pathlib import Path
 
 DIRECTORY = Path(__file__).resolve().parents[3] / 'docs/rsi-v31'
 COMMON = ('summary.json', 'results.csv', 'protocol.json')
-ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',)}
+ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39': COMMON}
+
+
+def challenge():
+    """The v38 rerun on the v39 panel never replaces the original v38 results."""
+    data = json.loads((DIRECTORY.with_name('rsi-v39') / 'summary.json').read_text())
+    n, known = data['models'], data['known']
+    if (data['version'] != 'v39' or (n, data['groups']) != (42, 30)
+            or type(known) is not int or not 0 < known < n):
+        raise ValueError('Review the v39 HiGHS comparison panel')
+    fields = ('quality', 'point', 'dual', 'closed', 'bounded', 'optimal', 'infeasible')
+    for engine in ('v38', 'v39', 'highs'):
+        r = data[engine]
+        if (any(type(r[k]) is not int or not 0 <= r[k] <= n for k in fields)
+                or r['quality'] > min(known, r['point']) or r['dual'] > min(known, r['bounded'])
+                or not r['optimal'] <= r['point'] <= known or r['infeasible'] > n-known
+                or r['closed'] != r['optimal'] + r['infeasible']):
+            raise ValueError('Inconsistent v39 comparison counts for ' + engine)
+    ours, peer = data['v39'], data['highs']
+    if data['reference_conflicts'] != ['neos-1223462'] or data['diagnostic_only'] is not True:
+        raise ValueError('Review the v39 reference conflict explanation')
+    passed = not data['diagnostic_only'] and ours['quality'] > peer['quality'] and ours['point'] >= peer['point']
+    if data['accepted'] is not passed:
+        raise ValueError('The v39 decision disagrees with the protocol')
+    return data
 
 
 def study():
@@ -146,6 +170,28 @@ def _decision(t, row):
     return t('Passed', '通过') if row['accepted'] else t('Missed', '未通过')
 
 
+def _challenge_row(t, report):
+    data = challenge()
+    before, after, peer = (data[k]['quality'] for k in ('v38', 'v39', 'highs'))
+    known = data['known']
+    ours, theirs = data['v39']['point'], data['highs']['point']
+    note = t(f'Diagnostic only · Feasible · v39 {ours}/{known}, HiGHS {theirs}/{known}',
+             f'仅作诊断 · 可行解 v39 {ours}/{known}，HiGHS {theirs}/{known}')
+    loss = ' class="oa-loss"' if after < before else ''
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('MIPLIB · Within 1% of reference in all three runs', 'MIPLIB · 三次均距参考值 ≤ 1%')}
+          <small class="oa-compact-note">v38 → v39 · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>v38 → v39</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="39" href="{report}#round-39">
+        <span class="oa-version">v39</span><span><b>{t('Binary flips and LP-guided search', '二元翻转与线性松弛引导搜索')}</b>
+        <small>{_decision(t, data)} · {note}</small></span>
+        <span class="oa-bar">{before} → {after} / {known}
+          <span aria-hidden="true"><i style="width:{100*min(before,after)/known:.3f}%"></i><i{loss} style="width:{100*abs(after-before)/known:.3f}%"></i></span>
+        </span><strong{loss}>{after-before:+}</strong>
+        <span class="oa-cost">{peer} / {known}<small>{t('HiGHS · Within 1%', 'HiGHS · 距参考值 ≤ 1%')}</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
 def overview(t, report):
     data = study()
     rows = []
@@ -194,6 +240,7 @@ def overview(t, report):
           <span aria-hidden="true">↗</span></a>''')
     note = t('Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score.',
              '改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。')
+    rows.append(_challenge_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -251,6 +298,50 @@ def comparison(t, prefix, table):
         <a href="{prefix}rsi-v38/expanded.csv">{t('Model list', '模型清单')} (CSV)</a></p>'''
 
 
+def _challenge_evidence(t):
+    data = challenge()
+    n, groups, known = data['models'], data['groups'], data['known']
+    labels = (
+        ('quality', t('Solution within 1% of reference', '解距参考值 ≤ 1%'), known),
+        ('point', t('Feasible solution', '可行解'), known),
+        ('dual', t('Lower bound within 1% of reference', '下界距参考值 ≤ 1%'), known),
+        ('bounded', t('Finite lower bound', '有限下界'), n),
+        ('optimal', t('Optimal', '最优'), known),
+        ('infeasible', t('Infeasible', '不可行'), n-known),
+        ('closed', t('Optimal or infeasible', '最优或不可行'), n),
+    )
+    rows = []
+    for field, label, total in labels:
+        cells = ''.join(f'<td>{data[engine][field]}/{total}</td>' for engine in ('v38', 'v39', 'highs'))
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    def difference(metric):
+        delta = data['v39'][metric] - data['highs'][metric]
+        if delta == 0:
+            return t('the same number of models', '持平')
+        unit = 'model' if abs(delta) == 1 else 'models'
+        return t(f'{abs(delta)} {"more" if delta > 0 else "fewer"} {unit}',
+                 f'{"多" if delta > 0 else "少"} {abs(delta)} 题')
+
+    quality, feasible = difference('quality'), difference('point')
+    return f'''<h3 id="round-39">v39 · {t('Default integer search against HiGHS', '默认整数搜索与 HiGHS 同题对照')}</h3>
+      <p><strong>{_decision(t, data)}</strong> · {t(
+          f'Diagnostic only. Compared with HiGHS, v39 came within 1% of the reference on {quality} and found feasible solutions on {feasible}.',
+          f'仅作诊断。与 HiGHS 相比，v39 距参考值不超过 1% 的题数{quality}，有可行解的题数{feasible}。')}</p>
+      <p>{t(f'We tested {n} models from {groups} groups. MIPLIB lists reference optima for {known} and marks {n-known} as infeasible. Each model had three cold starts with a 10-second limit per run. A model must qualify in all three runs.',
+            f'本轮覆盖 {groups} 组共 {n} 题，MIPLIB 为 {known} 题公布了参考最优值，将 {n-known} 题标为不可行。每题冷启动 3 次，每次限时 10 秒。各项均须 3 次都达标才计入。')}
+         {t('To pass, v39 must avoid reference conflicts, beat HiGHS on solutions within 1% and match or beat it on feasible solutions.',
+            '通过条件是没有参考值冲突、距参考值不超过 1% 的题数严格多于 HiGHS，且找到可行解的题数至少持平。')}</p>
+      <p>{t('One reference conflict stops acceptance. MIPLIB lists an optimum for <code>neos-1223462</code>. Adding 35 equations in its MPS file (R4081 through R4217, step 4) and substituting R4341–R4343 forces the integer sum of C1926 through C1960 to equal 6 × 0.333333333 = 1.999999998. v38 established infeasibility in three runs and v39 in one. The other two v39 runs returned a lower bound. The model stays in the denominator and neither version receives credit for that conclusion.',
+            '有一道题的参考值冲突，按协议本轮无法通过验收。MIPLIB 为 <code>neos-1223462</code> 公布了最优值。将原始 MPS 中 R4081 到 R4217 每隔 4 行取一条，共 35 条等式相加，再代入 R4341–R4343，可得整数变量 C1926 到 C1960 的和等于 6 × 0.333333333 = 1.999999998。v38 三次都证明了不可行，v39 有一次证明不可行，另两次只给出下界。此题保留在分母中，两版均不计入不可行或已判定题数。')}</p>
+      <div class="table-wrap"><table id="v39-comparison">
+        <thead><tr><th scope="col">{t('Criterion', '指标')}</th><th scope="col">{t('v38 rerun', 'v38 复测')}</th>
+        <th scope="col">{t('v39 default', 'v39 默认')}</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{''.join(rows)}</tbody>
+      </table></div>
+      <p>{t('v39 adds local search by flipping binary variables and uses LP relaxations to guide neighborhood search. Both CLI versions use HiGHS only for continuous relaxations. The CLI checks solutions and bounds exactly. The separate HiGHS run reports numerical results. This comparison applies to this panel and time limit.',
+            'v39 增加了二元变量翻转搜索，并用线性松弛引导邻域搜索。两版 CLI 都只用 HiGHS 求连续松弛，解和界均经过精确核验。独立运行的 HiGHS 列采用求解器自报的数值结果。对照结论仅适用于本题组和时限。')}</p>'''
+
+
 def evidence(lang):
     def t(en, zh):
         return en if lang == 'en' else zh
@@ -286,8 +377,8 @@ def evidence(lang):
           'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
       <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
           '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划需两次达标，混合整数规划需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
-      <p>{t(f'The latest study ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
-          f'本次在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
+      <p>{t(f'In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
+          f'v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
       <p>{t(f'The v30 control rerun found {control["feasible"]}/38 feasible solutions, with {control["near"]}/36 within 1% of the reference and {control["optimal"]} verified optima. We counted the v32 gains against this rerun.',
             f'v30 对照复测有 {control["feasible"]}/38 题得到可行解，{control["near"]}/36 题距参考值不超过 1%，{control["optimal"]} 题证明最优。v32 的改善题数以这次复测为基线。')}</p>
@@ -297,5 +388,6 @@ def evidence(lang):
             f'原有 38 题中，混合模式单独复测得到 {latest["feasible"]} 个可行解，证明 {latest["optimal"]} 题最优、{latest["infeasible"]} 题不可行。默认搜索以 v34 复测为对照。')}</p>
       <p><b>v38 hybrid</b> · {t(f'The MILP limits rose from 3,072 columns and 6,144 rows to 8,192 columns and 16,384 rows. On the 31 additional models the hybrid run found {expanded["feasible"]} feasible solutions and {expanded["bounded"]} finite lower bounds. Of {larger["references"]} models with a published optimum, {larger["near"]} were within 1% in default mode and {expanded["near"]} in hybrid mode. These cases are scored separately.',
             f'混合整数规划规模上限从 3,072 列、6,144 行放宽到 8,192 列、16,384 行。新增的 31 题中，混合模式有 {expanded["feasible"]} 题找到可行解，{expanded["bounded"]} 题得到有限下界。已公布最优值的 {larger["references"]} 题中，默认模式有 {larger["near"]} 题、混合模式有 {expanded["near"]} 题距参考值不超过 1%。新增题单独计分。')}</p>
+      {_challenge_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

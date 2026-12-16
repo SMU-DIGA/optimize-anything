@@ -31,11 +31,59 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def challenge(lang):
+    """Keep the disjoint MILP panel separate from the earlier 193-model radar."""
+    t = gap_chart.words(lang)
+    d = json.loads((DATA.parent / 'rsi-v39/summary.json').read_text())
+    dev = json.loads((DATA.parent / 'rsi-v39/development.json').read_text())
+    reserve = json.loads((DATA.parent / 'rsi-v39/reserve.json').read_text())['summary']
+    k, n = d['known'], d['models']
+    gap = d['highs']['quality'] - d['v39']['quality']
+    title = t(f'HiGHS reached the 1% target on {gap} more models',
+              f'距参考值 1% 以内，HiGHS 多达标 {gap} 题') if gap > 0 else t(
+        f'1% target · OA {d["v39"]["quality"]}, HiGHS {d["highs"]["quality"]}',
+        f'距最优值 1% 以内 · OA {d["v39"]["quality"]} 题，HiGHS {d["highs"]["quality"]} 题')
+    body = []
+    for field, label, total in [('quality', t('Within 1% of reference', '解距参考值 ≤ 1%'), k),
+                                ('point', t('Feasible', '有可行解'), k),
+                                ('dual', t('Bound within 1%', '下界距参考值 ≤ 1%'), k),
+                                ('closed', t('Optimal or infeasible', '最优或不可行'), n)]:
+        cells = []
+        for engine in ('v38', 'v39', 'highs'):
+            value = d[engine][field]
+            cells.append(f'<td>{value}/{total}<i aria-hidden="true" style="width:{100*value/total:.2f}%"></i></td>')
+        body.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    pairs = d['highs_cost']
+    common = sum(pairs[key] for key in ('win', 'tie', 'loss'))
+    return f'''<div id="highs-challenge" class="box">
+        <div class="kicker">RSI v39 · {t(f'{n} new MILPs across {d["groups"]} held-out groups', f'{d["groups"]} 个留出题组，{n} 道混合整数新题')} · 3 × 10 s · {t('Diagnostic only','仅作诊断')}</div>
+        <h3>{title}</h3>
+        <table aria-label="{t('All three runs must qualify', '三次都达标才计数')}">
+          <thead><tr><th scope="col">{t('All 3 runs', '三次均达标')}</th>
+          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody>{''.join(body)}</tbody>
+        </table>
+        <p>{t(f'On the {common} shared successes, v39 recorded {pairs["win"]} wins, {pairs["tie"]} ties and {pairs["loss"]} losses by worst cost. HiGHS alone delivered consistent solutions on {pairs["peer_only"]} other models. On all {pairs["oa_only"]} where only v39 delivered a solution every time, HiGHS missed a hard deadline.',
+              f'双方都稳定有解的 {common} 题，按三次最差目标值比较，v39 为 {pairs["win"]} 胜、{pairs["tie"]} 平、{pairs["loss"]} 负。另有 {pairs["peer_only"]} 题仅 HiGHS 稳定有解。仅 v39 稳定有解的 {pairs["oa_only"]} 题，HiGHS 都出现过硬超时。')}</p>
+        <p><b>{t('Timing sensitivity.', '时限敏感性。')}</b> {t(
+              f'With the same 10 s cap and 1.3 s instead of 0.5 s reserved for shutdown, a separate HiGHS rerun delivered {reserve["point"]}/{k} feasible solutions and {reserve["quality"]}/{k} within 1%.',
+              f'总时限仍为 10 秒，将 HiGHS 的退出预留时间从 0.5 秒增至 1.3 秒，单独复测有 {reserve["point"]}/{k} 题稳定有解，{reserve["quality"]}/{k} 题距参考值不超过 1%。')}</p>
+        <p>{t(f'On the earlier development set, the 1% count rose from {dev["v38"]["quality"]} to {dev["v39"]["quality"]} out of {dev["known"]}. HiGHS reached {dev["highs"]["quality"]}. Two of the four new gains above came from a single group.',
+              f'开发集 {dev["known"]} 道有参考值的题中，1% 达标题数从 {dev["v38"]["quality"]} 升到 {dev["v39"]["quality"]}，HiGHS 为 {dev["highs"]["quality"]}。新题组里新增达标的 4 题中，有 2 题来自同一组。')}</p>
+        <p>{t('One model has a published optimum but is infeasible under exact decimal arithmetic. It stays in the totals and earns no credit for infeasibility. The CLI uses HiGHS for continuous relaxations only and verifies certificates exactly. Standalone HiGHS reports numerical results.',
+              '有 1 题虽有公开参考最优值，但按原文件精确小数计算不可行。此题保留在分母中，不计不可行得分。默认 CLI 只借助 HiGHS 解连续松弛并精确核验证书，独立运行的 HiGHS 按数值容差报告。')}
+          <a href="../rsi-v39/results.csv">{t('Results by model', '逐题结果')} ↓</a> ·
+          <a href="{SRC}docs/rsi-v39/development.csv">{t('Development set', '开发集')} ↗</a> ·
+          <a href="{SRC}docs/rsi-v39/{t('README.md','README.zh-CN.md')}">{t('Reproduce', '复核方法')} ↗</a></p>
+      </div>'''
+
+
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
+      {challenge(lang)}
       <div class="overview">
-        <b>{data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
+        <b>{t("Earlier regression panel", "此前的回归测试")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
         <p>{findings(lang, data)}</p>
       </div>
       {compare(lang, data, inline=True)}
@@ -373,9 +421,10 @@ def page(lang, data, rows):
 <nav>{''.join(f'<a href="#{k}">{v}</a>' for k, v in links)}</nav>
 <a href="{t(PAGES['zh'],PAGES['en'])}">{t('中文','English')}</a></div></header>
 <main class="wrap"><div class="hero">
-<div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
+<div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
 {compare(lang,data)}
+{challenge(lang)}
 {size_table(lang,data)}
 {roadmap(lang,data,rows)}
 {families(lang,data)}

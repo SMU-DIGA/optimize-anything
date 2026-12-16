@@ -10,6 +10,8 @@
 
 **项目仍处于研究阶段。** 终端目前使用中文提示，命令、JSON 字段和证书类型使用英文。本地求解、内置示例和证书复验都不需要 AI 账号。通用自然语言建模需要另行配置服务。
 
+**[RSI v39 · 整数搜索与 HiGHS](docs/rsi-v39/README.zh-CN.md)** · 默认模式新增二元翻转和线性松弛引导的邻域搜索。新题中三次均距参考值不超过 1% 的题数从 1/38 升至 5/38，HiGHS 为 7/38。发现一处参考冲突，本轮仅作诊断。
+
 **[RSI v24–v38 · 稀疏 MPS](docs/rsi-v38/README.zh-CN.md)** · Release 构建支持 `oa solve model.mps`。MPS 模式需要 Python、NumPy 和 HiGHS。默认只用 HiGHS 解连续松弛，显式指定 `--hybrid` 后也会调用其整数搜索。原生 JSON 求解无需这些依赖。[安装与示例](docs/rsi-v31/README.zh-CN.md)。
 
 ## 跑通第一个模型

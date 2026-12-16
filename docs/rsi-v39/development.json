@@ -1,0 +1,136 @@
+{
+  "binary_sha256": {
+    "v38": "3d3b561992477e86ed67224444c55515b68738f50583f6df34721d5099d7f45d",
+    "v39": "dd7053d6fdd527d5e43905a16d24ed0c5246be4eba9b883c5656f895bd22c20c"
+  },
+  "cli_certificates": 330,
+  "collection": "v38 and HiGHS 1.10.0 reuse historical runs. v39 ran later on identical inputs in the same queue order. Each cold CLI process read a temporary input.mps. Elapsed times across campaigns are descriptive only.",
+  "development_only": true,
+  "groups": 27,
+  "highs": {
+    "bounded": 54,
+    "closed": 3,
+    "dual": 8,
+    "infeasible": 1,
+    "optimal": 2,
+    "partial": 1,
+    "point": 46,
+    "quality": 22,
+    "rejected": 0,
+    "tight": 6,
+    "time_limits": 154,
+    "wall_limits": 0
+  },
+  "highs_cost": {
+    "loss": 26,
+    "neither": 4,
+    "oa_only": 0,
+    "peer_only": 5,
+    "tie": 6,
+    "win": 9
+  },
+  "highs_point": {
+    "gained": [],
+    "lost": [
+      "aligninq",
+      "ic97_tension",
+      "neos-2624317-amur",
+      "neos16",
+      "timtab1CUTS"
+    ],
+    "shared": 41
+  },
+  "highs_quality": {
+    "gained": [
+      "neos-3072252-nete",
+      "neos-5140963-mincio",
+      "qiu"
+    ],
+    "lost": [
+      "aflow30a",
+      "aligninq",
+      "bppc8-09",
+      "g200x740",
+      "gsvm2rl3",
+      "ic97_tension",
+      "neos16",
+      "pigeon-10",
+      "pigeon-13"
+    ],
+    "shared": 13
+  },
+  "known": 50,
+  "models": 55,
+  "proofs": 104,
+  "queues": 3,
+  "reference_sha256": "10d8707da8d8ed9935af8ed94cb90fe62e038cc28aa7c653309470b9e8703ea7",
+  "repeats": 3,
+  "revision": "5d8063b3a83a71686920727c1f490bd5ba876c74",
+  "scope": "These 55 previously examined models were used for development and excluded from the independent test.",
+  "scoring": "All three runs must qualify. Quality requires absolute objective error at most 0.01 times max(1, absolute reference value) on each known feasible model.",
+  "sha256": {
+    "development.csv": "c4519e01181d95e6a6f64871a90db026d25cdeddf35e890c620d5a6b7754016c",
+    "development.jsonl.gz": "f5f3a59be615e47fcfb17b89611f45ad2300f377519aec1d714ccdd975a28f58"
+  },
+  "threads": 1,
+  "trials": 495,
+  "v38": {
+    "bounded": 53,
+    "closed": 1,
+    "dual": 5,
+    "infeasible": 1,
+    "optimal": 0,
+    "partial": 1,
+    "point": 39,
+    "quality": 9,
+    "rejected": 0,
+    "tight": 1,
+    "time_limits": 0,
+    "wall_limits": 0
+  },
+  "v38_cost": {
+    "loss": 0,
+    "neither": 9,
+    "oa_only": 2,
+    "peer_only": 0,
+    "tie": 13,
+    "win": 26
+  },
+  "v38_point": {
+    "gained": [
+      "neos-4333596-skien",
+      "sp98ir"
+    ],
+    "lost": [],
+    "shared": 39
+  },
+  "v38_quality": {
+    "gained": [
+      "bienst1",
+      "danoint",
+      "neos-1430701",
+      "neos-3072252-nete",
+      "neos-4333596-skien",
+      "neos-5140963-mincio",
+      "neos-807639"
+    ],
+    "lost": [],
+    "shared": 9
+  },
+  "v39": {
+    "bounded": 53,
+    "closed": 1,
+    "dual": 5,
+    "infeasible": 1,
+    "optimal": 0,
+    "partial": 0,
+    "point": 41,
+    "quality": 16,
+    "rejected": 0,
+    "tight": 2,
+    "time_limits": 0,
+    "wall_limits": 0
+  },
+  "version": "v39",
+  "wall_seconds": 10
+}

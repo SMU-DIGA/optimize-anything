@@ -93,7 +93,7 @@ def render(lang, progress, dashboard):
         <p class="deck">{t('Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.',
           'Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。')}</p>
         <div class="actions">
-          <a class="button primary" href="#gap">{t('Compare with COPT', '与 COPT 的差距')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#gap">{t('Compare with HiGHS and COPT', '与 HiGHS 和 COPT 的差距')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#progress">{t(f'All {latest} rounds', f'查看 {latest} 轮进展')} <span aria-hidden="true">↓</span></a>
           <a class="manual" href="#scorecard">{t('Evaluation scorecard', '评测记分卡')} <span aria-hidden="true">↓</span></a>
         </div>

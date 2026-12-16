@@ -6,7 +6,7 @@
 <nav><a href="#compare">同题对照</a><a href="#scale">规模</a><a href="#next">下一步</a><a href="#scope">能力</a><a href="#features">功能</a><a href="#cases">逐题</a><a href="#method">方法</a></nav>
 <a href="index.html">English</a></div></header>
 <main class="wrap"><div class="hero">
-<div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· 193 题 · 1,443 次尝试 · 10 s</span></div>
+<div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 193 题 · 1,443 次尝试 · 10 s</span></div>
 <h1>线性规划接近，<span>大规模整数题差距明显</span></h1><p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p></div>
 <section class="box" id="compare">
       <div class="bar"><h2>10 秒内各项目标的达标率</h2>
@@ -42,6 +42,22 @@
         <aside><strong>MILP 题数（OA / 实测最佳） · 最优 8 / 5 · 判不可行 2 / 1 · 自身上下界差 ≤1% 8 / 8</strong><p>逐题、逐指标取 COPT 与 HiGHS 中的较好结果。至少一家在所有重复中都达标才计入。这一列不能代表某个实际求解器，也不能据此认定全球最优水平。</p></aside></article>
       <p class="note">越靠外达标率越高。两个 1% 指标分别对照公开最优值。最优值绝对值低于 1 时，要求绝对误差不超过 0.01。“有定论”指最优或不可行。OA 复验精确证书，对照方采用其数值报告。</p>
       </section>
+<div id="highs-challenge" class="box">
+        <div class="kicker">RSI v39 · 30 个留出题组，42 道混合整数新题 · 3 × 10 s · 仅作诊断</div>
+        <h3>距参考值 1% 以内，HiGHS 多达标 2 题</h3>
+        <table aria-label="三次都达标才计数">
+          <thead><tr><th scope="col">三次均达标</th>
+          <th scope="col">v38</th><th scope="col">v39</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">解距参考值 ≤ 1%</th><td>1/38<i aria-hidden="true" style="width:2.63%"></i></td><td>5/38<i aria-hidden="true" style="width:13.16%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td></tr><tr><th scope="row">有可行解</th><td>16/38<i aria-hidden="true" style="width:42.11%"></i></td><td>18/38<i aria-hidden="true" style="width:47.37%"></i></td><td>19/38<i aria-hidden="true" style="width:50.00%"></i></td></tr><tr><th scope="row">下界距参考值 ≤ 1%</th><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>7/38<i aria-hidden="true" style="width:18.42%"></i></td><td>12/38<i aria-hidden="true" style="width:31.58%"></i></td></tr><tr><th scope="row">最优或不可行</th><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>0/42<i aria-hidden="true" style="width:0.00%"></i></td><td>2/42<i aria-hidden="true" style="width:4.76%"></i></td></tr></tbody>
+        </table>
+        <p>双方都稳定有解的 11 题，按三次最差目标值比较，v39 为 3 胜、3 平、5 负。另有 8 题仅 HiGHS 稳定有解。仅 v39 稳定有解的 7 题，HiGHS 都出现过硬超时。</p>
+        <p><b>时限敏感性。</b> 总时限仍为 10 秒，将 HiGHS 的退出预留时间从 0.5 秒增至 1.3 秒，单独复测有 23/38 题稳定有解，8/38 题距参考值不超过 1%。</p>
+        <p>开发集 50 道有参考值的题中，1% 达标题数从 9 升到 16，HiGHS 为 22。新题组里新增达标的 4 题中，有 2 题来自同一组。</p>
+        <p>有 1 题虽有公开参考最优值，但按原文件精确小数计算不可行。此题保留在分母中，不计不可行得分。默认 CLI 只借助 HiGHS 解连续松弛并精确核验证书，独立运行的 HiGHS 按数值容差报告。
+          <a href="../rsi-v39/results.csv">逐题结果 ↓</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/development.csv">开发集 ↗</a> ·
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v39/README.zh-CN.md">复核方法 ↗</a></p>
+      </div>
 <section id="scale"><div class="kicker">01 / 规模差距</div>
       <h2>扩大规模后，稳定有解从 50/62 降至 13/30</h2>
       <p>在 MIPLIB 中，行列数符合 CLI 限制的 95 题全部纳入，其余 145 题超出限制。两组题型也有差异，不能把落差全部归因于规模。</p>

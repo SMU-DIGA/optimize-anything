@@ -661,8 +661,8 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <span class="oa-index">01 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>RSI v24–v38 add sparse MPS solving to the Release CLI.</b>
-        This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. Only <code>--hybrid</code> enables HiGHS integer search. The CLI checks all results exactly.
+      <p><b>RSI v24–v39 develop sparse MPS solving in the Release CLI.</b>
+        This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. v39 compares the default search with HiGHS on 42 new models. Only <code>--hybrid</code> enables HiGHS integer search in the CLI. The CLI checks all results exactly.
         <a href="#round-24">MPS results →</a></p>
       <p><b>The native Rust solver uses selected methods from RSI v1–v23.</b>
         We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
@@ -930,7 +930,18 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <span class="oa-version">v38</span><span><b>Larger sparse MILPs</b><small>Passed · 26 finite lower bounds</small></span>
           <span class="oa-bar">14 / 31<span aria-hidden="true"><i style="width:45.161%"></i></span></span>
           <strong>26</strong><span class="oa-cost">17 / 31<small>Hybrid feasible</small></span>
-          <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score. <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a></p>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · Within 1% of reference in all three runs
+          <small class="oa-compact-note">v38 → v39 · Change · HiGHS</small></h3>
+        <span>v38 → v39</span><span>Change</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="39" href="#round-39">
+        <span class="oa-version">v39</span><span><b>Binary flips and LP-guided search</b>
+        <small>Missed · Diagnostic only · Feasible · v39 18/38, HiGHS 19/38</small></span>
+        <span class="oa-bar">1 → 5 / 38
+          <span aria-hidden="true"><i style="width:2.632%"></i><i style="width:10.526%"></i></span>
+        </span><strong>+4</strong>
+        <span class="oa-cost">7 / 38<small>HiGHS · Within 1%</small></span>
+        <span aria-hidden="true">↗</span></a><p class="oa-foot">Gains count models improved under each round’s rule. v32 and v35 use fresh v30 and v34 controls respectively. Hybrid retests add no extra rounds. The 31 additional models have their own score. <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="rsi-v39/summary.json">Summary (JSON)</a> · <a href="rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="rsi-v39/protocol.json">Protocol (JSON)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
       <span class="oa-index">02 / Solver comparison</span>
@@ -958,7 +969,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
             <td>16/36</td><td>6/38</td>
             <td>1/38</td></tr></tbody></table></div></div></div>
       <p class="oa-foot">Only 36 of 38 MILPs have a reference cost. The 1% column counts results whose absolute error is at most 0.01 × max(1, |reference|). A proof of optimality requires a matching verified bound. The v34 rerun is the control for v35–v37. Only the hybrid rows use HiGHS integer search via <code>--hybrid</code>.
-        <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a></p>
+        <br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="rsi-v39/summary.json">Summary (JSON)</a> · <a href="rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="rsi-v39/protocol.json">Protocol (JSON)</a></p>
       <h3 id="mps-expanded">A separate test on larger models</h3>
       <div class="oa-scroll"><table class="oa-match"><caption>v38 · 31 additional MILPs</caption>
             <thead><tr><th scope="col">Mode</th><th scope="col">Finite bound</th><th scope="col">Feasible</th><th scope="col">≤ 1%</th><th scope="col">Optimal</th><th scope="col">Infeasible</th></tr></thead><tbody><tr><th scope="row">Default</th><td>26/31</td><td>14/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr><tr><th scope="row">Hybrid</th><td>26/31</td><td>17/31</td><td>1/30</td><td>0/31</td><td>0/31</td></tr></tbody></table></div>
@@ -1161,7 +1172,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <h2>Sparse MPS in the release CLI</h2>
       <p>The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.</p>
       <p>The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. Each LP must qualify twice and each MILP three times. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.</p>
-      <p>The latest study ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in 24 trials and 0 timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.</p>
+      <p>In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in 24 trials and 0 timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.</p>
       <h3 id="round-24">v24 · Sparse LP certificates</h3>
           <p>Fit rational values, then reconstruct the simplex basis if needed. The goal was 75 exact proofs.</p><p><strong>Passed</strong> · 83/93 proved optimal · 78 improved</p><h3 id="round-25">v25 · Integer row elimination</h3>
           <p>Clear row denominators, remove common factors and reverse the row operations to recover prices. The goal was 89 proofs while retaining all earlier successes.</p><p><strong>Passed</strong> · 89/93 proved optimal · 6 improved</p><h3 id="round-26">v26 · Integer repair</h3>
@@ -1182,7 +1193,18 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <p><b>v34 hybrid</b> · The separate <code>--hybrid</code> rerun found 33/38 feasible solutions, 18/36 within 1% and 3 verified optima. It counts as a comparison within v34.</p>
       <p><b>Latest hybrid</b> · On the original 38 MILPs the separate run found 33 feasible solutions and proved 8 optimal and 2 infeasible. We used a fresh v34 control for the default search.</p>
       <p><b>v38 hybrid</b> · The MILP limits rose from 3,072 columns and 6,144 rows to 8,192 columns and 16,384 rows. On the 31 additional models the hybrid run found 17 feasible solutions and 26 finite lower bounds. Of 30 models with a published optimum, 1 were within 1% in default mode and 1 in hybrid mode. These cases are scored separately.</p>
-      <p><br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a></p>
+      <h3 id="round-39">v39 · Default integer search against HiGHS</h3>
+      <p><strong>Missed</strong> · Diagnostic only. Compared with HiGHS, v39 came within 1% of the reference on 2 fewer models and found feasible solutions on 1 fewer model.</p>
+      <p>We tested 42 models from 30 groups. MIPLIB lists reference optima for 38 and marks 4 as infeasible. Each model had three cold starts with a 10-second limit per run. A model must qualify in all three runs.
+         To pass, v39 must avoid reference conflicts, beat HiGHS on solutions within 1% and match or beat it on feasible solutions.</p>
+      <p>One reference conflict stops acceptance. MIPLIB lists an optimum for <code>neos-1223462</code>. Adding 35 equations in its MPS file (R4081 through R4217, step 4) and substituting R4341–R4343 forces the integer sum of C1926 through C1960 to equal 6 × 0.333333333 = 1.999999998. v38 established infeasibility in three runs and v39 in one. The other two v39 runs returned a lower bound. The model stays in the denominator and neither version receives credit for that conclusion.</p>
+      <div class="table-wrap"><table id="v39-comparison">
+        <thead><tr><th scope="col">Criterion</th><th scope="col">v38 rerun</th>
+        <th scope="col">v39 default</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">Solution within 1% of reference</th><td>1/38</td><td>5/38</td><td>7/38</td></tr><tr><th scope="row">Feasible solution</th><td>16/38</td><td>18/38</td><td>19/38</td></tr><tr><th scope="row">Lower bound within 1% of reference</th><td>7/38</td><td>7/38</td><td>12/38</td></tr><tr><th scope="row">Finite lower bound</th><td>40/42</td><td>40/42</td><td>33/42</td></tr><tr><th scope="row">Optimal</th><td>0/38</td><td>0/38</td><td>2/38</td></tr><tr><th scope="row">Infeasible</th><td>0/4</td><td>0/4</td><td>0/4</td></tr><tr><th scope="row">Optimal or infeasible</th><td>0/42</td><td>0/42</td><td>2/42</td></tr></tbody>
+      </table></div>
+      <p>v39 adds local search by flipping binary variables and uses LP relaxations to guide neighborhood search. Both CLI versions use HiGHS only for continuous relaxations. The CLI checks solutions and bounds exactly. The separate HiGHS run reports numerical results. This comparison applies to this panel and time limit.</p>
+      <p><br><b>v31</b> · <a href="rsi-v31/summary.json">Summary (JSON)</a> · <a href="rsi-v31/results.csv">Per-model results (CSV)</a> · <a href="rsi-v31/protocol.json">Protocol (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">Summary (JSON)</a> · <a href="rsi-v34/results.csv">Per-model results (CSV)</a> · <a href="rsi-v34/protocol.json">Protocol (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">Summary (JSON)</a> · <a href="rsi-v38/results.csv">Per-model results (CSV)</a> · <a href="rsi-v38/protocol.json">Protocol (JSON)</a> · <a href="rsi-v38/expanded.csv">Additional models (CSV)</a><br><b>v39</b> · <a href="rsi-v39/summary.json">Summary (JSON)</a> · <a href="rsi-v39/results.csv">Per-model results (CSV)</a> · <a href="rsi-v39/protocol.json">Protocol (JSON)</a></p>
     </section>
     </details>
     <details class="report-entry">

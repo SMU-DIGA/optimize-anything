@@ -182,11 +182,17 @@ def render(lang, guide, report, families, dashboard):
     extra, extra_hybrid = cli['stages']['38'], cli['comparison']['expanded_hybrid']
     full = dashboard['comparisons']['highs']
     timed = full['metrics']
+    trial = release.challenge()
+    current, peer, known = trial['v39'], trial['highs'], trial['known']
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
-      <h3>{dashboard['date']} · {t('Default Release CLI · cold starts', 'Release 命令行默认模式 · 冷启动实测')}</h3>
+      <h3>RSI v39 · {t('10 seconds on each new MILP', '混合整数新题，每次 10 秒')}</h3>
+      <p>{t(f'Across {trial["models"]} models, the default CLI reached {current["closed"]} undisputed optimal or infeasible conclusions in every repeat. HiGHS reported {peer["closed"]}. On the {known} with published optima, the CLI returned solutions within 1% on <b>{current["quality"]}/{known}</b>, against <b>{peer["quality"]}/{known}</b> for HiGHS. One reference conflict limits these figures to diagnostics.',
+            f'{trial["models"]} 道新题中，三次都能判定最优或不可行且与参考结论一致的，默认 CLI 有 {current["closed"]} 题，HiGHS 报告 {peer["closed"]} 题。在 {known} 道有公开参考最优值的题中，三次都能交付距参考值 1% 以内解的，默认 CLI 有 <b>{current["quality"]}/{known}</b>，HiGHS 有 <b>{peer["quality"]}/{known}</b>。一题存在参考冲突，本轮仅作诊断。')}
+        <a href="#highs-challenge">{t('See the new models', '查看新题对照')} →</a></p>
+      <h3>{dashboard['date']} · {t('Default Release CLI · cold starts', 'Release 命令行默认模式 · 冷启动实测')} · {t('v38 regression panel', 'v38 回归题')}</h3>
       <p>{t(f'Across {full["lp"]} LPs, {timed["lp_fast"]["oa"]} returned a verified optimum within one second and {timed["lp_opt"]["oa"]} within ten. In ten seconds the CLI proved {full["oa"]["optimal"]} of {full["mip"]} MILPs optimal and {full["oa"]["infeasible"]} infeasible. Every repeat must qualify.',
             f'{full["lp"]} 道线性规划题中，1 秒内返回已核验最优解的有 {timed["lp_fast"]["oa"]} 道，10 秒内有 {timed["lp_opt"]["oa"]} 道。{full["mip"]} 道混合整数题中，10 秒内证明 {full["oa"]["optimal"]} 道最优、{full["oa"]["infeasible"]} 道不可行。每题所有重复都须达标。')}
         <a href="#gap">{t('Compare COPT and HiGHS', '查看 COPT 与 HiGHS 同题对照')} →</a></p>

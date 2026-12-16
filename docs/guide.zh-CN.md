@@ -6,6 +6,8 @@
 
 [首次运行](#首次运行) · [安装](#安装) · [描述问题](#在终端里定义问题) · [命令](#终端速查) · [建模服务](#建模服务与隐私) · [口述需求](#口述需求) · [JSON](#编写模型) · [结果](#阅读和复验结果) · [常见问题](#常见问题)
 
+**[RSI v39 · 整数搜索与 HiGHS](rsi-v39/README.zh-CN.md)** · 默认模式新增二元翻转和线性松弛引导的邻域搜索。新题中三次均距参考值不超过 1% 的题数从 1/38 升至 5/38，HiGHS 为 7/38。发现一处参考冲突，本轮仅作诊断。
+
 **[RSI v24–v38 · 稀疏 MPS](rsi-v38/README.zh-CN.md)** · 在终端中用 `oa solve model.mps --output proof.json` 求解，保留原文件，用 `oa verify proof.json --model model.mps` 复验。求解需要 Python、NumPy 和 HiGHS，复验只依赖 Python 标准库。[安装方法及运费示例](rsi-v31/README.zh-CN.md)。
 
 例如，每箱 2 件、需求恰好 3 件、只能按整箱配送的模型无解。用下面两条命令生成和检查不可行证书。两次运行都应返回 `exact_infeasible`。
