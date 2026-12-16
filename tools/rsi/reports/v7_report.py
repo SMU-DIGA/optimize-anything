@@ -109,7 +109,7 @@ def render(lang, *, homepage=False, svg=False):
   <details>
     <summary>{t('Break down the gains by problem family','按题型查看规模曲线与验收规则')}</summary>
     <div class="sweep-plots">{gaps[0]}{pack[0]}</div>
-    <p>{t('Every measurement needs four passing runs. The thresholds were eight more exact optima and 20 more finite intervals, counting a zero gap as an interval. v7 added 14 and 28 respectively. Only v6 and v7 ran the generated cases. Median solve time rose from 108 to 152 ms. The released CLI is unchanged.', '每项要求四次都通过。预设门槛是多证明 8 道最优、至少多给出 20 个有限区间，差距为零也计入区间。实测分别增加 14 和 28。60 道合成题只测了 v6、v7，求解时间中位数从 108 毫秒升至 152 毫秒。正式 CLI 未变。')}</p>
+    <p>{t('Every measurement needs four passing runs. The thresholds were eight more exact optima and 20 more finite intervals, counting a zero gap as an interval. v7 added 14 and 28 respectively. Only v6 and v7 ran the generated cases. Median solve time rose from 108 to 152 ms. The CLI does not include v7.', '每项要求四次都通过。预设门槛是多证明 8 道最优、至少多给出 20 个有限区间，差距为零也计入区间。实测分别增加 14 和 28。60 道合成题只测了 v6、v7，求解时间中位数从 108 毫秒升至 152 毫秒。CLI 尚未采用 v7。')}</p>
   </details>
   <div class="sweep-links"><a href="{report}">{t('Methods and limits','方法与局限')} ↗</a><a href="{theorem}">{t('Theorem','下界定理')}</a>{links}</div>
 </section>'''

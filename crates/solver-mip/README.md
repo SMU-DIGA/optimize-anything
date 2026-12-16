@@ -10,14 +10,18 @@
 
 ## Search and verification
 
-The solver relaxes integrality at each node using the exact two-phase simplex method. It checks each LP optimality or infeasibility certificate before pruning. Rounding can propose an incumbent, the best feasible point found so far. The checker must verify its feasibility and integrality exactly. For a fractional discrete variable with value `t`, the two children enforce `x ≤ floor(t)` and `x ≥ floor(t) + 1`. This covers every possible integer assignment to that variable.
+The general search reuses one canonical LP across nodes and updates the bounds before each solve. Bounds can prove a row redundant or yield a Farkas contradiction. Remaining rows go to exact two-phase simplex. The solver checks every certificate used to prune a node. A fractional value `t` can propose a split without certifying a bound. The two children enforce `x ≤ floor(t)` and `x ≥ floor(t) + 1`, covering all integer values.
+
+The search tries initial solutions for unit-cost packing, covering and certain binary equalities with continuous slacks. It also tries rounding and, after an arithmetic limit without an incumbent, bounded integer repair. Every incumbent must pass exact feasibility and integrality checks.
+
+For one capacity constraint with positive integer weights and profits fitting in `u32`, binary variables with full bounds, maximization, capacity in 0–65,535 and an LP pivot budget of at least 20,000, the solver selects `exact_knapsack_branch_and_bound`. Dynamic programming proposes an incumbent. A fractional knapsack relaxation supplies exact certificates without simplex pivots. The node budget still applies. Other models use the general search.
 
 A completed search returns a flat array representing the proof tree. The separate checker reconstructs each node's domain, checks full coverage and verifies every leaf bound or Farkas contradiction.
 
 - `optimal_candidate` and `infeasible_candidate` require successful certificate verification before the claim can be accepted.
 - `node_limit`, `iteration_limit`, `arithmetic_limit`, `cancelled` and `unsupported` leave optimality and infeasibility unresolved. After a budget stop, an incumbent can still support a `feasible_solution` bundle with the claim `exact_feasible`. Without an incumbent there is no feasibility claim. An estimated gap supplies no proof.
 
-The product implementation uses neither cuts nor parallel search and performs no presolve transformations. Large intermediate numerators or denominators can exceed the checked `i128` arithmetic range. The Rust checker has no formal proof of its implementation. `kernel_formally_verified` remains `false`.
+The search is single-threaded and uses no cutting planes. Large intermediate numerators or denominators can exceed the checked `i128` arithmetic range. The Rust checker has no formal proof of its implementation. `kernel_formally_verified` remains `false`.
 
 ## Try it
 

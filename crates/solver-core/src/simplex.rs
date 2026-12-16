@@ -1,6 +1,6 @@
 //! Exact two-phase primal simplex with Bland's entering/leaving rules.
 //!
-//! We substitute x = lower + z, z >= 0. Original canonical inequality rows stay
+//! We substitute x = lower + z, z >= 0. Retained canonical inequality rows stay
 //! in the same order and each receives a slack column. A row with negative shifted
 //! RHS is multiplied by -1 and receives an artificial basic variable for Phase I.
 //! Slack reduced costs recover multipliers for the original canonical rows.
@@ -21,21 +21,7 @@ pub(crate) fn solve(
     rule: PivotRule,
     cancellation: Option<&AtomicBool>,
 ) -> SolveResult {
-    let mut result = SolveResult {
-        status: "unknown".into(),
-        message: String::new(),
-        solution: None,
-        objective: None,
-        certificate: None,
-        infeasibility_certificate: None,
-        algorithm: match rule {
-            PivotRule::Bland => ALGORITHM,
-            PivotRule::Dantzig => "exact_two_phase_simplex_dantzig_bland_fallback",
-        }
-        .into(),
-        iterations: 0,
-        vertices_checked: 0,
-    };
+    let mut result = initial_result(rule);
     // The dense tableau is bounded by the original small-model limits.
     // Oversized mixed-integer relaxations are rejected during validation.
     let backend = if crate::needs_sparse(model) {
@@ -43,7 +29,16 @@ pub(crate) fn solve(
     } else {
         run
     };
-    if let Err(error) = backend(model, max_iterations, rule, cancellation, &mut result) {
+    let outcome = backend(model, max_iterations, rule, cancellation, &mut result);
+    finish_search(result, outcome, cancellation)
+}
+
+fn finish_search(
+    mut result: SolveResult,
+    outcome: Result<(), ModelError>,
+    cancellation: Option<&AtomicBool>,
+) -> SolveResult {
+    if let Err(error) = outcome {
         result.status = match error.kind {
             ErrorKind::Unsupported => "unsupported",
             ErrorKind::ArithmeticLimit => "arithmetic_limit",
@@ -61,6 +56,86 @@ pub(crate) fn solve(
         set_cancelled(&mut result);
     }
     result
+}
+
+fn initial_result(rule: PivotRule) -> SolveResult {
+    SolveResult {
+        status: "unknown".into(),
+        message: String::new(),
+        solution: None,
+        objective: None,
+        certificate: None,
+        infeasibility_certificate: None,
+        algorithm: match rule {
+            PivotRule::Bland => ALGORITHM,
+            PivotRule::Dantzig => "exact_two_phase_simplex_dantzig_bland_fallback",
+        }
+        .into(),
+        iterations: 0,
+        vertices_checked: 0,
+    }
+}
+
+// A search-local relaxation. Every node has the same objective, rows,
+// signs and column types. Only the final pairs of right-hand sides vary.
+pub struct BranchLp {
+    canonical: CanonicalModel,
+    root: Vec<Rational>,
+}
+
+impl Model {
+    pub fn prepare_relaxations(&self) -> Result<BranchLp, ModelError> {
+        if self.variables.iter().all(|v| v.kind == "continuous") {
+            return Err(ModelError::unsupported("需要混合整数模型。"));
+        }
+        let canonical = validate_model(self)?;
+        let start = canonical.b.len() - 2 * self.variables.len();
+        let root = canonical.b[start..].to_vec();
+        Ok(BranchLp { canonical, root })
+    }
+}
+
+impl BranchLp {
+    pub fn solve_node(
+        &mut self,
+        bounds: &[(String, String)],
+        budget: usize,
+        cancellation: Option<&AtomicBool>,
+    ) -> Result<SolveResult, ModelError> {
+        let mut result = initial_result(PivotRule::Bland);
+        if cancellation_requested(cancellation) {
+            set_cancelled(&mut result);
+            return Ok(result);
+        }
+        if bounds.len() != self.canonical.objective.len() {
+            return Err(ModelError::unsupported("分支边界维度错误。"));
+        }
+        let start = self.canonical.b.len() - self.root.len();
+        let mut lower = Vec::with_capacity(bounds.len());
+        for (j, (lo, hi)) in bounds.iter().enumerate() {
+            let lo: Rational = lo.parse()?;
+            let hi: Rational = hi.parse()?;
+            let minus_lo = lo.checked_neg()?;
+            if hi.checked_cmp(self.root[2 * j])?.is_gt()
+                || minus_lo.checked_cmp(self.root[2 * j + 1])?.is_gt()
+            {
+                return Err(ModelError::unsupported("分支不得放宽原始边界。"));
+            }
+            self.canonical.b[start + 2 * j] = hi;
+            self.canonical.b[start + 2 * j + 1] = minus_lo;
+            lower.push(lo);
+        }
+        let outcome = solve_dense(
+            &self.canonical,
+            lower,
+            true,
+            budget,
+            PivotRule::Bland,
+            cancellation,
+            &mut result,
+        );
+        Ok(finish_search(result, outcome, cancellation))
+    }
 }
 
 fn run(
@@ -82,14 +157,44 @@ fn run(
             .map(|v| v.lower.clone())
             .collect::<Vec<_>>(),
     )?;
+    let relaxation = model.variables.iter().any(|v| v.kind != "continuous");
+    solve_dense(
+        &canonical,
+        lower,
+        relaxation,
+        budget,
+        rule,
+        cancellation,
+        result,
+    )
+}
+
+fn solve_dense(
+    canonical: &CanonicalModel,
+    lower: Vec<Rational>,
+    relaxation: bool,
+    budget: usize,
+    rule: PivotRule,
+    cancellation: Option<&AtomicBool>,
+    result: &mut SolveResult,
+) -> Result<(), ModelError> {
     let n = lower.len();
     let m = canonical.b.len();
-    let mut tableau = Tableau::new(&canonical, &lower)?;
+    let source_rows = match presolve(canonical, &lower, relaxation)? {
+        Reduction::Rows(rows) => rows,
+        Reduction::Conflict(certificate) => {
+            result.status = "infeasible_candidate".into();
+            result.message = "一条约束与变量边界矛盾，Farkas 证书须由独立 checker 核验。".into();
+            result.infeasibility_certificate = Some(certificate);
+            return Ok(());
+        }
+    };
+    let mut tableau = Tableau::new(canonical, &lower, source_rows)?;
     if cancellation_requested(cancellation) {
         set_cancelled(result);
         return Ok(());
     }
-    let structural_columns = n + m;
+    let structural_columns = n + tableau.rows.len();
     if tableau.columns() > structural_columns {
         let mut costs = vec![Rational::ZERO; tableau.columns()];
         costs[structural_columns..].fill(Rational::NEG_ONE);
@@ -225,7 +330,124 @@ enum Stop {
     Cancelled,
 }
 
+// Exact min/max of b - a.x over a box. Overflow leaves this row in the LP.
+// Subtract in canonical variable order, just as the checker computes b^T y.
+fn slack_range(
+    lp: &CanonicalModel,
+    lower: &[Rational],
+    row: usize,
+) -> Result<(Rational, Rational), ModelError> {
+    let bounds = lp.b.len() - 2 * lower.len();
+    let mut min = lp.b[row];
+    let mut max = min;
+    for (j, &a) in lp.a[row].iter().enumerate() {
+        if a.is_zero() {
+            continue;
+        }
+        let (lo, hi) = (lower[j], lp.b[bounds + 2 * j]);
+        let (small, large) = if a.is_negative() { (hi, lo) } else { (lo, hi) };
+        min = min.checked_sub(a.checked_mul(large)?)?;
+        max = max.checked_sub(a.checked_mul(small)?)?;
+    }
+    Ok((min, max))
+}
+
+enum Reduction {
+    Rows(Vec<usize>),
+    Conflict(InfeasibilityCertificate),
+}
+
+fn presolve(
+    lp: &CanonicalModel,
+    lower: &[Rational],
+    relaxation: bool,
+) -> Result<Reduction, ModelError> {
+    let bounds = lp.b.len() - 2 * lower.len();
+    let mut rows = Vec::with_capacity(bounds + lower.len());
+    for i in 0..bounds {
+        // Only branch-and-bound relaxations use box pruning. Standalone LPs
+        // retain the original explicit-row pivot and cancellation boundaries.
+        if !relaxation {
+            rows.push(i);
+            continue;
+        }
+        if let Ok((min, max)) = slack_range(lp, lower, i) {
+            if max.is_negative() {
+                // Add bound rows to cancel a, giving 0 <= b - min(a.x) < 0.
+                let mut dual = vec!["0".to_owned(); lp.b.len()];
+                dual[i] = "1".into();
+                for (j, &a) in lp.a[i].iter().enumerate() {
+                    if a.is_negative() {
+                        dual[bounds + 2 * j] = a.checked_neg()?.to_string();
+                    } else if !a.is_zero() {
+                        dual[bounds + 2 * j + 1] = a.to_string();
+                    }
+                }
+                return Ok(Reduction::Conflict(InfeasibilityCertificate {
+                    version: 1,
+                    dual,
+                }));
+            }
+            if !min.is_negative() {
+                continue; // Redundant on the box. Lift with a zero multiplier.
+            }
+        }
+        rows.push(i);
+    }
+    // Lower bounds become z >= 0. Keep all upper bounds even in empty boxes.
+    rows.extend((bounds..lp.b.len()).step_by(2));
+    Ok(Reduction::Rows(rows))
+}
+
+/// Form x + y*z with one reduction when the unreduced products fit.
+/// If the large denominator would overflow, retry the usual cross-cancelled
+/// operations. Neither branch rounds an entry or changes the pivot rule.
+#[inline]
+fn add_product(x: Rational, y: Rational, z: Rational) -> Result<Rational, ModelError> {
+    let direct = || {
+        let yz = y.numerator().checked_mul(z.numerator())?;
+        let denom = y.denominator().checked_mul(z.denominator())?;
+        let lhs = x.numerator().checked_mul(denom)?;
+        let rhs = yz.checked_mul(x.denominator())?;
+        Rational::new(lhs.checked_add(rhs)?, x.denominator().checked_mul(denom)?).ok()
+    };
+    match direct() {
+        Some(value) => Ok(value),
+        None => x.checked_add(y.checked_mul(z)?),
+    }
+}
+
+#[test]
+fn pivot_add_product_preserves_reduction_and_overflow() {
+    let small = Rational::new(1, i128::MAX).unwrap();
+    let large = Rational::new(i128::MAX, 1).unwrap();
+    // The direct denominator would be MAX^2. Cross-cancelling recovers zero.
+    assert_eq!(
+        add_product(small, small, Rational::NEG_ONE).unwrap(),
+        Rational::ZERO
+    );
+    assert!(add_product(large, large, Rational::ONE).is_err());
+    let mut values = Vec::new();
+    for n in -3..=3 {
+        for d in 1..=4 {
+            values.push(Rational::new(n, d).unwrap());
+        }
+    }
+    for &x in &values {
+        for &y in &values {
+            for &z in &values {
+                assert_eq!(
+                    add_product(x, y, z).unwrap(),
+                    x.checked_add(y.checked_mul(z).unwrap()).unwrap()
+                );
+            }
+        }
+    }
+}
+
 struct Tableau {
+    // Slack index -> row in the original, unmodified canonical system.
+    source_rows: Vec<usize>,
     rows: Vec<Vec<Rational>>,
     rhs: Vec<Rational>,
     basis: Vec<usize>,
@@ -233,14 +455,16 @@ struct Tableau {
     value: Rational,
 }
 impl Tableau {
-    fn new(canonical: &CanonicalModel, lower: &[Rational]) -> Result<Self, ModelError> {
+    fn new(
+        canonical: &CanonicalModel,
+        lower: &[Rational],
+        source_rows: Vec<usize>,
+    ) -> Result<Self, ModelError> {
         let n = lower.len();
-        let m = canonical.b.len();
-        let shifted: Vec<Rational> = canonical
-            .a
+        let m = source_rows.len();
+        let shifted: Vec<Rational> = source_rows
             .iter()
-            .zip(&canonical.b)
-            .map(|(row, &b)| b.checked_sub(dot(row, lower)?))
+            .map(|&i| canonical.b[i].checked_sub(dot(&canonical.a[i], lower)?))
             .collect::<Result<_, _>>()?;
         let artificial_count = shifted.iter().filter(|b| b.is_negative()).count();
         let columns = n + m + artificial_count;
@@ -248,13 +472,13 @@ impl Tableau {
         let mut rhs = shifted;
         let mut basis = Vec::with_capacity(m);
         let mut next_artificial = n + m;
-        for i in 0..m {
+        for (i, &source) in source_rows.iter().enumerate() {
             let negative = rhs[i].is_negative();
             for j in 0..n {
                 rows[i][j] = if negative {
-                    canonical.a[i][j].checked_neg()?
+                    canonical.a[source][j].checked_neg()?
                 } else {
-                    canonical.a[i][j]
+                    canonical.a[source][j]
                 };
             }
             rows[i][n + i] = if negative {
@@ -272,6 +496,7 @@ impl Tableau {
             }
         }
         Ok(Self {
+            source_rows,
             rows,
             rhs,
             basis,
@@ -349,7 +574,11 @@ impl Tableau {
                 if a.is_zero() || a.is_negative() {
                     continue;
                 }
-                let ratio = self.rhs[i].checked_div(a)?;
+                let ratio = if a == Rational::ONE || self.rhs[i].is_zero() {
+                    self.rhs[i]
+                } else {
+                    self.rhs[i].checked_div(a)?
+                };
                 let replace = match leaving {
                     None => true,
                     Some((old, old_ratio)) => {
@@ -375,18 +604,26 @@ impl Tableau {
     }
     fn pivot(&mut self, leaving: usize, entering: usize) -> Result<(), ModelError> {
         let divisor = self.rows[leaving][entering];
-        for cell in &mut self.rows[leaving] {
-            if !cell.is_zero() {
-                *cell = cell.checked_div(divisor)?;
+        if divisor != Rational::ONE {
+            let inverse = Rational::ONE.checked_div(divisor)?;
+            for cell in &mut self.rows[leaving] {
+                if !cell.is_zero() {
+                    *cell = cell.checked_mul(inverse)?;
+                }
             }
+            self.rhs[leaving] = self.rhs[leaving].checked_mul(inverse)?;
         }
-        self.rhs[leaving] = self.rhs[leaving].checked_div(divisor)?;
+        // The normalized entering coefficient is one. Every elimination
+        // sets that column to exactly zero, including the objective row.
         let nonzero: Vec<(usize, Rational)> = self.rows[leaving]
             .iter()
             .copied()
             .enumerate()
-            .filter(|(_, value)| !value.is_zero())
+            .filter(|(j, value)| *j != entering && !value.is_zero())
             .collect();
+        // Negate the row multiplier once. Rationals exclude i128::MIN, so
+        // changing the sign before multiplication preserves overflow checks.
+        let pivot_rhs = self.rhs[leaving];
         for row in 0..self.rows.len() {
             if row == leaving {
                 continue;
@@ -395,15 +632,22 @@ impl Tableau {
             if factor.is_zero() {
                 continue;
             }
+            let multiplier = factor.checked_neg()?;
+            let target = &mut self.rows[row];
+            target[entering] = Rational::ZERO;
             for &(j, value) in &nonzero {
-                self.rows[row][j] = self.rows[row][j].checked_sub(factor.checked_mul(value)?)?;
+                target[j] = add_product(target[j], multiplier, value)?;
             }
-            self.rhs[row] = self.rhs[row].checked_sub(factor.checked_mul(self.rhs[leaving])?)?;
+            if !pivot_rhs.is_zero() {
+                self.rhs[row] = add_product(self.rhs[row], multiplier, pivot_rhs)?;
+            }
         }
         let factor = self.reduced[entering];
         if !factor.is_zero() {
+            let multiplier = factor.checked_neg()?;
+            self.reduced[entering] = Rational::ZERO;
             for &(j, value) in &nonzero {
-                self.reduced[j] = self.reduced[j].checked_sub(factor.checked_mul(value)?)?;
+                self.reduced[j] = add_product(self.reduced[j], multiplier, value)?;
             }
             self.value = self
                 .value
@@ -417,15 +661,13 @@ impl Tableau {
         variables: usize,
         canonical_rows: usize,
     ) -> Result<Vec<Rational>, ModelError> {
-        let mut dual: Vec<Rational> = self.reduced[variables..variables + canonical_rows]
-            .iter()
-            .map(|r| r.checked_neg())
-            .collect::<Result<_, _>>()?;
+        let mut dual = vec![Rational::ZERO; canonical_rows];
+        for (i, &source) in self.source_rows.iter().enumerate() {
+            dual[source] = self.reduced[variables + i].checked_neg()?;
+        }
         let bound_start = canonical_rows - 2 * variables;
         for j in 0..variables {
-            let lower_multiplier = self.reduced[j].checked_neg()?;
-            let lower_row = bound_start + 2 * j + 1;
-            dual[lower_row] = dual[lower_row].checked_add(lower_multiplier)?;
+            dual[bound_start + 2 * j + 1] = self.reduced[j].checked_neg()?;
         }
         Ok(dual)
     }

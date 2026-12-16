@@ -85,7 +85,7 @@ def original_comparison(lang):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    labels = [t('Product', '产品版'), 'v3', 'v4', 'v5', 'v6']
+    labels = [t('Old CLI', '原 CLI'), 'v3', 'v4', 'v5', 'v6']
     points, matches = zip(*history())
     charts = [
         _line('feasible', labels, points[:-1], 11,
@@ -262,19 +262,20 @@ def rounds(lang, homepage, panels, generated, measurements):
           <span class="oa-cost">{a['total_ms']:.1f} → {b['total_ms']:.1f} ms<small>{subset}</small></span>
           <span aria-hidden="true">↗</span></a>''')
 
+    intro = t('In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.',
+              '递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。')
+    cli = [r for r in rows('rsi-history/cli-v5.csv') if r['panel'] == 'knapsack']
+    old, new = [sum(r[k + '_claim'] == 'exact_integer_optimal' for r in cli) for k in ('before', 'after')]
+    csv_url = ('../' if homepage else '') + 'rsi-history/cli-v5.csv'
     if homepage:
-        intro = t('In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. These versions are experimental.',
-                  '递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。以下均为实验版本。')
         early_note = t('We compare the sum of per-problem median solve times against each round’s baseline.',
                        '先对每道题的求解耗时取中位数，再加总，与该轮基线比较。')
         proof_note = t('Each row uses a different set. Only v6 uses public models here. Times cover cases both versions proved optimal in all four runs.',
                        '各轮题组不同，表中仅 v6 使用公开题。证明数统计整组，耗时只比较两版各跑四次都证明最优的题。')
         detail = f'<p class="oa-foot">{headline(lang, report)}</p>'
     else:
-        intro = t('In recursive self-improvement (RSI), AI proposes changes to the solver. We test each candidate against the last version for its problem type and verify the results independently. These changes remain experimental. The released CLI is unchanged.',
-                  '递归自我改进（RSI）让 AI 提出算法改动。我们把候选算法与同类问题的上一版算法逐题对比，再独立核验结果。以下是实验成绩，发布版命令行工具仍使用原算法。')
-        early_note = t('Each percentage compares the sum of per-problem median times with that round’s baseline. In a separate direct test, v4 took <b>55.62% less time</b> than the product. Four problems accounted for about 96% of the saving.',
-                       '逐题取耗时中位数再加总，与各轮基线对比。另一次直接对照中，v4 比产品版<b>少用 55.62% 的时间</b>，约 96% 的节省来自 4 道题。')
+        early_note = t('Each percentage compares the sum of per-problem median times with that round’s baseline. In a separate direct test, v4 took <b>55.62% less time</b> than the original CLI. Four problems accounted for about 96% of the saving.',
+                       '逐题取耗时中位数再加总，与各轮基线对比。另一次直接对照中，v4 比当时的产品版<b>少用 55.62% 的时间</b>，约 96% 的节省来自 4 道题。')
         proof_note = t('Read each row from baseline to candidate. Counts include every problem. Times compare only problems both versions proved optimal in all four runs. The test sets differ across rounds. In v7, 14 more proofs came with longer waits on the 32 shared problems.',
                        '每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。')
         detail = time_details(lang, homepage, measurements, peers=False)
@@ -282,6 +283,10 @@ def rounds(lang, homepage, panels, generated, measurements):
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
+      <p><b>{t('RSI v1–v5 now run by default in CLI source builds.', '从源码构建的命令行已默认启用 RSI v1–v5。')}</b>
+        {t(f'On {len(cli)} generated knapsacks, verified optima rose from {old} to {new}. The other {len(cli)-new} results proved feasibility only.',
+           f'{len(cli)} 道生成的背包题中，证明最优的题数从 {old} 增至 {new}。其余 {len(cli)-new} 题仅证明可行。')}
+        <a href="{csv_url}">{t('Compare both CLI builds by problem (CSV)', '逐题对照新旧命令行（CSV）')} ↓</a></p>
       <div class="oa-row oa-time oa-labels">
         <h3>{t('Runtime change · same 45 problems', '耗时变化 · 同一批 45 题')}</h3>
         <span>{t('First run', '首测')}</span><span>{t('Rebuild', '重编复测')}</span>

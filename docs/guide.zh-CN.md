@@ -213,6 +213,8 @@ optimize-anything
 
 求解器自动选择算法。带离散变量的二次模型、非凸二次模型，以及未获得 KKT 证书的连续二次模型，都可能进入多项式路径。多项式搜索和核验各限 2,000,000 个计数算术步骤。采用溢出检查的 `i128` 有理数运算有时会先于搜索预算到达上限。维度上限描述能接收的输入规模，实际成功率见[规模评测](scaling/expanded/README.md)。
 
+从源码构建的命令行已包含 RSI v1–v5。运行 `oa solve examples/knapsack.json --json --output pack.json`，再运行 `oa verify pack.json --json`。此例自动选用 `exact_knapsack_branch_and_bound`，证明最优目标值为 16。动态规划给出物品组合，检查器仍需核验完整的证明树才能确认最优。重量或容量为非整数时，会走[通用整数搜索](../crates/solver-mip/README.zh-CN.md)。
+
 ## 阅读和复验结果
 
 ```sh

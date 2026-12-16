@@ -658,6 +658,26 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual((len(set(row['name'] for row in cases)), min(sizes), max(sizes)), (100, 100, 1000))
         self.assertEqual((study['models'], study['attempts']), (100, 600))
 
+    def test_cli_integration(self):
+        archive = ROOT / 'docs/rsi-history/cli-v5.csv'
+        self.assertEqual((self.site / 'docs/cli-v5.csv').read_bytes(), archive.read_bytes())
+        with archive.open(newline='') as stream:
+            rows = list(csv.DictReader(stream))
+        controls = [r for r in rows if r['panel'] == 'controls']
+        packs = [r for r in rows if r['panel'] == 'knapsack']
+        self.assertEqual((len(rows), len(controls), len(packs)), (285, 45, 240))
+        self.assertEqual(len({r['name'] for r in rows}), len(rows))
+        self.assertTrue(all(r['before_claim'] == r['after_claim'] for r in controls))
+        self.assertEqual(sum(r['before_checked_objective'] != r['after_checked_objective']
+                             for r in controls), 4)
+        for side, matches, proofs in [('before', 210, 183), ('after', 240, 205)]:
+            self.assertEqual(sum(r[f'{side}_checked_objective'] == r['optimum'] for r in packs), matches)
+            self.assertEqual(sum(r[f'{side}_claim'] == 'exact_integer_optimal' for r in packs), proofs)
+        for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
+            content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
+            for token in ('RSI v1–v5', 'cli-v5.csv', '183', '205'):
+                self.assertIn(token, content)
+
     def test_progress_story(self):
         # Each timing is relative to the previous version. The proof sets differ by round.
         changes = [('−20.79%', '−19.16%'), ('−16.83%', '−15.68%'),

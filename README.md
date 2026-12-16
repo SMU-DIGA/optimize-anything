@@ -63,11 +63,13 @@ All variables need finite bounds. The CLI accepts files up to 8 MiB. Input limit
 | Bounded polynomial optimization | 8 variables, 64 constraints, total degree 8 | [Nonconvex objective](examples/nonconvex.json), [integer quadratic](examples/integer-quadratic.json) |
 | Combinatorial optimization | 64 knapsack items, 8 × 8 assignment, 2–7 cities for TSP | [Knapsack](examples/knapsack.json), [assignment](examples/assignment.json), [traveling salesperson](examples/tsp.json) |
 
+**RSI v1–v5 now run by default in `oa` built from source.** The solver uses faster exact pivots, reuses LPs across integer branches, tries more feasible points and automatically recognizes eligible 0–1 knapsacks. In a [comparison with the previous CLI](docs/rsi.en.md#cli-integration), verified knapsack optima rose from 183 to 205 on 240 generated models. The input limits and certificate checker are unchanged.
+
 Read `verification.accepted` **and** `verification.claim` in `solve --json`, or `accepted` and `claim` in `verify --json`. A checked feasible point may have no certified bound. A certified gap quantifies remaining uncertainty. A timeout alone tells you nothing about infeasibility. The Rust checker is part of the trusted implementation. Its full implementation has not been formally verified.
 
 ## Evidence and current limits
 
-### Product results and commercial comparisons
+### Earlier product results and commercial comparisons
 
 - In a [paired LP evaluation](docs/scaling/expanded/README.en.md), 56 of 78 held-out inputs passed five verified runs within two seconds each, up from 22. Among seven separate Netlib models, only SC105 received an optimality proof.
 - Of 240 original [MIPLIB 2017 benchmark cases](docs/scaling/commercial/README.md), four fit the input dimensions. The evaluation importer handled three. The product certified two feasible points and no optima.
@@ -106,7 +108,7 @@ The rounds below include generated tests, scored separately from public benchmar
 <summary>Earlier timings, public models and solver tracks</summary>
 
 - **Round 4** used the same 11 MPS files in a separate v3/v4 comparison. [Verified feasible points](docs/scaling/commercial/round4.csv) increased from 3 to 5. Both new integer points missed the published minimum, by 3.93% and 7.68%. Reference matches stayed at 2/11 and exact optimality proofs at 1/11. The six remaining failures were all linear programs.
-- [Recursive self-improvement](docs/rsi.en.md) remains experimental. Against v3, v4 cut total time on the 45-case regression by 29.44% and 27.97%. With [default CLI settings](docs/rsi-defaults-v4.csv), v4 used 55.62% and 54.70% less time than the product. Four MIPLIB 3 cases accounted for about 96% of the net savings.
+- In the [original RSI experiments](docs/rsi.en.md), v4 cut total time on the 45-case regression by 29.44% and 27.97% compared with v3. With [default CLI settings](docs/rsi-defaults-v4.csv), v4 used 55.62% and 54.70% less time than the original CLI. Four MIPLIB 3 cases accounted for about 96% of the net savings.
 - [Five experimental tracks](docs/rsi-tracks/README.md) now cover 211 evaluation entries. On 29 bounded polynomials the number of global optimality proofs rose from 3 to 22. Only 3 of the 9 added MINLPLib and CUTEst cases have such proofs. The lab also verified solutions on 14 discrete inputs larger than the CLI accepts.
 - Combinatorial studies cover [TSP, assignment and knapsack](docs/rsi-tracks/README.md), [project scheduling](docs/rsi-validation/README.md) and [vehicle routing](docs/benchmarks/cvrp/README.md). Each uses its own quality and cost measures, including [quality versus runtime](docs/benchmarks/cvrp/coverage.svg) for routing.
 

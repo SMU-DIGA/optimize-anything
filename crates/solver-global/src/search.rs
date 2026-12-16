@@ -33,7 +33,18 @@ pub fn solve(
         }
         let epsilon = interval::epsilon(&options.epsilon)?;
         let parsed = interval::parse(problem)?;
-        search.run(&parsed, options, epsilon, &mut budget)
+        let result = search.run(&parsed, options, epsilon, &mut budget);
+        // Only spend leftover work on incumbents. Never displace a complete tree.
+        if matches!(
+            result,
+            Err(Failure::Arithmetic(_) | Failure::Limit("node_limit" | "depth_limit"))
+        ) {
+            // A failed sample does not change why the proof search stopped.
+            if let Err(Failure::Cancelled) = search.mesh(&parsed, &mut budget) {
+                return Err(Failure::Cancelled);
+            }
+        }
+        result
     })();
     search.stats.arithmetic_steps = budget.steps;
     if let Ok(certificate) = &outcome {
@@ -102,6 +113,54 @@ pub fn solve(
 }
 
 impl Search {
+    fn mesh(&mut self, parsed: &Parsed, budget: &mut Budget<'_>) -> Calc<()> {
+        // Bound the Cartesian product by 512 points, including existing corners.
+        let n = parsed.bounds.len();
+        let mut cap = 2i128;
+        while cap < 32 && (cap + 1).pow(n as u32) <= 512 {
+            cap += 1;
+        }
+        if cap == 2 {
+            return Ok(());
+        }
+        let mut axes = Vec::new();
+        let mut count = 1;
+        for (i, bound) in parsed.bounds.iter().enumerate() {
+            budget.spend(2)?;
+            let width = bound.hi.checked_sub(bound.lo)?;
+            // Start with unit-scale intervals and bisect on continuous axes.
+            let mut cuts = width.ceil()?.clamp(1, cap - 1);
+            while !parsed.discrete[i] && 2 * cuts < cap {
+                cuts *= 2;
+            }
+            let mut axis = vec![bound.lo];
+            if !width.is_zero() {
+                for k in 1..=cuts {
+                    budget.spend(3)?;
+                    let x = bound
+                        .lo
+                        .checked_add(width.checked_mul(Rational::new(k, cuts)?)?)?;
+                    axis.push(if parsed.discrete[i] {
+                        Rational::new(x.floor()?, 1)?
+                    } else {
+                        x
+                    });
+                }
+            }
+            count *= axis.len();
+            axes.push(axis);
+        }
+        for mut code in 0..count {
+            let mut point = Vec::with_capacity(n);
+            for axis in &axes {
+                point.push(axis[code % axis.len()]);
+                code /= axis.len();
+            }
+            self.consider(parsed, point, budget)?;
+        }
+        Ok(())
+    }
+
     fn consider(
         &mut self,
         parsed: &Parsed,
@@ -267,4 +326,29 @@ impl Search {
             nodes,
         })
     }
+}
+
+#[test]
+fn mesh_overflow_preserves_tree_limit() {
+    // The midpoint fits in i128 but evaluating the mesh at 1/16 overflows.
+    let model = serde_json::from_value(serde_json::json!({
+        "name": "mesh overflow", "sense": "max",
+        "variables": [{"name": "x", "lower": "0", "upper": "1"}],
+        "objective": [
+            {"coefficient": "100000000000000000000000000000", "powers": [0]},
+            {"coefficient": "1", "powers": [1]},
+            {"coefficient": "-1", "powers": [8]}
+        ], "constraints": []
+    }))
+    .unwrap();
+    let options = GlobalOptions {
+        max_nodes: 1,
+        epsilon: "0".into(),
+        ..GlobalOptions::default()
+    };
+    let result = solve(&model, &options, &AtomicBool::new(false));
+    assert_eq!(result.termination, "node_limit");
+    assert_eq!(result.status, "feasible");
+    assert_eq!(result.solution.unwrap(), ["1/2"]);
+    assert!(result.certificate.is_none());
 }

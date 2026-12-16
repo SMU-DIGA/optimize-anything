@@ -1,0 +1,79 @@
+--- a/crates/solver-mip/README.md
++++ b/crates/solver-mip/README.md
+@@ -12,3 +12,7 @@
+
+-The solver relaxes integrality at each node using the exact two-phase simplex method. It checks each LP optimality or infeasibility certificate before pruning. Rounding can propose an incumbent, the best feasible point found so far. The checker must verify its feasibility and integrality exactly. For a fractional discrete variable with value `t`, the two children enforce `x ≤ floor(t)` and `x ≥ floor(t) + 1`. This covers every possible integer assignment to that variable.
++The general search reuses one canonical LP across nodes and updates the bounds before each solve. Bounds can prove a row redundant or yield a Farkas contradiction. Remaining rows go to exact two-phase simplex. The solver checks every certificate used to prune a node. A fractional value `t` can propose a split without certifying a bound. The two children enforce `x ≤ floor(t)` and `x ≥ floor(t) + 1`, covering all integer values.
++
++The search tries initial solutions for unit-cost packing, covering and certain binary equalities with continuous slacks. It also tries rounding and, after an arithmetic limit without an incumbent, bounded integer repair. Every incumbent must pass exact feasibility and integrality checks.
++
++For one capacity constraint with positive integer weights and profits fitting in `u32`, binary variables with full bounds, maximization, capacity in 0–65,535 and an LP pivot budget of at least 20,000, the solver selects `exact_knapsack_branch_and_bound`. Dynamic programming proposes an incumbent. A fractional knapsack relaxation supplies exact certificates without simplex pivots. The node budget still applies. Other models use the general search.
+
+@@ -19,3 +23,3 @@
+
+-The product implementation uses neither cuts nor parallel search and performs no presolve transformations. Large intermediate numerators or denominators can exceed the checked `i128` arithmetic range. The Rust checker has no formal proof of its implementation. `kernel_formally_verified` remains `false`.
++The search is single-threaded and uses no cutting planes. Large intermediate numerators or denominators can exceed the checked `i128` arithmetic range. The Rust checker has no formal proof of its implementation. `kernel_formally_verified` remains `false`.
+
+--- a/crates/solver-mip/README.zh-CN.md
++++ b/crates/solver-mip/README.zh-CN.md
+@@ -12,3 +12,7 @@
+
+-求解器在每个节点上放松整数性要求，用精确两阶段单纯形法求解 LP。使用松弛最优性证书或不可行性证书剪枝前，先核验该证书。将松弛解取整可以产生候选点，只有通过精确的可行性和整数性检查后，才可用于更新当前最佳可行解。若某个离散变量的松弛值 `t` 不是整数，分支的两个子节点分别要求 `x ≤ floor(t)` 和 `x ≥ floor(t) + 1`，覆盖该变量所有可能的整数取值。
++通用搜索在各节点间复用规范化的 LP，逐次更新变量界。利用变量界可以识别冗余行或构造 Farkas 矛盾证书。剩余约束交给精确两阶段单纯形法。剪枝前须核验所用证书。离散变量的分数松弛值 `t` 可用于选择分支，两个子节点分别要求 `x ≤ floor(t)` 和 `x ≥ floor(t) + 1`，覆盖该变量所有可能的整数取值。
++
++对单位成本的装填和覆盖问题，以及部分带连续松弛变量的二元等式，搜索会尝试构造初解。还会尝试舍入。触及算术上限且尚无解时，可在有限步内修复整数解。只有通过精确的可行性和整数性核验，候选点才可更新当前最佳解。
++
++对于只有一条容量上限的最大化问题，若变量都是取值范围为 0 到 1 的二元变量，重量和收益均为 `u32` 范围内的正整数，容量为 0 至 65,535 的整数，且总枢轴预算至少为 20,000，求解器会选择 `exact_knapsack_branch_and_bound`。动态规划提出初解，分数背包松弛无需单纯形枢轴即可给出精确证书。节点预算仍然有效。其余模型使用通用搜索。
+
+@@ -19,3 +23,3 @@
+
+-产品实现未使用割平面、并行搜索或预求解变换。中间分子或分母过大可能超出受检查的 `i128` 算术范围。Rust 检查器实现尚未得到形式化证明，`kernel_formally_verified` 仍为 `false`。
++搜索采用单线程，未使用割平面。中间分子或分母过大可能超出受检查的 `i128` 算术范围。Rust 检查器实现尚未得到形式化证明，`kernel_formally_verified` 仍为 `false`。
+
+--- a/crates/solver-mip/src/lib.rs
++++ b/crates/solver-mip/src/lib.rs
+@@ -132,3 +132,6 @@
+     };
+-    if status == "arithmetic_limit" && search.incumbent.is_none() && !cancellation_requested(cancellation) {
++    if status == "arithmetic_limit"
++        && search.incumbent.is_none()
++        && !cancellation_requested(cancellation)
++    {
+         if let Ok(Some(candidate)) = recover_integer_point(model, cancellation) {
+--- a/crates/solver-global/src/search.rs
++++ b/crates/solver-global/src/search.rs
+@@ -41,3 +41,6 @@
+         ) {
+-            search.mesh(&parsed, &mut budget)?;
++            // A failed sample does not change why the proof search stopped.
++            if let Err(Failure::Cancelled) = search.mesh(&parsed, &mut budget) {
++                return Err(Failure::Cancelled);
++            }
+         }
+@@ -326 +329,26 @@
+ }
++
++#[test]
++fn mesh_overflow_preserves_tree_limit() {
++    // The midpoint fits in i128 but evaluating the mesh at 1/16 overflows.
++    let model = serde_json::from_value(serde_json::json!({
++        "name": "mesh overflow", "sense": "max",
++        "variables": [{"name": "x", "lower": "0", "upper": "1"}],
++        "objective": [
++            {"coefficient": "100000000000000000000000000000", "powers": [0]},
++            {"coefficient": "1", "powers": [1]},
++            {"coefficient": "-1", "powers": [8]}
++        ], "constraints": []
++    }))
++    .unwrap();
++    let options = GlobalOptions {
++        max_nodes: 1,
++        epsilon: "0".into(),
++        ..GlobalOptions::default()
++    };
++    let result = solve(&model, &options, &AtomicBool::new(false));
++    assert_eq!(result.termination, "node_limit");
++    assert_eq!(result.status, "feasible");
++    assert_eq!(result.solution.unwrap(), ["1/2"]);
++    assert!(result.certificate.is_none());
++}

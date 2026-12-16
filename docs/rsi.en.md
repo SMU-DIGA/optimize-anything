@@ -4,7 +4,37 @@
 
 Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
 
-The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. The v1–v23 Rust and Python methods remain experimental. An ordinary CLI solve uses the product solver and loads no research candidate.
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. Source builds include RSI v1–v5. Later experiments remain separate. An ordinary solve loads no research code at runtime.
+
+## CLI integration
+
+`oa solve` automatically uses the new Rust searches. They accelerate exact simplex pivots, reuse LP relaxations at integer nodes and try additional feasible points in integer and bounded polynomial search. For [eligible knapsacks](../crates/solver-mip/README.md), dynamic programming proposes a selection and the fractional relaxation supplies node bounds. Only the independent checker can certify the proof tree. Input limits, default budgets and certificate formats are unchanged.
+
+[Per-model results](rsi-history/cli-v5.csv) compare the previous CLI at `f4f2add` and the integrated build on one Mac. Both used the previous `oa-check-all` for external verification. Each time below includes CLI startup, solving and internal verification. External replay is separate.
+
+| Panel | Previous CLI | Integrated CLI |
+| --- | ---: | ---: |
+| 45 controls, exact conclusions | 36 | 36 |
+| 45 controls, sum of per-model median times across six pairs | 3.035 s | 1.403 s |
+| 240 generated knapsacks, matches to independent dynamic programming | 210 | 240 |
+| Same knapsacks, verified optima | 183 | 205 |
+
+Four feasible objectives improved on the controls. STEIN27 fell from 19 to 18. Rosenbrock, Beale and Booth reached zero. All four retain feasibility claims only. FLUGPL still has no claim. The other 40 results retained their guarantees and objectives. The 240 knapsacks include 60 regression cases and the 180 [v5 cases](rsi-v5/README.md). Each CLI ran once per knapsack, with 35 integrated results proving feasibility only. These are local integration checks on known inputs. The original multi-build experiment remains separate.
+
+To reproduce the comparison with [the paired runner](../tools/rsi/cli_check.py), use the default Cargo target directories. Omit the fetch step if the public cache is ready.
+
+```sh
+base=$(mktemp -d)
+git archive f4f2add | tar -x -C "$base"
+(cd "$base" && cargo build --locked --release -p optimize-cli -p solver-lab --bins)
+cargo build --locked --release -p optimize-cli -p solver-lab --bins
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 -S tools/rsi/cli_check.py --before "$base/target/release/oa" \
+  --after target/release/oa --checker "$base/target/release/oa-check-all" \
+  --output "$base/cli-v5.csv"
+```
+
+The [historical builder](../tools/rsi/build_search.py) reverses the integration and the five original patches inside a temporary source copy. It checks the baseline hashes before reapplying the requested stages. Historical “product” rows refer to the CLI used in that experiment.
 
 ## Measuring quality and time together
 
@@ -239,7 +269,7 @@ cargo build --locked -p solver-lab -p optimize-cli --bins
 python3 tools/rsi/public_benchmarks.py --fetch
 ```
 
-The [builder](../tools/rsi/build_search.py) copies the source, compiles the checker before applying any patch, verifies the allowed file changes, runs Rust tests and records file and binary digests in `manifest.json`. Use a fresh directory. The script below runs each timing experiment sequentially. The archived v3 comparison used separate builds for the formal and default-policy experiments. For convenience the replay builds both entry points together.
+The [builder](../tools/rsi/build_search.py) restores the original source in a copy, compiles the checker before replaying the selected rounds, verifies the allowed file changes, runs Rust tests and records file and binary digests in `manifest.json`. Use a fresh directory. The script below runs each timing experiment sequentially. The archived v3 comparison used separate builds for the formal and default-policy experiments. For convenience the replay builds both entry points together.
 
 ```sh
 work=artifacts/rsi/replay-v3

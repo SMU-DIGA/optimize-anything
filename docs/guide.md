@@ -213,6 +213,8 @@ Use `--demo NAME` or `/demo NAME` with the filename stem. Built-in demos are ava
 
 The solver chooses the algorithm. Discrete or nonconvex quadratic models and continuous quadratic models lacking a KKT certificate can take the polynomial path. Polynomial search and verification each have a limit of 2,000,000 counted arithmetic steps. Checked `i128` rational arithmetic can reach its limit before the search budget. Input limits describe accepted sizes. See [scaling evidence](scaling/expanded/README.en.md) for measured success rates.
 
+Source builds include RSI v1–v5. Try `oa solve examples/knapsack.json --json --output pack.json` and `oa verify pack.json --json`. The example selects `exact_knapsack_branch_and_bound` and proves an objective of 16. Dynamic programming finds a selection. The checker still requires a complete proof tree to certify optimality. Fractional weights or capacity select the [general integer search](../crates/solver-mip/README.md).
+
 ## Read and verify a result
 
 ```sh

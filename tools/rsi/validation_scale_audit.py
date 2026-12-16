@@ -18,6 +18,11 @@ from registry import require
 
 SUMMARY = 'scale-summary.csv'
 PROOFS = 'scale-proofs.jsonl.gz'
+# The published sweep predates the CLI integration. Only the reconstruction
+# of its source inventory changed. Bind the old metadata and the new reader
+# independently, keeping fresh runs tied to their actual measurement script.
+PUBLISHED_META = '9f0908ce4327e6722b6116f1af3b88d3e00192b4b8ec47b678edc48660372769'
+REBUILD_SCRIPT = '014fbea0aae07897e356e612f75fcf3214202f4cba747beceefb8ad0eb7bab76'
 
 
 def audit_row(row, key, slot, model_hash, optimum):
@@ -156,10 +161,15 @@ def replay(directory, proofs, checker):
 
 
 def audit(directory, create=False, checker=None, repeat=None):
-    meta = json.loads((directory/'scale.json').read_bytes())
+    raw = (directory/'scale.json').read_bytes()
+    meta = json.loads(raw)
+    published = sweep.digest(raw) == PUBLISHED_META
+    if directory.resolve() == sweep.PUBLIC.resolve():
+        require(published, 'Published scale metadata changed')
+    script = sweep.run.digest(sweep.__file__)
     require(meta['solver_ms'] == sweep.LIMIT_MS and meta['checker_ms'] == sweep.VERIFY_MS
             and meta['arguments'] == ['--rule', 'dantzig'] and meta['checker'] == sweep.CHECKER
-            and meta['script'] == sweep.run.digest(sweep.__file__), 'Protocol changed')
+            and script == (REBUILD_SCRIPT if published else meta['script']), 'Protocol changed')
     hashes = meta['binaries']
     require(set(hashes) == {*sweep.ENGINES.values(), sweep.CHECKER} and len(set(hashes.values())) == 4
             and all(re.fullmatch('[0-9a-f]{64}', x) for x in hashes.values()), 'Binary inventory')

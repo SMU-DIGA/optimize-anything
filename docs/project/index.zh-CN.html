@@ -84,7 +84,7 @@
       <h2 id="vision-title">我们想做什么？</h2>
       <p>我们用递归自我改进（RSI）开发优化求解器。每轮由 AI 围绕一个可量化的目标设计一组算法改动，统一评测，再根据结果选择下一轮的目标。</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>由 AI 改进求解器</h3><p>算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。</p>
-          <p class="oa-now"><span>现状</span>已完成 23 轮，成果都还是实验代码。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
+          <p class="oa-now"><span>现状</span>已完成 23 轮，从源码构建的命令行已包含 RSI v1–v5。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
           <p class="oa-now"><span>现状</span>6 类中有 2 类至少测全了一个维度。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
           <p class="oa-now"><span>现状</span>10 秒内，v16 证明了 98 道线性规划题中的 86 道最优，HiGHS 报告解出 96 道，但不带证明。64 道整数规划题中，有 45 道对照求解器的结果比 v19 好。</p></article></div>
       <div class="oa-loop-frame">
@@ -225,7 +225,10 @@
     <section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">04 / RSI 进展</span>
       <h2 id="progress-title">每轮 RSI 分别改进了什么？</h2>
-      <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。以下均为实验版本。</p>
+      <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。</p>
+      <p><b>从源码构建的命令行已默认启用 RSI v1–v5。</b>
+        240 道生成的背包题中，证明最优的题数从 183 增至 205。其余 35 题仅证明可行。
+        <a href="../rsi-history/cli-v5.csv">逐题对照新旧命令行（CSV） ↓</a></p>
       <div class="oa-row oa-time oa-labels">
         <h3>耗时变化 · 同一批 45 题</h3>
         <span>首测</span><span>重编复测</span>
@@ -482,7 +485,7 @@
           <div><h3>扩大线性规划证明覆盖 · 覆盖目标已达标</h3><p>借助 HiGHS 单纯形法与精确还原，v16 在 10 秒内证明了 86 道 Netlib 题最优，1 秒内证明了 81 题。原定目标分别是 80 和 60 题。每题须两次都达标。在 COPT 也解出的 83 题上，第 90 百分位耗时 v16 为 0.46 秒，COPT 为 0.15 秒，目标是不超过 COPT 的两倍。未见题仍未测试。</p></div>
           <div class="oa-goal"><b>86 / 98 ✓</b><small>Netlib 题 10 秒内证明最优</small></div>
         </li><li id="milestone-4">
-          <div><h3>把成果交付到产品</h3><p>23 轮的改进都还停留在实验代码里，产品命令行 <code>oa</code> 没有变化。把经核验的算法移植到 Rust，沿用同一个独立核验器，并发布首个二进制版本。</p></div>
+          <div><h3>把成果交付到产品</h3><p>从源码构建的 <code>oa</code> 已包含 RSI v1–v5。接下来将 v9 的线性规划证书和 v11、v12 的整数规划方法移植到 Rust，保留独立核验，并发布首个二进制版本。</p></div>
           <div class="oa-goal"><b>64 → 1,024</b><small>产品可接受的整数规划变量数</small></div>
         </li><li id="milestone-5">
           <div><h3>让 RSI 自动闭环</h3><p>线性规划、混合整数规划、旅行商和车辆路径各有一套评测，仍需人工衔接。统一候选算法的接口、题库和核验入口后，目标是用一条命令读取记分卡、提出改动、在冻结的题库上测试，再由固定的核验器决定去留。落选的方案同样公开。</p></div>

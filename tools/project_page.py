@@ -80,7 +80,7 @@ def publish_tree(dest, pages):
     (dest / 'docs').mkdir()
     for filename in ('rsi-search-v1.csv', 'rsi-search-v2.csv', 'rsi-search-v3.csv', 'rsi-search-v4.csv',
                      'rsi-defaults.csv', 'rsi-defaults-v4.csv', 'rsi-paired.csv', 'rsi-public-v1.csv',
-                     'quality-time.csv'):
+                     'quality-time.csv', 'cli-v5.csv'):
         source = history_path(ROOT / 'docs', filename)
         (dest / 'docs' / filename).write_bytes(source.read_bytes())
     for asset in ('project/mark.svg', 'project/landing.css', 'project/plan.js', 'project/plan.css', 'scaling/expanded/scaling.png',

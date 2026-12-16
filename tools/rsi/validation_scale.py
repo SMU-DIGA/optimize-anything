@@ -14,6 +14,7 @@ import subprocess
 from time import perf_counter_ns
 
 import run
+import track_control
 from registry import require
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -119,8 +120,9 @@ def design():
 def files(build):
     manifest = json.loads((build/'manifest.json').read_text())
     require(manifest['version'] == 'v4' and 'defaults' in manifest, 'Use build_search.py --version v4 --with-defaults')
-    for name, h in manifest['original'].items():
-        require(run.digest(ROOT/name) == h, f'Source changed: {name}')
+    # This sweep still compares the pre-RSI sources against v3/v4.
+    sources = {k: manifest.get(k) for k in ('original', 'baseline', 'candidate')}
+    require(run.manifest_digest(sources) == track_control.SOURCES, 'Historical source inventory changed')
     for v, field in enumerate(('v1_patch', 'v2_patch', 'baseline_patch', 'patch'), 1):
         require(run.digest(ROOT/f'tools/rsi/candidates/search-v{v}.patch') ==
                 manifest[field+'_sha256'], f'Changed patch v{v}')

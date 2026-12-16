@@ -4,7 +4,37 @@
 
 我们用递归自我改进（RSI）研发和测试线性规划、整数规划、凸优化、非凸优化、组合优化和黑盒优化算法。评审每项改动时，我们关心三个问题。能否找到更好的可行解？能否证明更紧的界？获得这些证据需要多少时间？
 
-实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。v1 至 v23 的 Rust 和 Python 方法均为研发候选。正常运行 CLI 只使用产品求解器，不会启动实验、调用编码代理或加载研发候选。
+实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。从源码构建的 CLI 已包含 RSI v1–v5，后续方法仍在实验中。正常求解不会启动实验、调用编码代理或动态加载候选。
+
+## 命令行集成
+
+`oa solve` 自动使用新的 Rust 搜索算法。新版加快了精确单纯形枢轴运算，在整数节点间复用线性松弛，并在整数与有界多项式搜索中尝试更多可行点。[符合条件的背包模型](../crates/solver-mip/README.zh-CN.md)由动态规划提出物品组合，分数背包松弛提供节点界。只有证明树通过独立核验，才能确认最优。输入上限、默认预算和证书格式均保持不变。
+
+[逐题数据](rsi-history/cli-v5.csv)来自同一台 Mac 上的合入前版本 `f4f2add` 与集成版。两版均使用合入前的 `oa-check-all` 独立复验。计时包括命令启动、求解及内部核验，外部复验另计。
+
+| 题组 | 合入前 | 集成版 |
+| --- | ---: | ---: |
+| 45 道综合题，获得精确结论 | 36 | 36 |
+| 45 道综合题，各版交替运行 6 次，逐题耗时中位数之和 | 3.035 秒 | 1.403 秒 |
+| 240 道生成的背包题，达到独立动态规划参考值 | 210 | 240 |
+| 同一组背包题，证明最优 | 183 | 205 |
+
+综合题有 4 个可行解改善。STEIN27 从 19 降至 18，Rosenbrock、Beale 和 Booth 均降至 0。这 4 题仍只证明了可行性。FLUGPL 仍无结论。其余 40 题的证明等级和目标值均保持不变。背包题包含 60 道回归题和 [v5 的 180 道新题](rsi-v5/README.zh-CN.md)，两版分别跑一次。集成版仍有 35 题只证明了可行性。这是已知题上的本机集成验证，原先多次构建的实验单独计分。
+
+可在 Cargo 默认构建目录下用[对照脚本](../tools/rsi/cli_check.py)复现。已缓存公开题时可省略下载步骤。
+
+```sh
+base=$(mktemp -d)
+git archive f4f2add | tar -x -C "$base"
+(cd "$base" && cargo build --locked --release -p optimize-cli -p solver-lab --bins)
+cargo build --locked --release -p optimize-cli -p solver-lab --bins
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 -S tools/rsi/cli_check.py --before "$base/target/release/oa" \
+  --after target/release/oa --checker "$base/target/release/oa-check-all" \
+  --output "$base/cli-v5.csv"
+```
+
+[历史实验构建程序](../tools/rsi/build_search.py)在临时源码副本中依次撤回集成改动和五个原始补丁，核对基线哈希后再按指定轮次重建。历史表格中的“产品版”指各次实验当时使用的 CLI。
 
 ## 同时评估解质量与耗时
 
@@ -159,7 +189,7 @@ python3 tools/rsi/run.py --corpus combined --agent codex \
 
 ## 整数搜索与全局优化实验
 
-2026-12-13 在同一台 Apple M2 Pro 上，用上述 45 题混合集比较原始代码和[固定候选补丁](../tools/rsi/candidates/search-v1.patch)。两次构建都通过了训练选择和留出验收。**暂时只保留实验候选，产品求解器未更换。** 这是开发者显式传入的 `--candidate`，没有扩大普通 Codex proposer 可修改的文件范围。
+2026-12-13 在同一台 Apple M2 Pro 上，用上述 45 题混合集比较原始代码和[固定候选补丁](../tools/rsi/candidates/search-v1.patch)。两次构建都通过了训练选择和留出验收。当时先保留实验候选，现已合入 CLI。这是开发者显式传入的 `--candidate`，没有扩大普通 Codex proposer 可修改的文件范围。
 
 ![两轮训练和留出耗时，以及公开题的最优性证书与目标值吻合情况](rsi-history/rsi-search-v1.png)
 
@@ -189,7 +219,7 @@ python3 tools/rsi/run.py --corpus combined --agent codex \
 
 ### 重建和复测
 
-先用 `cargo build --locked -p solver-lab --bins` 准备依赖。下列脚本要求 Git、Python 和 Rust，每次指定新目录。构建阶段在源码副本中离线编译，先保存基线和检查器，再应用固定补丁，验收只允许三个搜索实现发生变化。`manifest.json` 记录前后源码及二进制摘要。补丁 SHA-256 为 `4c5f1fbc38350888315129e6afec125f194e9690555d7ad1c91b12195e710951`。
+先用 `cargo build --locked -p solver-lab --bins` 准备依赖。下列脚本要求 Git、Python 和 Rust，每次指定新目录。构建阶段在源码副本中还原历史基线，离线编译并保存基线和检查器，再应用固定补丁，验收只允许三个搜索实现发生变化。`manifest.json` 记录前后源码及二进制摘要。补丁 SHA-256 为 `4c5f1fbc38350888315129e6afec125f194e9690555d7ad1c91b12195e710951`。
 
 ```sh
 python3 tools/rsi/public_benchmarks.py --fetch

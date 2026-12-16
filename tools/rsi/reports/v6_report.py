@@ -91,7 +91,7 @@ def render(lang, *, homepage=False, svg=False):
   <details>
     <summary>{t('Solve time including failures and limits of the test', '查看计入失败的耗时和测试局限')}</summary>
     <div class="sweep-plots">{times[0][0]}{times[1][0]}</div>
-    <p>{t('PAR-2 averages solve time over 24 attempts per cell, charging 20 seconds for each missing proof. Each model has as many constraints as variables. Rows have four or n/2 entries. These deliberately structured instances have unique optima. We tested up to 256 variables here. At 256 variables, v6 averaged 84 ms on sparse models and 3.36 s on dense models. The released CLI is unchanged.', '每档有 24 次运行。PAR-2 取平均求解时间，每次未证明最优按 20 秒计。每题约束数等于变量数，每行有 4 个或 n/2 个非零系数。这组特意构造的题具有唯一最优解，测到 256 个变量。256 变量时，v6 在稀疏题平均用时 84 毫秒，稠密题为 3.36 秒。正式 CLI 未变。')}</p>
+    <p>{t('PAR-2 averages solve time over 24 attempts per cell, charging 20 seconds for each missing proof. Each model has as many constraints as variables. Rows have four or n/2 entries. These deliberately structured instances have unique optima. We tested up to 256 variables here. At 256 variables, v6 averaged 84 ms on sparse models and 3.36 s on dense models. The CLI does not include v6.', '每档有 24 次运行。PAR-2 取平均求解时间，每次未证明最优按 20 秒计。每题约束数等于变量数，每行有 4 个或 n/2 个非零系数。这组特意构造的题具有唯一最优解，测到 256 个变量。256 变量时，v6 在稀疏题平均用时 84 毫秒，稠密题为 3.36 秒。CLI 尚未采用 v6。')}</p>
   </details>
   <div class="sweep-links"><a href="{report}">{t("Method and replay", "方法与复验")} ↗</a><a href="{lean}">{t('Theorem', '通用定理')}</a>{links}</div>
 </section>'''
