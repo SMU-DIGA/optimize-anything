@@ -1,0 +1,90 @@
+{
+  "across_lower": {
+    "absent": 2,
+    "tie": 14,
+    "win": 4
+  },
+  "across_upper": {
+    "absent": 2,
+    "loss": 2,
+    "tie": 16
+  },
+  "binaries": {
+    "v41": "3777b855fca4bb8e1cb6cb33954723f4da0dc548cbe69e775860441347d72e02",
+    "v42": "5a517054de82d40c03788c7098ad11e9e64802963027f58701ea7bc94c1878b0"
+  },
+  "diagnostic_only": true,
+  "entered": 16,
+  "method": "All eligible public42 cases. One cold launch per case and binary, --rsi-trace and default MPS search. Sorted by input digest, alternating binary order. Startup and export included, separate replay excluded. Across compares v42 with v41. Within compares v42 final with its own stage 40. Stage times are cumulative worker seconds. Gap = 100*(U-L)/max(1,abs(U)) on paired endpoints. Single observations cannot establish repeatability or explain timing effects.",
+  "models": 20,
+  "queues": 2,
+  "regressions": [
+    "aflow30a",
+    "neos-1442119"
+  ],
+  "sha256": {
+    "cli-trials.jsonl.gz": "aa37a0be721fb9e95053e9db895212af90d057057d9d79788dc63f20acbd9d6a",
+    "cli.csv": "48848a560168c9873b8bc35e11c12c28236bf220c468584eac5c84ca1381da7d",
+    "public.csv": "2d7b8eb78cf25989f602007c27e779e9903c89a507bf66a83a0d5335ef5d8b5b"
+  },
+  "stage40": {
+    "bounds": 18,
+    "gaps": 17,
+    "median_gap_pct": 17.560164,
+    "median_ms": 3264.403,
+    "plans": 18,
+    "status": {
+      "certified_global_gap": 17,
+      "certified_lower_bound": 1,
+      "exact_feasible": 1,
+      "exact_infeasible": 1
+    },
+    "tight": 1
+  },
+  "stronger": [
+    "aflow30a",
+    "ran13x13",
+    "r50x360",
+    "k16x240b"
+  ],
+  "trials": 40,
+  "v41": {
+    "bounds": 18,
+    "gaps": 17,
+    "median_gap_pct": 17.560164,
+    "median_ms": 3316.841,
+    "plans": 18,
+    "status": {
+      "certified_global_gap": 17,
+      "certified_lower_bound": 1,
+      "exact_feasible": 1,
+      "exact_infeasible": 1
+    },
+    "tight": 2
+  },
+  "v42": {
+    "bounds": 18,
+    "gaps": 17,
+    "median_gap_pct": 15.987972,
+    "median_ms": 4061.25,
+    "plans": 18,
+    "status": {
+      "certified_global_gap": 17,
+      "certified_lower_bound": 1,
+      "exact_feasible": 1,
+      "exact_infeasible": 1
+    },
+    "tight": 1
+  },
+  "version": "v42",
+  "wall_seconds": 10,
+  "within_lower": {
+    "absent": 2,
+    "tie": 14,
+    "win": 4
+  },
+  "within_upper": {
+    "absent": 2,
+    "tie": 18
+  }
+}

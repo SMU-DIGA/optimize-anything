@@ -34,6 +34,70 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def cover_study(lang):
+    """Keep the latest matched comparison visible above the previous panels."""
+    t = gap_chart.words(lang)
+    panel = DATA.parent / 'rsi-v42'
+    d = json.loads((panel / 'transfer.json').read_bytes())
+    starts = json.loads((panel / 'starts.json').read_bytes())['mixed']
+    names = [('charging', t('EV charging', '车辆充电')), ('filtration', t('Water treatment', '水处理')),
+             ('leases', t('Cloud storage', '云存储')), ('relief', t('Relief transport', '救灾运输'))]
+    n = d['models']
+    before, after = (d[k]['median_gap_pct'] for k in ('v41', 'v42'))
+    scale = 30
+    charts = []
+    for key, label in names:
+        group = d['by_group'][key]
+        a, b = (group[k]['median_gap_pct'] for k in ('v41', 'v42'))
+        if not 0 <= b <= a <= scale:
+            raise ValueError('Review the v42 chart range')
+        charts.append(f'''<div><b>{label}</b><span>{a:.2f}% → <strong>{b:.2f}%</strong></span>
+          <i aria-hidden="true"><i style="width:{100*a/scale:.3f}%"></i><i style="width:{100*b/scale:.3f}%"></i></i></div>''')
+    body = []
+    for key, label in [('point', t('Plan delivered', '交付方案')),
+                       ('within_one_pct', t('Cost within 1% of HiGHS', '成本距 HiGHS ≤ 1%')),
+                       ('tight', t('Own gap ≤ 1%', '自身差距 ≤ 1%')),
+                       ('optimal', t('Optimal', '判定最优'))]:
+        cells = []
+        for engine in ('v41', 'v42', 'highs'):
+            if key == 'within_one_pct':
+                value = d['shared_vs_highs'][engine][key] if engine != 'highs' else None
+            else:
+                value = d[engine][key]
+            cells.append(f'<td>{value}/{n}</td>' if value is not None else f'<td>{t("Reference","参照")}</td>')
+        body.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    wins = d['v41_bound']['win']
+    loss = d['highs_cost']['loss']
+    worst = d['highs_delta']['worst_pct']
+    return f'''<div class="box" id="cover-study">
+      <div class="kicker">RSI v42 · {t('Default CLI · 20 new synthetic models', '默认 CLI · 20 道新合成题')} · 2×10 s</div>
+      <h3>{t('Median certified gap', '可证明差距中位数')} <span>{before:.2f}% → <strong>{after:.2f}%</strong></span></h3>
+      <div class="cover-grid">
+        <div class="cover-bars">
+          <small>{t('Median gap by application · v41 → v42 · lower is better', '各类差距中位数 · v41 → v42 · 越低越好')}</small>
+          {''.join(charts)}
+        </div>
+        <table aria-label="{t('Results across both runs', '两次冷启动均达标')}">
+          <thead><tr><th scope="col">{t('Both runs', '两次均达标')}</th>
+            <th scope="col">v41</th><th scope="col">v42</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody>{''.join(body)}</tbody>
+        </table>
+      </div>
+      <p><b>{t('Passed the frozen test', '通过预设验收')}</b> · {t(
+          f'Tighter lower bounds on {wins} models. All {n} plan costs stayed the same. OA matched {n-loss} HiGHS costs and paid more on {loss}. On relief-4 the premium reached {worst:.2f}%. HiGHS reports numerical optima. OA verifies exact rational certificates.',
+          f'{wins} 题的下界提高，{n} 题的方案成本都没变。OA 与 HiGHS 成本持平 {n-loss} 题，更贵 {loss} 题，最大差距为 relief-4 的 {worst:.2f}%。HiGHS 按数值容差报告最优，OA 精确核验证书。')}</p>
+      <p>{t('Own gap uses the cost and the solver’s own lower bound. On 20 previously seen MIPLIB models, four bounds improved. Two costs rose across cold launches, with differences already present before the new stage.',
+            '自身差距按方案成本和求解器自己的下界计算。另测 20 道已见 MIPLIB 题，4 题下界提高。两版分别冷启动时有 2 题成本上升，差异在新阶段开始前已出现。')}
+          {t(f'An equal-budget multi-start test on 12 earlier cases gave {starts["wins"]} win and {starts["losses"]} losses. It stays experimental.',
+             f'在 12 道旧题上均分预算给两个起点，{starts["wins"]} 胜 {starts["losses"]} 负，暂不启用。')}</p>
+      <p><a href="../rsi-v42/transfer.csv">{t('New models','新题')} ↓</a> ·
+        <a href="../rsi-v42/cli.csv">MIPLIB ↓</a> ·
+        <a href="../rsi-v42/ablation.csv">{t('Components','消融')} ↓</a> ·
+        <a href="../rsi-v42/starts.csv">{t('Starts','起点')} ↓</a> ·
+        <a href="{SRC}docs/rsi-v42/{t('README.md','README.zh-CN.md')}">{t('Run and verify','复验与证明')} ↗</a></p>
+    </div>'''
+
+
 def joint_study(lang):
     """New applications, targeted diagnostics and historical runs have distinct denominators."""
     t = gap_chart.words(lang)
@@ -82,13 +146,13 @@ def joint_study(lang):
       <p>{t(f'Power dispatch, network capacity, irrigation and advertising. OA’s median certified gap was <b>{typical:.2f}%</b>. On {name}, costs matched but OA’s bound left a {float(worst):.2f}% gap. HiGHS reports numerical optima. OA verifies rational certificates.',
             f'发电调度、网络带宽、农田灌溉和广告投放各 5 题。OA 自身的可证明差距中位数为 <b>{typical:.2f}%</b>。{name} 的成本与 HiGHS 持平，但 OA 的下界仍留下 {float(worst):.2f}% 的差距。HiGHS 按数值容差报告最优，OA 精确核验证书。')}</p>
       <p><b>{t('Prespecified test failed', '未通过预设验收')}</b> · {t(
-          'Neither cost nor bounds changed on the 20 new models. The default stays at v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.',
-          '20 道新合成题的成本和下界均未改变。默认保留 v40，可用 <code>--joint</code> 联合调整整数决策和连续用量。')}</p>
+          'Neither cost nor bounds changed on the 20 new models. v41 retained the default search from v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.',
+          '20 道新合成题的成本和下界均未改变。v41 保留 v40 的默认搜索，可用 <code>--joint</code> 联合调整整数决策和连续用量。')}</p>
       <p><b>{t('Separate comparisons', '分组复测')}</b> · {t(
           f'On {stress["models"]} targeted follow-up cases, {fewer} plans cost less. The largest premium over HiGHS fell ({premium}). Six reruns on that case each showed a 31.67% premium. On {apps["models"]} earlier applications, {apps["v40_cost"]["win"]} cost less and one more got a plan. On previously seen MIPLIB problems, {losses} shared plans got worse.',
           f'追加 {stress["models"]} 道针对性测试，{fewer} 题成本降低。相对 HiGHS 的最大超支为 {premium}。同一题再跑 6 次，每次都超支 31.67%。原有 {apps["models"]} 道应用题中，{apps["v40_cost"]["win"]} 题成本降低，新增 1 题有方案。已见 MIPLIB 题中有 {losses} 题成本上升。')}</p>
-      <p>{t(f'On ten earlier mixed models, keeping response variables fixed improved {control["frozen"]["improved"]} plan. Reoptimizing them improved {control["joint"]["improved"]}. The next target is stronger lower bounds.',
-             f'在 10 道已见混合题上，固定关联用量和开关只改善了 {control["frozen"]["improved"]} 题，允许一起调整则改善了 {control["joint"]["improved"]} 题。下一步优先收紧下界。')}</p>
+      <p>{t(f'On ten earlier mixed models, keeping response variables fixed improved {control["frozen"]["improved"]} plan. Reoptimizing them improved {control["joint"]["improved"]}. v42 then targeted lower bounds.',
+             f'在 10 道已见混合题上，固定关联用量和开关只改善了 {control["frozen"]["improved"]} 题，允许一起调整则改善了 {control["joint"]["improved"]} 题。v42 随后重点收紧下界。')}</p>
       <p><a href="../rsi-v41/transfer.csv">{t('New cases', '新题')} ↓</a> ·
         <a href="../rsi-v41/stress.csv">{t('Follow-up', '补测')} ↓</a> ·
         <a href="../rsi-v41/regression.csv">{t('Regressions', '旧题')} ↓</a> ·
@@ -201,12 +265,13 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
-      {joint_study(lang)}
+      {cover_study(lang)}
       <div class="overview">
         <b>{t("Earlier regression panel", "此前的回归测试")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
         <p>{findings(lang, data)}</p>
       </div>
       {compare(lang, data, inline=True)}
+      {joint_study(lang)}
       {challenge(lang)}
       <div class="folds">
         {explorer(lang, data, rows, inline=True)}
@@ -544,6 +609,7 @@ def page(lang, data, rows):
 <main class="wrap"><div class="hero">
 <div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{cover_study(lang)}
 {compare(lang,data)}
 {joint_study(lang)}
 {challenge(lang)}

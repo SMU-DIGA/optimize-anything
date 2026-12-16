@@ -167,6 +167,27 @@ class Mps(unittest.TestCase):
             self.assertIs(report['kernel_formally_verified'], False)
         return report
 
+    def test_replay_residual_cover_with_no_numerical_dependencies(self):
+        raw = (ROOT / 'docs/rsi-v42/service.mps').read_bytes()
+        cuts = dict(kind='residual_cover', rows=[['4'], ['5'], ['6'], ['7']],
+                    prices=['11']*4 + ['0']*4 + ['10']*4)
+        cert = witness(raw, cuts=cuts, prices=None, point=list('11113456'))
+        self.assertEqual(self.verify(raw, cert)['claim'], 'exact_integer_optimal')
+        altered = raw.replace(b'LINK1 -10', b'LINK1 -12')
+        self.assertNotEqual(raw, altered)
+        self.verify(altered, cert, reject=True)
+        cuts['rows'][0] = ['0']
+        self.verify(raw, cert, reject=True)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_default_search_closes_four_service_links(self):
+        raw = (ROOT / 'docs/rsi-v42/service.mps').read_bytes()
+        solved = self.round_trip(raw, '--rsi-trace')
+        self.assertEqual(solved['result']['global_bound'], '198')
+        self.assertEqual(solved['result']['status'], 'exact_integer_optimal')
+        self.assertEqual(solved['stages']['42'][1], 'final')
+        self.assertEqual(solved['bundle']['evidence']['cuts']['kind'], 'residual_cover')
+
     def test_exact_rationals_offset_and_partial_witnesses(self):
         for x, y, claim, upper, lower, gap in (
                 (['1/3'], ['1/3'], 'exact_optimal', '7/12', '7/12', '0'),

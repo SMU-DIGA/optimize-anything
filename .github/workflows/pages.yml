@@ -52,6 +52,11 @@ jobs:
           python3 -S -m tools.benchmarks.stress41 --replay
           python3 -S -m tools.benchmarks.ablation41 --check
           python3 -S -m tools.benchmarks.audit41 --check
+          python3 -S -m tools.benchmarks.transfer42 --replay
+          python3 -S -m tools.benchmarks.ablation42 --check
+          python3 -S -m tools.benchmarks.starts42 --check
+          python3 -S -m tools.benchmarks.public42 --check
+          python3 -S -m tools.benchmarks.cli42 --check
           python3 -S -m unittest discover -s tests/benchmarks
           python3 -S tools/benchmarks/audit.py
           python3 -S tools/benchmarks/coverage.py --check

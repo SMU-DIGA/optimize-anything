@@ -8,6 +8,7 @@ import OptimizeProofs.Inventory
 import OptimizeProofs.Propagation
 import OptimizeProofs.RowSupport
 import OptimizeProofs.BlockRecourse
+import OptimizeProofs.ResidualCover
 import OptimizeProofs.CutPacking
 import OptimizeProofs.Anytime
 import OptimizeProofs.IntegerKernel

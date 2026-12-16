@@ -8,6 +8,33 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 193 题 · 1,443 次尝试 · 10 s</span></div>
 <h1>线性规划接近，<span>大规模整数题差距明显</span></h1><p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p></div>
+<div class="box" id="cover-study">
+      <div class="kicker">RSI v42 · 默认 CLI · 20 道新合成题 · 2×10 s</div>
+      <h3>可证明差距中位数 <span>9.02% → <strong>3.33%</strong></span></h3>
+      <div class="cover-grid">
+        <div class="cover-bars">
+          <small>各类差距中位数 · v41 → v42 · 越低越好</small>
+          <div><b>车辆充电</b><span>10.33% → <strong>0.37%</strong></span>
+          <i aria-hidden="true"><i style="width:34.449%"></i><i style="width:1.226%"></i></i></div><div><b>水处理</b><span>5.56% → <strong>4.25%</strong></span>
+          <i aria-hidden="true"><i style="width:18.541%"></i><i style="width:14.165%"></i></i></div><div><b>云存储</b><span>2.74% → <strong>2.74%</strong></span>
+          <i aria-hidden="true"><i style="width:9.147%"></i><i style="width:9.147%"></i></i></div><div><b>救灾运输</b><span>28.69% → <strong>27.31%</strong></span>
+          <i aria-hidden="true"><i style="width:95.649%"></i><i style="width:91.020%"></i></i></div>
+        </div>
+        <table aria-label="两次冷启动均达标">
+          <thead><tr><th scope="col">两次均达标</th>
+            <th scope="col">v41</th><th scope="col">v42</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">交付方案</th><td>20/20</td><td>20/20</td><td>20/20</td></tr><tr><th scope="row">成本距 HiGHS ≤ 1%</th><td>16/20</td><td>16/20</td><td>参照</td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>1/20</td><td>5/20</td><td>20/20</td></tr><tr><th scope="row">判定最优</th><td>0/20</td><td>1/20</td><td>20/20</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>通过预设验收</b> · 14 题的下界提高，20 题的方案成本都没变。OA 与 HiGHS 成本持平 13 题，更贵 7 题，最大差距为 relief-4 的 9.23%。HiGHS 按数值容差报告最优，OA 精确核验证书。</p>
+      <p>自身差距按方案成本和求解器自己的下界计算。另测 20 道已见 MIPLIB 题，4 题下界提高。两版分别冷启动时有 2 题成本上升，差异在新阶段开始前已出现。
+          在 12 道旧题上均分预算给两个起点，1 胜 5 负，暂不启用。</p>
+      <p><a href="../rsi-v42/transfer.csv">新题 ↓</a> ·
+        <a href="../rsi-v42/cli.csv">MIPLIB ↓</a> ·
+        <a href="../rsi-v42/ablation.csv">消融 ↓</a> ·
+        <a href="../rsi-v42/starts.csv">起点 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v42/README.zh-CN.md">复验与证明 ↗</a></p>
+    </div>
 <section class="box" id="compare">
       <div class="bar"><h2>10 秒内各项目标的达标率</h2>
       <div class="tabs" role="group" aria-label="选择对照方"><button data-panel="copt" aria-controls="panel-copt" aria-pressed="true">COPT</button><button data-panel="highs" aria-controls="panel-highs" aria-pressed="false">HiGHS</button><button data-panel="best" aria-controls="panel-best" aria-pressed="false">实测最佳</button></div></div>
@@ -51,9 +78,9 @@
         <tbody><tr><th scope="row">交付可行方案</th><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">成本距 HiGHS ≤ 1%</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>参照</td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">判定最优</th><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr></tbody>
       </table>
       <p>发电调度、网络带宽、农田灌溉和广告投放各 5 题。OA 自身的可证明差距中位数为 <b>9.75%</b>。backbone-3 的成本与 HiGHS 持平，但 OA 的下界仍留下 59.55% 的差距。HiGHS 按数值容差报告最优，OA 精确核验证书。</p>
-      <p><b>未通过预设验收</b> · 20 道新合成题的成本和下界均未改变。默认保留 v40，可用 <code>--joint</code> 联合调整整数决策和连续用量。</p>
+      <p><b>未通过预设验收</b> · 20 道新合成题的成本和下界均未改变。v41 保留 v40 的默认搜索，可用 <code>--joint</code> 联合调整整数决策和连续用量。</p>
       <p><b>分组复测</b> · 追加 12 道针对性测试，6 题成本降低。相对 HiGHS 的最大超支为 32.46% → 23.21%。同一题再跑 6 次，每次都超支 31.67%。原有 20 道应用题中，5 题成本降低，新增 1 题有方案。已见 MIPLIB 题中有 9 题成本上升。</p>
-      <p>在 10 道已见混合题上，固定关联用量和开关只改善了 1 题，允许一起调整则改善了 4 题。下一步优先收紧下界。</p>
+      <p>在 10 道已见混合题上，固定关联用量和开关只改善了 1 题，允许一起调整则改善了 4 题。v42 随后重点收紧下界。</p>
       <p><a href="../rsi-v41/transfer.csv">新题 ↓</a> ·
         <a href="../rsi-v41/stress.csv">补测 ↓</a> ·
         <a href="../rsi-v41/regression.csv">旧题 ↓</a> ·

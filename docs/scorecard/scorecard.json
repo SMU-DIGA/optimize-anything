@@ -3089,7 +3089,551 @@
     },
     "version": "v41"
   },
-  "latest_round": 41,
+  "cover": {
+    "accepted": true,
+    "by_group": {
+      "charging": {
+        "highs": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 0.0,
+          "median_ms": 157.193,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 4,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "charging-1",
+          "best_pct": 0.0,
+          "median_pct": 0.309156,
+          "shared": 5,
+          "worst_model": "charging-3",
+          "worst_pct": 1.254705
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v41": {
+            "median_pct": 0.309156,
+            "within_one_pct": 4,
+            "worst_pct": 1.254705
+          },
+          "v42": {
+            "median_pct": 0.309156,
+            "within_one_pct": 4,
+            "worst_pct": 1.254705
+          }
+        },
+        "trials": 30,
+        "v41": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 10.33484,
+          "median_ms": 1839.209,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v41_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 5
+        },
+        "v41_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v41_delta": {
+          "best_model": "charging-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "charging-4",
+          "worst_pct": 0.0
+        },
+        "v42": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 0.3679,
+          "median_ms": 1920.037,
+          "optimal": 0,
+          "point": 5,
+          "tight": 3,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "filtration": {
+        "highs": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 0.0,
+          "median_ms": 127.286,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 4,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "filtration-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "filtration-1",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v41": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v42": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v41": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 5.562347,
+          "median_ms": 729.688,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v41_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 5
+        },
+        "v41_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v41_delta": {
+          "best_model": "filtration-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "filtration-4",
+          "worst_pct": 0.0
+        },
+        "v42": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 4.249395,
+          "median_ms": 916.258,
+          "optimal": 1,
+          "point": 5,
+          "tight": 1,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "leases": {
+        "highs": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 0.0,
+          "median_ms": 131.534,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "leases-1",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "leases-4",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v41": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v42": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v41": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 2.743999,
+          "median_ms": 662.672,
+          "optimal": 0,
+          "point": 5,
+          "tight": 1,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v41_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v41_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v41_delta": {
+          "best_model": "leases-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "leases-4",
+          "worst_pct": 0.0
+        },
+        "v42": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 2.743999,
+          "median_ms": 635.19,
+          "optimal": 0,
+          "point": 5,
+          "tight": 1,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "relief": {
+        "highs": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 0.0,
+          "median_ms": 230.911,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 5,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 3,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 2,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "relief-0",
+          "best_pct": 0.0,
+          "median_pct": 1.548887,
+          "shared": 5,
+          "worst_model": "relief-4",
+          "worst_pct": 9.228395
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v41": {
+            "median_pct": 1.548887,
+            "within_one_pct": 2,
+            "worst_pct": 9.228395
+          },
+          "v42": {
+            "median_pct": 1.548887,
+            "within_one_pct": 2,
+            "worst_pct": 9.228395
+          }
+        },
+        "trials": 30,
+        "v41": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 28.694571,
+          "median_ms": 1896.67,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v41_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 4
+        },
+        "v41_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v41_delta": {
+          "best_model": "relief-0",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "relief-4",
+          "worst_pct": 0.0
+        },
+        "v42": {
+          "bounded": 5,
+          "gaps": 5,
+          "median_gap_pct": 27.30591,
+          "median_ms": 1850.404,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      }
+    },
+    "highs": {
+      "bounded": 20,
+      "gaps": 20,
+      "median_gap_pct": 0.0,
+      "median_ms": 144.478,
+      "optimal": 20,
+      "point": 20,
+      "tight": 20,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "highs_bound": {
+      "loss": 19,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 1,
+      "win": 0
+    },
+    "highs_cost": {
+      "loss": 7,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 13,
+      "win": 0
+    },
+    "highs_delta": {
+      "best_model": "leases-1",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 20,
+      "worst_model": "relief-4",
+      "worst_pct": 9.228395
+    },
+    "improved_groups": [
+      "charging",
+      "filtration",
+      "relief"
+    ],
+    "lost": {
+      "bounded": [],
+      "optimal": [],
+      "point": [],
+      "tight": []
+    },
+    "median_gap_pct": {
+      "v41": 9.022195,
+      "v42": 3.330591
+    },
+    "models": 20,
+    "note": "Both cold runs must qualify. CLI claims replay exactly, HiGHS reports numerically. Median gap gate uses shared endpoints. Engine breakdown uses each own coverage. Separate timed batches under different load. No speed inference.",
+    "proofs": 34,
+    "regressions_over_one_pct": [],
+    "runs": {
+      "highs": {
+        "binary_sha256": null,
+        "engine": "highs",
+        "machine": "arm64",
+        "protocol_sha256": "e33375bcf536d85e3ac9ceb81c35fb80942c2185519f42d052d53069f408f46f",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v41": {
+        "binary_sha256": "3777b855fca4bb8e1cb6cb33954723f4da0dc548cbe69e775860441347d72e02",
+        "engine": "v41",
+        "machine": "arm64",
+        "protocol_sha256": "e33375bcf536d85e3ac9ceb81c35fb80942c2185519f42d052d53069f408f46f",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v42": {
+        "binary_sha256": "5a517054de82d40c03788c7098ad11e9e64802963027f58701ea7bc94c1878b0",
+        "engine": "v42",
+        "machine": "arm64",
+        "protocol_sha256": "e33375bcf536d85e3ac9ceb81c35fb80942c2185519f42d052d53069f408f46f",
+        "python": "3.10.10",
+        "system": "Darwin"
+      }
+    },
+    "sha256": {
+      "transfer-protocol.json": "e33375bcf536d85e3ac9ceb81c35fb80942c2185519f42d052d53069f408f46f",
+      "transfer-trials.jsonl.gz": "24017932834269abb03486dae0285a97427f16b2263b3f9f6573832085e7a21c",
+      "transfer.csv": "9b7261ba4a2a1af7d490df15a25d760fe38c9f098ee3f54b73ae03d9ad5a6849"
+    },
+    "shared_gaps": 20,
+    "shared_vs_highs": {
+      "shared": 20,
+      "v41": {
+        "median_pct": 0.0,
+        "within_one_pct": 16,
+        "worst_pct": 9.228395
+      },
+      "v42": {
+        "median_pct": 0.0,
+        "within_one_pct": 16,
+        "worst_pct": 9.228395
+      }
+    },
+    "trials": 120,
+    "v41": {
+      "bounded": 20,
+      "gaps": 20,
+      "median_gap_pct": 9.022195,
+      "median_ms": 1263.619,
+      "optimal": 0,
+      "point": 20,
+      "tight": 1,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "v41_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 6,
+      "win": 14
+    },
+    "v41_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 20,
+      "win": 0
+    },
+    "v41_delta": {
+      "best_model": "charging-0",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 20,
+      "worst_model": "relief-4",
+      "worst_pct": 0.0
+    },
+    "v42": {
+      "bounded": 20,
+      "gaps": 20,
+      "median_gap_pct": 3.330591,
+      "median_ms": 1395.329,
+      "optimal": 1,
+      "point": 20,
+      "tight": 5,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "version": "v42"
+  },
+  "latest_round": 42,
   "full": 12,
   "part": 31,
   "none": 16,

@@ -186,12 +186,18 @@ def render(lang, guide, report, families, dashboard):
     current, peer, known = trial['v39'], trial['highs'], trial['known']
     apps = release.support()
     candidate, rival, size = apps['v40'], apps['highs'], apps['models']
+    cover = release.cover()
+    a, b, h = (cover[k]['median_ms']/1000 for k in ('v41', 'v42', 'highs'))
     joint = release.recourse()
     base_time, joint_time, peer_time = (joint[k]['median_ms']/1000 for k in ('v40', 'v41', 'highs'))
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>RSI v42 · {t('Lower bounds on 20 new problems', '20 道新题的下界')} · 2 × 10 s</h3>
+      <p>{t(f'Cold-start medians were {a:.2f} s for v41, {b:.2f} s for v42 and {h:.2f} s for HiGHS in separate sessions. The number of models with a gap at most 1% rose from <b>{cover["v41"]["tight"]}/20</b> to <b>{cover["v42"]["tight"]}/20</b>. HiGHS reported {cover["highs"]["tight"]}/20.',
+            f'分批冷启动中位用时为 v41 {a:.2f} 秒、v42 {b:.2f} 秒、HiGHS {h:.2f} 秒。可证明差距不超过 1% 的题数从 <b>{cover["v41"]["tight"]}/20</b> 升至 <b>{cover["v42"]["tight"]}/20</b>，HiGHS 报告 {cover["highs"]["tight"]}/20。')}
+        <a href="#cover-study">{t('Compare four applications', '对照四类应用')} →</a></p>
       <h3>RSI v41 · {t('20 new applications', '20 道新应用题')} · 2 × 10 s</h3>
       <p>{t(f'Median times across separate sessions were {base_time:.2f} s for v40, {joint_time:.2f} s for v41 and {peer_time:.2f} s for HiGHS. Both CLI versions always delivered a plan and proved <b>0/20</b> optimal. HiGHS reported <b>20/20</b> optimal. The extra search is optional with <code>--joint</code>.',
             f'分批冷启动中位用时为 v40 {base_time:.2f} 秒、v41 {joint_time:.2f} 秒、HiGHS {peer_time:.2f} 秒。两版 CLI 都交付了全部方案，证明最优均为 <b>0/20</b>。HiGHS 报告最优 <b>20/20</b>。额外搜索需指定 <code>--joint</code>。')}

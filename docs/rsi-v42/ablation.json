@@ -1,0 +1,157 @@
+{
+  "all": {
+    "aggregate": {
+      "better_than_previous": 11,
+      "calls": 169,
+      "certificates": 32,
+      "median_change_pp": -11.833813,
+      "median_gap_pct": 5.65033,
+      "optimal": 3,
+      "tight": 8,
+      "wins": 27,
+      "worse_than_previous": 0
+    },
+    "models": 32,
+    "single": {
+      "better_than_previous": 27,
+      "calls": 155,
+      "certificates": 32,
+      "median_change_pp": -11.422943,
+      "median_gap_pct": 10.638015,
+      "optimal": 2,
+      "tight": 7,
+      "wins": 27,
+      "worse_than_previous": 0
+    },
+    "split": {
+      "better_than_previous": 26,
+      "calls": 1365,
+      "certificates": 32,
+      "median_change_pp": -13.272661,
+      "median_gap_pct": 4.602954,
+      "optimal": 5,
+      "tight": 10,
+      "wins": 29,
+      "worse_than_previous": 0
+    },
+    "v41": {
+      "better_than_previous": 0,
+      "median_change_pp": 0.0,
+      "median_gap_pct": 23.478969,
+      "optimal": 0,
+      "tight": 1,
+      "wins": 0,
+      "worse_than_previous": 0
+    }
+  },
+  "by_panel": {
+    "stress": {
+      "aggregate": {
+        "better_than_previous": 6,
+        "calls": 70,
+        "certificates": 12,
+        "median_change_pp": -18.253278,
+        "median_gap_pct": 12.480921,
+        "optimal": 0,
+        "tight": 0,
+        "wins": 12,
+        "worse_than_previous": 0
+      },
+      "models": 12,
+      "single": {
+        "better_than_previous": 12,
+        "calls": 63,
+        "certificates": 12,
+        "median_change_pp": -17.141325,
+        "median_gap_pct": 15.144247,
+        "optimal": 0,
+        "tight": 0,
+        "wins": 12,
+        "worse_than_previous": 0
+      },
+      "split": {
+        "better_than_previous": 12,
+        "calls": 670,
+        "certificates": 12,
+        "median_change_pp": -19.313538,
+        "median_gap_pct": 12.053973,
+        "optimal": 0,
+        "tight": 0,
+        "wins": 12,
+        "worse_than_previous": 0
+      },
+      "v41": {
+        "better_than_previous": 0,
+        "median_change_pp": 0.0,
+        "median_gap_pct": 35.978869,
+        "optimal": 0,
+        "tight": 0,
+        "wins": 0,
+        "worse_than_previous": 0
+      }
+    },
+    "transfer": {
+      "aggregate": {
+        "better_than_previous": 5,
+        "calls": 99,
+        "certificates": 20,
+        "median_change_pp": -8.140578,
+        "median_gap_pct": 2.134706,
+        "optimal": 3,
+        "tight": 8,
+        "wins": 15,
+        "worse_than_previous": 0
+      },
+      "models": 20,
+      "single": {
+        "better_than_previous": 15,
+        "calls": 92,
+        "certificates": 20,
+        "median_change_pp": -8.140578,
+        "median_gap_pct": 2.811746,
+        "optimal": 2,
+        "tight": 7,
+        "wins": 15,
+        "worse_than_previous": 0
+      },
+      "split": {
+        "better_than_previous": 14,
+        "calls": 695,
+        "certificates": 20,
+        "median_change_pp": -8.408408,
+        "median_gap_pct": 0.786966,
+        "optimal": 5,
+        "tight": 10,
+        "wins": 17,
+        "worse_than_previous": 0
+      },
+      "v41": {
+        "better_than_previous": 0,
+        "median_change_pp": 0.0,
+        "median_gap_pct": 9.754583,
+        "optimal": 0,
+        "tight": 1,
+        "wins": 0,
+        "worse_than_previous": 0
+      }
+    }
+  },
+  "diagnostic_only": true,
+  "guard_seconds": 30,
+  "passes": 6,
+  "prior_csv_sha256": {
+    "stress": "2d077b2b6bd57ab5515f9ccbcb59a5b37f31059d24504291df066270d7f29369",
+    "transfer": "fcd873d24377984f40cb17919d9859a0c3abfffae0c625056f5993d9307ad0c6"
+  },
+  "scope": "Each variant starts independently at the weaker v41 bound and worse verified cost. Retain the stronger of the old and proposed bounds. Wins compare to v41. Adjacent comparisons use the order v41, single, aggregate, split. Paired changes are percentage points versus v41. LP call counts can differ.",
+  "sha256": {
+    "ablation-trials.jsonl.gz": "581140b82b0b9b4e1dbd68e2b89828a7a3bcccebacc4fb9eb1e603eee09f961e",
+    "ablation.csv": "64926a9635b8daab3a9a9196694d31db63f60af37dd07ee6938839868ab0e236"
+  },
+  "sources": {
+    "ablation42.py": "4a6318288cb5545b345008c13494a769623c26cdabde59345faab22ba1afa3ab",
+    "cover42.py": "c7a5ecdf743202dc8bd57696b084a05902927bd6bdc703ef9e4c4cfb47e5db3c",
+    "separate42.py": "7a925dd65243d3c40ed76ac00928cd5270dbb4b07de3ac4cb8ca4d794f179924"
+  },
+  "trials": 96
+}

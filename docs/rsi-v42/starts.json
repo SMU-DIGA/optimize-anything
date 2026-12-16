@@ -1,0 +1,27 @@
+{
+  "calls_per_strategy": 55200,
+  "diagnostic_only": true,
+  "distinct": 12,
+  "mixed": {
+    "losses": 5,
+    "max_pct": 15.18774204411517,
+    "median_pct": 0.0,
+    "min_pct": -0.919570003885507,
+    "ties": 6,
+    "wins": 1
+  },
+  "models": 12,
+  "pool_calls": 107646,
+  "pool_points": 152,
+  "protocol_sha256": "8ace650fed147d05cf3a815ceff838b1a0081861c7ea299639c0ca1457703c1a",
+  "results_sha256": "756e4fdbf28705d4b30d11cb5c5f10aee161ed18d03b782e57ec04c1c1c89e00",
+  "slots": 48,
+  "swapped": {
+    "losses": 3,
+    "max_pct": 2.380952380952381,
+    "median_pct": 0.0,
+    "min_pct": -9.785932721712538,
+    "ties": 7,
+    "wins": 2
+  }
+}

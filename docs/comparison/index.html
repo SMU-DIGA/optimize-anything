@@ -8,6 +8,33 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">How close are we to COPT? &nbsp; / &nbsp; 2026-12-16 <span>· v38 regression panel · 193 models · 1,443 attempts · 10 s</span></div>
 <h1>LP coverage is close. Integer solutions need work.</h1><p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p></div>
+<div class="box" id="cover-study">
+      <div class="kicker">RSI v42 · Default CLI · 20 new synthetic models · 2×10 s</div>
+      <h3>Median certified gap <span>9.02% → <strong>3.33%</strong></span></h3>
+      <div class="cover-grid">
+        <div class="cover-bars">
+          <small>Median gap by application · v41 → v42 · lower is better</small>
+          <div><b>EV charging</b><span>10.33% → <strong>0.37%</strong></span>
+          <i aria-hidden="true"><i style="width:34.449%"></i><i style="width:1.226%"></i></i></div><div><b>Water treatment</b><span>5.56% → <strong>4.25%</strong></span>
+          <i aria-hidden="true"><i style="width:18.541%"></i><i style="width:14.165%"></i></i></div><div><b>Cloud storage</b><span>2.74% → <strong>2.74%</strong></span>
+          <i aria-hidden="true"><i style="width:9.147%"></i><i style="width:9.147%"></i></i></div><div><b>Relief transport</b><span>28.69% → <strong>27.31%</strong></span>
+          <i aria-hidden="true"><i style="width:95.649%"></i><i style="width:91.020%"></i></i></div>
+        </div>
+        <table aria-label="Results across both runs">
+          <thead><tr><th scope="col">Both runs</th>
+            <th scope="col">v41</th><th scope="col">v42</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">Plan delivered</th><td>20/20</td><td>20/20</td><td>20/20</td></tr><tr><th scope="row">Cost within 1% of HiGHS</th><td>16/20</td><td>16/20</td><td>Reference</td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>1/20</td><td>5/20</td><td>20/20</td></tr><tr><th scope="row">Optimal</th><td>0/20</td><td>1/20</td><td>20/20</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>Passed the frozen test</b> · Tighter lower bounds on 14 models. All 20 plan costs stayed the same. OA matched 13 HiGHS costs and paid more on 7. On relief-4 the premium reached 9.23%. HiGHS reports numerical optima. OA verifies exact rational certificates.</p>
+      <p>Own gap uses the cost and the solver’s own lower bound. On 20 previously seen MIPLIB models, four bounds improved. Two costs rose across cold launches, with differences already present before the new stage.
+          An equal-budget multi-start test on 12 earlier cases gave 1 win and 5 losses. It stays experimental.</p>
+      <p><a href="../rsi-v42/transfer.csv">New models ↓</a> ·
+        <a href="../rsi-v42/cli.csv">MIPLIB ↓</a> ·
+        <a href="../rsi-v42/ablation.csv">Components ↓</a> ·
+        <a href="../rsi-v42/starts.csv">Starts ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v42/README.md">Run and verify ↗</a></p>
+    </div>
 <section class="box" id="compare">
       <div class="bar"><h2>Share meeting each target in 10 seconds</h2>
       <div class="tabs" role="group" aria-label="Comparator"><button data-panel="copt" aria-controls="panel-copt" aria-pressed="true">COPT</button><button data-panel="highs" aria-controls="panel-highs" aria-pressed="false">HiGHS</button><button data-panel="best" aria-controls="panel-best" aria-pressed="false">Best observed</button></div></div>
@@ -51,9 +78,9 @@
         <tbody><tr><th scope="row">Plan delivered</th><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Cost within 1% of HiGHS</th><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>19/20<i aria-hidden="true" style="width:95.00%"></i></td><td>Reference</td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>1/20<i aria-hidden="true" style="width:5.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr><tr><th scope="row">Optimal</th><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>0/20<i aria-hidden="true" style="width:0.00%"></i></td><td>20/20<i aria-hidden="true" style="width:100.00%"></i></td></tr></tbody>
       </table>
       <p>Power dispatch, network capacity, irrigation and advertising. OA’s median certified gap was <b>9.75%</b>. On backbone-3, costs matched but OA’s bound left a 59.55% gap. HiGHS reports numerical optima. OA verifies rational certificates.</p>
-      <p><b>Prespecified test failed</b> · Neither cost nor bounds changed on the 20 new models. The default stays at v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.</p>
+      <p><b>Prespecified test failed</b> · Neither cost nor bounds changed on the 20 new models. v41 retained the default search from v40. Try <code>--joint</code> to adjust discrete choices and continuous quantities together.</p>
       <p><b>Separate comparisons</b> · On 12 targeted follow-up cases, 6 plans cost less. The largest premium over HiGHS fell (32.46% → 23.21%). Six reruns on that case each showed a 31.67% premium. On 20 earlier applications, 5 cost less and one more got a plan. On previously seen MIPLIB problems, 9 shared plans got worse.</p>
-      <p>On ten earlier mixed models, keeping response variables fixed improved 1 plan. Reoptimizing them improved 4. The next target is stronger lower bounds.</p>
+      <p>On ten earlier mixed models, keeping response variables fixed improved 1 plan. Reoptimizing them improved 4. v42 then targeted lower bounds.</p>
       <p><a href="../rsi-v41/transfer.csv">New cases ↓</a> ·
         <a href="../rsi-v41/stress.csv">Follow-up ↓</a> ·
         <a href="../rsi-v41/regression.csv">Regressions ↓</a> ·

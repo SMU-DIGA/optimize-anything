@@ -9,7 +9,9 @@ ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39'
           'v40': ('transfer.json', 'transfer.csv', 'transfer-protocol.json', 'strength.json',
                   'regression.json', 'regression.csv', 'ablation.json', 'ablation.csv'),
           'v41': ('transfer.json', 'transfer.csv', 'transfer-protocol.json',
-                  'regression.json', 'regression.csv', 'ablation.json', 'ablation.csv')}
+                  'regression.json', 'regression.csv', 'ablation.json', 'ablation.csv'),
+          'v42': ('transfer.json', 'transfer.csv', 'transfer-protocol.json', 'public.json', 'public.csv',
+                  'ablation.json', 'ablation.csv', 'starts.json', 'starts.csv', 'cli.json', 'cli.csv')}
 SUPPORT = DIRECTORY.with_name('rsi-v40')
 
 
@@ -50,6 +52,17 @@ def recourse():
             or data['highs_delta']['worst_model'] != 'backbone-4'
             or any(sum(data[e+'_cost'].values()) != n for e in ('v40', 'highs'))):
         raise ValueError('Review the v41 decision and cost comparisons')
+    return data
+
+
+def cover():
+    data = _transfer('v42', 'v41')
+    n = data['models']
+    if (not data['accepted'] or data['v41_cost']['tie'] != n
+            or data['v41_bound']['loss'] or data['shared_gaps'] != n
+            or data['highs_delta']['worst_model'] != 'relief-4'
+            or set(data['by_group']) != {'charging', 'filtration', 'leases', 'relief'}):
+        raise ValueError('Review the v42 results and interpretation')
     return data
 
 
@@ -157,6 +170,11 @@ def downloads(t, prefix):
         titles = labels
         if version == 'v38':
             titles += (t('Additional models', '新增模型'),)
+        elif version == 'v42':
+            titles += (t('MIPLIB summary', 'MIPLIB 汇总'), t('MIPLIB bounds', 'MIPLIB 下界'),
+                       t('Ablation summary', '消融汇总'), t('Components', '组件对照'),
+                       t('Starting plans', '多起点汇总'), t('Paired costs', '起点对照'),
+                       t('CLI summary', 'CLI 汇总'), t('CLI trials', 'CLI 复测'))
         elif version in ('v40', 'v41'):
             if version == 'v40':
                 titles += (t('Single-row enumeration', '单行穷举'),)
@@ -285,6 +303,26 @@ def _recourse_row(t, report):
         <span aria-hidden="true">↗</span></a>'''
 
 
+def _cover_row(t, report):
+    data = cover()
+    n, wins = data['models'], data['v41_bound']['win']
+    old, new = data['median_gap_pct']['v41'], data['median_gap_pct']['v42']
+    tight = data['v42']['tight']
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('New models · Certified gaps', '新题 · 可证明差距')}
+        <small class="oa-compact-note">{t('Stronger bounds · Within 1% · Median gap', '下界增强 · 差距 ≤ 1% · 中位差距')}</small></h3>
+        <span>{t('Stronger bounds', '下界增强')}</span><span>≤ 1%</span><span>{t('Median gap', '中位差距')}</span></div>
+      <a class="oa-row oa-proof" data-round="42" href="{report}#round-42">
+        <span class="oa-version">v42</span><span><b>{t('Lower bounds for switches and flows', '开关与流量联动的下界')}</b>
+        <small>{_decision(t, data)} · {t(f'Default CLI. Median gap {old:.2f}% → {new:.2f}%. Costs unchanged.',
+            f'默认启用。差距中位数 {old:.2f}% → {new:.2f}%，方案成本持平。')}</small></span>
+        <span class="oa-bar">{wins} / {n}
+          <span aria-hidden="true"><i style="width:{100*wins/n:.3f}%"></i></span></span>
+        <strong>{tight}</strong>
+        <span class="oa-cost">{new:.2f}%<small>{t('v41', '上轮')} {old:.2f}%</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
 def overview(t, report):
     data = study()
     rows = []
@@ -336,6 +374,7 @@ def overview(t, report):
     rows.append(_challenge_row(t, report))
     rows.append(_support_row(t, report))
     rows.append(_recourse_row(t, report))
+    rows.append(_cover_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -488,8 +527,8 @@ def _recourse_evidence(t):
     old, new = (data[e]['median_ms']/1000 for e in ('v40', 'v41'))
     return f'''<h3 id="round-41">v41 · {t('Joint integer and continuous moves', '联合调整整数选择和连续用量')}</h3>
       <p><strong>{_decision(t, data)}</strong> · {t(
-          f'All {n} new synthetic models had the same worst cost and weakest bound in v40 and v41. The CLI keeps v40 as the default. Use <code>--joint</code> on MPS models to enable the extra search tested here.',
-          f'在 {n} 道新合成题上，v41 和 v40 逐题的最差成本、最弱下界全部相同。CLI 默认保留 v40，求解 MPS 时加 <code>--joint</code> 可启用本轮测试的额外搜索。')}</p>
+          f'All {n} new synthetic models had the same worst cost and weakest bound in v40 and v41. v41 retained the v40 default search. Use <code>--joint</code> on MPS models to enable the extra search tested here.',
+          f'在 {n} 道新合成题上，v41 和 v40 逐题的最差成本、最弱下界全部相同。v41 保留了 v40 的默认搜索，求解 MPS 时加 <code>--joint</code> 可启用本轮测试的额外搜索。')}</p>
       <p>{t('The panel covers generator dispatch, network capacity, irrigation and media purchases. Each model has a known feasible plan and no external optimum. Each solver had two cold starts of 10 seconds per model.',
             '题组覆盖发电调度、网络容量、灌溉和广告采购。每题已知有可行方案，没有外部参考最优值。每个求解器每题冷启动两次，每次限时 10 秒。')}</p>
       <div class="table-wrap"><table id="v41-comparison">
@@ -507,6 +546,32 @@ def _recourse_evidence(t):
       <p><b>{t('What the algorithm proves', '算法能证明什么')}</b> · {t(
           'Within a block, the search merges partial choices with identical remaining row activities and keeps the lowest cost. If each residual row contains at most one adjustable variable, each bounded response can be optimized at a feasible endpoint. Lean proves optimality for exhaustive block search under these conditions. Truncation and LP refits can propose plans, with no global optimality guarantee.',
           '在局部变量组内，剩余约束中各行贡献完全相同的部分方案只保留最便宜的一个。若剩余每行至多含一个待调变量，且每个变量都有上下界，可在可行区间端点取到最低成本。Lean 证明了满足条件且搜索完整时的局部最优性。截断搜索和线性松弛重算用量只产生候选方案，不能据此断言全局最优。')}</p>'''
+
+
+def _cover_evidence(t):
+    data = cover()
+    before, after = (data[e]['median_gap_pct'] for e in ('v41', 'v42'))
+    base = DIRECTORY.with_name('rsi-v42')
+    ab = json.loads((base/'ablation.json').read_bytes())['all']
+    old = json.loads((base/'public.json').read_bytes())['all']
+    starts = json.loads((base/'starts.json').read_bytes())['mixed']
+    changes = ' → '.join(f'{ab[s]["median_gap_pct"]:.2f}%' for s in ('v41', 'single', 'aggregate', 'split'))
+    return f'''<h3 id="round-42">v42 · {t('Certified lower bounds for linked flows', '开关与流量联动的可核验下界')}</h3>
+      <p><strong>{_decision(t, data)}</strong> · {t(
+          f'The default CLI tightened {data["v41_bound"]["win"]} bounds across three of four new application groups. Median gap fell from {before:.2f}% to {after:.2f}%. All plan costs tied v41.',
+          f'默认 CLI 在四组新应用中有三组收紧了下界，合计 {data["v41_bound"]["win"]} 题。差距中位数从 {before:.2f}% 降至 {after:.2f}%。方案成本逐题与 v41 持平。')}</p>
+      <div class="table-wrap"><table id="v42-comparison">
+        <thead><tr><th>{t('Both runs', '两次均达标')}</th><th>v41</th><th>v42</th><th>HiGHS</th></tr></thead>
+        <tbody>{_application_rows(t, data, ('v41', 'v42', 'highs'))}</tbody>
+      </table></div>
+      <p>{t('The frozen test required stronger bounds on more cases than losses, gains in at least two groups, a lower median gap and no cost increase above 1%. Each earlier success in the table had to survive. HiGHS reports numerical results.',
+            '预设规则要求下界改善多于退步，覆盖至少两类题，差距中位数下降，单题成本涨幅不超过 1%，并逐题保留表中各项成功记录。HiGHS 按数值容差报告。')}</p>
+      <p>{t('Lean proves the rounding rule and how valid cuts combine with dual prices. Replay reconstructs each cut from the original rows, checks both sides of any split and keeps the weaker of the two child bounds. Model parsing and end-to-end program equivalence remain open.',
+            'Lean 证明了舍入规则，以及如何用对偶价格组合有效不等式。复验从原始行重建每条不等式，若有分支则两边都检查并取较弱下界。模型解析和完整程序等价仍未证明。')}</p>
+      <p>{t(f'With costs fixed on {ab["models"]} earlier cases, median gaps for the baseline, single rows, row aggregation and a further split were {changes}. These variants used different amounts of work.',
+            f'固定 {ab["models"]} 道旧题的成本，从基线到单行舍入、合并多行、再加一次分支，中位差距依次为 {changes}。三种方法的求解次数不同。')}</p>
+      <p>{t(f'On {old["models"]} earlier MIPLIB models the component applied to {old["eligible"]}, tightened {old["outcomes"]["stronger"]} bounds and added one. A separate equal-budget multi-start trial on 12 earlier models gave {starts["wins"]} win, {starts["ties"]} ties and {starts["losses"]} losses. It stays experimental.',
+            f'在 {old["models"]} 道 MIPLIB 旧题中，组件适用 {old["eligible"]} 题，改善 {old["outcomes"]["stronger"]} 题下界并新增 1 题下界。另在 12 道旧题上均分搜索预算给两个起点，{starts["wins"]} 胜 {starts["ties"]} 平 {starts["losses"]} 负，暂不启用。')}</p>'''
 
 
 def evidence(lang):
@@ -542,8 +607,8 @@ def evidence(lang):
       <h2>{t('Sparse MPS in the release CLI', 'Release 命令行中的稀疏 MPS 求解')}</h2>
       <p>{t('The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.',
           'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
-      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs and the synthetic v40–v41 panels require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
-          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划和 v40、v41 两组合成题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
+      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs and the synthetic v40–v42 panels require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
+          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划和 v40 至 v42 三组合成题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
       <p>{t(f'In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
           f'v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
@@ -558,5 +623,6 @@ def evidence(lang):
       {_challenge_evidence(t)}
       {_support_evidence(t)}
       {_recourse_evidence(t)}
+      {_cover_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

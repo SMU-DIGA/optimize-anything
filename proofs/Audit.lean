@@ -108,6 +108,36 @@ import OptimizeProofs
 #print axioms OptimizeProofs.BlockRecourse.upper_prune
 #print axioms OptimizeProofs.BlockRecourse.separation_family
 
+#print axioms OptimizeProofs.ResidualCover.residue_range
+#print axioms OptimizeProofs.ResidualCover.split_term
+#print axioms OptimizeProofs.ResidualCover.split_row
+#print axioms OptimizeProofs.ResidualCover.round_integer
+#print axioms OptimizeProofs.ResidualCover.mir
+#print axioms OptimizeProofs.ResidualCover.cap_formula
+#print axioms OptimizeProofs.ResidualCover.capacity_cover
+#print axioms OptimizeProofs.ResidualCover.flow_cap
+#print axioms OptimizeProofs.ResidualCover.integer_term
+#print axioms OptimizeProofs.ResidualCover.positive_link
+#print axioms OptimizeProofs.ResidualCover.negative_link
+#print axioms OptimizeProofs.ResidualCover.keep_slack
+#print axioms OptimizeProofs.ResidualCover.drop_negative
+#print axioms OptimizeProofs.ResidualCover.fixed_credit
+#print axioms OptimizeProofs.ResidualCover.reflect_valid
+#print axioms OptimizeProofs.ResidualCover.fixed_negative
+#print axioms OptimizeProofs.ResidualCover.combine_valid
+#print axioms OptimizeProofs.ResidualCover.projected_mir
+#print axioms OptimizeProofs.ResidualCover.back_eq
+#print axioms OptimizeProofs.ResidualCover.isolate
+#print axioms OptimizeProofs.ResidualCover.isolate_gate
+#print axioms OptimizeProofs.ResidualCover.integer_cap
+#print axioms OptimizeProofs.ResidualCover.signed_row
+#print axioms OptimizeProofs.ResidualCover.aggregate
+#print axioms OptimizeProofs.ResidualCover.dual_bound
+#print axioms OptimizeProofs.ResidualCover.separation_family
+#print axioms OptimizeProofs.ResidualCover.expanded_valid
+#print axioms OptimizeProofs.ResidualCover.augmented_bound
+#print axioms OptimizeProofs.ResidualCover.split_bound
+
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
 #print axioms OptimizeProofs.CutPacking.verify_sound

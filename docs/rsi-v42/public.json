@@ -1,0 +1,121 @@
+{
+  "all": {
+    "added": [
+      "qiu"
+    ],
+    "disposition": {
+      "basis_limits": 34,
+      "eligible": 20,
+      "input_rejected": 1,
+      "no_link": 6,
+      "not_mixed": 35,
+      "reference_conflict": 1
+    },
+    "eligible": 20,
+    "eligible_gap": {
+      "after_pct": 14.285714,
+      "before_pct": 16.664994,
+      "shared": 17
+    },
+    "gap": {
+      "after_pct": 35.513648,
+      "before_pct": 37.5,
+      "shared": 62
+    },
+    "models": 97,
+    "outcomes": {
+      "first": 1,
+      "late": 1,
+      "none": 13,
+      "skipped": 77,
+      "stronger": 4,
+      "weaker": 1
+    },
+    "proposals": 6,
+    "stronger": [
+      "aflow30a",
+      "k16x240b",
+      "r50x360",
+      "ran13x13"
+    ]
+  },
+  "diagnostic_only": true,
+  "method": "One separate42.propose call per eligible model. No CLI rerun or speed ranking. Keep v41 worst cost and the greater of its weakest bound and an on-time replayed proposal. Compare median 100*(cost-bound)/max(1,abs(cost)) only on previously bounded plans with a reference optimum. neos-1223462 remains listed and unscored due to the exact decimal conflict. Reference tolerance 1e-6 times max(1,abs(reference)). Input and replay are outside the call cap.",
+  "panels": {
+    "dev55": {
+      "added": [
+        "qiu"
+      ],
+      "disposition": {
+        "basis_limits": 19,
+        "eligible": 20,
+        "no_link": 6,
+        "not_mixed": 10
+      },
+      "eligible": 20,
+      "eligible_gap": {
+        "after_pct": 14.285714,
+        "before_pct": 16.664994,
+        "shared": 17
+      },
+      "gap": {
+        "after_pct": 20.09118,
+        "before_pct": 24.070786,
+        "shared": 40
+      },
+      "models": 55,
+      "outcomes": {
+        "first": 1,
+        "late": 1,
+        "none": 13,
+        "skipped": 35,
+        "stronger": 4,
+        "weaker": 1
+      },
+      "proposals": 6,
+      "stronger": [
+        "aflow30a",
+        "k16x240b",
+        "r50x360",
+        "ran13x13"
+      ]
+    },
+    "prior42": {
+      "added": [],
+      "disposition": {
+        "basis_limits": 15,
+        "input_rejected": 1,
+        "not_mixed": 25,
+        "reference_conflict": 1
+      },
+      "eligible": 0,
+      "eligible_gap": {
+        "after_pct": null,
+        "before_pct": null,
+        "shared": 0
+      },
+      "gap": {
+        "after_pct": 46.23029,
+        "before_pct": 46.23029,
+        "shared": 22
+      },
+      "models": 42,
+      "outcomes": {
+        "skipped": 42
+      },
+      "proposals": 0,
+      "stronger": []
+    }
+  },
+  "seconds_per_call": 1.25,
+  "sha256": {
+    "public-trials.jsonl.gz": "01452d7ccd7157ec10a5e68f6c7150ca1be977d929a52c60371db573da98509c",
+    "public.csv": "2d7b8eb78cf25989f602007c27e779e9903c89a507bf66a83a0d5335ef5d8b5b",
+    "v41/regression.csv": "1cda1443b09c1cca7616f2ea6bdf070c56c136e34bcc951de54ebd381c6013ce"
+  },
+  "source_sha256": {
+    "cover42.py": "c7a5ecdf743202dc8bd57696b084a05902927bd6bdc703ef9e4c4cfb47e5db3c",
+    "separate42.py": "7a925dd65243d3c40ed76ac00928cd5270dbb4b07de3ac4cb8ca4d794f179924"
+  },
+  "version": "v42"
+}

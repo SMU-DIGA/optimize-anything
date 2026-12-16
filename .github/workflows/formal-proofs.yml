@@ -16,6 +16,7 @@ on:
       - 'crates/solver-core/src/lib.rs'
       - 'crates/solver-core/src/rational.rs'
       - 'tools/rsi/advance/block41.py'
+      - 'tools/rsi/advance/cover42.py'
       - 'tools/rsi/advance/large.py'
       - 'tools/rsi/advance/loader.py'
       - 'tools/rsi/advance/rowproof40.py'
@@ -41,6 +42,7 @@ on:
       - 'crates/solver-core/src/lib.rs'
       - 'crates/solver-core/src/rational.rs'
       - 'tools/rsi/advance/block41.py'
+      - 'tools/rsi/advance/cover42.py'
       - 'tools/rsi/advance/large.py'
       - 'tools/rsi/advance/loader.py'
       - 'tools/rsi/advance/rowproof40.py'
@@ -83,6 +85,8 @@ jobs:
         run: python3 -S tests/proofs/row_support_smoke.py
       - name: Compare Lean response endpoints and activity keys with Python and enumeration
         run: python3 -S tests/proofs/block_recourse_smoke.py
+      - name: Compare residual cover rounding in Lean and Python
+        run: python3 -S tests/proofs/residual_cover_smoke.py
       - name: Check JSON reductions, rejection cases and altered input
         run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs
