@@ -37,7 +37,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 **为什么最优值是 9？** 每天的处理量满足 `x + y ≤ 4` 吨，机器工时满足 `2x + y ≤ 5` 小时。两式相加可得 `3x + 2y ≤ 9`。生产甲 1 吨、乙 3 吨，恰好达到上界。目标单位是千元，每日最大利润为 9,000 元。这里假设产量允许小数，所有产品都能售出。
 
-[在网页上调整机器工时](https://smu-diga.github.io/optimize-anything/zh.html#example) · [查看全部 10 个输入文件](examples/) · [安装命令行工具](docs/guide.zh-CN.md)
+[在网页上调整机器工时](https://smu-diga.github.io/optimize-anything/zh.html#example) · [查看全部 12 个输入文件](examples/) · [安装命令行工具](docs/guide.zh-CN.md)
 
 ## 从一句需求开始
 
@@ -61,13 +61,19 @@ cargo build --locked -p optimize-cli --bin oa
 | 混合整数线性规划（MILP） | 64 个变量，128 条显式约束 | [项目选择](examples/projects.json)、[设施选址](examples/facility.json) |
 | 凸二次规划 | 8 个变量，KKT 路径最多 64 条标准化约束，含变量界 | [资源分配](examples/quadratic.json) |
 | 有界多项式优化 | 8 个变量，64 条约束，总次数 8 | [非凸目标函数](examples/nonconvex.json)、[整数二次规划](examples/integer-quadratic.json) |
-| 组合优化 | 背包 64 件物品，指派 8 × 8，旅行商 2–7 个城市 | [背包](examples/knapsack.json)、[指派](examples/assignment.json)、[旅行商](examples/tsp.json) |
+| 背包与指派 | 背包 64 件物品，指派最大 8 × 8 | [背包](examples/knapsack.json)、[指派](examples/assignment.json) |
+| 旅行商（TSP） | 2–7 城可用有向距离，8–150 城要求对称非负整数距离 | [四城](examples/tsp.json)、[十城](examples/tour.json) |
+| 容量受限车辆路径（CVRP） | 单仓库，1–256 个客户，车辆容量相同，车辆数不限 | [仓库配送](examples/cvrp.json) |
 
-**从源码构建的 `oa` 已默认启用 RSI v1–v5。** 新版加快了精确枢轴运算，在整数分支间复用线性松弛，尝试更多可行点，并自动识别符合条件的 0–1 背包模型。[与合入前的 CLI 逐题对照](docs/rsi.md#命令行集成)，240 道生成的背包题中，证明最优的题数从 183 增至 205。输入上限和证书检查器保持不变。
+**当前 Release 构建默认使用从 RSI v1–v23 中选取并移植的 Rust 算法。** 在原有精确枢轴运算、整数分支复用和背包搜索的基础上，新增了 LP 最优证书恢复、整数解修复与界核验，以及两类路线搜索。求解和复验均可离线运行。可按[使用指南](docs/guide.zh-CN.md#路线求解与复验)试跑路线示例。
 
 在 `solve --json` 的结果中同时检查 `verification.accepted` 和 `verification.claim`。使用 `verify --json` 时，这两个字段位于顶层。可行证书可能没有最优界，已认证误差可以量化还剩多少不确定性。超时不能证明问题不可行。目前仍需信任 Rust 检查器的实现，完整代码尚未通过形式化验证。
 
 ## 评测与局限
+
+### 当前命令行实测
+
+在同一批生成的测试题上，与已集成 v1–v5 的 CLI 相比，稀疏有界 LP 证明最优的题数从 **12/30 增至 30/30**，MILP 从 **40/80 增至 80/80**。另测两组公开路线题。40 道 TSPLIB 题中，33 道达到参考值，15 道独立证明最优。54 道 XML100 车辆路径题中，21 道达到参考值，尚无最优证明。[集成范围与复验方法](docs/rsi.md#命令行集成) · [逐题数据](docs/rsi-history/native-release.csv)
 
 ### 早期产品能力与商业求解器对照
 
@@ -101,7 +107,7 @@ cargo build --locked -p optimize-cli --bin oa
 - **[第 9 轮](docs/rsi-v9/README.zh-CN.md)** 在 60 道带显式变量界的新线性规划题上将最优证明从 12 份增至 60 份，对照为上一版 LP 算法 v6。27 道小型 Netlib 题补齐了剩余 9 份证明。三方均解出这 27 题，[同场中位求解耗时](docs/rsi-v9/results.csv)为 v9 98.2 毫秒、COPT 77.0 毫秒、HiGHS 66.4 毫秒。
 - **[第 8 轮](docs/rsi-v8/README.zh-CN.md)** 在 20 道新整数装填题上将最优证明从 8 份提高到 19 份。只有 1 题同时改善了解。全部尝试的求解中位耗时从 202 增至 295 毫秒，6 道公开 MIPLIB 题仍只证明了 1 题最优。查看[规模曲线](docs/rsi-v8/curves.zh-CN.svg)。
 - **[第 7 轮](docs/rsi-v7/README.zh-CN.md)** 实验版在 6 道 MIPLIB 2017 题上均给出可核验的解和下界，1 道证明最优。在 60 道合成整数规划上，证明最优的题数从 32 增至 46。可查看[同机对照](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-7)或用 Lean [复验一个尚有差距的解](docs/rsi-v7/example.lean)。
-- **[第 6 轮](docs/rsi-v6/README.zh-CN.md)** 在 27 道小型 Netlib 线性规划上将证明最优的题数从 4 增至 18。全部 31 道公开题中，v6 交出 22 个可核验的解，COPT 和 HiGHS 各 31 个。4 道 MIP 仍只证明了可行性。可查看[同机对照和规模曲线](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-6)或用 Lean [复验一道合成 LP](docs/rsi-v6/example.lean)。正式 CLI 未变。
+- **[第 6 轮](docs/rsi-v6/README.zh-CN.md)** 在 27 道小型 Netlib 线性规划上将证明最优的题数从 4 增至 18。全部 31 道公开题中，v6 交出 22 个可核验的解，COPT 和 HiGHS 各 31 个。4 道 MIP 仍只证明了可行性。可查看[同机对照和规模曲线](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-6)或用 Lean [复验一道合成 LP](docs/rsi-v6/example.lean)。
 - **[第 5 轮](docs/rsi-v5/README.zh-CN.md)** 在 180 道新生成的 0–1 背包题上测试专用搜索，证明最优的题数从 133 增至 145。全部 180 题都达到了参考最优值，其中 35 题仍缺少最优性证明。可查看[规模曲线](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html#round-5)或用 Lean [复验一道题](docs/rsi-v5/example.lean)。
 
 <details>
@@ -109,7 +115,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 - **第 4 轮**用上述 11 份 MPS 单独对比 v3 与 v4。[返回核验可行解的题数](docs/scaling/commercial/round4.csv)从 3 增至 5。两个新增整数解比公开最小值分别高 3.93% 和 7.68%。达到参考值的仍为 2/11，精确最优证书仍为 1/11。余下 6 道失败题都是线性规划。
 - 在[早期 RSI 实验](docs/rsi.md)中，与 v3 相比，v4 在 45 道回归题上的总耗时下降 29.44% 和 27.97%。按[默认 CLI 参数](docs/rsi-defaults-v4.csv)直接与当时的产品版比较，耗时下降 55.62% 和 54.70%，约 96% 的净节省来自 4 道 MIPLIB 3 题。
-- [五条分领域实验路线](docs/rsi-tracks/README.zh-CN.md)共评测 211 个条目。29 道有界多项式题中，全局最优证明由 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，只有 3 道有最优证明。实验版还在 14 道超过命令行版本输入上限的组合题上给出了可核验解。
+- [五条分领域实验路线](docs/rsi-tracks/README.zh-CN.md)共评测 211 个条目。29 道有界多项式题中，全局最优证明由 3 道增至 22 道。单看新增的 9 道 MINLPLib 和 CUTEst 题，只有 3 道有最优证明。实验版还在 14 道超过当时命令行版本输入上限的组合题上给出了可核验解。
 - 组合优化实验包括[旅行商、指派与背包](docs/rsi-tracks/README.zh-CN.md)、[项目调度](docs/rsi-validation/README.zh-CN.md)和[车辆路径](docs/benchmarks/cvrp/README.zh-CN.md)。各自按问题特点衡量解质量与计算开销，参见车辆路径的[质量与耗时曲线](docs/benchmarks/cvrp/coverage.zh-CN.svg)。
 
 </details>

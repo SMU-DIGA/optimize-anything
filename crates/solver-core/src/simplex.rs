@@ -6,6 +6,8 @@
 //! Slack reduced costs recover multipliers for the original canonical rows.
 //! Nonnegativity reduced costs are transferred to the existing lower-bound rows,
 //! restoring the free-variable certificate A^T y = c (or 0 for Farkas).
+mod recovery;
+
 use crate::{
     dot, parse_vector, validate_model, CanonicalModel, Certificate, ErrorKind,
     InfeasibilityCertificate, Model, ModelError, PivotRule, Rational, SolveResult,
@@ -30,6 +32,16 @@ pub(crate) fn solve(
         run
     };
     let outcome = backend(model, max_iterations, rule, cancellation, &mut result);
+    // Only a continuous LP with unused pivots can try a different basis. The
+    // exact search and this recovery attempt share one iteration counter.
+    if matches!(&outcome, Err(e) if e.kind == ErrorKind::ArithmeticLimit)
+        && result.iterations < max_iterations
+        && !cancellation_requested(cancellation)
+        && model.variables.iter().all(|v| v.kind == "continuous")
+        && recovery::recover(model, max_iterations, cancellation, &mut result).is_some()
+    {
+        return finish_search(result, Ok(()), cancellation);
+    }
     finish_search(result, outcome, cancellation)
 }
 

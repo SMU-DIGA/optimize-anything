@@ -89,10 +89,10 @@ def render(lang, plan):
          progress(lp['fresh'], goals['lp_proved'], lp['n']),
          t('Netlib optima proved within 10 seconds', 'Netlib 题 10 秒内证明最优')),
         (t('Ship the gains in the product', '把成果交付到产品'),
-         t('Source builds of <code>oa</code> now include RSI v1–v5. Next, port the v9 LP certificates and v11–v12 integer methods to Rust, '
-           'keep independent verification and publish the first binary release.',
-           '从源码构建的 <code>oa</code> 已包含 RSI v1–v5。接下来将 v9 的线性规划证书和 v11、v12 的整数规划方法移植到 Rust，'
-           '保留独立核验，并发布首个二进制版本。'),
+         t('The <code>oa</code> Release build now recovers LP proofs, checks integer bounds and solves tours and vehicle routes in Rust. '
+           'Next, support larger integer models and test the first public binaries on all four platforms.',
+           '<code>oa</code> 的 Release 构建已用 Rust 实现线性规划证书恢复、整数界核验、旅行商和车辆路径求解。'
+           '接下来扩大整数规划规模，并在四个平台上测试首批公开安装包。'),
          f'{columns} → {goals["product_columns"]:,}',
          t('integer-program variables the product accepts', '产品可接受的整数规划变量数')),
         (t('Make RSI a closed loop', '让 RSI 自动闭环'),

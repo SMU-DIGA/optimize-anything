@@ -37,7 +37,7 @@ The last command rechecks the exported model and its evidence without searching 
 
 **Why 9?** Daily processing allows `x + y ≤ 4` tonnes. Machine time requires `2x + y ≤ 5` hours. Add the constraints to get `3x + 2y ≤ 9`. Producing one tonne of A and three of B reaches that bound. Each objective unit is ¥1,000, so daily profit is ¥9,000. This assumes fractional production and that every tonne sells.
 
-[Adjust the machine hours in the interactive example](https://smu-diga.github.io/optimize-anything/#example) · [See all ten input files](examples/) · [Install the CLI](docs/guide.md)
+[Adjust the machine hours in the interactive example](https://smu-diga.github.io/optimize-anything/#example) · [See all 12 input files](examples/) · [Install the CLI](docs/guide.md)
 
 ## Start with a question
 
@@ -61,13 +61,19 @@ All variables need finite bounds. The CLI accepts files up to 8 MiB. Input limit
 | Mixed-integer linear programming (MILP) | 64 variables, 128 explicit rows | [Project selection](examples/projects.json), [facility location](examples/facility.json) |
 | Convex quadratic programming | 8 variables, 64 normalized rows including bounds on the KKT path | [Resource allocation](examples/quadratic.json) |
 | Bounded polynomial optimization | 8 variables, 64 constraints, total degree 8 | [Nonconvex objective](examples/nonconvex.json), [integer quadratic](examples/integer-quadratic.json) |
-| Combinatorial optimization | 64 knapsack items, 8 × 8 assignment, 2–7 cities for TSP | [Knapsack](examples/knapsack.json), [assignment](examples/assignment.json), [traveling salesperson](examples/tsp.json) |
+| Knapsack and assignment | 64 knapsack items, up to 8 × 8 assignments | [Knapsack](examples/knapsack.json), [assignment](examples/assignment.json) |
+| Traveling salesperson (TSP) | Directed distances for 2–7 cities, symmetric nonnegative integer distances for 8–150 cities | [Four cities](examples/tsp.json), [ten cities](examples/tour.json) |
+| Capacitated vehicle routing (CVRP) | One depot, 1–256 customers, equal vehicle capacities, no fleet limit | [Depot deliveries](examples/cvrp.json) |
 
-**RSI v1–v5 now run by default in `oa` built from source.** The solver uses faster exact pivots, reuses LPs across integer branches, tries more feasible points and automatically recognizes eligible 0–1 knapsacks. In a [comparison with the previous CLI](docs/rsi.en.md#cli-integration), verified knapsack optima rose from 183 to 205 on 240 generated models. The input limits and certificate checker are unchanged.
+**The current Release build runs selected methods from RSI v1–v23 by default in Rust.** It builds on faster exact pivots, LP reuse across branches and specialized knapsack search. It now recovers LP optimality certificates, repairs integer solutions, checks integer bounds and solves two routing problems. Solving and verification run offline. [Try the routing examples](docs/guide.md#solve-and-verify-routes).
 
 Read `verification.accepted` **and** `verification.claim` in `solve --json`, or `accepted` and `claim` in `verify --json`. A checked feasible point may have no certified bound. A certified gap quantifies remaining uncertainty. A timeout alone tells you nothing about infeasibility. The Rust checker is part of the trusted implementation. Its full implementation has not been formally verified.
 
 ## Evidence and current limits
+
+### Current CLI results
+
+On the same generated models, verified optima rose from **12/30 to 30/30** for sparse bounded LPs and from **40/80 to 80/80** for MILPs compared with the v1–v5 CLI. On public routing problems, the build matched 33 of 40 TSPLIB reference costs and independently proved 15 optima. It matched 21 of 54 XML100 vehicle routing costs and proved none optimal. [Integration and verification methods](docs/rsi.en.md#cli-integration) · [Per-model data](docs/rsi-history/native-release.csv)
 
 ### Earlier product results and commercial comparisons
 
@@ -100,8 +106,8 @@ The rounds below include generated tests, scored separately from public benchmar
 - **[Round 10](docs/rsi-v10/README.md)** improved four of six MIPLIB solutions and tightened three lower bounds. Median solve time on the six rose from 307.6 to 970.7 ms. Both versions proved only one optimum. Both versions proved 20/20 new multicover cases, missing the target of four extra proofs. [Compare bounds with COPT and HiGHS](docs/rsi-v10/bounds.csv) or see the [separate stress test](docs/rsi-v10/stress/results.csv), where proved optima rose from 2/20 to 18/20.
 - **[Round 9](docs/rsi-v9/README.md)** proved 60/60 new bounded LPs, up from 12 for the previous LP method, v6. It closed the remaining 9 gaps on 27 small Netlib LPs. [Matched median solve times](docs/rsi-v9/results.csv) were 98.2 ms for v9, 77.0 ms for COPT and 66.4 ms for HiGHS. All three returned checked points on all 27.
 - **[Round 8](docs/rsi-v8/README.md)** raised proven optima from 8 to 19 on 20 new integer packing problems. Only one new proof came with a better solution. Median solve time across all attempts rose from 202 to 295 ms. The six public MIPLIB cases still have one proven optimum. [See the scaling curves](docs/rsi-v8/curves.svg).
-- **[Round 7](docs/rsi-v7/README.md)** produced checked solutions and lower bounds on six MIPLIB 2017 models, with one proven optimum. On 60 generated integer programs, verified optima rose from 32 to 46. [Compare the solvers](https://smu-diga.github.io/optimize-anything/docs/rsi.html#round-7) and [verify an open gap in Lean](docs/rsi-v7/example.lean). These changes remain experimental.
-- **[Round 6](docs/rsi-v6/README.md)** raised exact optima from 4 to 18 on 27 small Netlib LPs. On all 31 public models, v6 returned 22 checked solutions against 31 each for COPT and HiGHS. The four MIPs still have feasibility proofs only. [Compare results and scaling](https://smu-diga.github.io/optimize-anything/docs/rsi.html#round-6) or [replay a generated LP in Lean](docs/rsi-v6/example.lean). The product CLI is unchanged.
+- **[Round 7](docs/rsi-v7/README.md)** produced checked solutions and lower bounds on six MIPLIB 2017 models, with one proven optimum. On 60 generated integer programs, verified optima rose from 32 to 46. [Compare the solvers](https://smu-diga.github.io/optimize-anything/docs/rsi.html#round-7) and [verify an open gap in Lean](docs/rsi-v7/example.lean).
+- **[Round 6](docs/rsi-v6/README.md)** raised exact optima from 4 to 18 on 27 small Netlib LPs. On all 31 public models, v6 returned 22 checked solutions against 31 each for COPT and HiGHS. The four MIPs still have feasibility proofs only. [Compare results and scaling](https://smu-diga.github.io/optimize-anything/docs/rsi.html#round-6) or [replay a generated LP in Lean](docs/rsi-v6/example.lean).
 - **[Round 5](docs/rsi-v5/README.md)** tested an experimental 0–1 knapsack search on 180 fresh synthetic problems. Verified optima rose from 133 to 145. All 180 solutions matched the reference value, leaving 35 without an optimality proof. See the [scaling curves](https://smu-diga.github.io/optimize-anything/docs/rsi.html#round-5) and [replay a proof in Lean](docs/rsi-v5/example.lean).
 
 <details>
@@ -109,7 +115,7 @@ The rounds below include generated tests, scored separately from public benchmar
 
 - **Round 4** used the same 11 MPS files in a separate v3/v4 comparison. [Verified feasible points](docs/scaling/commercial/round4.csv) increased from 3 to 5. Both new integer points missed the published minimum, by 3.93% and 7.68%. Reference matches stayed at 2/11 and exact optimality proofs at 1/11. The six remaining failures were all linear programs.
 - In the [original RSI experiments](docs/rsi.en.md), v4 cut total time on the 45-case regression by 29.44% and 27.97% compared with v3. With [default CLI settings](docs/rsi-defaults-v4.csv), v4 used 55.62% and 54.70% less time than the original CLI. Four MIPLIB 3 cases accounted for about 96% of the net savings.
-- [Five experimental tracks](docs/rsi-tracks/README.md) now cover 211 evaluation entries. On 29 bounded polynomials the number of global optimality proofs rose from 3 to 22. Only 3 of the 9 added MINLPLib and CUTEst cases have such proofs. The lab also verified solutions on 14 discrete inputs larger than the CLI accepts.
+- [Five experimental tracks](docs/rsi-tracks/README.md) now cover 211 evaluation entries. On 29 bounded polynomials the number of global optimality proofs rose from 3 to 22. Only 3 of the 9 added MINLPLib and CUTEst cases have such proofs. The lab also verified solutions on 14 discrete inputs larger than the CLI accepted at the time.
 - Combinatorial studies cover [TSP, assignment and knapsack](docs/rsi-tracks/README.md), [project scheduling](docs/rsi-validation/README.md) and [vehicle routing](docs/benchmarks/cvrp/README.md). Each uses its own quality and cost measures, including [quality versus runtime](docs/benchmarks/cvrp/coverage.svg) for routing.
 
 </details>

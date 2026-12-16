@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Exercise native v20–v23 routes, certificate replay and the original small TSP path."""
+from copy import deepcopy
+from functools import lru_cache
+from itertools import combinations, islice, permutations
+import json
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+BINARY = Path(os.environ.get('OA_BIN', ROOT / 'target/debug/oa')).resolve()
+
+
+def example(name):
+    return json.loads((ROOT / 'examples' / f'{name}.json').read_text())
+
+
+def tsp(matrix):
+    return dict(kind='combinatorial', model=dict(
+        type='traveling_salesperson', name='tour',
+        cities=[str(i) for i in range(len(matrix))],
+        distances=[list(map(str, row)) for row in matrix]))
+
+
+def optimum(model, d):
+    n = len(d)
+    if model['type'] == 'traveling_salesperson':
+        return min(sum(d[a][b] for a, b in zip((0,) + route, route + (0,)))
+                   for route in permutations(range(1, n)))
+    # Enumerate every remaining customer, both continuing the current route
+    # and returning to the depot first. No triangle inequality is assumed.
+    q, cap = model['demands'], model['capacity']
+
+    @lru_cache(None)
+    def visit(at, load, remaining):
+        if not remaining:
+            return d[at][0]
+        best = float('inf')
+        for i in remaining:
+            tail = remaining - {i}
+            if load + q[i] <= cap:
+                best = min(best, d[at][i] + visit(i, load + q[i], tail))
+            if at:
+                best = min(best, d[at][0] + d[0][i] + visit(i, q[i], tail))
+        return best
+
+    return visit(0, 0, frozenset(range(1, n)))
+
+
+class RouteTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = Path(tmp.name)
+
+    def invoke(self, command, obj, reject=False):
+        path = self.work / 'input.json'
+        path.write_text(json.dumps(obj))
+        args = [BINARY, command, path, '--json']
+        proof = self.work / 'proof.json'
+        if command == 'solve':
+            proof.unlink(missing_ok=True)
+            args.extend(['--output', proof])
+        run = subprocess.run(args, cwd=self.work, text=True, capture_output=True, timeout=30)
+        self.assertEqual(run.returncode, int(reject), (run.stdout[:400], run.stderr))
+        if reject:
+            if command == 'solve':
+                self.assertFalse(proof.exists())
+            if run.stdout.strip():
+                rejected = json.loads(run.stdout)
+                self.assertFalse(rejected['accepted'])
+                self.assertEqual(rejected['claim'], 'unverified')
+            return
+        out = json.loads(run.stdout)
+        if command == 'solve':
+            self.assertEqual(out['bundle'], json.loads(proof.read_text()))
+            self.assertEqual(out['bundle']['problem'], obj)
+        return out
+
+    def checked(self, problem, expected=None):
+        model = problem['model']
+        solved = self.invoke('solve', problem)
+        bundle, result = solved['bundle'], solved['result']
+        replay = self.invoke('verify', bundle)
+        for key in ('routes', 'solution', 'objective', 'global_bound', 'absolute_gap'):
+            self.assertEqual(replay[key], result[key])
+        d = [list(map(int, row)) for row in model['distances']]
+        routes = replay['routes']
+        visits, cost, successor = [], 0, [0] * (len(d) - 1)
+        for route in routes:
+            self.assertGreaterEqual(len(route), 3)
+            self.assertEqual((route[0], route[-1]), (0, 0))
+            visits.extend(route[1:-1])
+            for i, j in zip(route, route[1:]):
+                cost += d[i][j]
+                if i:
+                    successor[i - 1] = j
+        self.assertEqual(sorted(visits), list(range(1, len(d))))
+        if model['type'] == 'vehicle_routing':
+            self.assertEqual(result['algorithm'], 'capacitated_vehicle_routing')
+            self.assertEqual(replay['solution'], list(map(str, successor)))
+            for route in routes:
+                self.assertLessEqual(sum(model['demands'][i] for i in route), model['capacity'])
+        else:
+            self.assertEqual(result['algorithm'], 'symmetric_tsp_one_tree')
+            self.assertEqual(len(routes), 1)
+            self.assertEqual(replay['solution'], list(map(str, routes[0][:-1])))
+        exact = optimum(model, d) if expected is None else expected
+        bound = int(replay['global_bound'])
+        self.assertLessEqual(0, bound)
+        self.assertLessEqual(bound, exact)
+        self.assertLessEqual(exact, cost)
+        self.assertEqual(replay['objective'], str(cost))
+        self.assertEqual(replay['absolute_gap'], str(cost - bound))
+        for v in (solved['verification'], replay):
+            self.assertTrue(v['accepted'])
+            self.assertEqual(v['claim'], 'exact_integer_optimal' if bound == cost else 'certified_global_gap')
+        return bundle
+
+    def tamper(self, bundle, **changes):
+        fake = deepcopy(bundle)
+        fake['evidence']['certificate'].update(changes)
+        self.invoke('verify', fake, reject=True)
+
+    def test_legacy_and_large_tours(self):
+        # An asymmetric fractional distance remains valid for the small MILP.
+        legacy = self.invoke('solve', tsp([[0, '1/2'], [3, 0]]))
+        self.assertEqual(legacy['bundle']['evidence']['type'], 'reduced_linear')
+        self.assertEqual(self.invoke('verify', legacy['bundle'])['objective'], '7/2')
+        directed = [[0 if i == j else 1 + ((j - i - 1) % 7) for j in range(7)] for i in range(7)]
+        legacy = self.invoke('solve', tsp(directed))
+        self.assertEqual(legacy['bundle']['evidence']['type'], 'reduced_linear')
+        self.assertEqual(self.invoke('verify', legacy['bundle'])['objective'], '7')
+        self.checked(example('tour'))
+        # Equal edges use the full city and distance limits.
+        n = 150
+        matrix = [[10**9 if i != j else 0 for j in range(n)] for i in range(n)]
+        self.checked(tsp(matrix), n * 10**9)
+
+    def test_tour_split_and_malformed_trees(self):
+        # Eight-city nonmetric instance with an open root 1-tree relaxation.
+        rows = [[49], [2, 28], [40, 61, 6], [33, 5, 40, 73], [55, 13, 76, 16, 74],
+                [26, 66, 80, 41, 24, 71], [46, 66, 61, 68, 14, 13, 77]]
+        d = [[0] * 8 for _ in range(8)]
+        for i, row in enumerate(rows, 1):
+            for j, cost in enumerate(row):
+                d[i][j] = d[j][i] = cost
+        bundle = self.checked(tsp(d))
+        cert = bundle['evidence']['certificate']
+        nodes = cert['nodes']
+        self.assertIsNotNone(nodes[0]['split'])
+        self.assertEqual(self.invoke('verify', bundle)['global_bound'], '145')
+        self.tamper(bundle, tour=[0] * 8)
+        self.tamper(bundle, nodes=nodes[:-1])
+        self.tamper(bundle, nodes=nodes + [nodes[-1]])
+        self.tamper(bundle, nodes=[dict(nodes[0], prices=[10**15 + 1] * 8), *nodes[1:]])
+        self.tamper(bundle, nodes=[dict(nodes[0], split=[0, 8]), *nodes[1:]])
+        self.tamper(bundle, nodes=[nodes[0], *nodes, nodes[-1]])  # ancestor edge repeated
+        self.tamper(bundle, nodes=[nodes[-1]] * 64)
+        chain = [dict(prices=[0] * 8, split=e) for e in islice(combinations(range(8), 2), 15)]
+        self.tamper(bundle, nodes=chain + [nodes[-1]] * 16)  # complete but too deep
+        weak = deepcopy(bundle)
+        weak['evidence']['certificate']['nodes'] = [dict(prices=[0] * 8, split=None)]
+        replay = self.invoke('verify', weak)
+        self.assertEqual(replay['claim'], 'certified_global_gap')
+        self.assertGreater(int(replay['absolute_gap']), 0)
+
+    def test_vehicle_routes_and_prices(self):
+        bundle = self.checked(example('cvrp'))
+        self.tamper(bundle, routes=[[i] for i in range(1, 8)])  # missing customer 8
+        self.tamper(bundle, routes=[[i] for i in range(1, 9)] + [[1]])
+        self.tamper(bundle, routes=[list(range(1, 9))])  # over capacity
+        self.tamper(bundle, degree=[0] * 8)
+        self.tamper(bundle, load=[1] + [0] * 8)
+        for cuts in ([[[0, 1], 1]], [[[1, 2], -1]], [[[1, 2], 1]] * 2, [[[2, 1], 1]]):
+            self.tamper(bundle, cuts=cuts)
+        self.tamper(bundle, objective=0)
+        wrong_model = deepcopy(bundle)
+        wrong_model['problem'] = example('tour')
+        self.invoke('verify', wrong_model, reject=True)
+        self.checked(dict(kind='combinatorial', model=dict(type='vehicle_routing', name='singleton',
+                          demands=[0, 1], capacity=1, distances=[[0, 9], [9, 0]])))
+
+    def test_illegal_models(self):
+        for name, i, j, value in [('tour', 0, 1, '4'), ('tour', 0, 0, '1'),
+                                  ('cvrp', 0, 1, 99), ('cvrp', 0, 0, 1)]:
+            problem = example(name)
+            problem['model']['distances'][i][j] = value
+            self.invoke('solve', problem, reject=True)
+        for value in ('1/2', '-1', '1000000001'):
+            problem = example('tour')
+            d = problem['model']['distances']
+            d[0][1] = d[1][0] = value
+            self.invoke('solve', problem, reject=True)
+        self.invoke('solve', tsp([[0] * 151 for _ in range(151)]), reject=True)
+        for key, value in [('capacity', 0), ('capacity', 2), ('demands', [0, 1])]:
+            problem = example('cvrp')
+            problem['model'][key] = value
+            self.invoke('solve', problem, reject=True)
+
+
+if __name__ == '__main__':
+    unittest.main()

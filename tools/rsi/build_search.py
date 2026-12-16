@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild a fixed search experiment and its predecessor in a fresh source copy.
 
-The CLI includes the first five rounds. Undo the integration and those rounds
+Undo the native ports, the initial CLI integration and the first five rounds
 in the copy before building any historical binary. No Git history is needed.
 """
 import argparse
@@ -38,7 +38,45 @@ INTEGRATION = PATCH.with_name('v5-to-cli.patch')
 PRODUCT_FILES = {'crates/solver-global/src/search.rs',
                  'crates/solver-mip/src/lib.rs', 'crates/solver-mip/README.md',
                  'crates/solver-mip/README.zh-CN.md'}
+# Reconstruct the CLI as it stood at 811530c first. New files have no
+# historical counterpart, so leave them out of the isolated source copy.
+RELEASE = PATCH.with_name('native-release.patch')
+RELEASE_FILES = {
+    'crates/optimize-cli/src/dashboard.rs',
+    'crates/optimize-cli/src/lib.rs',
+    'crates/optimize-cli/src/presentation.rs',
+    'crates/optimize-cli/src/terminal.rs',
+    'crates/prototype-api/src/optimization.rs',
+    'crates/prototype-api/src/optimization/combinatorial.rs',
+    'crates/prototype-server/src/planning.rs',
+    'crates/solver-core/README.md',
+    'crates/solver-core/README.zh-CN.md',
+    'crates/solver-core/src/simplex.rs',
+    'crates/solver-mip/README.md',
+    'crates/solver-mip/README.zh-CN.md',
+    'crates/solver-mip/src/lib.rs',
+}
+RELEASE_ADDITIONS = {
+    'crates/prototype-api/src/optimization/exclusion.rs',
+    'crates/prototype-api/src/optimization/integer.rs',
+    'crates/prototype-api/src/optimization/integer_bound.rs',
+    'crates/prototype-api/src/optimization/routing.rs',
+    'crates/prototype-api/src/optimization/tour.rs',
+    'crates/prototype-api/src/optimization/vehicle.rs',
+    'crates/prototype-api/src/optimization/vehicle/prices.rs',
+    'crates/prototype-api/src/optimization/vehicle/routes.rs',
+    'crates/prototype-api/src/optimization/vehicle/tests.rs',
+    'crates/solver-core/src/simplex/recovery.rs',
+    'crates/solver-mip/src/dive.rs',
+    'crates/solver-mip/src/packing.rs',
+    'crates/solver-mip/src/residual.rs',
+    'crates/solver-mip/src/seeds.rs',
+    'crates/solver-mip/src/tests.rs',
+    'examples/cvrp.json',
+    'examples/tour.json',
+}
 PATCH_HASHES = {
+    RELEASE: '595c2a0c9fff112b970f056bf5dbcc797dc1c4b5a03407b34844cd893d4e13ee',
     INTEGRATION: 'b8b337c1b4c69616373fbf4bf94a0e428e566a2348be29da14ea39605b867169',
     PATCH: '4c5f1fbc38350888315129e6afec125f194e9690555d7ad1c91b12195e710951',
     V2: 'c9940fc74ad66aa2011e57c3201f42798926add6788eddab988cd74da6773ea3',
@@ -86,7 +124,10 @@ def original_sources(work, with_defaults):
             if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
                 raise ValueError(f'missing regular source file: {path}')
             shutil.copy2(ROOT / path, work / path)
-    original = apply_stage(work, inventory(work), INTEGRATION, PRODUCT_FILES, reverse=True)
+    for name in RELEASE_ADDITIONS:
+        (work / name).unlink()
+    prior = apply_stage(work, inventory(work), RELEASE, RELEASE_FILES, reverse=True)
+    original = apply_stage(work, prior, INTEGRATION, PRODUCT_FILES, reverse=True)
     for patch, allowed in reversed(STAGES.values()):
         original = apply_stage(work, original, patch, allowed, reverse=True)
     for path, expected in BASELINE.items():

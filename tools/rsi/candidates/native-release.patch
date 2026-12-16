@@ -1,0 +1,623 @@
+--- a/crates/optimize-cli/src/dashboard.rs
++++ b/crates/optimize-cli/src/dashboard.rs
+@@ -152,2 +152,3 @@ struct Outcome {
+     solution: Option<Vec<String>>,
++    routes: Option<Vec<Vec<usize>>>,
+     checks: Vec<(String, bool)>,
+@@ -294,2 +295,3 @@ impl Dashboard {
+             solution: view.solution,
++            routes: view.routes,
+             global_bound: view.global_bound,
+@@ -384,3 +386,3 @@ impl Dashboard {
+                     out.add("/demo integer-quadratic  整数二次", Tone::Base);
+-                    out.add("/demo knapsack / assignment / tsp", Tone::Base);
++                    out.add("/demo knapsack / assignment / tsp / tour / cvrp", Tone::Base);
+                 }
+@@ -503,3 +505,5 @@ impl Dashboard {
+                     out.add(&result.progress, Tone::Muted);
+-                    if let Some(solution) = &result.solution {
++                    if let Some(routes)=&result.routes {
++                        for line in presentation::route_lines(model,routes){out.add(line,Tone::Base);}
++                    } else if let Some(solution) = &result.solution {
+                         out.section("决策方案");
+--- a/crates/optimize-cli/src/lib.rs
++++ b/crates/optimize-cli/src/lib.rs
+@@ -28,3 +28,3 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
+   optimize-anything '描述你的优化问题'        从一段需求开始
+-  optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp]
++  optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
+   optimize-anything --load PATH              恢复会话或导入模型
+@@ -480,2 +480,5 @@ fn show_verification(terminal: &Terminal, bundle: &EvidenceBundle, details: &Ver
+     }
++    if let (EvidenceBundle::Advanced(b), Some(routes)) = (bundle, &details.routes) {
++        lines.extend(presentation::route_lines(&b.problem, routes));
++    }
+     terminal.message(&lines.join("\n"));
+@@ -505,3 +508,5 @@ fn demo(name: &str) -> Result<Problem, String> {
+         "tsp" => include_str!("../../../examples/tsp.json"),
+-        _ => return Err("示例名称：production、transport、projects、facility、quadratic、nonconvex、integer-quadratic、knapsack、assignment、tsp。".into()),
++        "tour" => include_str!("../../../examples/tour.json"),
++        "cvrp" => include_str!("../../../examples/cvrp.json"),
++        _ => return Err("示例名称：production、transport、projects、facility、quadratic、nonconvex、integer-quadratic、knapsack、assignment、tsp、tour、cvrp。".into()),
+     };
+--- a/crates/optimize-cli/src/presentation.rs
++++ b/crates/optimize-cli/src/presentation.rs
+@@ -9,2 +9,3 @@ pub(crate) struct ResultView {
+     pub solution: Option<Vec<String>>,
++    pub routes: Option<Vec<Vec<usize>>>,
+     pub objective: Option<String>,
+@@ -62,2 +63,6 @@ impl ResultView {
+             objective: text("objective"),
++            routes: value
++                .get("routes")
++                .filter(|_| accepted)
++                .and_then(|v| serde_json::from_value(v.clone()).ok()),
+             global_bound: if accepted { text("global_bound") } else { None },
+@@ -70,2 +75,25 @@ impl ResultView {
+
++pub(crate) fn route_lines(problem: &Problem, routes: &[Vec<usize>]) -> Vec<String> {
++    let label = |i: &usize| match problem {
++        Problem::Extended(ExtendedProblem::Combinatorial(
++            CombinatorialProblem::TravelingSalesperson { cities, .. },
++        )) => cities
++            .get(*i)
++            .map_or_else(|| i.to_string(), |city| format!("{city} [{i}]")),
++        _ if *i == 0 => "仓库".to_owned(),
++        _ => i.to_string(),
++    };
++    routes
++        .iter()
++        .enumerate()
++        .map(|(i, path)| {
++            format!(
++                "路线 {} · {}",
++                i + 1,
++                path.iter().map(label).collect::<Vec<_>>().join(" → ")
++            )
++        })
++        .collect()
++}
++
+ pub(crate) fn heading(claim: Option<&str>) -> &'static str {
+@@ -233,2 +261,11 @@ pub(crate) fn review_lines(problem: &Problem) -> Vec<String> {
+             }
++            CombinatorialProblem::VehicleRouting(p) => {
++                lines.push(format!(
++                    "MIN 总距离 · 仓库 0 · 每位客户恰好访问一次 · 每车容量 {} · 不限车数",
++                    p.capacity
++                ));
++                for (i, (q, row)) in p.demands.iter().zip(&p.distances).enumerate() {
++                    lines.push(format!("站点 {i} · 需求 {q} · 距离 {row:?}"));
++                }
++            }
+         },
+--- a/crates/optimize-cli/src/terminal.rs
++++ b/crates/optimize-cli/src/terminal.rs
+@@ -517,3 +517,7 @@ impl Terminal {
+         }
+-        if let Some(solution) = solution {
++        if let Some(routes) = &view.routes {
++            for line in presentation::route_lines(model, routes) {
++                self.line(2, &line, Some("1"));
++            }
++        } else if let Some(solution) = solution {
+             println!();
+@@ -818,3 +822,3 @@ impl Terminal {
+                         "/demo [名称]",
+-                        "production / quadratic / nonconvex / integer-quadratic / knapsack / assignment / tsp",
++                        "production / quadratic / nonconvex / integer-quadratic / knapsack / assignment / tsp / tour / cvrp",
+                     ),
+@@ -1781,3 +1785,3 @@ fn command_hint(text: &str) -> String {
+     if text.starts_with("/demo ") {
+-        return "production · transport · projects · facility · quadratic · nonconvex · integer-quadratic · knapsack · assignment · tsp".into();
++        return "production · transport · projects · facility · quadratic · nonconvex · integer-quadratic · knapsack · assignment · tsp · tour · cvrp".into();
+     }
+--- a/crates/prototype-api/src/optimization.rs
++++ b/crates/prototype-api/src/optimization.rs
+@@ -4,2 +4,9 @@
+ mod combinatorial;
++mod exclusion;
++mod integer;
++mod integer_bound;
++pub use integer::IntegerBound;
++mod routing;
++mod tour;
++mod vehicle;
+ use crate::{Bundle, SolveEnvelope};
+@@ -13,2 +20,4 @@ use solver_quadratic::QpProblem;
+ use std::sync::atomic::{AtomicBool, Ordering};
++pub use tour::TourCertificate;
++pub use vehicle::{VehicleCertificate, VehicleRouting};
+
+@@ -60,5 +69,3 @@ impl Problem {
+             Self::Extended(ExtendedProblem::Polynomial(p)) => p.variables.clone(),
+-            Self::Extended(ExtendedProblem::Combinatorial(c)) => {
+-                c.reduce().map(|m| m.variables).unwrap_or_default()
+-            }
++            Self::Extended(ExtendedProblem::Combinatorial(c)) => c.variables(),
+         }
+@@ -70,2 +77,3 @@ impl Problem {
+             Self::Extended(ExtendedProblem::Polynomial(p)) => p.constraints.len(),
++            Self::Extended(ExtendedProblem::Combinatorial(c)) if c.routing() => c.variables().len(),
+             Self::Extended(ExtendedProblem::Combinatorial(c)) => {
+@@ -134,2 +142,5 @@ pub enum Evidence {
+     ReducedLinear(Bundle),
++    IntegerBound(IntegerBound),
++    Tour(TourCertificate),
++    VehicleRouting(VehicleCertificate),
+ }
+@@ -155,2 +166,5 @@ pub struct VerifiedDetails {
+     pub absolute_gap: Option<String>,
++    /// Ordered, zero-based stops with the return to depot/city 0 explicit.
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub routes: Option<Vec<Vec<usize>>>,
+ }
+@@ -165,2 +179,10 @@ fn verify_evidence_details_with_cancel(
+ ) -> Result<VerifiedDetails, String> {
++    if let EvidenceBundle::Advanced(b) = bundle {
++        if matches!(b.evidence, Evidence::IntegerBound(_)) {
++            return integer::replay(b, cancel);
++        }
++        if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
++            return routing::replay(b, cancel);
++        }
++    }
+     let verification = verify_evidence_with_cancel(bundle, cancel)?;
+@@ -172,2 +194,3 @@ fn verify_evidence_details_with_cancel(
+         absolute_gap: None,
++        routes: None,
+     };
+@@ -225,3 +248,6 @@ fn verify_evidence_details_with_cancel(
+             }
+-            Evidence::ReducedLinear(_) => unreachable!(),
++            Evidence::ReducedLinear(_)
++            | Evidence::Tour(_)
++            | Evidence::VehicleRouting(_)
++            | Evidence::IntegerBound(_) => unreachable!(),
+         }
+@@ -252,2 +278,5 @@ fn apply_verification(
+             result["absolute_gap"] = json!(details.absolute_gap);
++            if let Some(routes) = details.routes {
++                result["routes"] = json!(routes);
++            }
+             return details.verification;
+@@ -301,3 +330,3 @@ pub fn validate_problem(problem: &Problem) -> Result<(), String> {
+         Problem::Extended(ExtendedProblem::Polynomial(p)) => solver_global::validate_problem(p),
+-        Problem::Extended(ExtendedProblem::Combinatorial(c)) => c.reduce().map(|_| ()),
++        Problem::Extended(ExtendedProblem::Combinatorial(c)) => c.validate(),
+     }
+@@ -326,2 +355,6 @@ pub fn solve_problem_with_cancellation(
+             }
++            if let Some(proof) = integer::evidence(m, &value) {
++                let result = serde_json::to_value(&value.result).expect("serialize MILP");
++                return finish(problem, result, Some(proof), cancel);
++            }
+             let output = value.into();
+@@ -333,2 +366,5 @@ pub fn solve_problem_with_cancellation(
+         Problem::Extended(ExtendedProblem::Combinatorial(c)) => {
++            if c.routing() {
++                return routing::solve(problem, c, cancel);
++            }
+             let reduced = c.reduce().expect("validated reduction");
+@@ -336,2 +372,5 @@ pub fn solve_problem_with_cancellation(
+             let result = serde_json::to_value(&value.result).expect("serialize result");
++            if let Some(proof) = integer::evidence(&reduced, &value) {
++                return finish(problem, result, Some(proof), cancel);
++            }
+             finish(
+@@ -458,2 +497,8 @@ fn verify_evidence_with_cancel(
+     };
++    if matches!(b.evidence, Evidence::IntegerBound(_)) {
++        return integer::replay(b, cancel).map(|v| v.verification);
++    }
++    if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
++        return routing::replay(b, cancel).map(|v| v.verification);
++    }
+     if b.schema_version != 3 {
+--- a/crates/prototype-api/src/optimization/combinatorial.rs
++++ b/crates/prototype-api/src/optimization/combinatorial.rs
+@@ -31,2 +31,3 @@ pub enum CombinatorialProblem {
+     },
++    VehicleRouting(super::VehicleRouting),
+ }
+@@ -39,2 +40,3 @@ impl CombinatorialProblem {
+             | Self::TravelingSalesperson { name, .. } => name,
++            Self::VehicleRouting(p) => &p.name,
+         }
+@@ -42,2 +44,40 @@ impl CombinatorialProblem {
+
++    pub(super) fn routing(&self) -> bool {
++        matches!(self, Self::VehicleRouting(_))
++            || matches!(self, Self::TravelingSalesperson {cities,..} if cities.len()>7)
++    }
++
++    pub(super) fn validate(&self) -> Result<(), String> {
++        match self {
++            Self::VehicleRouting(p) => super::vehicle::validate(p),
++            Self::TravelingSalesperson {
++                name,
++                cities,
++                distances,
++            } if cities.len() > 7 => super::tour::matrix(name, cities, distances).map(|_| ()),
++            _ => self.reduce().map(|_| ()),
++        }
++    }
++
++    pub(super) fn variables(&self) -> Vec<Variable> {
++        let (n, vehicle) = match self {
++            Self::VehicleRouting(p) => (p.demands.len().saturating_sub(1), true),
++            Self::TravelingSalesperson { cities, .. } if cities.len() > 7 => (cities.len(), false),
++            _ => return self.reduce().map(|m| m.variables).unwrap_or_default(),
++        };
++        (1..=n)
++            .map(|i| Variable {
++                name: if vehicle {
++                    format!("客户 {i} 的下一站")
++                } else {
++                    format!("第 {i} 站城市序号")
++                },
++                lower: "0".into(),
++                upper: if vehicle { n } else { n - 1 }.to_string(),
++                kind: "integer".into(),
++                unit: None,
++            })
++            .collect()
++    }
++
+     pub fn reduce(&self) -> Result<Model, String> {
+@@ -56,2 +96,3 @@ impl CombinatorialProblem {
+         match self {
++            Self::VehicleRouting(_) => return Err("车辆路径使用独立路线证书".into()),
+             Self::Knapsack {
+--- a/crates/prototype-server/src/planning.rs
++++ b/crates/prototype-server/src/planning.rs
+@@ -23,3 +23,4 @@ quadratic 为对称 Q 的 1/2*x^T Q x+c^T x，c 是 linear.objective，至多8
+ polynomial 为有界多项式目标和约束，至多8变量、64约束，每式128项，合计1024项，总次数8。每项为 coefficient 乘各变量按 powers 指定的非负整数次幂。
+-combinatorial 支持0/1背包（至多64物品）、矩形指派（每人恰好一个任务，每任务至多一人，至多8×8）、有向完整旅行商（2至7城市）。
++combinatorial 支持0/1背包（至多64物品）、矩形指派（每人恰好一个任务，每任务至多一人，至多8×8）、旅行商（2至7城市有向完整矩阵，8至150城市须为对称非负整数距离字符串且对角为0）。
++vehicle_routing 为同容量、不限车辆数、每位客户恰好访问一次的车辆路径。1至256个客户，编号从1开始，仓库为0且需求为0。此类用 JSON 整数填写 capacity、含仓库的 demands 和对称非负零对角 distances 矩阵。不可忽略车数限制、时间窗等额外条件。
+ 不支持任意锥规划、半正定规划、超越函数、随机规划和无界变量。超出能力时说明具体障碍，询问是否接受一项明确的简化，不得直接近似、替换或删条件。"#;
+@@ -192,3 +193,8 @@ fn planning_schema() -> Value {
+     }));
+-    let combinatorial = json!({"anyOf": [knapsack, assignment, tsp]});
++    let integers = array(json!({"type":"integer"}));
++    let vehicle = object(json!({
++        "type":{"type":"string","enum":["vehicle_routing"]},
++        "name":string,"capacity":{"type":"integer"},"demands":integers,"distances":array(integers.clone())
++    }));
++    let combinatorial = json!({"anyOf": [knapsack, assignment, tsp, vehicle]});
+     object(json!({
+--- a/crates/solver-core/README.md
++++ b/crates/solver-core/README.md
+@@ -25,5 +25,7 @@ Integer, decimal, and integer-fraction strings have exact rational semantics.
+ Scientific notation, NaN, and infinite bounds are unsupported. Arithmetic uses
+-reduced fractions and checked `i128`. An intermediate operation outside that range
+-returns `arithmetic_limit`. The solver never switches to floating point. Large denominators
+-can exhaust the range even in a small model.
++reduced fractions and checked `i128`. Large denominators can exhaust that range even in a small model.
++On an arithmetic limit, a continuous LP can use the remaining pivots to select
++a basis numerically. [Recovery](src/simplex/recovery.rs) fits rational values
++or factors the basis exactly. It checks feasibility and equal primal and dual
++values in the original coordinates. Failed recovery leaves `arithmetic_limit`.
+
+@@ -58,3 +60,3 @@ switches the rest of that phase to Bland. Leaving ties always use Bland.
+ select either rule, including `exact_sparse_revised_simplex` with Bland.
+-The factor storage budget is 1,000,000 nonzero terms. Exhaustion returns
++The factor storage budget is 1,000,000 nonzero terms. Exhaustion without successful recovery returns
+ `arithmetic_limit` with an explanatory message and no claim. Neither the
+--- a/crates/solver-core/README.zh-CN.md
++++ b/crates/solver-core/README.zh-CN.md
+@@ -12,3 +12,3 @@
+
+-整数、小数和整数分数的字符串按精确有理数解释。不支持科学计数法、NaN 或无穷界。算术使用约分后的有理数和受检查的 `i128` 整数。中间值超出范围时返回 `arithmetic_limit`，不会转为浮点运算。即使模型很小，较大的分母也可能导致溢出。
++整数、小数和整数分数的字符串按精确有理数解释。不支持科学计数法、NaN 或无穷界。算术使用约分后的有理数和受检查的 `i128` 整数。即使模型很小，较大的分母也可能导致溢出。连续 LP 触及算术上限后可用剩余枢轴预算以浮点运算选基，再[用有理数拟合或精确分解基矩阵](src/simplex/recovery.rs)，在原模型上核验原始解和对偶解可行且目标值相等。恢复失败仍返回 `arithmetic_limit`。
+
+@@ -22,3 +22,3 @@
+
+-大型 LP 默认采用 `exact_sparse_revised_simplex_dantzig_bland_fallback`。Dantzig 规则选择最大的正检验数，并列时取最小索引。若有序基重复或基历史达到 1,000,000 个索引的存储预算，本阶段余下步骤改用 Bland 规则。离基并列时始终使用 Bland。通过 `solve_lp_with_rule` 或 [solver-lab](../solver-lab/README.zh-CN.md) 可以显式选择两种规则之一，其中稀疏 Bland 后端名为 `exact_sparse_revised_simplex`。因子存储上限为 1,000,000 个非零项。超过上限时返回 `arithmetic_limit` 和说明，不给出证明结论。输入满足维度限制仍可能超出时间预算。
++大型 LP 默认采用 `exact_sparse_revised_simplex_dantzig_bland_fallback`。Dantzig 规则选择最大的正检验数，并列时取最小索引。若有序基重复或基历史达到 1,000,000 个索引的存储预算，本阶段余下步骤改用 Bland 规则。离基并列时始终使用 Bland。通过 `solve_lp_with_rule` 或 [solver-lab](../solver-lab/README.zh-CN.md) 可以显式选择两种规则之一，其中稀疏 Bland 后端名为 `exact_sparse_revised_simplex`。因子存储上限为 1,000,000 个非零项。超过上限且恢复失败时返回 `arithmetic_limit` 和说明，不给出证明结论。输入满足维度限制仍可能超出时间预算。
+
+--- a/crates/solver-core/src/simplex.rs
++++ b/crates/solver-core/src/simplex.rs
+@@ -8,2 +8,4 @@
+ //! restoring the free-variable certificate A^T y = c (or 0 for Farkas).
++mod recovery;
++
+ use crate::{
+@@ -32,2 +34,12 @@ pub(crate) fn solve(
+     let outcome = backend(model, max_iterations, rule, cancellation, &mut result);
++    // Only a continuous LP with unused pivots can try a different basis. The
++    // exact search and this recovery attempt share one iteration counter.
++    if matches!(&outcome, Err(e) if e.kind == ErrorKind::ArithmeticLimit)
++        && result.iterations < max_iterations
++        && !cancellation_requested(cancellation)
++        && model.variables.iter().all(|v| v.kind == "continuous")
++        && recovery::recover(model, max_iterations, cancellation, &mut result).is_some()
++    {
++        return finish_search(result, Ok(()), cancellation);
++    }
+     finish_search(result, outcome, cancellation)
+--- a/crates/solver-mip/README.md
++++ b/crates/solver-mip/README.md
+@@ -23,2 +23,6 @@ A completed search returns a flat array representing the proof tree. The separat
+
++When exact arithmetic fails at the root, the continuous solver can recover the LP within the remaining pivot budget. The search checks its certificate before using it. For eligible models, parity constraints, exchanges, suffix tables, LP projection and neighborhood search help find feasible points.
++
++After a node, pivot or arithmetic limit, the [CLI verifier](../prototype-api/src/optimization/integer.rs) can replay a feasible point and root prices against the original model. It can prove a global gap or certify optimality by closing the gap or excluding all strict improvements. The tree's stop reason remains available separately.
++
+ The search is single-threaded and uses no cutting planes. Large intermediate numerators or denominators can exceed the checked `i128` arithmetic range. The Rust checker has no formal proof of its implementation. `kernel_formally_verified` remains `false`.
+--- a/crates/solver-mip/README.zh-CN.md
++++ b/crates/solver-mip/README.zh-CN.md
+@@ -23,2 +23,6 @@
+
++根节点精确算术溢出时，可在剩余枢轴预算内恢复连续松弛，核验证书后再使用。对符合条件的模型，搜索还会用奇偶约束、局部交换、后缀表、线性投影和邻域搜索寻找可行解。
++
++触及节点、枢轴或算术上限后，[命令行核验器](../prototype-api/src/optimization/integer.rs)可在原模型上复验可行点与根节点价格，给出全局误差上限。差距为零或排除所有更优解时可证明最优。结果单独记录原搜索停止的原因。
++
+ 搜索采用单线程，未使用割平面。中间分子或分母过大可能超出受检查的 `i128` 算术范围。Rust 检查器实现尚未得到形式化证明，`kernel_formally_verified` 仍为 `false`。
+--- a/crates/solver-mip/src/lib.rs
++++ b/crates/solver-mip/src/lib.rs
+@@ -3,2 +3,9 @@
+ //! imply optimality. The independent checker validates all exported claims.
++mod dive;
++mod packing;
++mod residual;
++mod seeds;
++#[cfg(test)]
++mod tests;
++
+ use serde::{Deserialize, Serialize};
+@@ -43,2 +50,6 @@ pub struct SolveResult {
+     pub mip_certificate: Option<MipCertificate>,
++    /// Optional root LP proposal for a separately verified partial bound.
++    /// These prices carry no claim and never appear in the result JSON.
++    #[serde(skip)]
++    pub root_prices: Option<Vec<String>>,
+ }
+@@ -65,2 +76,4 @@ struct Search {
+     incumbent_objective: Option<Rational>,
++    root_prices: Option<Vec<String>>,
++    root_point: Option<Vec<Rational>>,
+     nodes_explored: usize,
+@@ -96,2 +109,4 @@ pub fn solve_with_options_and_cancellation(
+         incumbent_objective: None,
++        root_prices: None,
++        root_point: None,
+         nodes_explored: 0,
+@@ -132,2 +147,10 @@ pub fn solve_with_options_and_cancellation(
+     };
++    if status == "arithmetic_limit"
++        && search.nodes_explored > 1
++        && search.incumbent.is_some()
++        && search.root_point.is_some()
++        && !cancellation_requested(cancellation)
++    {
++        dive::neighborhood(model, &mut search, options, cancellation);
++    }
+     if status == "arithmetic_limit"
+@@ -143,2 +166,18 @@ pub fn solve_with_options_and_cancellation(
+     }
++    if status == "node_limit" && search.incumbent.is_none() && !cancellation_requested(cancellation)
++    {
++        dive::recover(model, &mut search, options.iteration_limit, cancellation);
++    }
++    if matches!(status.as_str(), "node_limit" | "iteration_limit")
++        && search.algorithm == "exact_branch_and_bound"
++        && !cancellation_requested(cancellation)
++    {
++        if let Some(point) = &search.incumbent {
++            if let Ok(lp) = validate_model(model) {
++                if let Some(candidate) = seeds::polish(model, &lp, point, cancellation) {
++                    let _ = update_incumbent(model, &lp.objective, candidate, &mut search);
++                }
++            }
++        }
++    }
+     let complete = matches!(
+@@ -166,2 +205,11 @@ pub fn solve_with_options_and_cancellation(
+     });
++    let root_prices = if matches!(
++        status.as_str(),
++        "node_limit" | "iteration_limit" | "arithmetic_limit"
++    ) && search.incumbent.is_some()
++    {
++        search.root_prices
++    } else {
++        None
++    };
+     let mut result = SolveResult {
+@@ -183,2 +231,3 @@ pub fn solve_with_options_and_cancellation(
+         mip_certificate: proof,
++        root_prices,
+     };
+@@ -191,2 +240,3 @@ pub fn solve_with_options_and_cancellation(
+         result.mip_certificate = None;
++        result.root_prices = None;
+     }
+@@ -251,2 +301,11 @@ fn cardinality_seed(
+     }
++    // Only exchange free variables. A fixed bit must not enter a trial.
++    let bounds = &lp.b[lp.b.len() - 2 * n..];
++    if bounds
++        .chunks_exact(2)
++        .all(|b| b == [Rational::ONE, Rational::ZERO])
++    {
++        best = seeds::low_conflict(&rows, n, best, cancellation);
++        best = seeds::exchanges(&rows, n, best, cancellation);
++    }
+     Some(
+@@ -441,2 +500,6 @@ fn run(
+         seed_packing(model, &canonical, search, cancellation)?;
++        if let Some(candidate) = seeds::parity(model, &canonical, cancellation) {
++            // A failed proposal, including overflow, cannot abort the proof search.
++            let _ = update_incumbent(model, &canonical.objective, candidate, search);
++        }
+     }
+@@ -462,10 +525,31 @@ fn run(
+         search.nodes_explored += 1;
+-        let relaxation = match packing.as_ref().map(|k| k.relaxation(&bounds)) {
++        let budget = (options.iteration_limit - search.iterations).min(10_000);
++        let mut relaxation = match packing.as_ref().map(|k| k.relaxation(&bounds)) {
+             Some(Ok(result)) => result,
+-            _ => lp.solve_node(
+-                &bounds,
+-                (options.iteration_limit - search.iterations).min(10_000),
+-                cancellation,
+-            )?,
++            _ => lp.solve_node(&bounds, budget, cancellation)?,
+         };
++        // At the root, let the continuous solver try a different basis.
++        // Keep the original stop reason on failure and charge both attempts
++        // to the same node. Verify the recovered LP on the integer model.
++        if index == 0 && relaxation.status == "arithmetic_limit" && relaxation.iterations < budget {
++            let mut continuous = node_model.clone();
++            for variable in &mut continuous.variables {
++                variable.kind = "continuous".into();
++            }
++            let retry = solver_core::solve_lp_with_limit_and_cancellation(
++                &continuous,
++                budget - relaxation.iterations,
++                cancellation,
++            );
++            relaxation.iterations += retry.iterations;
++            if retry.status == "optimal_candidate"
++                && retry
++                    .certificate
++                    .as_ref()
++                    .is_some_and(|proof| verify_lp_relaxation(&node_model, proof).accepted)
++            {
++                relaxation.status = retry.status;
++                relaxation.certificate = retry.certificate;
++            }
++        }
+         search.iterations = search
+@@ -498,2 +582,13 @@ fn run(
+                 let upper_bound = dot(&canonical.objective, &primal)?;
++                if index == 0 {
++                    search.root_prices = Some(certificate.dual.clone());
++                    search.root_point = Some(primal.clone());
++                }
++                if index == 0 && packing.is_none() && primal.iter().any(|x| !x.is_integer()) {
++                    if let Some(candidate) =
++                        packing::propose(model, &canonical, &certificate.dual, cancellation)
++                    {
++                        let _ = update_incumbent(model, &canonical.objective, candidate, search);
++                    }
++                }
+                 let can_prune = match search.incumbent_objective {
+@@ -629,3 +724,3 @@ fn consider_rounded(
+
+-/// Look for an incumbent with zero or one unit of total slack in A x + s = b.
++/// Match total slack 0, 1 or 2 in A x + s = b, then try paired flips.
+ /// All active x are bits, all slacks have the same positive cost. Restrict the
+@@ -639,5 +734,4 @@ fn seed_packing(
+ ) -> Result<(), ModelError> {
+-    const ROWS: usize = 8;
++    use residual::{Key, ROWS};
+     const HALF: usize = 16;
+-    type Key = [i64; ROWS];
+
+@@ -711,3 +805,3 @@ fn seed_packing(
+     }
+-    if bits.is_empty() || bits.len() > 2 * HALF || slack[..m].contains(&None) {
++    if bits.is_empty() || bits.len() > u64::BITS as usize || slack[..m].contains(&None) {
+         return Ok(());
+@@ -735,25 +829,27 @@ fn seed_packing(
+
+-    // At most 65,536 stored sums and 9 * 65,536 lookups. Never iterate the
+-    // hash table: the first matching pair is independent of its random seed.
+-    let cut = bits.len() / 2;
+-    let (left, right) = columns.split_at(cut);
+-    let mut table = std::collections::HashMap::with_capacity(1 << cut);
+-    for (mask, sum) in subsets(left) {
+-        if cancellation_requested(cancellation) {
+-            return Ok(());
+-        }
+-        table.entry(sum).or_insert(mask);
++    let mut upper = [0; ROWS];
++    for (r, index) in slack[..m].iter().enumerate() {
++        let j = index.expect("each active equality has a slack");
++        upper[r] = i64::try_from(canonical.b[2 * (m + j)].floor()?).unwrap_or(i64::MAX);
+     }
+-    for extra in std::iter::once(None).chain((0..m).map(Some)) {
+-        let mut target = rhs;
+-        if let Some(r) = extra {
+-            if let Some(j) = slack[r] {
+-                let upper = canonical.b[2 * (m + j)];
+-                if upper.numerator() < upper.denominator() {
+-                    continue;
+-                }
++    let mut submit = |mask: u64, values: Key| {
++        let mut point = vec!["0".to_owned(); model.variables.len()];
++        for (i, &j) in bits.iter().enumerate() {
++            if mask & (1 << i) != 0 {
++                point[j] = "1".into();
+             }
+-            target[r] -= 1;
+         }
+-        for (hi, sum) in subsets(right) {
++        for (index, value) in slack.iter().flatten().zip(values) {
++            point[*index] = value.to_string();
++        }
++        update_incumbent(model, &canonical.objective, point, search)
++    };
++    // RSI v7. Enumerate multisets of up to two slack units, including
++    // two units on the same row. At most 65,536 entries and 45*65,536
++    // lookups. Only query the table, so random hash seeds do not affect ties.
++    if bits.len() <= 2 * HALF {
++        let cut = bits.len() / 2;
++        let (left, right) = columns.split_at(cut);
++        let mut table = std::collections::HashMap::with_capacity(1 << cut);
++        for (mask, sum) in subsets(left) {
+             if cancellation_requested(cancellation) {
+@@ -761,18 +857,31 @@ fn seed_packing(
+             }
+-            let mut need = target;
+-            for (v, a) in need.iter_mut().zip(sum) {
+-                *v -= a;
++            table.entry(sum).or_insert(mask);
++        }
++        let targets = std::iter::once([0; ROWS])
++            .chain((0..m).map(|i| {
++                let mut a = [0; ROWS];
++                a[i] = 1;
++                a
++            }))
++            .chain((0..m).flat_map(|i| {
++                (i..m).map(move |j| {
++                    let mut a = [0; ROWS];
++                    a[i] += 1;
++                    a[j] += 1;
++                    a
++                })
++            }));
++        for extra in targets {
++            if extra.iter().zip(upper).any(|(&s, u)| s > u) {
++                continue;
+             }
+-            if let Some(&lo) = table.get(&need) {
+-                let mut point = vec!["0".to_owned(); model.variables.len()];
+-                for (i, &j) in bits.iter().enumerate() {
+-                    if (lo | (hi << cut)) & (1 << i) != 0 {
+-                        point[j] = "1".into();
+-                    }
++            let target: Key = std::array::from_fn(|r| rhs[r] - extra[r]);
++            for (hi, sum) in subsets(right) {
++                if cancellation_requested(cancellation) {
++                    return Ok(());
+                 }
+-                if let Some(j) = extra.and_then(|r| slack[r]) {
+-                    point[j] = "1".into();
++                let need: Key = std::array::from_fn(|r| target[r] - sum[r]);
++                if let Some(&lo) = table.get(&need) {
++                    return submit(lo as u64 | ((hi as u64) << cut), extra);
+                 }
+-                // As elsewhere, only the independent checker may accept a point.
+-                return update_incumbent(model, &canonical.objective, point, search);
+             }
+@@ -780,2 +889,5 @@ fn seed_packing(
+     }
++    if let Some((mask, values)) = residual::repair(&columns, rhs, upper, cancellation) {
++        return submit(mask, values);
++    }
+     Ok(())

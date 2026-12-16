@@ -7,6 +7,7 @@ pub(crate) struct ResultView {
     pub status: String,
     pub message: String,
     pub solution: Option<Vec<String>>,
+    pub routes: Option<Vec<Vec<usize>>>,
     pub objective: Option<String>,
     pub global_bound: Option<String>,
     pub absolute_gap: Option<String>,
@@ -60,12 +61,39 @@ impl ResultView {
                         .collect()
                 }),
             objective: text("objective"),
+            routes: value
+                .get("routes")
+                .filter(|_| accepted)
+                .and_then(|v| serde_json::from_value(v.clone()).ok()),
             global_bound: if accepted { text("global_bound") } else { None },
             absolute_gap: if accepted { text("absolute_gap") } else { None },
             budget: format!("计算进度 · {}", counts.join(" · ")),
             algorithm: text("algorithm").unwrap_or_default(),
         }
     }
+}
+
+pub(crate) fn route_lines(problem: &Problem, routes: &[Vec<usize>]) -> Vec<String> {
+    let label = |i: &usize| match problem {
+        Problem::Extended(ExtendedProblem::Combinatorial(
+            CombinatorialProblem::TravelingSalesperson { cities, .. },
+        )) => cities
+            .get(*i)
+            .map_or_else(|| i.to_string(), |city| format!("{city} [{i}]")),
+        _ if *i == 0 => "仓库".to_owned(),
+        _ => i.to_string(),
+    };
+    routes
+        .iter()
+        .enumerate()
+        .map(|(i, path)| {
+            format!(
+                "路线 {} · {}",
+                i + 1,
+                path.iter().map(label).collect::<Vec<_>>().join(" → ")
+            )
+        })
+        .collect()
 }
 
 pub(crate) fn heading(claim: Option<&str>) -> &'static str {
@@ -229,6 +257,15 @@ pub(crate) fn review_lines(problem: &Problem) -> Vec<String> {
                 lines.push(format!("城市列: {}", cities.join(" | ")));
                 for (city, row) in cities.iter().zip(distances) {
                     lines.push(format!("{city}: [ {} ]", row.join("  ")));
+                }
+            }
+            CombinatorialProblem::VehicleRouting(p) => {
+                lines.push(format!(
+                    "MIN 总距离 · 仓库 0 · 每位客户恰好访问一次 · 每车容量 {} · 不限车数",
+                    p.capacity
+                ));
+                for (i, (q, row)) in p.demands.iter().zip(&p.distances).enumerate() {
+                    lines.push(format!("站点 {i} · 需求 {q} · 距离 {row:?}"));
                 }
             }
         },

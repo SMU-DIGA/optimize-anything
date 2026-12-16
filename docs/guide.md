@@ -209,11 +209,33 @@ Use `--demo NAME` or `/demo NAME` with the filename stem. Built-in demos are ava
 | MILP · [projects](../examples/projects.json), [facility](../examples/facility.json) | 64 variables, 128 explicit constraints, 512 nodes and 20,000 LP pivots in total |
 | Convex quadratic · [quadratic](../examples/quadratic.json) | 8 variables, up to 64 normalized inequalities including bounds for the KKT path, 10,000 active sets |
 | Bounded polynomial · [nonconvex](../examples/nonconvex.json), [integer-quadratic](../examples/integer-quadratic.json) | 8 variables, 64 constraints, degree 8, 128 terms per expression and 1,024 total, 2,047 nodes, depth 48, target absolute gap `1/1000` |
-| Combinatorial · [knapsack](../examples/knapsack.json), [assignment](../examples/assignment.json), [tsp](../examples/tsp.json) | 64 items, up to 8 × 8 assignments or 2–7 cities on a complete directed graph |
+| [Knapsack](../examples/knapsack.json), [assignment](../examples/assignment.json) | 64 items, up to 8 × 8 assignments |
+| Traveling salesperson · [four cities](../examples/tsp.json), [ten cities](../examples/tour.json) | Complete directed graph for 2–7 cities, symmetric integer distances for 8–150 cities |
+| Capacitated vehicle routing · [depot deliveries](../examples/cvrp.json) | One depot, 1–256 customers, equal vehicle capacities, no fleet limit |
 
 The solver chooses the algorithm. Discrete or nonconvex quadratic models and continuous quadratic models lacking a KKT certificate can take the polynomial path. Polynomial search and verification each have a limit of 2,000,000 counted arithmetic steps. Checked `i128` rational arithmetic can reach its limit before the search budget. Input limits describe accepted sizes. See [scaling evidence](scaling/expanded/README.en.md) for measured success rates.
 
-Source builds include RSI v1–v5. Try `oa solve examples/knapsack.json --json --output pack.json` and `oa verify pack.json --json`. The example selects `exact_knapsack_branch_and_bound` and proves an objective of 16. Dynamic programming finds a selection. The checker still requires a complete proof tree to certify optimality. Fractional weights or capacity select the [general integer search](../crates/solver-mip/README.md).
+The Release build automatically uses [selected methods from RSI v1–v23](rsi.en.md#cli-integration). If exact LP arithmetic overflows, the solver can use floating-point calculations to suggest a basis, then reconstruct and check the primal solution and dual certificate with rational arithmetic. Integer search can repair candidate solutions, try local exchanges and certify a global bound after an early stop. Check `verification.claim` for the guarantee on each result.
+
+Try `oa solve examples/knapsack.json --json --output pack.json` and `oa verify pack.json --json`. The example selects `exact_knapsack_branch_and_bound` and proves an objective of 16. Dynamic programming finds a selection. In this example the checker proves optimality from the whole tree. After an early stop, a separate integer bound can also certify the selection. Fractional weights or capacity select the [general integer search](../crates/solver-mip/README.md).
+
+### Solve and verify routes
+
+Enter `/demo tour` or `/demo cvrp`, review the model and enter `/solve`. To save and independently verify the evidence, run these commands from the repository root.
+
+```sh
+optimize-anything solve examples/tour.json --json --output tour.cert.json
+optimize-anything verify tour.cert.json --json
+optimize-anything solve examples/cvrp.json --json --output cvrp.cert.json
+optimize-anything verify cvrp.cert.json --json
+```
+
+Both examples use `kind` set to `combinatorial`. The ten-city tour has minimum distance **391**. The depot deliveries have minimum total distance **308**. Both return `exact_integer_optimal`. On other inputs, a `certified_global_gap` claim means `absolute_gap` bounds how much distance you could still save.
+
+- **Traveling salesperson** uses `type: "traveling_salesperson"`. Write `distances` in the order of `cities`, with numbers encoded as strings. For 8–150 cities the matrix must be symmetric with a zero diagonal and integer entries from 0 to 1,000,000,000. The checker recomputes a lower bound using minimum 1-trees and any branch evidence.
+- **Vehicle routing** uses `type: "vehicle_routing"`. Use JSON integers for `capacity`, `demands` and `distances`. Capacity ranges from 1 to 1,000,000. The first demand is zero for the depot. Each customer demand ranges from zero to capacity. Supply a symmetric distance matrix in the same order, with a zero diagonal and entries from 0 to 1,000,000. Each customer must be visited exactly once. Each route must fit the vehicle capacity.
+
+Inspect `result.routes` after solving and top-level `routes` after verification. The lists use zero-based indices and start and end at 0, the first city or the depot. The 2–7 city TSP still uses the MILP reduction and returns a decision vector.
 
 ## Read and verify a result
 
@@ -260,6 +282,8 @@ python3 tests/cli/terminal_smoke.py
 python3 tests/cli/dashboard_smoke.py
 python3 tests/cli/voice_smoke.py
 python3 tests/cli/optimization_smoke.py
+python3 -S tests/cli/rsi_products.py
+python3 -S tests/cli/rsi_routes.py
 ```
 
 The voice test uses generated audio and a simulated Codex process. See [CI checks](../.github/workflows/checks.yml), [solver experiments](rsi.en.md) and [website deployment](deployment.md). The experimental search patches are separate from the installed solver.

@@ -21,6 +21,10 @@ A completed search returns a flat array representing the proof tree. The separat
 - `optimal_candidate` and `infeasible_candidate` require successful certificate verification before the claim can be accepted.
 - `node_limit`, `iteration_limit`, `arithmetic_limit`, `cancelled` and `unsupported` leave optimality and infeasibility unresolved. After a budget stop, an incumbent can still support a `feasible_solution` bundle with the claim `exact_feasible`. Without an incumbent there is no feasibility claim. An estimated gap supplies no proof.
 
+When exact arithmetic fails at the root, the continuous solver can recover the LP within the remaining pivot budget. The search checks its certificate before using it. For eligible models, parity constraints, exchanges, suffix tables, LP projection and neighborhood search help find feasible points.
+
+After a node, pivot or arithmetic limit, the [CLI verifier](../prototype-api/src/optimization/integer.rs) can replay a feasible point and root prices against the original model. It can prove a global gap or certify optimality by closing the gap or excluding all strict improvements. The tree's stop reason remains available separately.
+
 The search is single-threaded and uses no cutting planes. Large intermediate numerators or denominators can exceed the checked `i128` arithmetic range. The Rust checker has no formal proof of its implementation. `kernel_formally_verified` remains `false`.
 
 ## Try it

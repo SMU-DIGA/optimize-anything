@@ -23,9 +23,11 @@ or clipping occurs. `solve` is a compatibility alias for `solve_lp`.
 
 Integer, decimal, and integer-fraction strings have exact rational semantics.
 Scientific notation, NaN, and infinite bounds are unsupported. Arithmetic uses
-reduced fractions and checked `i128`. An intermediate operation outside that range
-returns `arithmetic_limit`. The solver never switches to floating point. Large denominators
-can exhaust the range even in a small model.
+reduced fractions and checked `i128`. Large denominators can exhaust that range even in a small model.
+On an arithmetic limit, a continuous LP can use the remaining pivots to select
+a basis numerically. [Recovery](src/simplex/recovery.rs) fits rational values
+or factors the basis exactly. It checks feasibility and equal primal and dual
+values in the original coordinates. Failed recovery leaves `arithmetic_limit`.
 
 `solve_lp_with_limit(&Model, usize)` accepts an explicit pivot budget. The default
 is `DEFAULT_LP_ITERATIONS = 10_000`. Phase I, artificial-variable cleanup, and Phase
@@ -56,7 +58,7 @@ An ordered basis repeat or exhaustion of the 1,000,000-index history budget
 switches the rest of that phase to Bland. Leaving ties always use Bland.
 `solve_lp_with_rule` and [solver-lab](../solver-lab/README.md) can explicitly
 select either rule, including `exact_sparse_revised_simplex` with Bland.
-The factor storage budget is 1,000,000 nonzero terms. Exhaustion returns
+The factor storage budget is 1,000,000 nonzero terms. Exhaustion without successful recovery returns
 `arithmetic_limit` with an explanatory message and no claim. Neither the
 dimension caps nor the pivot policy guarantee completion within a time budget.
 

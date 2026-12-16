@@ -1,6 +1,13 @@
 //! Finite-budget exact branch-and-bound over bounded integer/binary variables.
 //! Search produces a full proof tree or only a candidate incumbent. Limits never
 //! imply optimality. The independent checker validates all exported claims.
+mod dive;
+mod packing;
+mod residual;
+mod seeds;
+#[cfg(test)]
+mod tests;
+
 use serde::{Deserialize, Serialize};
 use solver_checker::{
     has_discrete, verify_feasible, verify_infeasibility, verify_lp_relaxation, MipCertificate,
@@ -41,6 +48,10 @@ pub struct SolveResult {
     pub objective: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mip_certificate: Option<MipCertificate>,
+    /// Optional root LP proposal for a separately verified partial bound.
+    /// These prices carry no claim and never appear in the result JSON.
+    #[serde(skip)]
+    pub root_prices: Option<Vec<String>>,
 }
 
 pub fn solve(model: &Model) -> SolveResult {
@@ -63,6 +74,8 @@ struct Search {
     pending: Vec<(usize, Bounds)>,
     incumbent: Option<Vec<String>>,
     incumbent_objective: Option<Rational>,
+    root_prices: Option<Vec<String>>,
+    root_point: Option<Vec<Rational>>,
     nodes_explored: usize,
     iterations: usize,
     unfinished: bool,
@@ -94,6 +107,8 @@ pub fn solve_with_options_and_cancellation(
         )],
         incumbent: None,
         incumbent_objective: None,
+        root_prices: None,
+        root_point: None,
         nodes_explored: 0,
         iterations: 0,
         unfinished: false,
@@ -131,6 +146,14 @@ pub fn solve_with_options_and_cancellation(
         ),
     };
     if status == "arithmetic_limit"
+        && search.nodes_explored > 1
+        && search.incumbent.is_some()
+        && search.root_point.is_some()
+        && !cancellation_requested(cancellation)
+    {
+        dive::neighborhood(model, &mut search, options, cancellation);
+    }
+    if status == "arithmetic_limit"
         && search.incumbent.is_none()
         && !cancellation_requested(cancellation)
     {
@@ -138,6 +161,22 @@ pub fn solve_with_options_and_cancellation(
             if let Ok(canonical) = validate_model(model) {
                 // Any secondary overflow leaves the original limit in place.
                 let _ = update_incumbent(model, &canonical.objective, candidate, &mut search);
+            }
+        }
+    }
+    if status == "node_limit" && search.incumbent.is_none() && !cancellation_requested(cancellation)
+    {
+        dive::recover(model, &mut search, options.iteration_limit, cancellation);
+    }
+    if matches!(status.as_str(), "node_limit" | "iteration_limit")
+        && search.algorithm == "exact_branch_and_bound"
+        && !cancellation_requested(cancellation)
+    {
+        if let Some(point) = &search.incumbent {
+            if let Ok(lp) = validate_model(model) {
+                if let Some(candidate) = seeds::polish(model, &lp, point, cancellation) {
+                    let _ = update_incumbent(model, &lp.objective, candidate, &mut search);
+                }
             }
         }
     }
@@ -164,6 +203,15 @@ pub fn solve_with_options_and_cancellation(
             .ok()
             .map(|v| v.to_string())
     });
+    let root_prices = if matches!(
+        status.as_str(),
+        "node_limit" | "iteration_limit" | "arithmetic_limit"
+    ) && search.incumbent.is_some()
+    {
+        search.root_prices
+    } else {
+        None
+    };
     let mut result = SolveResult {
         termination_reason: if complete {
             "complete".into()
@@ -181,6 +229,7 @@ pub fn solve_with_options_and_cancellation(
         solution: search.incumbent,
         objective,
         mip_certificate: proof,
+        root_prices,
     };
     // Do not publish a completed claim if cancellation arrived during assembly.
     if cancellation_requested(cancellation) {
@@ -189,6 +238,7 @@ pub fn solve_with_options_and_cancellation(
         result.message =
             "求解已取消；仅保留已核验的整数可行候选，没有完整最优性或不可行性证明。".into();
         result.mip_certificate = None;
+        result.root_prices = None;
     }
     result
 }
@@ -248,6 +298,15 @@ fn cardinality_seed(
         if packed.count_ones() > best.count_ones() {
             best = packed;
         }
+    }
+    // Only exchange free variables. A fixed bit must not enter a trial.
+    let bounds = &lp.b[lp.b.len() - 2 * n..];
+    if bounds
+        .chunks_exact(2)
+        .all(|b| b == [Rational::ONE, Rational::ZERO])
+    {
+        best = seeds::low_conflict(&rows, n, best, cancellation);
+        best = seeds::exchanges(&rows, n, best, cancellation);
     }
     Some(
         (0..n)
@@ -439,6 +498,10 @@ fn run(
             update_incumbent(model, &canonical.objective, candidate, search)?;
         }
         seed_packing(model, &canonical, search, cancellation)?;
+        if let Some(candidate) = seeds::parity(model, &canonical, cancellation) {
+            // A failed proposal, including overflow, cannot abort the proof search.
+            let _ = update_incumbent(model, &canonical.objective, candidate, search);
+        }
     }
     // Node bounds are the only mutable part of the relaxation.
     let mut node_model = model.clone();
@@ -460,14 +523,35 @@ fn run(
             v.upper.clone_from(upper);
         }
         search.nodes_explored += 1;
-        let relaxation = match packing.as_ref().map(|k| k.relaxation(&bounds)) {
+        let budget = (options.iteration_limit - search.iterations).min(10_000);
+        let mut relaxation = match packing.as_ref().map(|k| k.relaxation(&bounds)) {
             Some(Ok(result)) => result,
-            _ => lp.solve_node(
-                &bounds,
-                (options.iteration_limit - search.iterations).min(10_000),
-                cancellation,
-            )?,
+            _ => lp.solve_node(&bounds, budget, cancellation)?,
         };
+        // At the root, let the continuous solver try a different basis.
+        // Keep the original stop reason on failure and charge both attempts
+        // to the same node. Verify the recovered LP on the integer model.
+        if index == 0 && relaxation.status == "arithmetic_limit" && relaxation.iterations < budget {
+            let mut continuous = node_model.clone();
+            for variable in &mut continuous.variables {
+                variable.kind = "continuous".into();
+            }
+            let retry = solver_core::solve_lp_with_limit_and_cancellation(
+                &continuous,
+                budget - relaxation.iterations,
+                cancellation,
+            );
+            relaxation.iterations += retry.iterations;
+            if retry.status == "optimal_candidate"
+                && retry
+                    .certificate
+                    .as_ref()
+                    .is_some_and(|proof| verify_lp_relaxation(&node_model, proof).accepted)
+            {
+                relaxation.status = retry.status;
+                relaxation.certificate = retry.certificate;
+            }
+        }
         search.iterations = search
             .iterations
             .checked_add(relaxation.iterations)
@@ -496,6 +580,17 @@ fn run(
                 }
                 let primal = parse_vector(&certificate.primal)?;
                 let upper_bound = dot(&canonical.objective, &primal)?;
+                if index == 0 {
+                    search.root_prices = Some(certificate.dual.clone());
+                    search.root_point = Some(primal.clone());
+                }
+                if index == 0 && packing.is_none() && primal.iter().any(|x| !x.is_integer()) {
+                    if let Some(candidate) =
+                        packing::propose(model, &canonical, &certificate.dual, cancellation)
+                    {
+                        let _ = update_incumbent(model, &canonical.objective, candidate, search);
+                    }
+                }
                 let can_prune = match search.incumbent_objective {
                     Some(best) => !upper_bound.checked_cmp(best)?.is_gt(),
                     None => false,
@@ -627,7 +722,7 @@ fn consider_rounded(
     )
 }
 
-/// Look for an incumbent with zero or one unit of total slack in A x + s = b.
+/// Match total slack 0, 1 or 2 in A x + s = b, then try paired flips.
 /// All active x are bits, all slacks have the same positive cost. Restrict the
 /// heuristic to small tables. Failure to find a point says nothing about the
 /// model and does not change the tree, bounds or proof rules.
@@ -637,9 +732,8 @@ fn seed_packing(
     search: &mut Search,
     cancellation: Option<&AtomicBool>,
 ) -> Result<(), ModelError> {
-    const ROWS: usize = 8;
+    use residual::{Key, ROWS};
     const HALF: usize = 16;
-    type Key = [i64; ROWS];
 
     // Enumerate each half in Gray order so just one column changes at a time.
     // Integer inputs fit i32, and even adding all 32 columns, rhs and slack
@@ -709,7 +803,7 @@ fn seed_packing(
             return Ok(());
         }
     }
-    if bits.is_empty() || bits.len() > 2 * HALF || slack[..m].contains(&None) {
+    if bits.is_empty() || bits.len() > u64::BITS as usize || slack[..m].contains(&None) {
         return Ok(());
     }
     let integer = |q: Rational| {
@@ -733,50 +827,68 @@ fn seed_packing(
         }
     }
 
-    // At most 65,536 stored sums and 9 * 65,536 lookups. Never iterate the
-    // hash table: the first matching pair is independent of its random seed.
-    let cut = bits.len() / 2;
-    let (left, right) = columns.split_at(cut);
-    let mut table = std::collections::HashMap::with_capacity(1 << cut);
-    for (mask, sum) in subsets(left) {
-        if cancellation_requested(cancellation) {
-            return Ok(());
-        }
-        table.entry(sum).or_insert(mask);
+    let mut upper = [0; ROWS];
+    for (r, index) in slack[..m].iter().enumerate() {
+        let j = index.expect("each active equality has a slack");
+        upper[r] = i64::try_from(canonical.b[2 * (m + j)].floor()?).unwrap_or(i64::MAX);
     }
-    for extra in std::iter::once(None).chain((0..m).map(Some)) {
-        let mut target = rhs;
-        if let Some(r) = extra {
-            if let Some(j) = slack[r] {
-                let upper = canonical.b[2 * (m + j)];
-                if upper.numerator() < upper.denominator() {
-                    continue;
-                }
+    let mut submit = |mask: u64, values: Key| {
+        let mut point = vec!["0".to_owned(); model.variables.len()];
+        for (i, &j) in bits.iter().enumerate() {
+            if mask & (1 << i) != 0 {
+                point[j] = "1".into();
             }
-            target[r] -= 1;
         }
-        for (hi, sum) in subsets(right) {
+        for (index, value) in slack.iter().flatten().zip(values) {
+            point[*index] = value.to_string();
+        }
+        update_incumbent(model, &canonical.objective, point, search)
+    };
+    // RSI v7. Enumerate multisets of up to two slack units, including
+    // two units on the same row. At most 65,536 entries and 45*65,536
+    // lookups. Only query the table, so random hash seeds do not affect ties.
+    if bits.len() <= 2 * HALF {
+        let cut = bits.len() / 2;
+        let (left, right) = columns.split_at(cut);
+        let mut table = std::collections::HashMap::with_capacity(1 << cut);
+        for (mask, sum) in subsets(left) {
             if cancellation_requested(cancellation) {
                 return Ok(());
             }
-            let mut need = target;
-            for (v, a) in need.iter_mut().zip(sum) {
-                *v -= a;
+            table.entry(sum).or_insert(mask);
+        }
+        let targets = std::iter::once([0; ROWS])
+            .chain((0..m).map(|i| {
+                let mut a = [0; ROWS];
+                a[i] = 1;
+                a
+            }))
+            .chain((0..m).flat_map(|i| {
+                (i..m).map(move |j| {
+                    let mut a = [0; ROWS];
+                    a[i] += 1;
+                    a[j] += 1;
+                    a
+                })
+            }));
+        for extra in targets {
+            if extra.iter().zip(upper).any(|(&s, u)| s > u) {
+                continue;
             }
-            if let Some(&lo) = table.get(&need) {
-                let mut point = vec!["0".to_owned(); model.variables.len()];
-                for (i, &j) in bits.iter().enumerate() {
-                    if (lo | (hi << cut)) & (1 << i) != 0 {
-                        point[j] = "1".into();
-                    }
+            let target: Key = std::array::from_fn(|r| rhs[r] - extra[r]);
+            for (hi, sum) in subsets(right) {
+                if cancellation_requested(cancellation) {
+                    return Ok(());
                 }
-                if let Some(j) = extra.and_then(|r| slack[r]) {
-                    point[j] = "1".into();
+                let need: Key = std::array::from_fn(|r| target[r] - sum[r]);
+                if let Some(&lo) = table.get(&need) {
+                    return submit(lo as u64 | ((hi as u64) << cut), extra);
                 }
-                // As elsewhere, only the independent checker may accept a point.
-                return update_incumbent(model, &canonical.objective, point, search);
             }
         }
+    }
+    if let Some((mask, values)) = residual::repair(&columns, rhs, upper, cancellation) {
+        return submit(mask, values);
     }
     Ok(())
 }

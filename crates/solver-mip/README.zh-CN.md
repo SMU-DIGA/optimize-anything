@@ -21,6 +21,10 @@
 - `optimal_candidate` 和 `infeasible_candidate` 仅表示求解器提出了候选结论。通过证书核验后，才能接受该结论。
 - `node_limit`、`iteration_limit`、`arithmetic_limit`、`cancelled` 和 `unsupported` 都无法说明最优性或不可行性。用完预算时，若已有可行解，可导出 `feasible_solution` 证据并接受 `exact_feasible` 结论。没有可行解时，无法给出可行性结论。估计的差距也不能充当证明。
 
+根节点精确算术溢出时，可在剩余枢轴预算内恢复连续松弛，核验证书后再使用。对符合条件的模型，搜索还会用奇偶约束、局部交换、后缀表、线性投影和邻域搜索寻找可行解。
+
+触及节点、枢轴或算术上限后，[命令行核验器](../prototype-api/src/optimization/integer.rs)可在原模型上复验可行点与根节点价格，给出全局误差上限。差距为零或排除所有更优解时可证明最优。结果单独记录原搜索停止的原因。
+
 搜索采用单线程，未使用割平面。中间分子或分母过大可能超出受检查的 `i128` 算术范围。Rust 检查器实现尚未得到形式化证明，`kernel_formally_verified` 仍为 `false`。
 
 ## 运行示例

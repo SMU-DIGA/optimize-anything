@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the promoted v1–v5 searches through the product solve and verify commands."""
+"""Exercise native RSI searches and bounds through the product solve and verify commands."""
 import argparse
 import json
 import os
@@ -113,10 +113,35 @@ def run(binary, directory):
     result, _ = solve(pack, 'exact_integer_optimal', '8')
     require(result['algorithm'] == 'exact_branch_and_bound' and result['lp_iterations'] > 0, result)
 
+    # Both variants overflow in an exact ratio comparison. The surviving
+    # row has either a small or a large denominator in its dual price.
+    for w, algorithm in ((1, 'exact_lp_rational_recovery'), (a, 'exact_lp_sparse_recovery')):
+        lp = dict(name='bounded', sense='max', objective=['1'],
+                  variables=[variable('x', 'continuous', '0', '4')],
+                  constraints=[row('first', [a], 'le', 2*a+1),
+                               row('second', [a+1], 'le', 2*a+3), row('last', [w], 'le', w)])
+        result, proof = solve(lp, 'exact_optimal', '1')
+        require(result['algorithm'] == algorithm, result)
+        proof['certificate']['dual'][2] = '0'
+        reject(proof)
+
+    # The tree hits its node limit. Only the all-discrete objective permits
+    # rounding the LP bound down from 8.5 to 8.
+    for kind, claim, gap in [('continuous', 'certified_global_gap', '1/2'),
+                             ('binary', 'exact_integer_optimal', '0')]:
+        problem = dict(name='limit', sense='max', objective=['1']*17,
+                       variables=[variable(f'x{i}') for i in range(16)] + [variable('y', kind)],
+                       constraints=[row('capacity', [2]*16+[0], 'le', 15)])
+        result, proof = solve(problem, claim, '8')
+        require(result['termination_reason'] == 'node_limit' and result['absolute_gap'] == gap, result)
+        require(proof['evidence']['type'] == 'integer_bound', proof)
+        proof['evidence']['certificate']['prices'][0] = '-1'
+        reject(proof)
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--binary', type=Path, default=Path(os.environ.get('OA_BIN', ROOT/'target/debug/oa')))
     with TemporaryDirectory(prefix='oa-product-rsi-') as tmp:
         run(parser.parse_args().binary.resolve(), Path(tmp))
-    print('PASS product RSI searches, six certificate replays and five tampered proof rejections')
+    print('PASS product RSI searches, ten certificate replays and nine tampered proof rejections')

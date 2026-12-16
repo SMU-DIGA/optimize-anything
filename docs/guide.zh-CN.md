@@ -209,11 +209,33 @@ optimize-anything
 | MILP · [项目选择](../examples/projects.json)、[仓库选址](../examples/facility.json) | 64 个变量，128 条显式约束，512 个节点，合计 20,000 次 LP 枢轴 |
 | 凸二次规划 · [资源分配](../examples/quadratic.json) | 8 个变量，KKT 路径最多 64 条规范化不等式（含变量界），10,000 个活跃集 |
 | 有界多项式 · [非凸双阱](../examples/nonconvex.json)、[整数二次](../examples/integer-quadratic.json) | 8 个变量，64 条约束，总次数 8，每式 128 项、合计 1,024 项，2,047 个节点，深度 48，绝对误差目标 `1/1000` |
-| 组合优化 · [背包](../examples/knapsack.json)、[指派](../examples/assignment.json)、[旅行商](../examples/tsp.json) | 64 个物品，最大 8 × 8 指派，或 2–7 个城市的有向完整图 |
+| [背包](../examples/knapsack.json)、[指派](../examples/assignment.json) | 64 个物品，指派最大 8 × 8 |
+| 旅行商 · [四城](../examples/tsp.json)、[十城](../examples/tour.json) | 2–7 城支持有向完整图，8–150 城支持对称整数距离 |
+| 容量受限车辆路径 · [仓库配送](../examples/cvrp.json) | 1 个仓库，1–256 个客户，车辆容量相同，车辆数不限 |
 
 求解器自动选择算法。带离散变量的二次模型、非凸二次模型，以及未获得 KKT 证书的连续二次模型，都可能进入多项式路径。多项式搜索和核验各限 2,000,000 个计数算术步骤。采用溢出检查的 `i128` 有理数运算有时会先于搜索预算到达上限。维度上限描述能接收的输入规模，实际成功率见[规模评测](scaling/expanded/README.md)。
 
-从源码构建的命令行已包含 RSI v1–v5。运行 `oa solve examples/knapsack.json --json --output pack.json`，再运行 `oa verify pack.json --json`。此例自动选用 `exact_knapsack_branch_and_bound`，证明最优目标值为 16。动态规划给出物品组合，检查器仍需核验完整的证明树才能确认最优。重量或容量为非整数时，会走[通用整数搜索](../crates/solver-mip/README.zh-CN.md)。
+Release 构建自动使用[从 RSI v1–v23 移植的部分方法](rsi.md#命令行集成)。连续 LP 触及精确算术上限时，求解器可用浮点计算选择候选基，再用有理数重建并核验原始解和对偶证书。整数搜索可修复候选解、尝试局部交换，并在提前停止时复验全局界。查看 `verification.claim`，区分仅证可行、已知误差上限和已证最优。
+
+运行 `oa solve examples/knapsack.json --json --output pack.json`，再运行 `oa verify pack.json --json`。此例自动选用 `exact_knapsack_branch_and_bound`，证明最优目标值为 16。动态规划给出物品组合，本例由检查器核验整棵证明树来确认最优。提前停止时，也可用独立的整数界证明该组合最优。重量或容量为非整数时，会走[通用整数搜索](../crates/solver-mip/README.zh-CN.md)。
+
+### 路线求解与复验
+
+在终端输入 `/demo tour` 或 `/demo cvrp`，审阅模型后输入 `/solve`。也可以在源码仓库根目录运行以下命令，保存路线证书并独立复验。
+
+```sh
+optimize-anything solve examples/tour.json --json --output tour.cert.json
+optimize-anything verify tour.cert.json --json
+optimize-anything solve examples/cvrp.json --json --output cvrp.cert.json
+optimize-anything verify cvrp.cert.json --json
+```
+
+两个输入的 `kind` 都是 `combinatorial`。十城示例的最短总距离是 **391**，仓库配送示例为 **308**。这两个示例都返回 `exact_integer_optimal`。自定义模型可能只获得 `certified_global_gap`，此时 `absolute_gap` 是最多还能缩短的距离。
+
+- **旅行商**使用 `type: "traveling_salesperson"`。距离矩阵 `distances` 按 `cities` 排列，用字符串表示数字。8–150 城的矩阵必须对称，对角线为零，距离为 0 到 1,000,000,000 的整数。核验器用最小 1 树和分支证据复算下界。
+- **车辆路径**使用 `type: "vehicle_routing"`。用 JSON 整数填写 `capacity`、`demands` 和 `distances`。容量为 1 到 1,000,000。需求数组首项是仓库，值为零，其余各项为 0 到容量之间的客户需求。对称距离矩阵按相同顺序排列，对角线为零，距离为 0 到 1,000,000。每个客户恰好访问一次，每条路线的总需求不能超过容量。
+
+查看 `result.routes`，复验时查看顶层 `routes`。路线按从零开始的下标列出，首尾均为 0，代表第一座城市或仓库。2–7 城旅行商仍使用整数规划转换，返回决策变量向量。
 
 ## 阅读和复验结果
 
@@ -260,6 +282,8 @@ python3 tests/cli/terminal_smoke.py
 python3 tests/cli/dashboard_smoke.py
 python3 tests/cli/voice_smoke.py
 python3 tests/cli/optimization_smoke.py
+python3 -S tests/cli/rsi_products.py
+python3 -S tests/cli/rsi_routes.py
 ```
 
 语音测试用合成音频和模拟的 Codex 进程。另见 [CI 检查](../.github/workflows/checks.yml)、[求解器实验](rsi.md)及[项目网页部署](deployment.zh-CN.md)。实验候选补丁与安装版求解器分开维护。

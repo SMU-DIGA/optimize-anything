@@ -4,11 +4,54 @@
 
 我们用递归自我改进（RSI）研发和测试线性规划、整数规划、凸优化、非凸优化、组合优化和黑盒优化算法。评审每项改动时，我们关心三个问题。能否找到更好的可行解？能否证明更紧的界？获得这些证据需要多少时间？
 
-实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。从源码构建的 CLI 已包含 RSI v1–v5，后续方法仍在实验中。正常求解不会启动实验、调用编码代理或动态加载候选。
+实验程序先测基线，再在训练集上比较候选，独立核验证据，最后用留出题对比胜出的候选和基线，并保存记录供复查。正常求解不会启动实验、调用编码代理或动态加载候选。
 
 ## 命令行集成
 
-`oa solve` 自动使用新的 Rust 搜索算法。新版加快了精确单纯形枢轴运算，在整数节点间复用线性松弛，并在整数与有界多项式搜索中尝试更多可行点。[符合条件的背包模型](../crates/solver-mip/README.zh-CN.md)由动态规划提出物品组合，分数背包松弛提供节点界。只有证明树通过独立核验，才能确认最优。输入上限、默认预算和证书格式均保持不变。
+### 选取 v6–v23 中的部分方法合入 Release 构建
+
+我们校验了 macOS arm64 安装包的哈希值，将它装到临时目录，再与已集成 v1–v5 的 `811530c` 版 CLI 对照。两版都使用默认预算。这次用已知题做回归验证，各轮实验的成绩仍单独保留。
+
+| 题组 | 原 CLI | 安装包中的 CLI |
+| --- | ---: | ---: |
+| 生成的有界稀疏 LP，证明最优 | 12/30 | 30/30 |
+| 生成的混合整数规划，证明最优 | 40/80 | 80/80 |
+| 生成的背包题，证明最优 | 205/240 | 218/240 |
+| TSPLIB 旅行商，达到参考值 / 证明最优 | 超出输入上限 | 40 题中 33 / 15 |
+| XML100 车辆路径，达到参考值 / 证明最优 | 未支持 | 54 题中 21 / 0 |
+
+[线性、整数和路线逐题数据](rsi-history/native-release.csv)覆盖 v9 中具有有限界的稀疏题、v7 的 60 道整数题、v8 额外的 20 道装填题，以及 94 道公开路线题。其中 31 道整数题的目标值有改善。40 道 TSPLIB 和 48 道 XML100 的路线成本距参考值不超过 1%。达到参考值本身不能证明最优。原生版证明了 15 道旅行商题最优，[v21 实验版](rsi-v21/README.zh-CN.md)为 36 道。XML100 的已认证差距除以路线成本后取中位数，原生版为 11.55%，[v23 实验版](rsi-v23/README.zh-CN.md)为 5.97%。两者的实现和预算各有差异。
+
+[综合题与背包对照](rsi-history/native-controls.csv)对两版均用当前的 `oa-check-all` 复验。两版在 240 道背包题上都达到独立动态规划给出的最优值，新版对尚未证明最优的 22 道题均给出了已认证的误差上限。45 道综合题中，MARKSHARE1 从 104 降至 35，FLUGPL 首次得到经核验的可行解，目标值为 1,201,500。每题交替运行 6 对，逐题耗时中位数之和从 1.300 秒升至 1.410 秒，增量主要来自 MARKSHARE1。计时包含命令启动和内部核验，外部复验另计。其余题组每个支持该题的版本各跑一次。
+
+| 轮次 | 移植到 Rust 的方法 |
+| --- | --- |
+| v6、v9、v15–v16 | 触及精确算术上限时以浮点运算选基，处理变量平移和固定列，用有理数拟合或稀疏精确消元恢复原始解及对偶解，在原模型上核验。整数规划根节点的连续松弛可在原枢轴预算内重试。 |
+| v7–v8、v10 | 用交换、翻转、残差搜索和装填后缀表改善可行点。单独核验符合条件的残差和装填问题，在预算内排除所有更优解时才能证明最优。 |
+| v11–v14、v17–v19 | 用行价格、奇偶约束和目标格点恢复全局界。按模型结构尝试低冲突选择、部分固定、松弛重优化、可行性泵和邻域搜索。 |
+| v20–v21 | 对称旅行商采用多起点和换边搜索。按边分支，在两个分支上复验 Held–Karp 1 树下界。完整分支切割求解器仍保留在实验版中。 |
+| v22–v23 | 用惩罚搜索改善有容量限制的车辆路径，核验载重流价格与取整容量割。原生版自行选取价格，无需外部 LP 求解器。 |
+
+参见[输入上限与核验规则](optimization-guarantees.md)。复测需源码仓库中包含 `811530c`，并使用 Cargo 默认构建目录。已缓存的题组可省略下载步骤，XML100 解压需 `bsdtar`。
+
+```sh
+base=$(mktemp -d)
+git archive 811530c | tar -x -C "$base"
+(cd "$base" && cargo build --locked --release -p optimize-cli --bins)
+cargo build --locked --release -p optimize-cli -p solver-lab --bins
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 -S tools/rsi/tsp20/panel.py --fetch
+python3 -S -m tools.rsi.cvrp22.panel --fetch
+python3 -S tools/rsi/release_check.py --before "$base/target/release/oa" \
+  --binary target/release/oa --output "$base/native-release.csv"
+python3 -S tools/rsi/cli_check.py --before "$base/target/release/oa" \
+  --after target/release/oa --checker target/release/oa-check-all \
+  --output "$base/native-controls.csv"
+```
+
+### 历史对照 · 在 `811530c` 中集成 v1–v5
+
+这一阶段，`oa solve` 采用了前五轮的 Rust 搜索算法。当时的改动加快了精确单纯形枢轴运算，在整数节点间复用线性松弛，并在整数与有界多项式搜索中尝试更多可行点。[符合条件的背包模型](../crates/solver-mip/README.zh-CN.md)由动态规划提出物品组合，分数背包松弛提供节点界。当时只有证明树通过独立核验，才能确认最优。这次早期集成保留了原有的输入上限、默认预算和证书格式。
 
 [逐题数据](rsi-history/cli-v5.csv)来自同一台 Mac 上的合入前版本 `f4f2add` 与集成版。两版均使用合入前的 `oa-check-all` 独立复验。计时包括命令启动、求解及内部核验，外部复验另计。
 
@@ -19,20 +62,7 @@
 | 240 道生成的背包题，达到独立动态规划参考值 | 210 | 240 |
 | 同一组背包题，证明最优 | 183 | 205 |
 
-综合题有 4 个可行解改善。STEIN27 从 19 降至 18，Rosenbrock、Beale 和 Booth 均降至 0。这 4 题仍只证明了可行性。FLUGPL 仍无结论。其余 40 题的证明等级和目标值均保持不变。背包题包含 60 道回归题和 [v5 的 180 道新题](rsi-v5/README.zh-CN.md)，两版分别跑一次。集成版仍有 35 题只证明了可行性。这是已知题上的本机集成验证，原先多次构建的实验单独计分。
-
-可在 Cargo 默认构建目录下用[对照脚本](../tools/rsi/cli_check.py)复现。已缓存公开题时可省略下载步骤。
-
-```sh
-base=$(mktemp -d)
-git archive f4f2add | tar -x -C "$base"
-(cd "$base" && cargo build --locked --release -p optimize-cli -p solver-lab --bins)
-cargo build --locked --release -p optimize-cli -p solver-lab --bins
-python3 tools/rsi/public_benchmarks.py --fetch
-python3 -S tools/rsi/cli_check.py --before "$base/target/release/oa" \
-  --after target/release/oa --checker "$base/target/release/oa-check-all" \
-  --output "$base/cli-v5.csv"
-```
+综合题有 4 个可行解改善。STEIN27 从 19 降至 18，Rosenbrock、Beale 和 Booth 均降至 0。这 4 题仍只证明了可行性。当时 FLUGPL 仍无结论。其余 40 题的证明等级和目标值均保持不变。背包题包含 60 道回归题和 [v5 的 180 道新题](rsi-v5/README.zh-CN.md)，两版分别跑一次。集成版仍有 35 题只证明了可行性。这是已知题上的本机集成验证，原先多次构建的实验单独计分。
 
 [历史实验构建程序](../tools/rsi/build_search.py)在临时源码副本中依次撤回集成改动和五个原始补丁，核对基线哈希后再按指定轮次重建。历史表格中的“产品版”指各次实验当时使用的 CLI。
 

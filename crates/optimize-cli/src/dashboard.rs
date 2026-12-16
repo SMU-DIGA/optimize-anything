@@ -150,6 +150,7 @@ struct Outcome {
     accepted: bool,
     objective: Option<String>,
     solution: Option<Vec<String>>,
+    routes: Option<Vec<Vec<usize>>>,
     checks: Vec<(String, bool)>,
     message: String,
     global_bound: Option<String>,
@@ -292,6 +293,7 @@ impl Dashboard {
             accepted,
             objective: view.objective,
             solution: view.solution,
+            routes: view.routes,
             global_bound: view.global_bound,
             absolute_gap: view.absolute_gap,
             progress: format!("{} · {}", view.algorithm, view.budget),
@@ -382,7 +384,7 @@ impl Dashboard {
                     out.add("/demo quadratic      凸二次规划", Tone::Base);
                     out.add("/demo nonconvex      非凸全局界", Tone::Base);
                     out.add("/demo integer-quadratic  整数二次", Tone::Base);
-                    out.add("/demo knapsack / assignment / tsp", Tone::Base);
+                    out.add("/demo knapsack / assignment / tsp / tour / cvrp", Tone::Base);
                 }
             }
             View::Model => {
@@ -501,7 +503,9 @@ impl Dashboard {
                         out.add(format!("已核验绝对误差  {gap}（精确值）"), Tone::Accent);
                     }
                     out.add(&result.progress, Tone::Muted);
-                    if let Some(solution) = &result.solution {
+                    if let Some(routes)=&result.routes {
+                        for line in presentation::route_lines(model,routes){out.add(line,Tone::Base);}
+                    } else if let Some(solution) = &result.solution {
                         out.section("决策方案");
                         for (var, value) in model.variables().iter().zip(solution) {
                             out.add(

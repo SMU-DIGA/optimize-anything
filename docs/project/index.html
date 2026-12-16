@@ -84,7 +84,7 @@
       <h2 id="vision-title">What are we building?</h2>
       <p>We use recursive self-improvement (RSI) to develop an optimization solver. Each round, AI designs a set of changes for one measurable goal. We test them together and use the results to choose the next goal.</p>
       <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>AI improves the solver</h3><p>AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.</p>
-          <p class="oa-now"><span>Today</span>After 23 rounds, CLI source builds include RSI v1–v5.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
+          <p class="oa-now"><span>Today</span>After 23 rounds, the CLI uses selected methods from RSI v1–v23.</p></article><article><b aria-hidden="true">2</b><h3>Every classic optimization problem</h3><p>Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.</p>
           <p class="oa-now"><span>Today</span>Only 2 of the 6 families have at least one fully measured dimension.</p></article><article><b aria-hidden="true">3</b><h3>Better than expert-built solvers, and checkable</h3><p>We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.</p>
           <p class="oa-now"><span>Today</span>Within 10 seconds v16 proves 86 of 98 LPs optimal. HiGHS reports 96 solved, with no proof. On 45 of 64 integer programs a peer does better than v19.</p></article></div>
       <div class="oa-loop-frame">
@@ -226,9 +226,11 @@
       <span class="oa-index">04 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
-      <p><b>RSI v1–v5 now run by default in CLI source builds.</b>
-        On 240 generated knapsacks, verified optima rose from 183 to 205. The other 35 results proved feasibility only.
-        <a href="../rsi-history/cli-v5.csv">Compare both CLI builds by problem (CSV) ↓</a></p>
+      <p><b>The CLI Release build uses selected methods from RSI v1–v23.</b>
+        We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs 12 → 30 / 30, MILPs 40 → 80 / 80, knapsacks 205 → 218 / 240.
+        On TSPLIB tours the CLI matched 33/40 reference costs and proved 15 optima. On XML100 vehicle routes it matched 21/54 reference costs and proved 0 optima.
+        <a href="../rsi-history/native-release.csv">LP, MILP and routes (CSV) ↓</a> ·
+        <a href="../rsi-history/native-controls.csv">Controls and knapsacks (CSV) ↓</a></p>
       <div class="oa-row oa-time oa-labels">
         <h3>Runtime change · same 45 problems</h3>
         <span>First run</span><span>Rebuild</span>
@@ -485,7 +487,7 @@
           <div><h3>Extend linear programming coverage · coverage targets met</h3><p>Using HiGHS simplex and exact recovery, v16 proved 86 Netlib optima within 10 seconds and 81 within one second. The targets were 80 and 60. Both runs must qualify. On the 83 LPs that COPT also solves, the 90th-percentile time is 0.46 s for v16 and 0.15 s for COPT, against a target of twice COPT’s. Unseen models are still untested.</p></div>
           <div class="oa-goal"><b>86 / 98 ✓</b><small>Netlib optima proved within 10 seconds</small></div>
         </li><li id="milestone-4">
-          <div><h3>Ship the gains in the product</h3><p>Source builds of <code>oa</code> now include RSI v1–v5. Next, port the v9 LP certificates and v11–v12 integer methods to Rust, keep independent verification and publish the first binary release.</p></div>
+          <div><h3>Ship the gains in the product</h3><p>The <code>oa</code> Release build now recovers LP proofs, checks integer bounds and solves tours and vehicle routes in Rust. Next, support larger integer models and test the first public binaries on all four platforms.</p></div>
           <div class="oa-goal"><b>64 → 1,024</b><small>integer-program variables the product accepts</small></div>
         </li><li id="milestone-5">
           <div><h3>Make RSI a closed loop</h3><p>The LP, MILP, tour and vehicle routing experiments each have their own evaluation. People still connect the steps. A shared candidate interface, benchmark registry and checker entry point will let one command run a round. It reads the scorecard, proposes a change, tests it on frozen problems and lets a fixed checker decide. Rejected proposals are published too.</p></div>

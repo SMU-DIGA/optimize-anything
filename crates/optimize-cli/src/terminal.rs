@@ -515,7 +515,11 @@ impl Terminal {
         if let Some(gap) = &view.absolute_gap {
             self.line(2, &format!("已核验绝对误差  {gap}（精确值）"), Some(CYAN));
         }
-        if let Some(solution) = solution {
+        if let Some(routes) = &view.routes {
+            for line in presentation::route_lines(model, routes) {
+                self.line(2, &line, Some("1"));
+            }
+        } else if let Some(solution) = solution {
             println!();
             self.line(2, "方案 · 精确值", Some("1"));
             let rows = variables
@@ -816,7 +820,7 @@ impl Terminal {
                 vec![
                     (
                         "/demo [名称]",
-                        "production / quadratic / nonconvex / integer-quadratic / knapsack / assignment / tsp",
+                        "production / quadratic / nonconvex / integer-quadratic / knapsack / assignment / tsp / tour / cvrp",
                     ),
                     ("/model", "查看完整模型与假设"),
                     ("/guide", "从一句话开始，随时回顾需求和待补信息"),
@@ -1779,7 +1783,7 @@ fn complete_command(text: &str) -> Option<String> {
 #[cfg(unix)]
 fn command_hint(text: &str) -> String {
     if text.starts_with("/demo ") {
-        return "production · transport · projects · facility · quadratic · nonconvex · integer-quadratic · knapsack · assignment · tsp".into();
+        return "production · transport · projects · facility · quadratic · nonconvex · integer-quadratic · knapsack · assignment · tsp · tour · cvrp".into();
     }
     let first = text.split_whitespace().next().unwrap_or("");
     if !first.starts_with('/') {

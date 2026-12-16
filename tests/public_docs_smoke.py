@@ -673,9 +673,40 @@ class PublicDocs(unittest.TestCase):
         for side, matches, proofs in [('before', 210, 183), ('after', 240, 205)]:
             self.assertEqual(sum(r[f'{side}_checked_objective'] == r['optimum'] for r in packs), matches)
             self.assertEqual(sum(r[f'{side}_claim'] == 'exact_integer_optimal' for r in packs), proofs)
+        native = {}
+        for filename in ('native-release.csv', 'native-controls.csv'):
+            archive = ROOT / 'docs/rsi-history' / filename
+            self.assertEqual((self.site / 'docs' / filename).read_bytes(), archive.read_bytes())
+            with archive.open(newline='') as stream:
+                for r in csv.DictReader(stream):
+                    native.setdefault(r['panel'], []).append(r)
+        self.assertEqual({p: len(rs) for p, rs in native.items()},
+                         dict(lp=30, milp=80, tsp=40, cvrp=54, controls=45, knapsack=240))
+        for panel, cases in native.items():
+            self.assertEqual(len({r['name'] for r in cases}), len(cases), panel)
+        for panel, old in [('lp', 12), ('milp', 40)]:
+            claim = 'exact_optimal' if panel == 'lp' else 'exact_integer_optimal'
+            self.assertEqual(sum(r['before_claim'] == claim for r in native[panel]), old)
+            for r in native[panel]:
+                self.assertEqual((r['claim'], r['lower'], r['gap']), (claim, r['objective'], '0'))
+                if panel == 'lp':
+                    self.assertEqual(r['objective'], r['reference'])
+        for panel, matches, proofs in [('tsp', 33, 15), ('cvrp', 21, 0)]:
+            cases = native[panel]
+            self.assertEqual(sum(r['objective'] == r['reference'] for r in cases), matches)
+            self.assertEqual(sum(r['claim'] == 'exact_integer_optimal' for r in cases), proofs)
+            for r in cases:
+                lo, ref, cost, gap = map(Fraction, (r['lower'], r['reference'], r['objective'], r['gap']))
+                self.assertTrue(lo <= ref <= cost and cost - lo == gap, r)
+                self.assertEqual(r['claim'], 'exact_integer_optimal' if not gap else 'certified_global_gap')
+        for side, proofs in [('before', 205), ('after', 218)]:
+            self.assertEqual(sum(r[side + '_claim'] == 'exact_integer_optimal'
+                                 for r in native['knapsack']), proofs)
+            self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v5', 'cli-v5.csv', '183', '205'):
+            for token in ('RSI v1–v23', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+                          '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
     def test_progress_story(self):

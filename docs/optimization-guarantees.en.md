@@ -35,12 +35,16 @@ All variables require finite lower and upper bounds. The CLI reads up to 8 MiB p
 | Family | Input and budgets | Possible evidence |
 | --- | --- | --- |
 | Continuous linear programs (LP) | 1,024 variables, 2,048 explicit rows. Default 10,000 pivots across both phases. | Primal and dual values agree, or a Farkas contradiction. |
-| Mixed-integer linear programs (MILP) | 64 variables, 128 explicit rows. Continuous, integer and binary variables. Default 512 nodes and 20,000 total LP pivots. | A complete branch-and-bound proof, or a feasible incumbent if the search stops early. |
+| Mixed-integer linear programs (MILP) | 64 variables, 128 explicit rows. Continuous, integer and binary variables. Default 512 nodes and 20,000 total LP pivots. | Complete branch-and-bound proof, feasible point alone, or a feasible point with an independently checked bound or optimality proof. |
 | Convex quadratic programs | Continuous, symmetric objective matrix, linear constraints. Up to 8 variables, 64 normalized rows including bounds. Default 10,000 active sets. | Exact positive semidefinite factorization and optimality conditions. |
 | Bounded polynomials, including nonconvex quadratics and mixed-integer models | Up to 8 variables, 64 constraints, total degree 8. Up to 128 terms per expression and 1,024 overall. | A complete interval tree can prove infeasibility, optimality or a global gap. The checker can also accept a feasible point alone. |
-| Combinatorial problems | 0/1 knapsack with up to 64 items, rectangular assignment up to 8 × 8, complete directed traveling salesperson with 2–7 cities. | The checker rebuilds the fixed MILP reduction and checks its evidence. |
+| Problems reduced to MILP | 0/1 knapsack with up to 64 items, rectangular assignment up to 8 × 8, complete directed traveling salesperson with 2–7 cities. | The checker rebuilds the fixed MILP reduction and checks its evidence. |
+| [Symmetric traveling salesperson (TSP)](../examples/tour.json) | 8–150 cities. Complete symmetric matrix, zero diagonal, integer distances from 0 to 1,000,000,000 encoded as strings. | A closed tour and a lower bound from minimum 1-trees and optional edge splits. |
+| [Capacitated vehicle routing (CVRP)](../examples/cvrp.json) | 1–256 customers plus depot 0. Capacity 1–1,000,000. Complete symmetric matrix with zero diagonal. Distances are JSON integers from 0 to 1,000,000. | Routes and a lower bound using customer degrees, load balance and capacity cuts. |
 
-**Linear search.** At most 64 variables and 128 explicit rows use dense simplex with Bland's rule. Larger continuous LPs use [sparse revised simplex](../crates/solver-core/README.md) with Dantzig pricing and a fallback to Bland when a basis repeats or the history budget runs out. Accumulated basis updates have a limit of 1,000,000 nonzero entries. Exceeding it returns `arithmetic_limit`. Both paths check evidence on the original model. The [LP evaluation](scaling/expanded/README.en.md) shows why dimension limits alone tell you little about solve rates.
+**Linear search.** At most 64 variables and 128 explicit rows use dense simplex with Bland's rule. Larger continuous LPs use [sparse revised simplex](../crates/solver-core/README.md) with Dantzig pricing and a fallback to Bland when a basis repeats or the history budget runs out. Accumulated basis updates have a limit of 1,000,000 nonzero entries.
+
+If exact arithmetic reaches a limit with pivots left, a continuous LP can try [basis recovery](../crates/solver-core/src/simplex/recovery.rs). A floating-point tableau proposes a basis after shifting lower bounds and removing fixed variables. The solver tries small-denominator fractions, then sparse rational elimination. Both attempts must recover a feasible point and matching dual bound on the original rows. No floating tolerance can establish a claim. Recovery shares the original pivot budget and has separate limits of 1,500,000 tableau cells, 200,000,000 numerical work units and 850,000 exact elimination work units. Failed recovery leaves the arithmetic limit in effect. See the [earlier LP evaluation](scaling/expanded/README.en.md) for historical results.
 
 **Integer search.** The [general search](../crates/solver-mip/README.md) can use variable bounds to drop redundant rows or establish a contradiction. Certificates still refer to the original constraints. The specialized 0–1 knapsack search uses dynamic programming for a candidate and exact fractional bounds for pruning. A candidate alone establishes feasibility only after verification. The 512-node default also applies to knapsack proofs.
 
@@ -58,6 +62,18 @@ For a normalized maximization problem `Ax ≤ b`, nonnegative multipliers `y` wi
 
 An integer split at `k` covers `x ≤ k` and `x ≥ k+1`. A complete tree covers the entire integer domain. To prove optimality, each leaf must be infeasible or have a bound no better than the verified incumbent. To prove infeasibility, every leaf must be infeasible.
 
+A search stopped by a node, pivot or arithmetic limit can also supply `integer_bound` evidence. The checker independently verifies the incumbent and recomputes the objective. For nonnegative prices `p` on all canonical rows, including variable bounds, set `r = c − Aᵀp`. Every feasible point satisfies
+
+```text
+cᵀx ≤ pᵀb + Σⱼ max(rⱼ lⱼ, rⱼ uⱼ).
+```
+
+The [bound checker](../crates/prototype-api/src/optimization/integer_bound.rs) compares this with the box bound at zero prices. It rounds discrete endpoints inward and can isolate a variable's parity by eliminating integral equalities modulo two. When attainable costs lie on a rational lattice, it rounds the upper bound down to that lattice before restoring the original objective direction. A positive gap certifies a limit on further improvement.
+
+For two special classes the checker can [exclude every strictly better solution](../crates/prototype-api/src/optimization/exclusion.rs) by bounded enumeration. The residual rule minimizes the sum of nonnegative unit slacks in up to eight equalities with nonnegative integer data and up to 36 binary choices. Each continuous slack appears in exactly one row and must take an integer value. For a total of at most four, two tables of subset sums can exclude smaller totals within 2²² lookups.
+
+The packing rule checks up to 40 integer variables with domains from zero to at most eight and up to 24 capacity constraints. It requires nonnegative integer profits up to 1,000, integer weights from 0 to 10,000 and integer capacities from 0 to 2³¹ − 1. It visits at most 200,000 prefixes and tests up to 4,096 suffix assignments with bit masks. An incomplete check cannot improve the claim.
+
 ### Convex quadratic proofs
 
 Convert the objective to minimization. The checker verifies `H = LDLᵀ` with nonnegative diagonal `D`, then checks `Ax ≤ b`, `λ ≥ 0`, `Hx + c + Aᵀλ = 0` and `λᵢ(Aᵢx − bᵢ) = 0`. For any feasible point `z`,
@@ -72,10 +88,18 @@ These conditions suffice for global optimality. Failure to find such a certifica
 
 Exact interval addition, multiplication and integer powers enclose all values in each box. Continuous splits use closed intervals `[l,a]` and `[a,u]`. Integer splits use `[l,k]` and `[k+1,u]`. The checker reconstructs boxes from the root, rejects cycles, shared or orphaned nodes and invalid splits, and checks each leaf for an empty domain, a violated constraint or a sufficiently strong objective bound. An incomplete tree cannot certify a global gap.
 
-For knapsack, each bit selects one item with its original weight and value. Assignment requires exactly one task per person and at most one person per task. For routing, degree constraints give a cycle cover. The ordering rows `uᵢ − uⱼ + (n−1)xᵢⱼ ≤ n−2` between non-start cities rule out disconnected cycles by summation. A valid tour supplies compatible order variables and preserves cost.
+For knapsack, each bit selects one item with its original weight and value. Assignment requires exactly one task per person and at most one person per task. For a 2–7 city TSP, degree constraints give a cycle cover. The ordering rows `uᵢ − uⱼ + (n−1)xᵢⱼ ≤ n−2` between non-start cities rule out disconnected cycles by summation. A valid tour supplies compatible order variables and preserves cost.
+
+### Route proofs
+
+For an 8–150 city TSP, the [tour checker](../crates/prototype-api/src/optimization/tour.rs) checks the permutation and return edge. Every tour is a 1-tree, consisting of a spanning tree on all cities except city 0 and two edges incident to 0. Recomputing the minimum such cost gives a lower bound. Adding vertex prices changes every tour by twice their sum, which the checker subtracts. If the proof branches on an edge, it must cover both inclusion and exclusion. The weaker child bound applies to their union. A proof permits at most 63 nodes and depth 14.
+
+For CVRP, every route starts and ends at depot 0. The depot has zero demand. Each customer has integer demand from zero through capacity and must appear exactly once. Vehicles have identical capacity with no fleet limit. The [vehicle checker](../crates/prototype-api/src/optimization/vehicle.rs) recomputes the loads and total distance. For customer set `S`, at least `ceil(demand(S) / capacity)` routes enter it. This limits the internal edges to `|S| − ceil(demand(S) / capacity)`. The checker combines these cuts with degree and load prices using integer arithmetic. For n customers it accepts at most 5n cuts, covering up to 2,000,000 customer pairs across all cuts.
+
+For both route certificates, `routes` includes the return to 0. Equality of route cost and integer lower bound establishes `exact_integer_optimal`. Otherwise `certified_global_gap` bounds possible savings in distance units.
 
 ## Trust boundary
 
-The Rust checker, JSON decoding, variable semantics, model reductions and shared rational and interval arithmetic remain trusted code. A bug in a shared dependency could affect both search and verification. `kernel_formally_verified` remains `false`. Read [what the Lean work establishes](formal-verification.en.md) before attributing a formal guarantee to a run.
+The Rust checker, JSON decoding, variable semantics, model reductions and shared rational and interval arithmetic remain trusted code. This includes the new integer bound and enumeration rules and the integer calculations for route certificates. A bug in a shared dependency could affect both search and verification. `kernel_formally_verified` remains `false`. Read [what the Lean work establishes](formal-verification.en.md) before attributing a formal guarantee to a run.
 
 The [RSI experiments](rsi.en.md) use a separately frozen checker to compare candidate search implementations. Their timings, independent algebraic audits and CI records have different meanings. The [research plan](plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) calls for resuming formal verification. Normal CLI use and routine RSI runs require no Lean installation.

@@ -16,7 +16,7 @@ import validation_scale_audit as audit
 
 class HistoricalSources(unittest.TestCase):
     def test_v4_and_v5_source_manifests_are_unchanged(self):
-        product = {p: builder.sha(ROOT/p) for p in builder.BASELINE}
+        product = {p: builder.sha(ROOT/p) for p in builder.BASELINE.keys() | builder.RELEASE_FILES}
         for defaults in (True, False):
             with self.subTest(defaults=defaults), TemporaryDirectory() as tmp:
                 work = Path(tmp).resolve()/'source'
@@ -40,6 +40,7 @@ class HistoricalSources(unittest.TestCase):
                                      expected['sources'])
                 # Undoing the product delta and replaying it are inverses.
                 restored = builder.apply_stage(work, current, builder.INTEGRATION, builder.PRODUCT_FILES)
+                restored = builder.apply_stage(work, restored, builder.RELEASE, builder.RELEASE_FILES)
                 self.assertEqual({p: restored[p] for p in product}, product)
         self.assertEqual({p: builder.sha(ROOT/p) for p in product}, product)
 

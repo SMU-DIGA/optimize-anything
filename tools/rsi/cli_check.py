@@ -59,8 +59,10 @@ def compare(args, directory):
                 row = rows[index]
                 if 'optimum' in case:
                     value = row['checked_objective']
-                    if (row['claim'] not in ('exact_integer_optimal', 'exact_feasible', 'no_claim')
+                    if (row['claim'] not in ('exact_integer_optimal', 'exact_feasible', 'no_claim', run.GAP)
                             or (value is not None and Fraction(value) > case['optimum'])
+                            or (row['claim'] == run.GAP
+                                and Fraction(value) + Fraction(row['absolute_gap']) < case['optimum'])
                             or (row['claim'] == 'exact_integer_optimal' and Fraction(value) != case['optimum'])):
                         raise ValueError(f"Disagreement with independent DP on {case['name']}")
                 counts[index][row['claim']] += 1

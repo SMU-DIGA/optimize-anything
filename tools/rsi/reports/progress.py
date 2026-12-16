@@ -264,9 +264,25 @@ def rounds(lang, homepage, panels, generated, measurements):
 
     intro = t('In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.',
               '递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。')
-    cli = [r for r in rows('rsi-history/cli-v5.csv') if r['panel'] == 'knapsack']
-    old, new = [sum(r[k + '_claim'] == 'exact_integer_optimal' for r in cli) for k in ('before', 'after')]
-    csv_url = ('../' if homepage else '') + 'rsi-history/cli-v5.csv'
+    archive = ('../' if homepage else '') + 'rsi-history/'
+    native = rows('rsi-history/native-release.csv')
+    packs = [r for r in rows('rsi-history/native-controls.csv') if r['panel'] == 'knapsack']
+
+    def change(panel):
+        cases = packs if panel == 'knapsack' else [r for r in native if r['panel'] == panel]
+        keys = ('before_claim', 'after_claim' if panel == 'knapsack' else 'claim')
+        before, after = (sum(r[key] in ('exact_optimal', 'exact_integer_optimal') for r in cases) for key in keys)
+        return f'{before} → {after} / {len(cases)}'
+
+    def routes(panel):
+        cases = [r for r in native if r['panel'] == panel]
+        matches = sum(r['objective'] == r['reference'] for r in cases)
+        proofs = sum(r['claim'] == 'exact_integer_optimal' for r in cases)
+        return t(f'{matches}/{len(cases)} reference costs and proved {proofs} optima',
+                 f'{matches}/{len(cases)} 题达到参考值，{proofs} 题证明最优')
+
+    lp, mip, pack = map(change, ('lp', 'milp', 'knapsack'))
+    tour, vehicle = map(routes, ('tsp', 'cvrp'))
     if homepage:
         early_note = t('We compare the sum of per-problem median solve times against each round’s baseline.',
                        '先对每道题的求解耗时取中位数，再加总，与该轮基线比较。')
@@ -283,10 +299,13 @@ def rounds(lang, homepage, panels, generated, measurements):
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
-      <p><b>{t('RSI v1–v5 now run by default in CLI source builds.', '从源码构建的命令行已默认启用 RSI v1–v5。')}</b>
-        {t(f'On {len(cli)} generated knapsacks, verified optima rose from {old} to {new}. The other {len(cli)-new} results proved feasibility only.',
-           f'{len(cli)} 道生成的背包题中，证明最优的题数从 {old} 增至 {new}。其余 {len(cli)-new} 题仅证明可行。')}
-        <a href="{csv_url}">{t('Compare both CLI builds by problem (CSV)', '逐题对照新旧命令行（CSV）')} ↓</a></p>
+      <p><b>{t('The CLI Release build uses selected methods from RSI v1–v23.', '命令行 Release 构建已采用 RSI v1–v23 中的部分方法。')}</b>
+        {t(f'We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs {lp}, MILPs {mip}, knapsacks {pack}.',
+           f'与 v1–v5 版 CLI 相比，生成题中证明最优的题数分别为有界稀疏 LP {lp}，混合整数规划 {mip}，背包 {pack}。')}
+        {t(f'On TSPLIB tours the CLI matched {tour}. On XML100 vehicle routes it matched {vehicle}.',
+           f'另测公开路线题。TSPLIB 旅行商有 {tour}。XML100 车辆路径有 {vehicle}。')}
+        <a href="{archive}native-release.csv">{t('LP, MILP and routes (CSV)', '线性、整数与路线逐题数据（CSV）')} ↓</a> ·
+        <a href="{archive}native-controls.csv">{t('Controls and knapsacks (CSV)', '综合题与背包对照（CSV）')} ↓</a></p>
       <div class="oa-row oa-time oa-labels">
         <h3>{t('Runtime change · same 45 problems', '耗时变化 · 同一批 45 题')}</h3>
         <span>{t('First run', '首测')}</span><span>{t('Rebuild', '重编复测')}</span>

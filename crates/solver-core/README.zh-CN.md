@@ -10,7 +10,7 @@
 
 ## 精确算术与计算预算
 
-整数、小数和整数分数的字符串按精确有理数解释。不支持科学计数法、NaN 或无穷界。算术使用约分后的有理数和受检查的 `i128` 整数。中间值超出范围时返回 `arithmetic_limit`，不会转为浮点运算。即使模型很小，较大的分母也可能导致溢出。
+整数、小数和整数分数的字符串按精确有理数解释。不支持科学计数法、NaN 或无穷界。算术使用约分后的有理数和受检查的 `i128` 整数。即使模型很小，较大的分母也可能导致溢出。连续 LP 触及算术上限后可用剩余枢轴预算以浮点运算选基，再[用有理数拟合或精确分解基矩阵](src/simplex/recovery.rs)，在原模型上核验原始解和对偶解可行且目标值相等。恢复失败仍返回 `arithmetic_limit`。
 
 `solve_lp_with_limit(&Model, usize)` 接受显式枢轴预算。默认值为 `DEFAULT_LP_ITERATIONS = 10_000`，由第一阶段、人工变量清理和第二阶段共用。预算为零时不能做枢轴操作，但初始基若已能证明最优或不可行，仍可返回相应候选证书。`iterations` 记录已完成的枢轴次数。已弃用的 `vertices_checked` 始终为零。
 
@@ -20,7 +20,7 @@
 
 若入基列为 `a`，离基行为 `r`，先算 `d = B⁻¹a`。将单位矩阵的第 `r` 列替换为 `d`，再左乘旧基矩阵 `B`，得到新基矩阵。求解器记录枢轴和 `d` 的非零项。求方向时按枢轴顺序应用各逆因子，计算对偶价格时逆序应用其转置。恢复原始行符号，再用检验数的相反数补回省略的下界乘子，即可按下述规范顺序恢复原始对偶证据或第一阶段 Farkas 证据。检查器对照完整模型重新计算等式两侧。
 
-大型 LP 默认采用 `exact_sparse_revised_simplex_dantzig_bland_fallback`。Dantzig 规则选择最大的正检验数，并列时取最小索引。若有序基重复或基历史达到 1,000,000 个索引的存储预算，本阶段余下步骤改用 Bland 规则。离基并列时始终使用 Bland。通过 `solve_lp_with_rule` 或 [solver-lab](../solver-lab/README.zh-CN.md) 可以显式选择两种规则之一，其中稀疏 Bland 后端名为 `exact_sparse_revised_simplex`。因子存储上限为 1,000,000 个非零项。超过上限时返回 `arithmetic_limit` 和说明，不给出证明结论。输入满足维度限制仍可能超出时间预算。
+大型 LP 默认采用 `exact_sparse_revised_simplex_dantzig_bland_fallback`。Dantzig 规则选择最大的正检验数，并列时取最小索引。若有序基重复或基历史达到 1,000,000 个索引的存储预算，本阶段余下步骤改用 Bland 规则。离基并列时始终使用 Bland。通过 `solve_lp_with_rule` 或 [solver-lab](../solver-lab/README.zh-CN.md) 可以显式选择两种规则之一，其中稀疏 Bland 后端名为 `exact_sparse_revised_simplex`。因子存储上限为 1,000,000 个非零项。超过上限且恢复失败时返回 `arithmetic_limit` 和说明，不给出证明结论。输入满足维度限制仍可能超出时间预算。
 
 ## 第 1 版证书
 

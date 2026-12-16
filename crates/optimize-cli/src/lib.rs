@@ -26,7 +26,7 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
 用法：
   optimize-anything                         开始对话
   optimize-anything '描述你的优化问题'        从一段需求开始
-  optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp]
+  optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
   optimize-anything verify CERT.json [--json]
@@ -478,6 +478,9 @@ fn show_verification(terminal: &Terminal, bundle: &EvidenceBundle, details: &Ver
     if let Some(gap) = &details.absolute_gap {
         lines.push(format!("已核验绝对误差  {gap}（精确值）"));
     }
+    if let (EvidenceBundle::Advanced(b), Some(routes)) = (bundle, &details.routes) {
+        lines.extend(presentation::route_lines(&b.problem, routes));
+    }
     terminal.message(&lines.join("\n"));
 }
 
@@ -503,7 +506,9 @@ fn demo(name: &str) -> Result<Problem, String> {
         "knapsack" => include_str!("../../../examples/knapsack.json"),
         "assignment" => include_str!("../../../examples/assignment.json"),
         "tsp" => include_str!("../../../examples/tsp.json"),
-        _ => return Err("示例名称：production、transport、projects、facility、quadratic、nonconvex、integer-quadratic、knapsack、assignment、tsp。".into()),
+        "tour" => include_str!("../../../examples/tour.json"),
+        "cvrp" => include_str!("../../../examples/cvrp.json"),
+        _ => return Err("示例名称：production、transport、projects、facility、quadratic、nonconvex、integer-quadratic、knapsack、assignment、tsp、tour、cvrp。".into()),
     };
     serde_json::from_str(json).map_err(|e| format!("示例读取失败：{e}"))
 }

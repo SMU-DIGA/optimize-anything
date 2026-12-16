@@ -2,6 +2,13 @@
 //! description of its own input. Arithmetic and these reductions remain trusted
 //! Rust code: certificate acceptance is not a proof of the implementation.
 mod combinatorial;
+mod exclusion;
+mod integer;
+mod integer_bound;
+pub use integer::IntegerBound;
+mod routing;
+mod tour;
+mod vehicle;
 use crate::{Bundle, SolveEnvelope};
 pub use combinatorial::{CombinatorialProblem, Item};
 use serde::{Deserialize, Serialize};
@@ -11,6 +18,8 @@ use solver_core::{Model, Rational, Variable};
 use solver_global::{PolynomialConstraint, PolynomialProblem, Term};
 use solver_quadratic::QpProblem;
 use std::sync::atomic::{AtomicBool, Ordering};
+pub use tour::TourCertificate;
+pub use vehicle::{VehicleCertificate, VehicleRouting};
 
 /// Existing LP/MILP files keep their original JSON shape.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -58,9 +67,7 @@ impl Problem {
             Self::Linear(m) => m.variables.clone(),
             Self::Extended(ExtendedProblem::Quadratic(q)) => q.linear.variables.clone(),
             Self::Extended(ExtendedProblem::Polynomial(p)) => p.variables.clone(),
-            Self::Extended(ExtendedProblem::Combinatorial(c)) => {
-                c.reduce().map(|m| m.variables).unwrap_or_default()
-            }
+            Self::Extended(ExtendedProblem::Combinatorial(c)) => c.variables(),
         }
     }
     pub fn constraint_count(&self) -> usize {
@@ -68,6 +75,7 @@ impl Problem {
             Self::Linear(m) => m.constraints.len(),
             Self::Extended(ExtendedProblem::Quadratic(q)) => q.linear.constraints.len(),
             Self::Extended(ExtendedProblem::Polynomial(p)) => p.constraints.len(),
+            Self::Extended(ExtendedProblem::Combinatorial(c)) if c.routing() => c.variables().len(),
             Self::Extended(ExtendedProblem::Combinatorial(c)) => {
                 c.reduce().map(|m| m.constraints.len()).unwrap_or(0)
             }
@@ -132,6 +140,9 @@ pub enum Evidence {
     Polynomial(solver_global::GlobalCertificate),
     Feasible(Vec<String>),
     ReducedLinear(Bundle),
+    IntegerBound(IntegerBound),
+    Tour(TourCertificate),
+    VehicleRouting(VehicleCertificate),
 }
 
 #[derive(Debug, Serialize)]
@@ -153,6 +164,9 @@ pub struct VerifiedDetails {
     pub objective: Option<String>,
     pub global_bound: Option<String>,
     pub absolute_gap: Option<String>,
+    /// Ordered, zero-based stops with the return to depot/city 0 explicit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub routes: Option<Vec<Vec<usize>>>,
 }
 
 pub fn verify_evidence_details(bundle: &EvidenceBundle) -> Result<VerifiedDetails, String> {
@@ -163,6 +177,14 @@ fn verify_evidence_details_with_cancel(
     bundle: &EvidenceBundle,
     cancel: &AtomicBool,
 ) -> Result<VerifiedDetails, String> {
+    if let EvidenceBundle::Advanced(b) = bundle {
+        if matches!(b.evidence, Evidence::IntegerBound(_)) {
+            return integer::replay(b, cancel);
+        }
+        if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
+            return routing::replay(b, cancel);
+        }
+    }
     let verification = verify_evidence_with_cancel(bundle, cancel)?;
     let mut details = VerifiedDetails {
         verification,
@@ -170,6 +192,7 @@ fn verify_evidence_details_with_cancel(
         objective: None,
         global_bound: None,
         absolute_gap: None,
+        routes: None,
     };
     if !details.verification.accepted {
         return Ok(details);
@@ -223,7 +246,10 @@ fn verify_evidence_details_with_cancel(
                 details.solution = Some(point.clone());
                 details.objective = v.objective;
             }
-            Evidence::ReducedLinear(_) => unreachable!(),
+            Evidence::ReducedLinear(_)
+            | Evidence::Tour(_)
+            | Evidence::VehicleRouting(_)
+            | Evidence::IntegerBound(_) => unreachable!(),
         }
     }
     if matches!(
@@ -250,6 +276,9 @@ fn apply_verification(
             result["objective"] = json!(details.objective);
             result["global_bound"] = json!(details.global_bound);
             result["absolute_gap"] = json!(details.absolute_gap);
+            if let Some(routes) = details.routes {
+                result["routes"] = json!(routes);
+            }
             return details.verification;
         }
         Ok(details) => details.verification,
@@ -299,7 +328,7 @@ pub fn validate_problem(problem: &Problem) -> Result<(), String> {
             solver_global::validate_problem(&quadratic_polynomial(q)?)
         }
         Problem::Extended(ExtendedProblem::Polynomial(p)) => solver_global::validate_problem(p),
-        Problem::Extended(ExtendedProblem::Combinatorial(c)) => c.reduce().map(|_| ()),
+        Problem::Extended(ExtendedProblem::Combinatorial(c)) => c.validate(),
     }
 }
 
@@ -324,6 +353,10 @@ pub fn solve_problem_with_cancellation(
             if cancel.load(Ordering::Relaxed) {
                 return unresolved("cancelled", "求解已取消");
             }
+            if let Some(proof) = integer::evidence(m, &value) {
+                let result = serde_json::to_value(&value.result).expect("serialize MILP");
+                return finish(problem, result, Some(proof), cancel);
+            }
             let output = value.into();
             if cancel.load(Ordering::Relaxed) {
                 return unresolved("cancelled", "求解已取消");
@@ -331,9 +364,15 @@ pub fn solve_problem_with_cancellation(
             output
         }
         Problem::Extended(ExtendedProblem::Combinatorial(c)) => {
+            if c.routing() {
+                return routing::solve(problem, c, cancel);
+            }
             let reduced = c.reduce().expect("validated reduction");
             let value = crate::solve_model_with_cancellation(&reduced, None, Some(cancel));
             let result = serde_json::to_value(&value.result).expect("serialize result");
+            if let Some(proof) = integer::evidence(&reduced, &value) {
+                return finish(problem, result, Some(proof), cancel);
+            }
             finish(
                 problem,
                 result,
@@ -456,6 +495,12 @@ fn verify_evidence_with_cancel(
         EvidenceBundle::Legacy(b) => return crate::verify_bundle(b),
         EvidenceBundle::Advanced(b) => b,
     };
+    if matches!(b.evidence, Evidence::IntegerBound(_)) {
+        return integer::replay(b, cancel).map(|v| v.verification);
+    }
+    if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
+        return routing::replay(b, cancel).map(|v| v.verification);
+    }
     if b.schema_version != 3 {
         return Err("不支持的证据版本".into());
     }

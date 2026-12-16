@@ -29,6 +29,7 @@ pub enum CombinatorialProblem {
         cities: Vec<String>,
         distances: Vec<Vec<String>>,
     },
+    VehicleRouting(super::VehicleRouting),
 }
 
 impl CombinatorialProblem {
@@ -37,7 +38,46 @@ impl CombinatorialProblem {
             Self::Knapsack { name, .. }
             | Self::Assignment { name, .. }
             | Self::TravelingSalesperson { name, .. } => name,
+            Self::VehicleRouting(p) => &p.name,
         }
+    }
+
+    pub(super) fn routing(&self) -> bool {
+        matches!(self, Self::VehicleRouting(_))
+            || matches!(self, Self::TravelingSalesperson {cities,..} if cities.len()>7)
+    }
+
+    pub(super) fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::VehicleRouting(p) => super::vehicle::validate(p),
+            Self::TravelingSalesperson {
+                name,
+                cities,
+                distances,
+            } if cities.len() > 7 => super::tour::matrix(name, cities, distances).map(|_| ()),
+            _ => self.reduce().map(|_| ()),
+        }
+    }
+
+    pub(super) fn variables(&self) -> Vec<Variable> {
+        let (n, vehicle) = match self {
+            Self::VehicleRouting(p) => (p.demands.len().saturating_sub(1), true),
+            Self::TravelingSalesperson { cities, .. } if cities.len() > 7 => (cities.len(), false),
+            _ => return self.reduce().map(|m| m.variables).unwrap_or_default(),
+        };
+        (1..=n)
+            .map(|i| Variable {
+                name: if vehicle {
+                    format!("客户 {i} 的下一站")
+                } else {
+                    format!("第 {i} 站城市序号")
+                },
+                lower: "0".into(),
+                upper: if vehicle { n } else { n - 1 }.to_string(),
+                kind: "integer".into(),
+                unit: None,
+            })
+            .collect()
     }
 
     pub fn reduce(&self) -> Result<Model, String> {
@@ -54,6 +94,7 @@ impl CombinatorialProblem {
             assumptions: vec![],
         };
         match self {
+            Self::VehicleRouting(_) => return Err("车辆路径使用独立路线证书".into()),
             Self::Knapsack {
                 items, capacity, ..
             } => {

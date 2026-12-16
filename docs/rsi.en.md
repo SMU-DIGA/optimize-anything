@@ -4,11 +4,54 @@
 
 Recursive self-improvement (RSI) is how we develop and test algorithms for linear, integer, convex, nonconvex, combinatorial and black-box optimization. We ask three questions about a proposed change. Does it find a better feasible solution? Does it prove a tighter bound? How much time does it take to get that evidence?
 
-The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. Source builds include RSI v1–v5. Later experiments remain separate. An ordinary solve loads no research code at runtime.
+The runner measures a baseline, evaluates proposals on training cases and checks their evidence independently. It compares the training winner with the baseline on held-out cases and saves the results for review. An ordinary solve loads no research code at runtime.
 
 ## CLI integration
 
-`oa solve` automatically uses the new Rust searches. They accelerate exact simplex pivots, reuse LP relaxations at integer nodes and try additional feasible points in integer and bounded polynomial search. For [eligible knapsacks](../crates/solver-mip/README.md), dynamic programming proposes a selection and the fractional relaxation supplies node bounds. Only the independent checker can certify the proof tree. Input limits, default budgets and certificate formats are unchanged.
+### Release build with selected methods from v6–v23
+
+We verified the checksum of the macOS arm64 archive, installed it in a temporary directory and compared its executable with the v1–v5 CLI at `811530c`. Both used default budgets. These are regression checks on known inputs. Each research round below retains its own measurements.
+
+| Test set | Previous CLI | Packaged CLI |
+| --- | ---: | ---: |
+| Generated sparse LPs with finite bounds, proven optimal | 12/30 | 30/30 |
+| Generated MILPs, proven optimal | 40/80 | 80/80 |
+| Generated knapsacks, proven optimal | 205/240 | 218/240 |
+| TSPLIB tours, reference matches / proven optimal | Outside input limits | 33 / 15 of 40 |
+| XML100 vehicle routes, reference matches / proven optimal | Unsupported | 21 / 0 of 54 |
+
+[LP, MILP and routing results](rsi-history/native-release.csv) cover the finite sparse half of v9, the 60 v7 integer models, 20 additional v8 packing cases and 94 public routing problems. The integer search improved 31 objective values. Every TSPLIB tour and 48 XML100 solutions were within 1% of the reference. A reference match alone cannot prove optimality. The native search proved fewer tours than [v21](rsi-v21/README.md) did (15 vs 36). On XML100 the median certified gap divided by route cost was 11.55%, compared with 5.97% in [v23](rsi-v23/README.md). The implementations and budgets differ.
+
+[Controls and knapsacks](rsi-history/native-controls.csv) used the same current `oa-check-all` for both versions. Both matched independent dynamic programming on all 240 knapsacks. The 22 remaining knapsacks now have certified gaps. On 45 controls, MARKSHARE1 improved from 104 to 35 and FLUGPL gained a checked solution of 1,201,500. The sum of per-model median times across six alternating pairs rose from 1.300 to 1.410 seconds, mostly on MARKSHARE1. Timing includes CLI startup and internal verification. External replay runs separately. Each other model ran once per supported build.
+
+| Rounds | Selected methods in Rust |
+| --- | --- |
+| v6, v9, v15–v16 | After exact arithmetic reaches its limit, select a basis numerically, account for shifted and fixed columns, then fit rational values or perform sparse exact elimination. Verify primal and dual solutions in the original model. The root MILP relaxation can retry within the same pivot budget. |
+| v7–v8, v10 | Improve feasible points with exchanges, flips, residual search and packing tables. A separate bounded check can exclude every strictly better residual or packing assignment. |
+| v11–v14, v17–v19 | Recover bounds from row prices, parity and the objective lattice. Try low-conflict selections, partial fixing, LP reoptimization, a feasibility pump and a local neighborhood when applicable. |
+| v20–v21 | Search symmetric tours with multiple starts and edge exchanges. Verify Held–Karp 1-tree bounds on both sides of edge splits. The full research branch-and-cut solver remains separate. |
+| v22–v23 | Improve capacitated vehicle routes with penalties. Check load-flow prices and rounded capacity cuts. The native solver chooses prices without an external LP solver. |
+
+See the [input limits and evidence rules](optimization-guarantees.en.md). To repeat the comparison, use a checkout containing `811530c` and Cargo's default target directories. Skip the fetch commands for cached panels. XML100 extraction uses `bsdtar`.
+
+```sh
+base=$(mktemp -d)
+git archive 811530c | tar -x -C "$base"
+(cd "$base" && cargo build --locked --release -p optimize-cli --bins)
+cargo build --locked --release -p optimize-cli -p solver-lab --bins
+python3 tools/rsi/public_benchmarks.py --fetch
+python3 -S tools/rsi/tsp20/panel.py --fetch
+python3 -S -m tools.rsi.cvrp22.panel --fetch
+python3 -S tools/rsi/release_check.py --before "$base/target/release/oa" \
+  --binary target/release/oa --output "$base/native-release.csv"
+python3 -S tools/rsi/cli_check.py --before "$base/target/release/oa" \
+  --after target/release/oa --checker target/release/oa-check-all \
+  --output "$base/native-controls.csv"
+```
+
+### Earlier integration of v1–v5 at `811530c`
+
+At this stage, `oa solve` adopted the first five Rust searches. They accelerate exact simplex pivots, reuse LP relaxations at integer nodes and try additional feasible points in integer and bounded polynomial search. For [eligible knapsacks](../crates/solver-mip/README.md), dynamic programming proposes a selection and the fractional relaxation supplies node bounds. Only the independent checker can certify the proof tree. That integration preserved the input limits, default budgets and certificate formats.
 
 [Per-model results](rsi-history/cli-v5.csv) compare the previous CLI at `f4f2add` and the integrated build on one Mac. Both used the previous `oa-check-all` for external verification. Each time below includes CLI startup, solving and internal verification. External replay is separate.
 
@@ -19,20 +62,7 @@ The runner measures a baseline, evaluates proposals on training cases and checks
 | 240 generated knapsacks, matches to independent dynamic programming | 210 | 240 |
 | Same knapsacks, verified optima | 183 | 205 |
 
-Four feasible objectives improved on the controls. STEIN27 fell from 19 to 18. Rosenbrock, Beale and Booth reached zero. All four retain feasibility claims only. FLUGPL still has no claim. The other 40 results retained their guarantees and objectives. The 240 knapsacks include 60 regression cases and the 180 [v5 cases](rsi-v5/README.md). Each CLI ran once per knapsack, with 35 integrated results proving feasibility only. These are local integration checks on known inputs. The original multi-build experiment remains separate.
-
-To reproduce the comparison with [the paired runner](../tools/rsi/cli_check.py), use the default Cargo target directories. Omit the fetch step if the public cache is ready.
-
-```sh
-base=$(mktemp -d)
-git archive f4f2add | tar -x -C "$base"
-(cd "$base" && cargo build --locked --release -p optimize-cli -p solver-lab --bins)
-cargo build --locked --release -p optimize-cli -p solver-lab --bins
-python3 tools/rsi/public_benchmarks.py --fetch
-python3 -S tools/rsi/cli_check.py --before "$base/target/release/oa" \
-  --after target/release/oa --checker "$base/target/release/oa-check-all" \
-  --output "$base/cli-v5.csv"
-```
+Four feasible objectives improved on the controls. STEIN27 fell from 19 to 18. Rosenbrock, Beale and Booth reached zero. All four retain feasibility claims only. At that stage FLUGPL had no claim. The other 40 results retained their guarantees and objectives. The 240 knapsacks include 60 regression cases and the 180 [v5 cases](rsi-v5/README.md). Each CLI ran once per knapsack, with 35 integrated results proving feasibility only. These are local integration checks on known inputs. The original multi-build experiment remains separate.
 
 The [historical builder](../tools/rsi/build_search.py) reverses the integration and the five original patches inside a temporary source copy. It checks the baseline hashes before reapplying the requested stages. Historical “product” rows refer to the CLI used in that experiment.
 
