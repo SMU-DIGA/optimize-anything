@@ -22,6 +22,8 @@ HOMEPAGES = ('docs/project/index.html', 'docs/project/index.zh-CN.html')
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
+    *((f'docs/benchmarks/final/{name}.md',f'docs/benchmarks/final/{name}.zh-CN.md')
+      for name in ('README','or','qp','routes','coverage')),
     ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
     ('docs/rsi-v40/README.md', 'docs/rsi-v40/README.zh-CN.md'),
     *((f'docs/rsi-v55/{name}.md',f'docs/rsi-v55/{name}.zh-CN.md')
@@ -155,6 +157,12 @@ class PublicDocs(unittest.TestCase):
             self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
             radar, folds = gap.split('<div class="folds">', 1)
+            for html in (radar,(self.site/page).read_text()):
+                self.assertEqual(html.count('id="final-eval"'),1)
+                standard = html.split('id="final-eval"',1)[1].split('id="batch-study"',1)[0]
+                for token in ('15,885','91/98','96/98','392','netlib.csv','protocol.json'):
+                    self.assertIn(token,standard)
+            self.assertIn('#final-eval',links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
             batch = radar.split('id="batch-study"',1)[1].split('id="core-study"',1)[0]
@@ -629,6 +637,16 @@ class PublicDocs(unittest.TestCase):
     def test_public_benchmarks(self):
         self.check_routing_benchmark()
         folder = Path('docs/benchmarks')
+        final = folder/'final'
+        spec = json.loads((ROOT/final/'protocol.json').read_bytes())
+        for f in [*spec['sha256'],'protocol.json','netlib.csv','netlib.json']:
+            self.assertEqual((self.site/final/f).read_bytes(), (ROOT/final/f).read_bytes())
+        card = json.loads((self.site/'docs/scorecard/scorecard.json').read_bytes())['final_evaluation']
+        self.assertEqual(card['models'],spec['models'])
+        self.assertEqual(set(card['tracks']),set(spec['tracks']))
+        self.assertEqual(card['tracks']['lp']['results'],json.loads((ROOT/final/'netlib.json').read_bytes())['results'])
+        for key in set(spec['tracks'])-{'lp'}:
+            self.assertIsNone(card['tracks'][key]['results'])
         population = {'lp': (98, 27, 71, 0), 'mip': (240, 6, 7, 227),
                       'convex': (138, 12, 0, 126), 'nonconvex': (102, 0, 0, 102)}
         files = [*(k+'.csv' for k in population), 'protocol.json', 'summary.json', 'results.csv', 'mip-diagnostics.csv',

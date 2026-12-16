@@ -101,6 +101,8 @@
     <section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">02 / 评测</span>
       <h2 id="scorecard-title">RSI 得到的反馈有多全面？</h2>
+      <p><a href="#final-eval">查看全量基准评测 →</a>
+        下表衡量开发阶段的反馈。格子标为完整，表示覆盖了该次历史实验的全部计时题。</p>
       <p>RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。59 格中，表列版本有 <strong>12 格数据完整</strong>，31 格只有部分数据，16 格未测。</p>
       <p>第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。
         <a href="#mps-comparison">查看 MPS 同题对照 →</a>
@@ -166,6 +168,9 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / 时间</span>
       <h2 id="benchmarks-title">限时内能证明多少题最优？</h2>
+      <p class="final-notice">
+      <a href="#final-eval">RSI 终评新规 · 查看全量题库和 Netlib 试跑结果 ↓</a>
+      终评必须覆盖对应赛道的全部题目。下方 v55 及历轮抽样结果仅用于开发诊断。</p>
       <h3>RSI v55 · 12 道新增十资源背包题 · 2 × 10 s</h3>
       <p>开启 <code>--adaptive</code> 后，中位耗时从 7.84 秒降至 <b>0.78 秒</b>。方案收益相同，证明最优从 0/12 增至 12/12。HiGHS 报告数值最优 1/12，中位耗时 8.74 秒。各版本分批计时。
         <a href="#batch-study">查看 12 道题的差距 →</a></p>
@@ -268,6 +273,8 @@
     <section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">04 / RSI 进展</span>
       <h2 id="progress-title">每轮 RSI 分别改进了什么？</h2>
+      <p><b>开发实验</b> · 各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。
+        <a href="#final-eval">终评标准 →</a></p>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。</p>
       <p><b>RSI v24–v55 研究了命令行 Release 构建中的稀疏 MPS 求解。</b>
         在 12 道新增十资源背包题上，v55 证明 12 道最优，v54 证明 0 道，HiGHS 报告 1 道数值最优。两版 CLI 的方案收益逐题一致。
@@ -679,8 +686,54 @@
       <span class="oa-index">05 / 求解器对照</span>
       <h2 id="gap-title">与其他求解器相比，差距有多大？</h2>
       <div id="oa-dashboard">
+      <div class="box" id="final-eval" role="region" aria-labelledby="final-title">
+      <div class="kicker">RSI 全量终评 · 2026-12-17</div>
+      <h3 id="final-title">12 个赛道 · 20 组基准 · 15,885 道题</h3>
+      <p>终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。</p>
+      <div class="final-grid">
+        <div>
+          <h4>Netlib · 线性规划全量试跑</h4>
+          <div class="final-bar oa"><span>OA · 精确最优证明复验通过</span><strong>91/98</strong>
+            <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · 自报数值最优</span><strong>96/98</strong>
+            <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
+          <p>两次都达标才计入。每个求解器每题单线程运行 2 次，每次限时 10 秒，合计 392 次冷启动。</p>
+          <p>OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 0.25 秒。COPT 未测。</p>
+          <div class="downloads">
+            <a href="../benchmarks/final/netlib.csv" download>逐题 CSV ↓</a>
+            <a href="../benchmarks/final/netlib.json" download>汇总 JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib.jsonl.xz">原始记录 ↗</a>
+          </div>
+        </div>
+        <table aria-label="各赛道全量终评进度">
+          <thead><tr><th scope="col">题单 CSV</th><th scope="col">赛道</th>
+            <th scope="col">题数</th><th scope="col">全量测试</th></tr></thead>
+          <tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/linear.csv" download>线性 ↓</a></th><th scope="row">Netlib LP</th>
+              <td>98</td><td><b>试跑</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>240</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+            <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">多维背包</th>
+              <td>325</td><td>未测</td></tr><tr><th scope="row">广义指派</th>
+              <td>84</td><td>未测</td></tr><tr><th scope="row">设施选址</th>
+              <td>49</td><td>未测</td></tr><tr><th scope="row">集合覆盖</th>
+              <td>87</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/qp.csv" download>二次 ↓</a></th><th scope="row">Maros–<wbr>Mészáros</th>
+              <td>138</td><td>未测</td></tr><tr><th scope="row">QPLIB</th>
+              <td>453</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/routes.csv" download>路线 ↓</a></th><th scope="row">TSPLIB95 TSP</th>
+              <td>111</td><td>未测</td></tr><tr><th scope="row">CVRPLIB X + XML100</th>
+              <td>10,100</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="1">
+            <a href="../benchmarks/final/schedule.csv" download>PSPLIB ↓</a></th><th scope="row">J30 · J60 · J90 · J120</th>
+              <td>2,040</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="1">
+            <a href="../benchmarks/final/bbob.csv" download>COCO ↓</a></th><th scope="row">无噪声 BBOB</th>
+              <td>2,160</td><td>未测</td></tr></tbody></table>
+      </div>
+      <div class="downloads">
+        <a href="../benchmarks/final/protocol.json" download>终评规则 JSON ↓</a>
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/README.zh-CN.md">题库来源和复现方法 ↗</a>
+      </div>
+    </div>
       <div class="box" id="batch-study">
-      <div class="kicker">RSI v55 · OR-Library · 100 个二元变量，10 种资源 · 2 × 10 s</div>
+      <div class="kicker">开发样本 · RSI v55 · OR-Library · 100 个二元变量，10 种资源 · 2 × 10 s</div>
       <h3>12 道新背包题全部证明最优</h3>
       <div class="cover-grid">
         <div class="batch-chart">
@@ -848,7 +901,7 @@
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v42/README.zh-CN.md">复验与证明 ↗</a></p>
     </div>
       <div class="overview">
-        <b>此前的回归测试 · 2026-12-16 · Release CLI 0.1.0 · 193 题 · <span>1,443 次尝试</span></b>
+        <b>此前的回归测试 · 开发诊断 · 2026-12-16 · Release CLI 0.1.0 · 193 题 · <span>1,443 次尝试</span></b>
         <p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p>
       </div>
       <div class="box" id="compare">

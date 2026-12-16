@@ -6,6 +6,8 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 [First run](#first-run) · [Installation](#installation) · [Modeling](#describe-your-decision) · [Commands](#terminal-reference) · [Providers](#modeling-providers-and-privacy) · [Dictation](#dictation) · [JSON](#write-a-model) · [Results](#read-and-verify-a-result) · [Troubleshooting](#troubleshooting)
 
+**[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.
+
 **[RSI v55 · Batch pruning for multidimensional knapsack](rsi-v55/README.md)** · On 12 new ten-resource knapsacks, v55 `--adaptive` earned the same profits as v54 and proved 12 optima, up from zero. Median time fell from 7.84 s to 0.78 s. HiGHS reported one numerical optimum under the same wall limit and three with ten full seconds of solver time. All three left six larger 250-item cases open. v43 remains the default.
 
 **[RSI v54 · Exact profit bounds for multidimensional knapsack](rsi-v54/README.md)** · On 12 new knapsacks with 100 binary variables and 10 seconds per run, v54 `--adaptive` proved 6 optimal and HiGHS reported 4 numerical optima. Profit comparison gave 3 wins and 9 ties. v54 left all six ten-resource cases open. This test covers one family. v43 remains the default.

@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Results by model](results.csv) · [Summary](summary.json) · [Protocol](protocol.json) · [Roadmap](../plan.md)
 
+**[RSI final evaluation](final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.
+
 We use public benchmarks to test whether an improvement transfers to unfamiliar models. This review covers linear and mixed-integer programming, convex quadratic programming and continuous nonconvex quadratic optimization. We report coverage, solution quality and proof strength for each family separately.
 
 **15 December 2026 · Retrospective.** We froze four public collections, then reran archived RSI versions on the linear models in scope. The clearest gain holds outside the original LP evaluation. On 71 additional Netlib problems, v9 proved 23 optima and v6 proved 9. On seven additional MIPLIB problems within the reader limits, neither integer method produced a verified solution. We have no performance evidence on the new quadratic models.

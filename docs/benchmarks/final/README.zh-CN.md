@@ -1,0 +1,64 @@
+# RSI 全量终评标准
+
+[English](README.md) · [终评协议](protocol.json) · [评测入口](../../../tools/benchmarks/final_eval.py) · [首页评测进度](https://smu-diga.github.io/optimize-anything/zh.html#final-eval)
+
+**开发可抽样，终评必须覆盖所汇报赛道的每一道题。** 例如 v55 的 12 道新题可以帮助分析背包剪枝。汇报多维背包表现时必须跑完 325 题。汇报通用混合整数规划时必须另跑 MIPLIB 240 题。横跨多个赛道的结论要覆盖涉及的每个赛道。整套求解器的终评要求全部 12 个赛道，逐组列出结果。
+
+2026 年 12 月 17 日冻结 `rsi-final-1`。按项目现有能力选择 20 组公开基准，**15,885 个具名任务的输入均已逐项核验**。目前仅 Netlib LP 完成了全量试跑。其余 11 个赛道还没有这套协议下的成绩。题库方未评定本项目的排名。
+
+## 赛道和固定分母
+
+| 赛道 | 全量范围与来源 | 题数 | 清单 |
+|---|---|---:|---|
+| `lp` | [Netlib LP 主表](https://netlib.org/lp/data/readme) | 98 | [linear.csv](linear.csv) |
+| `milp` | [MIPLIB 2017 Benchmark v2](https://miplib.zib.de/download.html) | 240 | [linear.csv](linear.csv) |
+| `knapsack` | [OR-Library 多维背包](or.zh-CN.md)，270 + 7 + 48 | 325 | [or.csv](or.csv) |
+| `assignment` | [OR-Library 广义指派](or.zh-CN.md)，60 + 24 | 84 | [or.csv](or.csv) |
+| `facility` | [OR-Library 有容量仓库选址](or.zh-CN.md) | 49 | [or.csv](or.csv) |
+| `set-cover` | [OR-Library 集合覆盖和铁路](or.zh-CN.md)，80 + 7 | 87 | [or.csv](or.csv) |
+| `convex-qp` | [Maros–Mészáros 凸二次规划](qp.zh-CN.md) | 138 | [qp.csv](qp.csv) |
+| `qplib` | [QPLIB 全库](qp.zh-CN.md)，含整数和最大化模型 | 453 | [qp.csv](qp.csv) |
+| `tsp` | [TSPLIB95 对称旅行商](routes.zh-CN.md) | 111 | [routes.csv](routes.csv) |
+| `cvrp` | [CVRPLIB X 与 XML100](routes.zh-CN.md)，100 + 10,000 | 10,100 | [routes.csv](routes.csv) |
+| `scheduling` | [PSPLIB 单模式](routes.zh-CN.md)，J30、J60、J90 各 480，J120 为 600 | 2,040 | [schedule.csv](schedule.csv) |
+| `bbob` | [COCO BBOB 无噪声默认套件](https://coco-platform.org/testsuites/bbob/overview.html) | 2,160 | [bbob.csv](bbob.csv) |
+
+全量的边界由表中列明的版本和题组决定。[MIPLIB](https://miplib.zib.de/) 的比较基准是 240 题，另有 1,065 题的 Collection。通用非线性规划、非对称旅行商和多模式调度等还没有纳入，不能从现有成绩推断。历史 MINLPLib、CUTEst 小样本继续作为开发实验。HS268 和 S268 等原有别名都保留。公开题可能已用于训练或调试，完整覆盖也无法排除过拟合。需要证明泛化时，另行冻结未见题、披露使用历史，并与全量结果分开列出。
+
+[线性题库导入器](../../../tools/benchmarks/final_linear.py)核对 Netlib 主表和固定镜像的 91 份 COIN-OR、7 份 RAL 原件。[MIPLIB v38 参考表](https://miplib.zib.de/download.html)含 232 项最优值、7 项不可行和 1 项仅有可行值。每份清单记录输入字节数、SHA-256、来源、目标方向及参考值类型。原始数据按来源条款下载至本地。BBOB 使用 COCO 2.8.2 的 24 个函数、维度 2/3/5/10/20/40、实例 1–5 和 71–80。哈希绑定生成描述符，核验时逐个创建真实目标并在零向量上求值。种子和重复次数不计为新题。
+
+## 终评如何计分
+
+1. 开发前确定涉及的赛道和指标。终评前冻结候选版、基线、参数与资源限制。改算法、改默认值或按结果调参后，相关赛道重新跑全套。若题库换版，另建版本并用同一清单重测各方。
+2. 每个模型双方各冷启动两次，交替先后顺序，单线程，每次墙钟 10 秒。全套一对一对照共 63,540 次启动。每组保留所有超时、拒收、格式或规模超限、许可限制、无声明及错误。缺题、重复、调包或少一次运行都不能通过。失败和未测分开，禁止将未测标为零分。
+3. MPS 统一最小化。两次都有可行目标才取较差者，两次都有下界才取较弱者。相对差距为 `max(0, U-L)/max(1, |U|)`。分别报告可行、有界、差距不超过 1%、最优、不可行及未终结数。最优或不可行须两次均成立。逐次计时，只有最优或不可行使用实耗，其余每次按 10 秒计入截尾总耗时。分题组给出分母，禁止跨组加权成总排名。
+4. [采集器](../../../tools/benchmarks/final_runner.py)用两条并行队列。计时从启动到退出，含读取、内部核验及导出。独立 HiGHS 1.10.0 在相同外部时限内预留 0.25 秒退出。使用中性文件名，保留原始 MPS 内嵌的题名。求解器不接收清单参考值。OA 用 HiGHS 提供数值候选，导出的证书另开进程核验，再由[计分器](../../../tools/benchmarks/final_report.py)对原始输入回放。另行复验不计时。独立 HiGHS 的结果按其数值状态记录。匹配参考值不能充当证明。遇到矛盾须复查。
+5. 前六个赛道支持上述 MPS 对跑。其余六个赛道支持[导出任务与全量核对](coverage.zh-CN.md)，需要相应求解适配器和独立结果核验才能发布成绩。BBOB 每次最多调用目标函数 100 × 维度次，另列最终目标命中数。只通过覆盖检查、生成题目、读取成功均不计为求解。对比 COPT 等其他引擎同样要求完整覆盖和独立证据。
+
+## Netlib 全量试跑
+
+[逐题结果](netlib.csv) · [环境和汇总](netlib.json) · [392 次运行与证书](netlib.jsonl.xz)
+
+使用 v55 Release 默认配置，两种口径分别统计。OA **91/98** 两次均精确证明最优，182 份证书全部复验通过。另 5 题未给出声明，2 题被拒收。独立 HiGHS **96/98** 两次均报告数值最优，qap12、qap15 两次均超时。共同完成的 91 题目标值在相对容差 `1e-6` 内一致。COPT 未测。这次试跑验证了评测流程，无法据此判断其他赛道的胜负。
+
+Netlib 的 `rounded_optimum` 来自历史主表，误差可能超过末位舍入，STANDGUB 无参考值。按 `|v-r|/max(1,|r|) ≤ 1e-6` 检查两次最优值，OA 有 82/90 符合，HiGHS 有 84/95 符合。双方在 80bau3b、e226、ganges、greenbea、greenbeb、nesm、pilot.we、scrs8 都与主表有偏差。HiGHS 另有 pilot、pilot87 和 stocfor3。原参考值保留，逐题标注 `differs`。可对照 [Netlib 附注](https://netlib.org/lp/data/readme)的不同求解器结果及目标常数约定。
+
+## 从仓库根目录复现
+
+Python 3.10 及以上。首条命令只核验已提交清单、协议、归档摘要及重建的试跑表，无需网络。完整准备需要 NumPy、COCO 和能读取 XML100 的 bsdtar（macOS 系统 tar 或 Linux 的 libarchive-tools）。核验的输入共 10,043,880,475 字节，含生成描述符。请为压缩缓存、导出及日志另留空间。
+
+```sh
+python3 -S -m tools.benchmarks.final_eval check
+python3 -m venv artifacts/final-env
+artifacts/final-env/bin/python -m pip install numpy==2.2.6 coco-experiment==2.8.2 highspy==1.10.0
+artifacts/final-env/bin/python -m tools.benchmarks.final_eval prepare
+artifacts/final-env/bin/python -m tools.benchmarks.final_eval verify
+```
+
+只评一个赛道时，给 prepare 和 verify 加上如 `--track lp`。以下命令分别用原始输入复验证书和发起新的全量对跑。输出目录必须是新目录。测试可选的整数搜索可给 run 添加 `--adaptive`。保留 trials.jsonl.gz、results.csv 和 summary.json。
+
+```sh
+cargo build --release --locked -p optimize-cli --bin optimize-anything
+python3 -S -m tools.benchmarks.final_eval replay --track lp --journal docs/benchmarks/final/netlib.jsonl.xz --checker target/release/optimize-anything
+python3 -S -m tools.benchmarks.final_eval run --track lp --binary target/release/optimize-anything --python artifacts/final-env/bin/python --output artifacts/final-eval/lp-new
+```

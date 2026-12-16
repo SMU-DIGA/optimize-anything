@@ -3,13 +3,59 @@
 <title>离 COPT 还有多远？ · Optimize Anything</title><link rel="stylesheet" href="dashboard.css">
 <script src="dashboard.js" defer></script></head><body id="oa-dashboard">
 <header><div class="wrap"><a class="brand" href="https://smu-diga.github.io/optimize-anything/zh.html">← Optimize Anything</a>
-<nav><a href="#compare">同题对照</a><a href="#scale">规模</a><a href="#next">下一步</a><a href="#scope">能力</a><a href="#features">功能</a><a href="#cases">逐题</a><a href="#method">方法</a></nav>
+<nav><a href="#final-eval">全量终评</a><a href="#compare">同题对照</a><a href="#scale">规模</a><a href="#next">下一步</a><a href="#scope">能力</a><a href="#features">功能</a><a href="#cases">逐题</a><a href="#method">方法</a></nav>
 <a href="index.html">English</a></div></header>
 <main class="wrap"><div class="hero">
-<div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 193 题 · 1,443 次尝试 · 10 s</span></div>
+<div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 开发诊断 · 193 题 · 1,443 次尝试 · 10 s</span></div>
 <h1>线性规划接近，<span>大规模整数题差距明显</span></h1><p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p></div>
+<div class="box" id="final-eval" role="region" aria-labelledby="final-title">
+      <div class="kicker">RSI 全量终评 · 2026-12-17</div>
+      <h3 id="final-title">12 个赛道 · 20 组基准 · 15,885 道题</h3>
+      <p>终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。</p>
+      <div class="final-grid">
+        <div>
+          <h4>Netlib · 线性规划全量试跑</h4>
+          <div class="final-bar oa"><span>OA · 精确最优证明复验通过</span><strong>91/98</strong>
+            <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · 自报数值最优</span><strong>96/98</strong>
+            <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
+          <p>两次都达标才计入。每个求解器每题单线程运行 2 次，每次限时 10 秒，合计 392 次冷启动。</p>
+          <p>OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 0.25 秒。COPT 未测。</p>
+          <div class="downloads">
+            <a href="../benchmarks/final/netlib.csv" download>逐题 CSV ↓</a>
+            <a href="../benchmarks/final/netlib.json" download>汇总 JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib.jsonl.xz">原始记录 ↗</a>
+          </div>
+        </div>
+        <table aria-label="各赛道全量终评进度">
+          <thead><tr><th scope="col">题单 CSV</th><th scope="col">赛道</th>
+            <th scope="col">题数</th><th scope="col">全量测试</th></tr></thead>
+          <tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/linear.csv" download>线性 ↓</a></th><th scope="row">Netlib LP</th>
+              <td>98</td><td><b>试跑</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>240</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+            <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">多维背包</th>
+              <td>325</td><td>未测</td></tr><tr><th scope="row">广义指派</th>
+              <td>84</td><td>未测</td></tr><tr><th scope="row">设施选址</th>
+              <td>49</td><td>未测</td></tr><tr><th scope="row">集合覆盖</th>
+              <td>87</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/qp.csv" download>二次 ↓</a></th><th scope="row">Maros–<wbr>Mészáros</th>
+              <td>138</td><td>未测</td></tr><tr><th scope="row">QPLIB</th>
+              <td>453</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/routes.csv" download>路线 ↓</a></th><th scope="row">TSPLIB95 TSP</th>
+              <td>111</td><td>未测</td></tr><tr><th scope="row">CVRPLIB X + XML100</th>
+              <td>10,100</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="1">
+            <a href="../benchmarks/final/schedule.csv" download>PSPLIB ↓</a></th><th scope="row">J30 · J60 · J90 · J120</th>
+              <td>2,040</td><td>未测</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="1">
+            <a href="../benchmarks/final/bbob.csv" download>COCO ↓</a></th><th scope="row">无噪声 BBOB</th>
+              <td>2,160</td><td>未测</td></tr></tbody></table>
+      </div>
+      <div class="downloads">
+        <a href="../benchmarks/final/protocol.json" download>终评规则 JSON ↓</a>
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/README.zh-CN.md">题库来源和复现方法 ↗</a>
+      </div>
+    </div>
 <div class="box" id="batch-study">
-      <div class="kicker">RSI v55 · OR-Library · 100 个二元变量，10 种资源 · 2 × 10 s</div>
+      <div class="kicker">开发样本 · RSI v55 · OR-Library · 100 个二元变量，10 种资源 · 2 × 10 s</div>
       <h3>12 道新背包题全部证明最优</h3>
       <div class="cover-grid">
         <div class="batch-chart">

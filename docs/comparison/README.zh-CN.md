@@ -2,6 +2,8 @@
 
 [对比页面](index.zh-CN.html) · [English](README.md) · [汇总数据](summary.json) · [逐题结果](models.csv)
 
+**[RSI 全量终评标准](../benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。下方历轮样本只用于开发诊断。
+
 2026 年 12 月 16 日，Optimize Anything 的 Release 版 CLI、COPT 和 HiGHS 分别测试了同一批 193 道最小化问题。**本次 COPT 许可允许运行其中 131 道。** 对照 COPT 时看这 131 道，查看全部 193 道的表现时切到 HiGHS。页面上的[其他问题类别](../../tools/project/gap_families.py)和[产品功能](../../tools/project/gap_features.py)有各自的数据来源，均不参与雷达图的六项计分。
 
 ## 测试条件

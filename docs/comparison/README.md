@@ -2,6 +2,8 @@
 
 [Comparison](index.html) · [简体中文](README.zh-CN.md) · [Summary](summary.json) · [One row per model](models.csv)
 
+**[RSI final evaluation](../benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.
+
 On 16 December 2026 we tested the release CLI, COPT and HiGHS on the same 193 minimization models. **COPT could run 131 under the available license.** Use the COPT view for those models and the HiGHS view to see all 193. The page covers [other problem families](../../tools/project/gap_families.py) and [product features](../../tools/project/gap_features.py) separately. The six radar scores use only the LP and MILP runs.
 
 ## What ran

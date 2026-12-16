@@ -4,7 +4,7 @@ from fractions import Fraction
 from hashlib import sha256
 from math import inf, log10
 
-from . import scorecard
+from . import final_standard, scorecard
 from rsi.reports import release
 
 SUITES = ('lp', 'mip', 'convex', 'nonconvex')
@@ -14,7 +14,7 @@ ROUTING_FILES = ('instances.csv', 'protocol.json', 'summary.json', 'results.csv'
 ASSETS = (*(key+'.csv' for key in SUITES), 'protocol.json', 'summary.json', 'results.csv', 'mip-diagnostics.csv',
           'mip-relaxations.csv', 'reference-check.json', 'coverage.svg', 'coverage.zh-CN.svg',
           'deadlines.csv', 'deadlines.svg', 'deadlines.zh-CN.svg',
-          *('cvrp/'+name for name in ROUTING_FILES))
+          *('cvrp/'+name for name in ROUTING_FILES), *final_standard.ASSETS)
 
 
 BUDGETS = ('0.1', '0.25', '0.5', '1', '2', '5', '10')
@@ -203,6 +203,7 @@ def render(lang, guide, report, families, dashboard):
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      {final_standard.notice(lang)}
       <h3>RSI v55 · {t('12 new ten-resource knapsacks','12 道新增十资源背包题')} · 2 × 10 s</h3>
       <p>{t(f'Median time fell from {before:.2f} s to <b>{after:.2f} s</b> with <code>--adaptive</code>. The CLI proved {batch["v55"]["optimal"]}/12 optimal, up from {batch["v54"]["optimal"]}/12 at the same profits. HiGHS reported {batch["highs"]["optimal"]}/12 numerical optima in a median {rival55:.2f} s. Timings came from separate sessions.',
            f'开启 <code>--adaptive</code> 后，中位耗时从 {before:.2f} 秒降至 <b>{after:.2f} 秒</b>。方案收益相同，证明最优从 {batch["v54"]["optimal"]}/12 增至 {batch["v55"]["optimal"]}/12。HiGHS 报告数值最优 {batch["highs"]["optimal"]}/12，中位耗时 {rival55:.2f} 秒。各版本分批计时。')}

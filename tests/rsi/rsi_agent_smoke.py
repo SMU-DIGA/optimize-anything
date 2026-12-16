@@ -160,6 +160,8 @@ if args[0] == 'build':
         self.assertIn('claim for all admissible inputs', prompt)
         self.assertIn('invariant, termination argument', prompt)
         self.assertIn('open proof obligations', prompt)
+        self.assertIn('Use small samples for development only', prompt)
+        self.assertEqual(card['final_evaluation']['tracks']['knapsack']['models'], 325)
         self.assertIn(json.dumps(feedback['round_targets']), prompt)
         self.assertNotIn('one small', prompt)
         published = (ROOT / 'docs/scorecard/scorecard.json').read_bytes()

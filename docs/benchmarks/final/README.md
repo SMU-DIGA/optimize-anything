@@ -1,0 +1,64 @@
+# RSI final evaluation
+
+[简体中文](README.zh-CN.md) · [Protocol](protocol.json) · [Runner](../../../tools/benchmarks/final_eval.py) · [Live progress](https://smu-diga.github.io/optimize-anything/#final-eval)
+
+**Use samples to develop a method. Run every problem in the relevant track to report its performance.** The 12 cases from v55 help explain knapsack pruning. A knapsack result requires all 325 instances. A general mixed-integer programming result requires the separate 240-model MIPLIB benchmark. Claims covering several tracks require all of them. A solver-wide assessment requires all 12 tracks, with results broken down by suite.
+
+The project froze `rsi-final-1` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Only the Netlib LP pilot has run in full under this protocol. The other 11 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
+
+## Tracks and fixed denominators
+
+| Track | Full scope and provenance | Tasks | Roster |
+|---|---|---:|---|
+| `lp` | [Netlib LP summary table](https://netlib.org/lp/data/readme) | 98 | [linear.csv](linear.csv) |
+| `milp` | [MIPLIB 2017 Benchmark v2](https://miplib.zib.de/download.html) | 240 | [linear.csv](linear.csv) |
+| `knapsack` | [OR-Library multidimensional knapsack](or.md), 270 + 7 + 48 | 325 | [or.csv](or.csv) |
+| `assignment` | [OR-Library generalized assignment](or.md), 60 + 24 | 84 | [or.csv](or.csv) |
+| `facility` | [OR-Library capacitated warehouse location](or.md) | 49 | [or.csv](or.csv) |
+| `set-cover` | [OR-Library set covering and rail](or.md), 80 + 7 | 87 | [or.csv](or.csv) |
+| `convex-qp` | [Maros–Mészáros convex QP](qp.md) | 138 | [qp.csv](qp.csv) |
+| `qplib` | [All QPLIB models](qp.md), including integer and maximization models | 453 | [qp.csv](qp.csv) |
+| `tsp` | [TSPLIB95 symmetric TSP](routes.md) | 111 | [routes.csv](routes.csv) |
+| `cvrp` | [CVRPLIB X and XML100](routes.md), 100 + 10,000 | 10,100 | [routes.csv](routes.csv) |
+| `scheduling` | [PSPLIB single mode](routes.md), J30/J60/J90 at 480 each and J120 at 600 | 2,040 | [schedule.csv](schedule.csv) |
+| `bbob` | [Default noiseless COCO BBOB](https://coco-platform.org/testsuites/bbob/overview.html) | 2,160 | [bbob.csv](bbob.csv) |
+
+Completeness applies to the versions and sets listed here. [MIPLIB](https://miplib.zib.de/) designates 240 models for comparisons and maintains a separate 1,065-model Collection. General nonlinear programming, asymmetric tours and multimode scheduling remain outside the standard. Earlier MINLPLib and CUTEst samples remain development experiments. Listed aliases such as HS268 and S268 stay in the denominator. Some public models have been used during development. Full coverage alone cannot rule out overfitting. For a generalization claim, also freeze a separate unseen set, disclose prior exposure and distinguish those results from the full benchmark.
+
+The [linear importer](../../../tools/benchmarks/final_linear.py) checks the Netlib roster against 91 COIN-OR and seven RAL originals from pinned mirrors. The [MIPLIB v38 solution file](https://miplib.zib.de/download.html) provides 232 optima, seven infeasibility labels and one feasible incumbent for this benchmark. Each roster records input length, SHA-256, provenance, objective sense and reference type. Fetch source data locally under the providers' terms. BBOB uses COCO 2.8.2, 24 functions, dimensions 2/3/5/10/20/40 and instances 1–5 and 71–80. Each digest identifies the generator descriptor. Verification instantiates the native objective and evaluates it at zero. Seeds and repeats never increase the problem count.
+
+## Scoring
+
+1. Specify the tracks and measures before development. Freeze the candidate, baseline, configuration and budgets before evaluation. Changes to the algorithm, defaults or tuning require another complete run of each affected track. Version new rosters separately and rerun both sides on the same inventory.
+2. Each engine gets two cold starts per problem in alternating order, one thread and 10 seconds of wall time per attempt. A complete two-engine campaign has 63,540 launches. Keep timeouts, rejected inputs, format, size and license limits, missing claims and errors. Missing, duplicate or substituted tasks invalidate the run. Keep unmeasured results distinct from failures.
+3. MPS models minimize. Use the worse objective and the weaker lower bound only if available in both trials. Compute the relative gap as `max(0, U-L)/max(1, |U|)`. Report feasible points, bounds, gaps within 1%, optimality, infeasibility and unresolved cases separately. Both trials must establish a terminal result for it to count. In capped time, charge the actual duration for an optimal or infeasible attempt and 10 seconds for every other outcome. Show each suite's denominator. Never pool tracks into a ranking.
+4. The [collector](../../../tools/benchmarks/final_runner.py) uses two concurrent queues. Timing covers process launch through exit, including reading, internal checks and export. Standalone HiGHS 1.10.0 reserves 0.25 seconds inside the same deadline for exit. Neutral filenames preserve the original bytes, including any embedded names. The solvers receive no roster references. OA uses HiGHS for numerical proposals. A separate process verifies the exported certificates and the [reporter](../../../tools/benchmarks/final_report.py) replays them against the original models outside the clock. Standalone HiGHS reports numerical statuses. A reference match cannot prove optimality. Investigate conflicting conclusions.
+5. The first six tracks have this paired MPS runner. The remaining six support [task export and coverage checks](coverage.md) and require dedicated solver adapters and independent result validation before publication. BBOB permits 100 × dimension objective calls per attempt. Report final target hits separately. Task generation, parsing and coverage checks alone provide no solver scores. Comparisons with other engines including COPT require the same coverage and independent evidence.
+
+## Full Netlib pilot
+
+[Per model](netlib.csv) · [Environment and counts](netlib.json) · [392 attempts with certificates](netlib.jsonl.xz)
+
+We used the v55 Release CLI with default settings. OA proved **91/98** optima on both attempts. All 182 certificates passed replay. Five models had no claim and two were rejected. Standalone HiGHS reported numerical optima on **96/98** twice, timing out twice on qap12 and qap15. Objectives agreed within relative tolerance `1e-6` on the 91 shared optima. We did not run COPT. This pilot tests the procedure on linear programs only.
+
+Netlib's `rounded_optimum` uses the historical primary table. Discrepancies may exceed rounding error. STANDGUB has no reference. Both attempts met `|v-r|/max(1,|r|) ≤ 1e-6` for 82/90 comparable OA optima and 84/95 comparable HiGHS optima. Both differed from the historical values on 80bau3b, e226, ganges, greenbea, greenbeb, nesm, pilot.we and scrs8. HiGHS also differed on pilot, pilot87 and stocfor3. We retained the original values and flagged these rows as `differs`. The [Netlib notes](https://netlib.org/lp/data/readme) discuss alternative solver outputs and objective constants.
+
+## Reproduce from the repository root
+
+Use Python 3.10 or later. The first command checks the committed rosters, protocol, archive digest and reconstructed tables offline. Full preparation needs NumPy, COCO and bsdtar for XML100 (system tar on macOS or libarchive-tools on Linux). The inputs total 10,043,880,475 bytes including descriptors. Allow additional space for compressed sources, exports and journals.
+
+```sh
+python3 -S -m tools.benchmarks.final_eval check
+python3 -m venv artifacts/final-env
+artifacts/final-env/bin/python -m pip install numpy==2.2.6 coco-experiment==2.8.2 highspy==1.10.0
+artifacts/final-env/bin/python -m tools.benchmarks.final_eval prepare
+artifacts/final-env/bin/python -m tools.benchmarks.final_eval verify
+```
+
+To prepare and verify one track, add a selector such as `--track lp` to both commands. Replay the published proofs against the originals or start a new paired run as follows. Use a fresh output directory. Add `--adaptive` to run for the optional integer search. Preserve trials.jsonl.gz, results.csv and summary.json.
+
+```sh
+cargo build --release --locked -p optimize-cli --bin optimize-anything
+python3 -S -m tools.benchmarks.final_eval replay --track lp --journal docs/benchmarks/final/netlib.jsonl.xz --checker target/release/optimize-anything
+python3 -S -m tools.benchmarks.final_eval run --track lp --binary target/release/optimize-anything --python artifacts/final-env/bin/python --output artifacts/final-eval/lp-new
+```

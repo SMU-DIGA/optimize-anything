@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 from rsi.reports import release, routing
+from benchmarks import final_catalog
 
 DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OUTPUT = DOCS / 'scorecard/scorecard.json'
@@ -448,8 +449,20 @@ def measure():
 def document():
     """Machine-readable copy for the next round's proposer. It names models and counts, never answers."""
     data = measure()
+    standard = final_catalog.check()
+    lp = load('benchmarks/final/netlib.json')
+    require(lp['protocol']==standard['version'] and not lp['review_required'] and
+            lp['meta']['population_sha256']==standard['tracks']['lp']['population_sha256'],
+            'Stale final LP comparison')
+    final = dict(version=standard['version'], models=standard['models'], rules=standard['rules'],
+                 tracks={key:dict(models=item['models'], suites=item['suites'],
+                                  population_sha256=item['population_sha256'],
+                                  results=lp['results'] if key=='lp' else None)
+                         for key,item in standard['tracks'].items()},
+                 lp_trial=lp['meta'])
     return json.dumps({
-        'purpose': 'Feedback for the next RSI round, rebuilt from archived public results by tools/project_page.py.',
+        'purpose': 'Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.',
+        'final_evaluation': final,
         'states': {'full': 'named research version, every timed public model of the family',
                    'part': 'a subset, an earlier method or a proxy', 'none': 'not measured',
                    'n/a': 'does not apply'},
@@ -597,6 +610,9 @@ def render(lang, plan, data):
     return f'''<section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">{t('02 / Evaluation', '02 / 评测')}</span>
       <h2 id="scorecard-title">{t('How complete is the feedback RSI gets?', 'RSI 得到的反馈有多全面？')}</h2>
+      <p><a href="#final-eval">{t('See the full benchmark results', '查看全量基准评测')} →</a>
+        {t('This table describes the evidence available during development. A complete cell covers the historical experiment.',
+           '下表衡量开发阶段的反馈。格子标为完整，表示覆盖了该次历史实验的全部计时题。')}</p>
       <p>{t(f'RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of {data["applicable"]} cells, '
             f'<strong>{data["full"]} are complete</strong> for the versions shown, {data["part"]} are partial and {data["none"]} are not measured.',
             f'RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。'

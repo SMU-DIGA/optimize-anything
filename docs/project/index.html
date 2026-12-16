@@ -101,6 +101,8 @@
     <section id="scorecard" aria-labelledby="scorecard-title">
       <span class="oa-index">02 / Evaluation</span>
       <h2 id="scorecard-title">How complete is the feedback RSI gets?</h2>
+      <p><a href="#final-eval">See the full benchmark results →</a>
+        This table describes the evidence available during development. A complete cell covers the historical experiment.</p>
       <p>RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of 59 cells, <strong>12 are complete</strong> for the versions shown, 31 are partial and 16 are not measured.</p>
       <p>Rounds 24–37 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. We score the 31 additional v38 MILPs separately.
         <a href="#mps-comparison">See the MPS comparison →</a>
@@ -166,6 +168,9 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
+      <p class="final-notice">
+      <a href="#final-eval">New RSI rule · See the complete tracks and Netlib pilot ↓</a>
+      Final reports must include every problem in the track. The v55 and earlier samples below are development diagnostics only.</p>
       <h3>RSI v55 · 12 new ten-resource knapsacks · 2 × 10 s</h3>
       <p>Median time fell from 7.84 s to <b>0.78 s</b> with <code>--adaptive</code>. The CLI proved 12/12 optimal, up from 0/12 at the same profits. HiGHS reported 1/12 numerical optima in a median 8.74 s. Timings came from separate sessions.
         <a href="#batch-study">See all 12 gaps →</a></p>
@@ -268,6 +273,8 @@
     <section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">04 / RSI progress</span>
       <h2 id="progress-title">What changed in each round?</h2>
+      <p><b>Development experiments</b> · Samples help diagnose changes. Final results require every problem in the relevant track.
+        <a href="#final-eval">Final evaluation criteria →</a></p>
       <p>In recursive self-improvement (RSI), AI proposes changes. We test each against the previous method and verify its results independently. The charts show the original trials.</p>
       <p><b>RSI v24–v55 develop sparse MPS solving in the Release CLI.</b>
         On 12 new ten-resource knapsacks, v55 proved 12 optimal. v54 proved 0 and HiGHS reported 1 numerical optimum. Both CLI versions found the same profits.
@@ -679,8 +686,54 @@
       <span class="oa-index">05 / Solver comparison</span>
       <h2 id="gap-title">How do we compare with other solvers?</h2>
       <div id="oa-dashboard">
+      <div class="box" id="final-eval" role="region" aria-labelledby="final-title">
+      <div class="kicker">RSI final evaluation · 2026-12-17</div>
+      <h3 id="final-title">12 tracks · 20 suites · 15,885 problems</h3>
+      <p>Every final report must cover its entire track, including timeouts and unsupported inputs. Results stay separate by suite. There is no overall score.</p>
+      <div class="final-grid">
+        <div>
+          <h4>Netlib · Full LP pilot</h4>
+          <div class="final-bar oa"><span>OA · Verified exact optima</span><strong>91/98</strong>
+            <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · Reported numerical optima</span><strong>96/98</strong>
+            <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
+          <p>Both runs must qualify. Each solver ran each problem 2 times on one thread with a 10 s time limit per run. That gives 392 cold starts in total.</p>
+          <p>OA used HiGHS to solve the LPs. We verified the exported proofs outside the timed runs. Standalone HiGHS reserved 0.25 s for exit. COPT was untested.</p>
+          <div class="downloads">
+            <a href="../benchmarks/final/netlib.csv" download>Per model CSV ↓</a>
+            <a href="../benchmarks/final/netlib.json" download>Summary JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib.jsonl.xz">Trial archive ↗</a>
+          </div>
+        </div>
+        <table aria-label="Full evaluation by track">
+          <thead><tr><th scope="col">Rosters (CSV)</th><th scope="col">Track</th>
+            <th scope="col">Cases</th><th scope="col">Full run</th></tr></thead>
+          <tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/linear.csv" download>Linear ↓</a></th><th scope="row">Netlib LP</th>
+              <td>98</td><td><b>Pilot</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>240</td><td>Untested</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+            <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">Knapsack</th>
+              <td>325</td><td>Untested</td></tr><tr><th scope="row">Generalized assignment</th>
+              <td>84</td><td>Untested</td></tr><tr><th scope="row">Facility location</th>
+              <td>49</td><td>Untested</td></tr><tr><th scope="row">Set covering</th>
+              <td>87</td><td>Untested</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/qp.csv" download>Quadratic ↓</a></th><th scope="row">Maros–<wbr>Mészáros</th>
+              <td>138</td><td>Untested</td></tr><tr><th scope="row">QPLIB</th>
+              <td>453</td><td>Untested</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="2">
+            <a href="../benchmarks/final/routes.csv" download>Routing ↓</a></th><th scope="row">TSPLIB95 TSP</th>
+              <td>111</td><td>Untested</td></tr><tr><th scope="row">CVRPLIB X + XML100</th>
+              <td>10,100</td><td>Untested</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="1">
+            <a href="../benchmarks/final/schedule.csv" download>PSPLIB ↓</a></th><th scope="row">J30 · J60 · J90 · J120</th>
+              <td>2,040</td><td>Untested</td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="1">
+            <a href="../benchmarks/final/bbob.csv" download>COCO ↓</a></th><th scope="row">Noiseless BBOB</th>
+              <td>2,160</td><td>Untested</td></tr></tbody></table>
+      </div>
+      <div class="downloads">
+        <a href="../benchmarks/final/protocol.json" download>Evaluation protocol JSON ↓</a>
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/README.md">Sources and reproduction ↗</a>
+      </div>
+    </div>
       <div class="box" id="batch-study">
-      <div class="kicker">RSI v55 · OR-Library · 100 binary choices and 10 resources · 2 × 10 s</div>
+      <div class="kicker">Development sample · RSI v55 · OR-Library · 100 binary choices and 10 resources · 2 × 10 s</div>
       <h3>Proved optimal on all 12 new knapsacks</h3>
       <div class="cover-grid">
         <div class="batch-chart">
@@ -848,7 +901,7 @@
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v42/README.md">Run and verify ↗</a></p>
     </div>
       <div class="overview">
-        <b>Earlier regression panel · 2026-12-16 · Release CLI 0.1.0 · 193 models · <span>1,443 attempts</span></b>
+        <b>Earlier regression panel · Development diagnostics · 2026-12-16 · Release CLI 0.1.0 · 193 models · <span>1,443 attempts</span></b>
         <p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p>
       </div>
       <div class="box" id="compare">

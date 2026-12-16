@@ -1,0 +1,113 @@
+{
+  "archive_sha256": "362579b2e2d46740475855dca9df54ea6598c5c12dafb7134552023abc254b99",
+  "comparison": {
+    "agree": 91,
+    "open": 7
+  },
+  "meta": {
+    "binary_sha256": "4fc1da377e00ab2f4e33dbfc5558e6a3eebe1bdcf493b9160c4e1acfb6f096ca",
+    "cli_flags": [],
+    "collector_sha256": "abef73404d0eb55ae7fbbe7c11438acb73ecd9db972a49c9240edf970bc6b1ae",
+    "highs": "1.10.0",
+    "machine": "arm64",
+    "numpy": "2.2.6",
+    "population_sha256": "9d62c5f7f79655c4440c0c3a12c591e74118cee7b7b26334bb8865269280977d",
+    "python": "3.10.10",
+    "queues": 2,
+    "repeats": 2,
+    "schema": "oa-final-mps-1",
+    "system": "Darwin",
+    "threads": 1,
+    "track": "lp",
+    "wall_seconds": 10,
+    "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
+  },
+  "models": 98,
+  "protocol": "rsi-final-1",
+  "results": {
+    "highs": {
+      "bounded": 96,
+      "capped_ns": 80833772705,
+      "feasible": 96,
+      "infeasible": 0,
+      "models": 98,
+      "optimal": 96,
+      "references": {
+        "close": 84,
+        "differs": 11,
+        "uncompared": 3
+      },
+      "trial_status": {
+        "optimal": 192,
+        "time_limit": 4
+      },
+      "unresolved": 2,
+      "within_1pct": 96
+    },
+    "oa": {
+      "bounded": 91,
+      "capped_ns": 220063147836,
+      "feasible": 91,
+      "infeasible": 0,
+      "models": 98,
+      "optimal": 91,
+      "references": {
+        "close": 82,
+        "differs": 8,
+        "uncompared": 8
+      },
+      "trial_status": {
+        "exact_optimal": 182,
+        "no_claim": 10,
+        "rejected": 4
+      },
+      "unresolved": 7,
+      "within_1pct": 91
+    }
+  },
+  "review_required": false,
+  "suites": {
+    "netlib": {
+      "highs": {
+        "bounded": 96,
+        "capped_ns": 80833772705,
+        "feasible": 96,
+        "infeasible": 0,
+        "models": 98,
+        "optimal": 96,
+        "references": {
+          "close": 84,
+          "differs": 11,
+          "uncompared": 3
+        },
+        "trial_status": {
+          "optimal": 192,
+          "time_limit": 4
+        },
+        "unresolved": 2,
+        "within_1pct": 96
+      },
+      "oa": {
+        "bounded": 91,
+        "capped_ns": 220063147836,
+        "feasible": 91,
+        "infeasible": 0,
+        "models": 98,
+        "optimal": 91,
+        "references": {
+          "close": 82,
+          "differs": 8,
+          "uncompared": 8
+        },
+        "trial_status": {
+          "exact_optimal": 182,
+          "no_claim": 10,
+          "rejected": 4
+        },
+        "unresolved": 7,
+        "within_1pct": 91
+      }
+    }
+  },
+  "trials": 392
+}

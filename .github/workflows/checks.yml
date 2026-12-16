@@ -66,6 +66,7 @@ jobs:
       - name: Verify public benchmark populations, trial accounting and archived evidence hashes
         run: |
           python3 -S tools/benchmarks/protocol.py --check
+          python3 -S -m tools.benchmarks.final_eval check
           python3 -S -m unittest discover -s tests/comparison
           python3 -S tools/benchmarks/audit.py
           python3 -S tools/benchmarks/mip_diagnostics.py --check

@@ -164,6 +164,41 @@ body#oa-dashboard {background:var(--paper)}
 }
 
 /* On the homepage the comparison stays visible above native disclosures. */
+#benchmarks .final-notice {
+  max-width:none; margin:0 0 24px; padding:14px 18px; background:#ecf5ef;
+  border-left:3px solid #006b58; color:#38574e; font-size:15px;
+}
+#benchmarks .final-notice a {display:block; font-size:17px; margin-bottom:3px}
+#oa-dashboard #final-eval {margin:0 0 24px; scroll-margin-top:12px}
+#oa-dashboard #final-eval h3 {font-size:clamp(21px,2.3vw,29px); margin:4px 0 8px; line-height:1.3; text-wrap:balance}
+#oa-dashboard #final-eval h4 {font-size:19px; line-height:1.35; margin:0 0 15px}
+#oa-dashboard #final-eval p {font-size:15px; line-height:1.65}
+#oa-dashboard .final-grid {display:grid; grid-template-columns:4fr 5fr; align-items:center; gap:4%; margin-top:20px}
+#oa-dashboard .final-grid>div {background:var(--paper); padding:clamp(14px,1.9vw,24px); border-radius:10px}
+#oa-dashboard #final-eval .final-grid p {margin-top:13px; font-size:14px}
+#oa-dashboard .final-bar {display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:3px 10px; margin-top:10px; font-size:14px; font-weight:600}
+#oa-dashboard .final-bar strong {font-size:22px; line-height:1.3}
+#oa-dashboard .final-bar span:last-child {grid-column:1/-1; height:8px; border-radius:3px; background:#dfe9e2}
+#oa-dashboard .final-bar i {display:block; height:100%; background:currentColor; border-radius:inherit}
+#oa-dashboard #final-eval .downloads {gap:5px 17px; font-size:14px; margin:15px 0 0}
+#oa-dashboard #final-eval>.downloads {border-top:1px solid var(--line); padding-top:15px}
+#oa-dashboard #final-eval table {font-size:14px; line-height:1.35}
+#oa-dashboard #final-eval :is(th,td) {width:auto; vertical-align:middle; padding:6px 7px}
+#oa-dashboard #final-eval th[scope="row"] {font-weight:500}
+#oa-dashboard #final-eval tbody+tbody {border-top:1px solid var(--line)}
+#oa-dashboard #final-eval :is(td,th:nth-last-child(-n+2)) {text-align:right; color:var(--muted); white-space:nowrap}
+#oa-dashboard #final-eval td b {color:var(--green)}
+@media(max-width:940px) {
+  #oa-dashboard .final-grid {grid-template-columns:minmax(0,1fr); gap:18px}
+}
+@media(max-width:560px) {
+  #oa-dashboard #final-eval :is(th,td) {padding:7px 3px; font-size:12px}
+  #oa-dashboard #final-eval th[scope="row"] {overflow-wrap:anywhere}
+  #oa-dashboard #final-eval .kicker {letter-spacing:0; font-size:11px}
+  #oa-dashboard #final-eval h3 {font-size:20px}
+  #oa-dashboard .final-bar strong {font-size:19px}
+  #oa-dashboard .final-bar {gap:3px 6px; font-size:13px}
+}
 #oa-dashboard .overview {margin-bottom:20px}
 #oa-dashboard .overview b {color:var(--green); font-size:14px}
 #oa-dashboard .overview b span {white-space:nowrap}

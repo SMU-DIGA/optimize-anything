@@ -304,9 +304,14 @@ def rounds(lang, homepage, panels, generated, measurements):
     old, new, peer = (panel[e]['optimal'] for e in ('v43', 'v53', 'highs'))
     mean = panel['mean_gap_pct']
     faster = panel['paired_timing']['v43']['faster']
+    benchmark = '#final-eval' if homepage else ('https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/'
+                                                + t('README.md','README.zh-CN.md'))
     return f'''<section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
+      <p><b>{t('Development experiments', '开发实验')}</b> · {t('Samples help diagnose changes. Final results require every problem in the relevant track.',
+          '各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。')}
+        <a href="{benchmark}">{t('Final evaluation criteria', '终评标准')} →</a></p>
       <p>{intro}</p>
       <p><b>{t('RSI v24–v55 develop sparse MPS solving in the Release CLI.', 'RSI v24–v55 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
         {t(f'On {batch["models"]} new ten-resource knapsacks, v55 proved {batch["v55"]["optimal"]} optimal. v54 proved {batch["v54"]["optimal"]} and HiGHS reported {batch["highs"]["optimal"]} numerical optimum. Both CLI versions found the same profits.',

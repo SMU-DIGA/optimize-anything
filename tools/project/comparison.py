@@ -6,7 +6,7 @@ from html import escape
 import json
 from statistics import median
 
-from . import gap_chart, gap_features, gap_scores
+from . import final_standard, gap_chart, gap_features, gap_scores
 
 DATA = gap_scores.DATA
 SITE = 'https://smu-diga.github.io/optimize-anything/'
@@ -71,7 +71,7 @@ def batch_study(lang):
             {name.split('-')[-1]}</button>''')
     cost = d['highs_cost']
     return f'''<div class="box" id="batch-study">
-      <div class="kicker">RSI v55 · OR-Library · {t('100 binary choices and 10 resources','100 个二元变量，10 种资源')} · 2 × 10 s</div>
+      <div class="kicker">{t('Development sample','开发样本')} · RSI v55 · OR-Library · {t('100 binary choices and 10 resources','100 个二元变量，10 种资源')} · 2 × 10 s</div>
       <h3>{t('Proved optimal on all 12 new knapsacks','12 道新背包题全部证明最优')}</h3>
       <div class="cover-grid">
         <div class="batch-chart">
@@ -537,13 +537,14 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
+      {final_standard.render(lang, SRC)}
       {batch_study(lang)}
 {core_study(lang)}
 {adaptive_study(lang)}
 {tree_study(lang)}
 {cover_study(lang)}
       <div class="overview">
-        <b>{t("Earlier regression panel", "此前的回归测试")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
+        <b>{t("Earlier regression panel · Development diagnostics", "此前的回归测试 · 开发诊断")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
         <p>{findings(lang, data)}</p>
       </div>
       {compare(lang, data, inline=True)}
@@ -871,7 +872,7 @@ def methodology(lang, data, inline=False):
 def page(lang, data, rows):
     t = gap_chart.words(lang)
     title = t('How close are we to COPT?', '离 COPT 还有多远？')
-    links = [('compare', t('Comparison','同题对照')), ('scale', t('Scale','规模')),
+    links = [('final-eval', t('Final evaluation','全量终评')), ('compare', t('Comparison','同题对照')), ('scale', t('Scale','规模')),
              ('next', t('Next steps','下一步')), ('scope', t('Coverage','能力')), ('features', t('Features','功能')),
              ('cases', t('Models','逐题')), ('method', t('Method','方法'))]
     intro = t('LP coverage is close. Integer solutions need work.', '线性规划接近，<span>大规模整数题差距明显</span>')
@@ -883,8 +884,9 @@ def page(lang, data, rows):
 <nav>{''.join(f'<a href="#{k}">{v}</a>' for k, v in links)}</nav>
 <a href="{t(PAGES['zh'],PAGES['en'])}">{t('中文','English')}</a></div></header>
 <main class="wrap"><div class="hero">
-<div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
+<div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel · Development diagnostics", "v38 回归测试 · 开发诊断")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{final_standard.render(lang, SRC)}
 {batch_study(lang)}
 {core_study(lang)}
 {adaptive_study(lang)}

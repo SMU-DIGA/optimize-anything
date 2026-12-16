@@ -1,0 +1,258 @@
+{
+  "frozen": "2026-12-17",
+  "models": 15885,
+  "mps": {
+    "clock": "Cold process through exit, including reading and export. Separate replay outside the clock.",
+    "engines": [
+      "oa",
+      "highs"
+    ],
+    "highs": "1.10.0",
+    "highs_exit_reserve_seconds": 0.25,
+    "proof": "Require fresh verification against the exact model. HiGHS reports numerical results.",
+    "queues": 2,
+    "repeats": 2,
+    "threads": 1,
+    "wall_seconds": 10
+  },
+  "other": {
+    "adapter": "Export a complete queue. A coverage audit alone never certifies a solver result.",
+    "bbob": "COCO 2.8.2 bbob default instances, 100 times dimension calls per attempt. Count final-target hits separately.",
+    "repeats": 2,
+    "threads": 1,
+    "wall_seconds": 10
+  },
+  "rules": {
+    "common": "No time comparison on successes alone. Charge failures the cap for capped time. Give the denominator for every conditional metric.",
+    "development": "Sampled results are diagnostic only.",
+    "eligibility": "Full coverage is necessary. Independent evidence validation is also required before reporting performance.",
+    "population": "Every listed identifier, including aliases. No filters by size, format, reference, exposure or outcome.",
+    "quality": "Use the worse objective and weaker bound across repeats. Count plans, bounds, 1% gaps, optimal and infeasible separately.",
+    "references": "Post-run only. Keep conflicts visible. A reference match cannot certify an optimum.",
+    "results": "Require two cold attempts per model and engine, even on timeout or unsupported inputs.",
+    "scope": "Only the complete track can support a track result. Named solver comparisons require identical coverage and limits.",
+    "unit": "A named task, never a seed or a run. Report each suite separately. No pooled ranking."
+  },
+  "sha256": {
+    "bbob.csv": "200691e8fd32cc789b92729cecabb126ae7379820ca9b159ecdc84745ce30035",
+    "linear.csv": "056aa91e435a67c71bea1a5baa687de36e5e8a53434d131aa10fcdd577bc388b",
+    "or.csv": "21b53522ee68c6818a52d98bb6bc1aa58c8652f678ca7906f0f93af353c32cf1",
+    "qp.csv": "522dc95e3a380eb97879da68dddd52dd09d2542bc2c0591c3440e813644e2150",
+    "routes.csv": "0f7e3b456da44405715af808dfaf961e3758ebc9e88d6dc8f5a4d9ac4a50120a",
+    "schedule.csv": "9e7e1ba258e0a4289f6b93d83b3c37fbfb5228de5747a1be310202e6a390db9a"
+  },
+  "suites": 20,
+  "tracks": {
+    "assignment": {
+      "adapter": "paired-mps",
+      "formats": [
+        "mps"
+      ],
+      "input_bytes": 9035674,
+      "manifest": "or.csv",
+      "models": 84,
+      "population_sha256": "8ff1b48433c9b27eaf256da3f29dd9506d6b7f7ce458a646be9ff0697adced03",
+      "references": {
+        "optimal": 60,
+        "unknown": 24
+      },
+      "suites": {
+        "or-gap": 60,
+        "or-gap-min": 24
+      }
+    },
+    "bbob": {
+      "adapter": "external",
+      "formats": [
+        "coco"
+      ],
+      "input_bytes": 237150,
+      "manifest": "bbob.csv",
+      "models": 2160,
+      "population_sha256": "211c68577b486b75227c31bd3aad7f6903c05a9ffa7e8812aaa7ddb765c80663",
+      "references": {
+        "unknown": 2160
+      },
+      "suites": {
+        "coco-bbob": 2160
+      }
+    },
+    "convex-qp": {
+      "adapter": "external",
+      "formats": [
+        "qps"
+      ],
+      "input_bytes": 230608940,
+      "manifest": "qp.csv",
+      "models": 138,
+      "population_sha256": "bec1573127e80773bf32879fe46425432c47ca0ac7969bea42d2aff061ca586c",
+      "references": {
+        "numerical": 138
+      },
+      "suites": {
+        "maros-meszaros": 138
+      }
+    },
+    "cvrp": {
+      "adapter": "external",
+      "formats": [
+        "vrp"
+      ],
+      "input_bytes": 28237869,
+      "manifest": "routes.csv",
+      "models": 10100,
+      "population_sha256": "a437bea64c5b74dd5866ebe53cd01714d0233f1b6436f4637049704c08d529e5",
+      "references": {
+        "feasible": 39,
+        "optimal": 10061
+      },
+      "suites": {
+        "cvrplib-x": 100,
+        "cvrplib-xml100": 10000
+      }
+    },
+    "facility": {
+      "adapter": "paired-mps",
+      "formats": [
+        "mps"
+      ],
+      "input_bytes": 186802852,
+      "manifest": "or.csv",
+      "models": 49,
+      "population_sha256": "68cf447551384df53c718f2d7c82bfe0176a2012418c61b8d8f84fe9f089d166",
+      "references": {
+        "rounded_optimum": 49
+      },
+      "suites": {
+        "or-cap": 49
+      }
+    },
+    "knapsack": {
+      "adapter": "paired-mps",
+      "formats": [
+        "mps"
+      ],
+      "input_bytes": 49189097,
+      "manifest": "or.csv",
+      "models": 325,
+      "population_sha256": "3f534ba39e6d7afb33d18ab808f69a8535b66cb0f6496cb0262fde00727be466",
+      "references": {
+        "feasible": 270,
+        "optimal": 55
+      },
+      "suites": {
+        "or-mknap1": 7,
+        "or-mknap2": 48,
+        "or-mknapcb": 270
+      }
+    },
+    "lp": {
+      "adapter": "paired-mps",
+      "formats": [
+        "mps"
+      ],
+      "input_bytes": 52906346,
+      "manifest": "linear.csv",
+      "models": 98,
+      "population_sha256": "9d62c5f7f79655c4440c0c3a12c591e74118cee7b7b26334bb8865269280977d",
+      "references": {
+        "rounded_optimum": 97,
+        "unknown": 1
+      },
+      "suites": {
+        "netlib": 98
+      }
+    },
+    "milp": {
+      "adapter": "paired-mps",
+      "formats": [
+        "mps"
+      ],
+      "input_bytes": 7334086696,
+      "manifest": "linear.csv",
+      "models": 240,
+      "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+      "references": {
+        "feasible": 1,
+        "infeasible": 7,
+        "optimal": 232
+      },
+      "suites": {
+        "miplib2017": 240
+      }
+    },
+    "qplib": {
+      "adapter": "external",
+      "formats": [
+        "qplib"
+      ],
+      "input_bytes": 969557689,
+      "manifest": "qp.csv",
+      "models": 453,
+      "population_sha256": "ccdcef94473b75f8fc24b0d21aa6d868314219627be4f39b1ca063535273673e",
+      "references": {
+        "feasible": 447,
+        "unknown": 6
+      },
+      "suites": {
+        "qplib": 453
+      }
+    },
+    "scheduling": {
+      "adapter": "external",
+      "formats": [
+        "sm"
+      ],
+      "input_bytes": 15511766,
+      "manifest": "schedule.csv",
+      "models": 2040,
+      "population_sha256": "92197a7e2729dbabb2f0f7f03d19ffa0eae2c844771fe903b98f80bab722f31b",
+      "references": {
+        "feasible": 713,
+        "optimal": 1327
+      },
+      "suites": {
+        "psplib-j120": 600,
+        "psplib-j30": 480,
+        "psplib-j60": 480,
+        "psplib-j90": 480
+      }
+    },
+    "set-cover": {
+      "adapter": "paired-mps",
+      "formats": [
+        "mps"
+      ],
+      "input_bytes": 1158188100,
+      "manifest": "or.csv",
+      "models": 87,
+      "population_sha256": "76e193eef321c4932ab6c4dbde841d7d17219bb5cad3d3d7ebaf592e356abba2",
+      "references": {
+        "feasible": 20,
+        "optimal": 50,
+        "unknown": 17
+      },
+      "suites": {
+        "or-rail": 7,
+        "or-scp": 80
+      }
+    },
+    "tsp": {
+      "adapter": "external",
+      "formats": [
+        "tsp"
+      ],
+      "input_bytes": 9518296,
+      "manifest": "routes.csv",
+      "models": 111,
+      "population_sha256": "8d53e7739c7241bfd490bc0d25c3a1e2c012b75a65582d180a46ad60f7b0e277",
+      "references": {
+        "optimal": 111
+      },
+      "suites": {
+        "tsplib95-tsp": 111
+      }
+    }
+  },
+  "version": "rsi-final-1"
+}

@@ -1,0 +1,227 @@
+"""Rebuild a paired result only from a complete ordered journal and verified evidence."""
+from collections import Counter
+from contextlib import contextmanager
+import csv
+from fractions import Fraction as F
+import gzip
+from io import StringIO
+import lzma
+from pathlib import Path
+import re
+import sys
+
+from . import final_catalog as c, final_runner as runner
+from .peers import decode, digest, encode, require
+
+NETLIB = c.PUBLIC/'netlib.jsonl.xz'
+ARCHIVE_SHA = '362579b2e2d46740475855dca9df54ea6598c5c12dafb7134552023abc254b99'
+FIELDS = set('suite name sha256 engine repeat status objective bound proof elapsed_ns'.split())
+ENGINES = ('oa','highs')
+CAP = runner.WALL * 10**9
+TOL = F(1,10**6)
+OPT = {'exact_integer_optimal','exact_optimal','optimal'}
+INF = {'exact_infeasible','infeasible'}
+PROOFS = {'exact_integer_optimal':(True,True), 'exact_optimal':(True,True),
+          'exact_feasible':(True,False), 'certified_lower_bound':(False,True),
+          'certified_global_gap':(True,True), 'exact_infeasible':(False,False)}
+FAILURES = {'oa':{'error','wall_limit','unsupported_size','rejected','no_claim','invalid_proof'},
+            'highs':{'error','wall_limit','import_error'}}
+
+
+def record(fh):
+    line = fh.readline(25*1024**2)
+    require(line.endswith(b'\n'),'Truncated or missing trial')
+    data = decode(line)
+    require(type(data) is dict and line==encode(data)+b'\n','Noncanonical trial')
+    return data
+
+
+def header(meta, track, rows):
+    fixed = dict(schema=runner.SCHEMA,track=track,population_sha256=digest(encode(rows)),
+                 repeats=runner.REPEATS,threads=1,queues=runner.QUEUES,wall_seconds=runner.WALL,
+                 highs=runner.HIGHS,worker_sha256=runner.file_sha(runner.WORKER),
+                 collector_sha256=runner.file_sha(Path(runner.__file__)))
+    strings = {'python','numpy','system','machine','binary_sha256'}
+    require(set(meta)==set(fixed)|strings|{'cli_flags'} and
+            all(encode(meta[k])==encode(v) for k,v in fixed.items()) and
+            all(isinstance(meta[k],str) and meta[k] for k in strings) and
+            re.fullmatch('[a-f0-9]{64}',meta['binary_sha256']) and
+            meta['cli_flags'] in ([],['--adaptive']),'Incorrect solver, budget or population')
+
+
+def value(token, engine):
+    if token is None:
+        return None
+    if engine=='oa':
+        require(isinstance(token,str) and len(token)<=8194 and
+                re.fullmatch(r'-?\d{1,4096}(/[1-9]\d{0,4095})?',token) and
+                str(F(token))==token,'Invalid exact endpoint')
+    else:
+        require(type(token) in (float,int) and abs(token)<1e29,'Invalid numerical endpoint')
+    return F(str(token))
+
+
+def trial(t, row, rep, engine, verify):
+    require(set(t)==FIELDS and all(t[k]==row[k] for k in ('suite','name','sha256'))
+            and t['engine']==engine and type(t['repeat']) is int and t['repeat']==rep,
+            'Missing, duplicate or misidentified trial for '+row['name'])
+    s, proof, ns = t['status'],t['proof'],t['elapsed_ns']
+    require(type(s) is str and type(ns) is int and ns>0 and
+            (ns>=CAP if s=='wall_limit' else ns<=CAP),'Invalid trial time or status')
+    u, l = (value(t[k],engine) for k in ('objective','bound'))
+    if s in FAILURES[engine]:
+        require(proof is u is l is None,'Failure with result')
+    elif engine=='oa':
+        require(s in PROOFS and PROOFS[s]==(u is not None,l is not None)
+                and (u is None or l is None or (u==l if s in OPT else u>l))
+                and isinstance(proof,dict) and set(proof)=={'format','sha256','evidence'}
+                and proof['format']=='oa-mps-1' and proof['sha256']==row['sha256'],
+                'Unbound or inconsistent certificate')
+        if verify:
+            checked = verify(proof)
+            require(checked['accepted'] is True and checked['claim']==s
+                    and checked['objective']==t['objective'] and checked['global_bound']==t['bound'],
+                    'Replayed certificate differs from claim')
+    else:
+        require(s in ('optimal','infeasible','time_limit','other') and proof is None and
+                (s!='optimal' or (u is not None and l is not None and abs(u-l)<=TOL*max(1,abs(u))))
+                and (s!='infeasible' or u is None),'Invalid HiGHS result')
+    return s,u,l,ns
+
+
+def summarize_pair(row, engine, pair):
+    statuses, points, bounds, times = zip(*pair)
+    u = max(points) if None not in points else None
+    l = min(bounds) if None not in bounds else None
+    tol = TOL if engine=='highs' else 0
+    # Even when the worse endpoints do not cross, the two trials might disagree.
+    for x in points:
+        if x is not None:
+            require(not INF.intersection(statuses) and
+                    all(y is None or y<=x+tol*max(1,abs(x)) for y in bounds),
+                    'Contradictory outcomes for '+row['name'])
+    optimal = all(s in OPT for s in statuses)
+    infeasible = all(s in INF for s in statuses)
+    gap = None if l is None or u is None else max(0,u-l)/max(1,abs(u))
+    capped = sum(ns if s in OPT|INF else CAP for s,ns in zip(statuses,times))
+    check = 'uncompared'
+    if optimal and row['reference_kind'] in ('optimal','rounded_optimum','numerical'):
+        ref = F(row['reference'])
+        check = 'close' if all(abs(v-ref)<=TOL*max(1,abs(ref)) for v in points) else 'differs'
+    if (row['reference_kind']=='infeasible' and any(x is not None for x in points) or
+            row['reference_kind'] in ('optimal','feasible') and INF.intersection(statuses)):
+        check = 'state_conflict'
+    return dict(status_1=statuses[0], status_2=statuses[1], elapsed_ns_1=times[0], elapsed_ns_2=times[1],
+                capped_ns=capped, objective=u, bound=l, gap=gap, feasible=u is not None,
+                bounded=l is not None, within_1pct=gap is not None and gap<=F(1,100),
+                optimal=optimal, infeasible=infeasible, reference_check=check)
+
+
+def compare(a,b):
+    # Numerical outcomes can conflict with exact certificates. Surface them for review.
+    for x,y in ((a,b),(b,a)):
+        u,l = x['objective'],y['bound']
+        if u is not None and (y['infeasible'] or (l is not None and l>u+TOL*max(1,abs(u)))):
+            return 'conflict'
+    return 'agree' if a['optimal'] and b['optimal'] or a['infeasible'] and b['infeasible'] else 'open'
+
+
+def totals(records):
+    result = {}
+    for engine in ENGINES:
+        pairs = [r[engine] for r in records]
+        counts = {k:sum(p[k] for p in pairs) for k in ('feasible','bounded','within_1pct','optimal','infeasible')}
+        status = Counter(p[key] for p in pairs for key in ('status_1','status_2'))
+        result[engine] = dict(models=len(pairs),**counts,trial_status=dict(status),
+            unresolved=len(pairs)-counts['optimal']-counts['infeasible'],
+            capped_ns=sum(p['capped_ns'] for p in pairs),
+            references=dict(Counter(p['reference_check'] for p in pairs)))
+    return result
+
+
+@contextmanager
+def verifier(checker):
+    sys.path.insert(0,str(c.ROOT/'tools/rsi'))
+    try:
+        from advance import batch55, check
+        saved = batch55.EXECUTABLE
+        try:
+            batch55.EXECUTABLE = str(checker.resolve(strict=True)) if checker else None
+            yield check.replay
+        finally:
+            batch55.EXECUTABLE = saved
+    finally:
+        sys.path.pop(0)
+
+
+def model_bytes(source,row):
+    require(int(row['bytes'])<=runner.LIMIT,'Certificate over input size limit')
+    if isinstance(source,bytes):
+        data = source
+    else:
+        with (gzip.open(source,'rb') if source.suffix=='.gz' else source.open('rb')) as f:
+            data = f.read(runner.LIMIT+1)
+    require(len(data)==int(row['bytes']) and digest(data)==row['sha256'],'Stale witness input')
+    return data
+
+
+def report(track, archive, *, replay=True, checker=None):
+    require(track in c.MPS,'Expected a complete MPS track')
+    rows = c.catalog(track)
+    sha = runner.file_sha(archive)
+    # CI can reproduce the recorded numbers offline only for an immutable,
+    # previously replayed archive. A new submission always needs the originals.
+    require(replay or (track=='lp' and sha==ARCHIVE_SHA),'Unverified journal')
+    sources = c.sources(track) if replay else None
+    entries = []
+    with (lzma.open if archive.suffix=='.xz' else gzip.open)(archive,'rb') as fh, verifier(checker) as verify:
+        meta = record(fh)
+        header(meta,track,rows)
+        for i,row in enumerate(rows):
+            if replay:
+                item = next(sources,None)
+                require(item and item[0]==row,'Missing or reordered source')
+            data = None
+
+            def verify_proof(proof):
+                nonlocal data
+                if data is None:
+                    data = model_bytes(item[1],row)
+                return verify(data,proof)
+
+            pair = {e:[] for e in ENGINES}
+            for rep,e in runner.order(i):
+                pair[e].append(trial(record(fh),row,rep,e,verify_proof if replay else None))
+            a,b = (summarize_pair(row,e,pair[e]) for e in ENGINES)
+            entries.append(dict(suite=row['suite'],name=row['name'],sha256=row['sha256'],
+                                reference_kind=row['reference_kind'],reference=row['reference'],
+                                comparison=compare(a,b),oa=a,highs=b))
+        require(not fh.read(1) and (not replay or next(sources,None) is None),'Trailing inputs or trials')
+    require(runner.file_sha(archive)==sha,'Changed trial archive')
+    suites = {s:totals([r for r in entries if r['suite']==s]) for s in c.TRACKS[track][1]}
+    overview = dict(Counter(r['comparison'] for r in entries))
+    results = totals(entries)
+    review = ('conflict' in overview or 'invalid_proof' in results['oa']['trial_status'] or
+              any(r[e]['reference_check']=='state_conflict' or
+                  (r['reference_kind']=='optimal' and r[e]['reference_check']=='differs')
+                  for r in entries for e in ENGINES))
+    summary = dict(protocol=c.VERSION,meta=meta,archive_sha256=sha,models=len(rows),
+                   trials=len(rows)*runner.REPEATS*len(ENGINES),results=results,suites=suites,
+                   comparison=overview,review_required=review)
+    output = StringIO()
+    for i,r in enumerate(entries):
+        flat = {k:v for k,v in r.items() if k not in ENGINES}
+        for e in ENGINES:
+            flat.update({e+'_'+k:v for k,v in r[e].items()})
+        if not i:
+            writer = csv.DictWriter(output,list(flat),lineterminator='\n')
+            writer.writeheader()
+        writer.writerow(flat)
+    return summary,output.getvalue().encode()
+
+
+def check_archive():
+    summary,table = report('lp',NETLIB,replay=False)
+    require(not summary['review_required'] and (c.PUBLIC/'netlib.json').read_bytes()==c.formatted(summary)
+            and (c.PUBLIC/'netlib.csv').read_bytes()==table,'Stale Netlib report')
+    return summary
