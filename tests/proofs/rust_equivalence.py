@@ -8,6 +8,7 @@ from fractions import Fraction as F
 import json
 from pathlib import Path
 import random
+import shutil
 import subprocess
 import tempfile
 
@@ -144,26 +145,24 @@ def main : IO Unit := do
 
 def build_rust(tmp):
     """Link the actual locked workspace libraries, with isolated build artifacts."""
-    target = tmp / 'target'
+    # Let Cargo resolve all transitive libraries. Cargo's internal build
+    # layout differs across toolchains and can be outside target/debug/deps.
+    for name in ('Cargo.toml', 'Cargo.lock'):
+        shutil.copyfile(ROOT / name, tmp / name)
+    shutil.copytree(ROOT / 'crates', tmp / 'crates')
+    examples = tmp / 'crates/solver-checker/examples'
+    examples.mkdir(exist_ok=True)
+    (examples / 'equivalence_probe.rs').write_text(RUST)
     build = subprocess.run(
-        ['cargo', 'build', '--locked', '-p', 'solver-checker', '--lib',
-         '--target-dir', str(target), '--message-format=json'],
-        cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True, timeout=240)
-    libs = {}
+        ['cargo', 'build', '--locked', '-p', 'solver-checker', '--example', 'equivalence_probe',
+         '--target-dir', str(tmp / 'target'), '--message-format=json-render-diagnostics'],
+        cwd=tmp, stdout=subprocess.PIPE, text=True, check=True, timeout=240)
     for line in build.stdout.splitlines():
         artifact = json.loads(line)
-        if artifact['reason'] == 'compiler-artifact':
-            for path in artifact['filenames']:
-                if path.endswith('.rlib'):
-                    libs[artifact['target']['name']] = path
-    (tmp / 'probe.rs').write_text(RUST)
-    binary = tmp / 'probe'
-    rustc = ['rustc', '--edition=2021', 'probe.rs', '-o', str(binary),
-             '-L', f'dependency={target / "debug" / "deps"}']
-    for name in ('solver_core', 'solver_checker', 'serde_json'):
-        rustc.extend(['--extern', f'{name}={libs[name]}'])
-    subprocess.run(rustc, cwd=tmp, check=True, timeout=90)
-    return binary
+        if (artifact['reason'] == 'compiler-artifact'
+                and artifact['target']['name'] == 'equivalence_probe' and artifact['executable']):
+            return Path(artifact['executable'])
+    raise RuntimeError('Cargo did not produce the equivalence probe')
 
 
 def arithmetic():
