@@ -8,12 +8,13 @@ from time import monotonic
 from advance import check
 
 
-def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False):
+def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adaptive=False):
     p = check.read(raw)
     discrete = any(p['integer'])
     end = start + 8.7
     stages = {}
     tree_result = dict(ran=False)
+    early, adaptive_result = None, dict(ran=False)
     joint_result = dict(ran=False, before=None, improved_objective=None)
     def record(stage, proof):
         if trace:
@@ -34,7 +35,21 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False):
                 with suppress(ValueError, ArithmeticError):
                     if rowproof40.verify(p, proposal) is True:
                         root_conflict = proposal
-    if not discrete:
+    if adaptive and discrete and root_conflict is None:
+        from advance import adaptive53, search43
+        if search43.eligible(p) and monotonic()+0.25 < end:
+            # v53. Try closing a small tree before paying for the legacy
+            # stages. An incomplete proof remains useful at the final merge.
+            with suppress(ValueError, ArithmeticError, RuntimeError):
+                stop = min(end-0.25, monotonic()+(0.6 if hybrid else 1.2))
+                candidate, cert = adaptive53.portfolio(p, None, stop, adaptive_result)
+                early = adaptive53.merge(p, None, candidate, cert)
+                record(53, early)
+    if early and adaptive53.closed(p, early):
+        proof = early
+        tree_result = {k:adaptive_result[k] for k in ('ran','nodes','cuts','depth','stopped')}
+        adaptive_result['early_exit'] = True
+    elif not discrete:
         from advance import lp
         proof = lp.solve(p, end, 25, record)
         record(25, proof)
@@ -224,6 +239,13 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False):
                 except (ValueError, ArithmeticError, RuntimeError):
                     tree_result['stopped'] = 'rejected'
                 record(43, proof)
+        if early and not closed and not (proof and 'contradiction' in proof):
+            with suppress(ValueError, ArithmeticError, RuntimeError):
+                candidate = list(map(Fraction,early['point'])) if early.get('point') else None
+                proof = adaptive53.merge(p, proof, candidate, early.get('cuts'))
+                point = list(map(Fraction,proof['point'])) if proof and proof.get('point') else None
+                closed = adaptive53.closed(p, proof)
+                record('merged', proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):
@@ -246,6 +268,9 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False):
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),
                   verification={k:status[k] for k in ('accepted','claim','kernel_formally_verified')},
                   bundle=bundle)
+    if adaptive:
+        adaptive_result.setdefault('early_exit', False)
+        answer['adaptive'] = adaptive_result
     if tree:
         answer['tree'] = tree_result
     if joint:
@@ -268,5 +293,5 @@ def main(start):
         answer = check.replay(raw, cert)
     else:
         answer = solve(raw, start, mode == 'hybrid', trace == 'trace', sys.argv[4:5] == ['joint'],
-                       sys.argv[5:6] == ['tree'])
+                       sys.argv[5:6] == ['tree'], sys.argv[6:7] == ['adaptive'])
     print(json.dumps(answer, allow_nan=False, separators=(',', ':')))

@@ -6,23 +6,24 @@
  mod presentation;
 @@ -31,2 +32,4 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
    optimize-anything solve MODEL.json [--json] [--output CERT.json]
-+  optimize-anything solve MODEL.mps [--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
++  optimize-anything solve MODEL.mps [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
 +  optimize-anything verify CERT.json --model MODEL.mps [--json]
    optimize-anything verify CERT.json [--json]
 @@ -36,2 +39,4 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
  若已安装短命令，oa 与 optimize-anything 等效。
-+符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。
++符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
 +MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 
-@@ -376,2 +381,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -376,2 +381,8 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
      let mut output: Option<PathBuf> = None;
 +    let mut original = None;
 +    let mut hybrid = false;
 +    let mut tree = None;
++    let mut adaptive = false;
 +    let mut joint = false;
 +    let mut trace = false;
      let mut index = 2;
-@@ -380,2 +390,15 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -380,2 +391,19 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
              "--json" if !json => json = true,
 +            "--model" if operation == "verify" && original.is_none() => {
 +                index += 1;
@@ -33,12 +34,16 @@
 +                ));
 +            }
 +            "--hybrid" if !hybrid => hybrid = true,
++            "--adaptive" if tree.is_none() => {
++                tree = Some(true);
++                adaptive = true;
++            }
 +            "--tree" if tree.is_none() => tree = Some(true),
 +            "--no-tree" if tree.is_none() => tree = Some(false),
 +            "--joint" if !joint => joint = true,
 +            "--rsi-trace" if !trace => trace = true,
              "--output" if operation == "solve" && output.is_none() => {
-@@ -392,2 +415,31 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -392,2 +420,33 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
      }
 +    if let Some(model) = original {
 +        if hybrid || trace || joint || tree.is_some() {
@@ -61,16 +66,18 @@
 +                trace,
 +                joint,
 +                tree: tree.unwrap_or(true),
++                adaptive,
 +            },
 +        );
 +    }
 +    if hybrid || trace || joint || tree.is_some() {
 +        return Err(
-+            "--hybrid、--joint、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。".into(),
++            "--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
++                .into(),
 +        );
 +    }
      if operation == "verify" {
-@@ -561,8 +613,12 @@ fn load_session(path: &Path) -> Result<Session, String> {
+@@ -561,8 +620,12 @@ fn load_session(path: &Path) -> Result<Session, String> {
  fn save_json(path: &Path, value: &impl Serialize) -> Result<(), String> {
 +    save_limited(path, value, FILE_LIMIT)
 +}

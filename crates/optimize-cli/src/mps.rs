@@ -131,6 +131,7 @@ pub(super) struct Options {
     pub trace: bool,
     pub joint: bool,
     pub tree: bool,
+    pub adaptive: bool,
 }
 
 pub(super) fn run(
@@ -143,6 +144,7 @@ pub(super) fn run(
         trace,
         joint,
         tree,
+        adaptive,
     }: Options,
 ) -> Result<(), String> {
     if let Some(path) = target {
@@ -202,6 +204,14 @@ pub(super) fn run(
         if tree {
             files.extend(modules!(advance.search43));
         }
+        if adaptive {
+            files.extend(modules!(
+                advance.adaptive53,
+                advance.price46,
+                advance.repair47,
+                advance.parity51
+            ));
+        }
         if joint {
             files.extend(modules!(advance.block41, advance.refit41));
         }
@@ -223,6 +233,7 @@ pub(super) fn run(
             if trace { "trace" } else { "normal" },
             if joint { "joint" } else { "default" },
             if tree { "tree" } else { "default" },
+            if adaptive { "adaptive" } else { "default" },
         ])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -272,6 +283,11 @@ pub(super) fn run(
         println!("MPS · {}", safe_text(claim));
         if report["accepted"] == true {
             show_result(claim, values);
+            if adaptive && answer["adaptive"]["ran"] == true {
+                if let Some(calls) = answer["adaptive"]["lp_calls"].as_u64() {
+                    println!("自适应搜索共调用连续松弛 {calls} 次。");
+                }
+            }
             if tree && answer["tree"]["ran"] == true {
                 let report = &answer["tree"];
                 if let (Some(nodes), Some(depth), Some(cuts)) = (
