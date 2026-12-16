@@ -1,0 +1,27 @@
+{
+  "version": "v39",
+  "base_revision": "f3a545c75ffbcff8b1bc88f3e705436ae7b72b06",
+  "inputs_sha256": "ffb91174a5dbb7563d67ba064b1d6628d599e3d82f54af7d6f8436da4e3011eb",
+  "binary_sha256": {
+    "v38": "3d3b561992477e86ed67224444c55515b68738f50583f6df34721d5099d7f45d",
+    "v39": "dd7053d6fdd527d5e43905a16d24ed0c5246be4eba9b883c5656f895bd22c20c"
+  },
+  "cli_environment": {
+    "system": "Darwin",
+    "architecture": "arm64",
+    "python": "3.10.10",
+    "highspy": "1.10.0",
+    "numpy": "2.2.6"
+  },
+  "selection": "All 42 eligible MIPLIB 2017 Collection instances in 30 disjoint groups, including rejections and timeouts. The 95 historical and 55 development models do not score. See fresh39.select.",
+  "limits": {
+    "threads": 1,
+    "wall_seconds": 10,
+    "repeats": 3,
+    "queues_per_engine": 3
+  },
+  "mode": "Cold default CLI including export. HiGHS only supplies continuous relaxations in the CLI. Separate CLI verification is untimed. Peer runs standalone HiGHS 1.10.0 MIP. Concurrent jobs preclude speed rankings.",
+  "reference": "MIPLIB v38 opt or inf. References enter scoring only. Halt for contradictions beyond 1e-6 relative tolerance.",
+  "primary": "On opt models count all three runs delivering an objective with abs(cost-ref) <= 0.01 * max(1,abs(ref)). Pass only if v39 strictly beats HiGHS on this count and matches or beats it on three-run feasible coverage.",
+  "secondary": "Compare worst objectives on common three-run solutions, ties within 1e-6 * max(1,abs(peer)). Report coverage differences, lower bounds and optimal or infeasible conclusions separately."
+}

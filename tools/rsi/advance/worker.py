@@ -1,4 +1,5 @@
 """Optional sparse MPS backend. Only original bytes and run options enter the worker."""
+from contextlib import suppress
 from fractions import Fraction
 from hashlib import sha256
 import json
@@ -43,12 +44,15 @@ def solve(raw, start, hybrid=False, trace=False):
                 value = objective(p, candidate)
             except ValueError:
                 return
-            if point is not None and value >= objective(p, point):
+            # The incumbent has already passed the original rational rows.
+            if point is not None and value >= p['offset'] + sum(
+                    c*x for c, x in zip(p['cost'], point, strict=True)):
                 return
             tokens = list(map(str, candidate))
             if max(map(len, tokens)) <= 2048:
                 proof = dict(proof or {'prices': None}, point=tokens)
                 point = candidate
+                return value
 
         closed = False
 
@@ -103,6 +107,30 @@ def solve(raw, start, hybrid=False, trace=False):
             if not closed and not (proof and 'contradiction' in proof) and monotonic() < end:
                 strengthen(sharpen.propose(p, point, min(end, monotonic()+1.4)))
             record(37, proof)
+        # Keep the original dual witness. The two primal searches get only
+        # unspent time, with room for exact acceptance and final export.
+        until = end - (0.25 if expanded else 0.12)
+        if hybrid:
+            until -= 3.8
+        if (not closed and not (proof and 'contradiction' in proof)
+                and monotonic() + 0.08 < until):
+            from advance import flip39, dive39
+            if point is not None:
+                upper, lower = check.canonical(p, proof)
+                closed = upper == lower
+            else:
+                lower = None
+            if not closed:
+                now = monotonic()
+                # Give sparse binary moves a head start. Mixed models that
+                # cannot project onto bits return the time to the LP dives.
+                with suppress(ValueError, ArithmeticError, RuntimeError):
+                    value = offer(flip39.improve(p, point, min(now + 1.7, now + 0.45*(until-now))))
+                    closed = value is not None and value == lower
+                if not closed and monotonic() < until:
+                    with suppress(ValueError, ArithmeticError, RuntimeError):
+                        offer(dive39.improve(p, point, until))
+        record(39, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):

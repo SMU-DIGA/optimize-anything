@@ -72,6 +72,8 @@ pub(super) fn run(
             advance.lp,
             advance.mip,
             advance.large,
+            advance.flip39,
+            advance.dive39,
             advance.packing,
             advance.primal,
             advance.hybrid,
