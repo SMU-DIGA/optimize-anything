@@ -46,8 +46,8 @@ A split selects a discrete variable and an exact integer `k`. The checker recons
 
 A bound leaf requires nonnegative dual multipliers, `Aᵀy = c` and `bᵀy ≤ incumbent_objective` under the internal maximization convention. An infeasible leaf requires a Farkas contradiction. With a verified integer incumbent the complete proof yields `exact_integer_optimal`. With no incumbent, **every leaf must be infeasible** to establish `exact_integer_infeasible`. An incomplete tree cannot prove optimality.
 
-The verifier limits trees to 4,095 nodes and a depth of 1,024. It checks rational arithmetic using `i128` and rejects claims on overflow. Parsing, canonicalization, arithmetic, compiler, runtime and checker code remain part of the trusted computing base.
+The verifier limits trees to 4,095 nodes and a depth of 1,024. Input numbers and stored split successors remain bounded by `i128`. The [checker](src/exact.rs) promotes overflowing products, sums and comparisons to arbitrary-precision rationals. Large values require additional time and memory.
 
 ## Formal verification status
 
-[Formal verification work](../../docs/formal-verification.en.md) is paused. Earlier Lean proofs cover soundness of the canonical rational LP and complete mixed-integer tree certificates under their stated assumptions. An optional exporter can generate concrete Lean witnesses for separate kernel checking. These results leave the Rust implementation and the translation from JSON to models and trees unproved. Verification JSON reports `kernel_formally_verified: false`.
+[Lean proofs](../../docs/formal-verification.en.md#production-equivalence) cover extracted checked arithmetic, promotion during verification, canonical LP and Farkas decisions, integrality, splits and bound leaves. Search retains its machine arithmetic limits. Source extraction, arithmetic libraries, JSON translation and the full program still require trust. The flag `kernel_formally_verified` remains `false`. An optional exporter generates Lean proofs for individual certificates.

@@ -11,6 +11,8 @@ namespace OptimizeProofs.PythonEquivalence
 
 set_option autoImplicit false
 open PythonSparse
+open PythonTranslation (source sourceOp checked_eq run_read run_bin run_branch)
+attribute [local simp] run_read run_bin run_branch sourceOp
 
 theorem checkColumns_eq : FromPython.checkColumns = checkColumns := by
   funext p x js
@@ -18,12 +20,13 @@ theorem checkColumns_eq : FromPython.checkColumns = checkColumns := by
   | nil => rfl
   | cons j js ih =>
     rw [FromPython.checkColumns, checkColumns, ih]
-    rfl
+    simp [FromPython.inside, inside]
 
 theorem objectiveResult_eq : FromPython.objectiveResult = PythonSparse.objectiveResult := by
   funext p x
   unfold FromPython.objectiveResult PythonSparse.objectiveResult
   rw [checkColumns_eq]
+  simp only [FromPython.inside, inside, FromPython.rowSum, rowSum, run_bin, run_read, sourceOp]
   rfl
 
 theorem objective_eq : FromPython.objective = objective := by
@@ -34,19 +37,48 @@ theorem grid_eq : FromPython.grid = grid := by
   funext cs a b
   induction cs generalizing a b with
   | nil => rfl
-  | cons c cs ih => simp only [FromPython.grid, grid, ih]
+  | cons c cs ih => simp [FromPython.grid, grid, ih, Int.gcd]
+
+/-- Real lattice calls never exercise the zero-divisor exception. -/
+theorem rounding_eq (p : Problem) (v : Rat) (a b : Nat)
+    (h : grid p.cols 0 1 = some (a,b)) (ha : a ≠ 0) :
+    let unit := spacing a b
+    PythonTranslation.checked (FromPython.rounding p.offset v unit) =
+      some (p.offset + unit * (((v - p.offset) / unit).ceil : Rat)) := by
+  have hb := (grid_spec (by decide) h).2.2.1
+  have hs : 0 < spacing a b := by
+    rw [spacing, Rat.divInt_eq_div, Rat.div_def, Rat.intCast_natCast, Rat.intCast_natCast]
+    exact Rat.mul_pos (Rat.natCast_pos.mpr (Nat.pos_of_ne_zero ha))
+      (Rat.inv_pos.mpr (Rat.natCast_pos.mpr hb))
+  simp [checked_eq, FromPython.rounding, source, Rat.ne_of_gt hs]
 
 theorem lattice_eq : FromPython.lattice = lattice := by
   funext p v
   unfold FromPython.lattice lattice
-  rw [grid_eq]
-  rfl
+  simp only [grid_eq, run_read]
+  cases h : grid p.cols 0 1 with
+  | none => rfl
+  | some pair =>
+    rcases pair with ⟨a,b⟩
+    by_cases ha : a = 0
+    · simp [ha]
+    · simp [ha, ← show spacing a b = Rat.divInt a b from rfl, rounding_eq p v a b h ha]
 
 theorem scatter_eq : FromPython.scatter = scatter := by
   funext y ts c
   induction ts generalizing c with
   | nil => rfl
-  | cons t ts ih => cases t; simp only [FromPython.scatter, scatter, ih]
+  | cons t ts ih => cases t; simp [FromPython.scatter, scatter, ih]
+
+theorem rowCharge_eq : FromPython.rowCharge = charge := by
+  funext v lo hi
+  simp only [FromPython.rowCharge, run_branch, run_bin, run_read, sourceOp, decide_eq_true_eq]
+  rfl
+
+theorem colCharge_eq : FromPython.colCharge = charge := by
+  funext v lo hi
+  simp only [FromPython.colCharge, run_branch, run_bin, run_read, sourceOp, decide_eq_true_eq]
+  rfl
 
 theorem rows_eq : FromPython.rowsLoop = rowsLoop := by
   funext rs l c
@@ -54,16 +86,14 @@ theorem rows_eq : FromPython.rowsLoop = rowsLoop := by
   | nil => rfl
   | cons t ts ih =>
     cases t
-    simp only [FromPython.rowsLoop, rowsLoop, scatter_eq, ih]
-    rfl
+    simp only [FromPython.rowsLoop, rowsLoop, rowCharge_eq, scatter_eq, ih]
 
 theorem cols_eq : FromPython.colsLoop = colsLoop := by
   funext p c js v
   induction js generalizing v with
   | nil => rfl
   | cons j js ih =>
-    simp only [FromPython.colsLoop, colsLoop, ih]
-    rfl
+    simp only [FromPython.colsLoop, colsLoop, colCharge_eq, ih]
 
 theorem bound_eq : FromPython.bound = bound := by
   funext p y
@@ -75,7 +105,10 @@ theorem boundResult_eq : FromPython.boundResult = PythonSparse.boundResult := by
   unfold FromPython.boundResult PythonSparse.boundResult
   rw [bound_eq]
 
-theorem entry_eq : FromPython.entry = PythonInventory.entry := rfl
+theorem entry_eq : FromPython.entry = PythonInventory.entry := by
+  funext c t prev best j
+  simp [FromPython.entry, PythonInventory.entry, Nat.shiftLeft_eq]
+
 theorem state_eq : FromPython.state = PythonInventory.state := by
   funext c sources t
   induction t with
@@ -89,7 +122,7 @@ theorem picks_eq : FromPython.picks = PythonInventory.picks := by
   congr 1
   funext j
   apply Bool.eq_iff_iff.mpr
-  simp [bne_iff_ne]
+  simp [bne_iff_ne, Nat.shiftLeft_eq]
 
 theorem loop_eq : FromPython.loop = PythonInventory.loop := by
   funext blocked routes total chosen

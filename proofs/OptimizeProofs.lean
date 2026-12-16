@@ -15,6 +15,9 @@ import OptimizeProofs.PythonSparse
 import OptimizeProofs.PythonInventory
 import OptimizeProofs.RustChecker
 import OptimizeProofs.RustSplit
+import OptimizeProofs.RustWide
+import OptimizeProofs.RustPromotion
+import OptimizeProofs.PythonTranslation
 import OptimizeProofs.FromRust
 import OptimizeProofs.FromPython
 import OptimizeProofs.RustEquivalence

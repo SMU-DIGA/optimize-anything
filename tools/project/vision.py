@@ -49,8 +49,8 @@ def render(lang, card):
             '我们用递归自我改进（RSI）开发优化求解器。每轮由 AI 围绕一个可量化的目标设计一组算法改动，统一评测，再根据结果选择下一轮的目标。')}</p>
       <div class="oa-goals">{cards}</div>
       <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/{t('formal-verification.en.md', 'formal-verification.md')}">{t('Algorithm proofs in Lean', '算法正确性证明')} ↗</a>
-        {t('The finite-domain solver returns a global minimum whenever one exists. Lean checks selected v35–v38 rules and functions extracted from Rust and Python. Checked arithmetic can reject a valid certificate on overflow. Full CLI verification remains open.',
-           '有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则及从 Rust 和 Python 提取的函数。算术溢出会让 CLI 拒绝有效证书，完整程序仍待验证。')}</p>
+        {t('The finite-domain solver returns a global minimum whenever one exists. Lean checks selected v35–v38 rules and functions extracted from Rust and Python. Linear certificate checks now promote overflowing arithmetic to arbitrary precision. Full CLI verification remains open.',
+           '有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则及从 Rust 和 Python 提取的函数。线性证书核验遇到运算溢出时自动提升精度，完整程序仍待验证。')}</p>
       <div class="oa-loop-frame">
         <h3 id="loop-title">{t('How one round of RSI should run', '一轮 RSI 应该怎么走')}</h3>
         <div class="oa-loop" role="list" aria-labelledby="loop-title">{loop}</div>

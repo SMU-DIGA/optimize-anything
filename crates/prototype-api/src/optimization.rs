@@ -213,13 +213,8 @@ fn verify_evidence_details_with_cancel(
             .or_else(|| b.mip_certificate.as_ref().and_then(|c| c.incumbent.clone()))
             .or_else(|| b.feasible_solution.clone());
         if let Some(point) = &details.solution {
-            let c = solver_core::parse_vector(&b.model.objective).map_err(|e| e.to_string())?;
-            let x = solver_core::parse_vector(point).map_err(|e| e.to_string())?;
-            details.objective = Some(
-                solver_core::dot(&c, &x)
-                    .map_err(|e| e.to_string())?
-                    .to_string(),
-            );
+            details.objective =
+                Some(solver_checker::exact_objective(&b.model, point).map_err(|e| e.to_string())?);
         }
     } else if let EvidenceBundle::Advanced(b) = bundle {
         match &b.evidence {

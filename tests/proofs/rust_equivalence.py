@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare the production Rust libraries with their Lean computations.
 
-Run after the proof build. We compare checked values (all arithmetic errors
-map to none) and the LP, mixed-integer and Farkas acceptance bits, after canonicalization.
+Run after the proof build. Compare checked operations, the exact objective
+after promotion and LP, mixed-integer and Farkas acceptance after canonicalization.
 """
 from fractions import Fraction as F
 import json
@@ -42,12 +42,24 @@ fn arithmetic(input: &Value) -> Value {
         a.zip(b).and_then(|(x,y)| f(x,y).ok()).map(pair);
     let order = a.zip(b).and_then(|(x,y)| x.checked_cmp(y).ok())
         .map(|ord| format!("{ord:?}"));
+    let xs = values(&input["xs"]);
+    let ys = values(&input["ys"]);
+    let tokens = |qs: &[Rational]| qs.iter().map(ToString::to_string).collect::<Vec<_>>();
+    // exact_objective compares coefficient and solution lengths, including zero.
+    let columns = (0..xs.len()).map(|j| json!({
+        "name":format!("x{j}"), "lower":i128::MIN.saturating_add(1).to_string(),
+        "upper":i128::MAX.to_string()
+    })).collect::<Vec<_>>();
+    let model: Model = serde_json::from_value(json!({
+        "name":"dot", "sense":"max", "objective":tokens(&xs), "variables":columns, "constraints":[]
+    })).unwrap();
     json!([a.map(pair), b.map(pair), a.and_then(|x| x.checked_neg().ok()).map(pair),
            op(Rational::checked_add), op(Rational::checked_sub), op(Rational::checked_mul),
            op(Rational::checked_div), order,
            a.and_then(|x| x.floor().ok()).map(|x| x.to_string()),
            a.and_then(|x| x.ceil().ok()).map(|x| x.to_string()),
-           dot(&values(&input["xs"]), &values(&input["ys"])).ok().map(pair)])
+           solver_checker::exact_objective(&model, &tokens(&ys)).ok(),
+           dot(&xs, &ys).ok().map(pair)])
 }
 fn check(input: &Value) -> Value {
     let p: Model = serde_json::from_value(input["model"].clone()).unwrap();
@@ -96,6 +108,10 @@ def order : Ordering → String
   | .eq => "Equal"
   | .gt => "Greater"
 
+def exactText (n : RustPromotion.Number) : String :=
+  let q := n.value
+  if q.den = 1 then toString q.num else s!"{q.num}/{q.den}"
+
 def arithmetic (s : Arithmetic) : Json :=
   let a := make s.a
   let b := make s.b
@@ -106,6 +122,7 @@ def arithmetic (s : Arithmetic) : Json :=
          toJson ((a.bind fun x => b.bind (FromRust.cmp x)).map order),
          toJson ((a.bind FromRust.floor).map toString),
          toJson ((a.bind FromRust.ceil).map toString),
+         toJson ((FromRust.exactDot (s.xs.map rat) (s.ys.map rat)).map exactText),
          toJson ((FromRust.dot (s.xs.map rat) (s.ys.map rat)).map pair)]
 
 structure Check where
@@ -172,7 +189,11 @@ def arithmetic():
             (MAX, 3), (3, MAX), (-6, -8), (-1, 2), (MAX - 1, MAX)]
     invalid = [(MIN, 1), (1, MIN), (1, 0), (0, 0)]
     dots = [([], []), ([(1, 1)], []), ([(MAX, 1), (1, 1), (-1, 1)], [(1, 1)] * 3),
-            ([(MAX, 1), (-1, 1), (1, 1)], [(1, 1)] * 3), ([(MAX, 3)], [(3, MAX)])]
+            ([(MAX, 1), (-1, 1), (1, 1)], [(1, 1)] * 3), ([(MAX, 3)], [(3, MAX)]),
+            ([], [(1, 1)]), ([(MAX, 1)], [(2, 1)]), ([(-MAX, 1)], [(3, 2)]),
+            ([(1, MAX)], [(1, MAX)]), ([(MAX, 3), (-MAX, 3)], [(4, 1)] * 2),
+            ([(MAX, 3), (MAX, 3)], [(1, 1), (2, 1)]),
+            ([(1, MAX), (1, MAX - 1), (-1, MAX)], [(1, 1)] * 3)]
     rng = random.Random(4708)
 
     def ratio():
@@ -187,10 +208,24 @@ def arithmetic():
     for i, (a, b) in enumerate(pairs):
         if i < len(dots):
             xs, ys = dots[i]
+        elif i >= len(pairs) - 64:
+            # Independent denominators make some exact sums far wider than 256 bits.
+            n = rng.randrange(2, 8)
+            xs, ys = ([ratio() for _ in range(n)] for _ in range(2))
         else:
             n = rng.randrange(1, 8)
             xs, ys = (rng.choices(edge, k=n) for _ in range(2))
         yield dict(a=q(a), b=q(b), xs=list(map(q, xs)), ys=list(map(q, ys)))
+
+
+def exact_dot(xs, ys):
+    """Independent unbounded oracle, including dimension and canonical formatting."""
+    def value(pair):
+        return F(int(pair[0]), int(pair[1]))
+
+    if len(xs) != len(ys):
+        return None
+    return str(sum((value(x) * value(y) for x, y in zip(xs, ys)), F(0)))
 
 
 def continuous_cases():
@@ -227,16 +262,41 @@ def continuous_cases():
             yield case(c, bad, x, multipliers, version=2), [False, False]
             yield case(c, bad, x, multipliers[:-1]), [False, False]
             yield case(c, bad, x, [1] + [0] * (2 * n)), [False, False]
-    # These cases would pass with unbounded rationals but overflow i128.
-    yield case([0, 0], [([MAX, -MAX], 'le', 0)], [2, 2], [0] * 5), [False, False]
-    yield case([MAX], [], [2], [MAX, 0], upper=2), [False, False]
-    yield case([0], [([MAX], 'le', -1), ([MAX], 'ge', 0)], [0], [2, 2, 0, 0]), [False, False]
-    yield case([0], [([1], 'le', -MAX)], [0], [2, 0, 2]), [False, False]
+    # Primal row cancellation and comparisons whose cross-products overflow.
+    for x, ok in [([2, 2], True), ([3, 2], False)]:
+        yield case([0, 0], [([MAX, -MAX], 'le', 0)], x, [0] * 5), [ok, False]
+    for k in [2, 4]:
+        yield case([0], [([1], 'le', F(MAX, 3))], [F(MAX, k)], [0] * 3,
+                   upper=MAX), [k == 4, False]
+    # The old cap=2 witness is valid. Promotion must still distinguish
+    # unequal wide objectives and retain signs under minimization.
+    yield case([MAX], [], [2], [MAX, 0], upper=2), [True, False]
+    yield case([MAX], [], [2], [MAX, 0], upper=3), [False, False]
+    yield case([-MAX], [], [F(3, 2)], [MAX, 0], sense='min', upper=F(3, 2)), [True, False]
+    yield case([-MAX], [], [F(3, 2)], [-MAX, 0], sense='min', upper=F(3, 2)), [False, False]
+    # Large opposite contributions cancel before the last dual-column term.
+    rows = [([MAX], 'le', 0), ([-MAX], 'le', 0), ([1], 'le', 0)]
+    for last in [1, 2]:
+        yield case([1], rows, [0], [2, 2, last, 0, 0]), [last == 1, False]
+    # Farkas cancellation, wrong column, zero or positive contradiction,
+    # negative multiplier and a strictly negative 1/MAX²-scale witness.
+    rows = [([MAX], 'le', -1), ([MAX], 'ge', 0)]
+    for y in [2, 3]:
+        yield case([0], rows, [0], [2, y, 0, 0]), [False, y == 2]
+    for rhs, y in [(-MAX, 2), (MAX, 2), (MAX, -2), (-F(1, MAX), F(1, MAX))]:
+        yield case([0], [([1], 'le', rhs)], [0], [y, 0, y]), [False, rhs < 0 and y > 0]
+    yield case([0], [([MAX], 'le', 0), ([MAX], 'ge', 0)], [0], [2, 2, 0, 0]), [True, False]
 
 
 def checks():
     for example, pair in continuous_cases():
         yield example, pair + [pair[0]]
+    for upper in (2, F(3, 2)):
+        model = dict(name='wide integer', sense='max', objective=[str(MAX)],
+                     variables=[dict(name='x', kind='integer', lower='0', upper=str(upper))],
+                     constraints=[])
+        cert = dict(version=1, primal=[str(upper)], dual=[str(MAX), '0'])
+        yield dict(model=model, cert=cert), [True, False, upper == 2]
     for kind in ('integer', 'binary'):
         for rhs in (0, F(1, 2), 1):
             model = dict(name='discrete', sense='max', objective=['1'],
@@ -262,6 +322,9 @@ def main():
         # Equal mathematical totals, but only the second order keeps every partial sum in range.
         assert rust[2][-1] is None and rust[3][-1] == [str(MAX), '1']
         assert rust[4][-1] == ['1', '1']  # Cross-cancellation before multiplication.
+        for i, value in enumerate(values):
+            reference = exact_dot(value['xs'], value['ys'])
+            assert rust[i][-2] == reference, (i, rust[i][-2], reference)
         canonical, decisions = zip(*rust[len(values):])
         assert decisions == expected, [(i, d, e) for i, (d, e) in enumerate(zip(decisions, expected)) if d != e]
         driver = tmp / 'Probe.lean'
@@ -269,7 +332,8 @@ def main():
         lean = run(['lake', 'env', 'lean', '--run', str(driver)], values + list(canonical))
     for i, (got, want) in enumerate(zip(lean, rust[:len(values)] + list(decisions), strict=True)):
         assert got == want, (i, got, want)
-    print(f'PASS: {len(values)} checked arithmetic probes and {len(proofs)} LP/Farkas/mixed triples match Rust')
+    print(f'PASS: {len(values)} checked arithmetic probes, {len(values)} exact objectives '
+          f'and {len(proofs)} LP/Farkas/mixed triples match Rust')
 
 
 if __name__ == '__main__':

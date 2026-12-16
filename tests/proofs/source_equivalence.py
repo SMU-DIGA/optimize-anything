@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the source -> Lean boundary, including a real CLI counterexample."""
+"""Exercise the source -> Lean boundary, including a previous CLI overflow counterexample."""
 from contextlib import contextmanager
 import json
 import os
@@ -32,13 +32,20 @@ def width_case(tmp, upper):
     result = subprocess.run([BIN, 'verify', path, '--json'], capture_output=True, text=True)
     report = json.loads(result.stdout)
     assert report['kernel_formally_verified'] is False
-    if upper == 1:
-        assert result.returncode == 0 and report['accepted'], report
-        assert report['claim'] == 'exact_optimal', report
-    else:
-        assert result.returncode == 1 and not report['accepted'], report
-        assert report['claim'] == 'unverified' and 'i128' in report['message'], report
-        assert all(c['passed'] for c in report['checks']), report
+    assert result.returncode == 0 and report['accepted'], report
+    assert report['claim'] == 'exact_optimal', report
+    assert report['objective'] == report['global_bound'] == str(upper * int(limit)), report
+    assert report['absolute_gap'] == '0', report
+    assert all(c['passed'] for c in report['checks']), report
+    # Even the objective of the suboptimal witness overflows when upper=3.
+    bundle['certificate']['primal'] = [str(upper - 1)]
+    bad = tmp / f'suboptimal{upper}.json'
+    bad.write_text(json.dumps(bundle))
+    result = subprocess.run([BIN, 'verify', bad, '--json'], capture_output=True, text=True)
+    report = json.loads(result.stdout)
+    assert result.returncode and not report['accepted'] and report['objective'] is None, report
+    assert report['checks'][-1]['name'] == 'objective_equality', report
+    assert not report['checks'][-1]['passed'], report
     proof = tmp / f'Cap{upper}.lean'
     subprocess.run([sys.executable, '-S', ROOT / 'scripts/export-lean-certificate.py',
                     path, '--output', proof], check=True, stdout=subprocess.PIPE)
@@ -106,11 +113,17 @@ def mutations(tmp):
                 continue
             raise AssertionError(f'Unsupported Python edit went undetected: {new}')
 
-    with replace(tmp / 'crates/solver-checker/src/lib.rs',
-                 'primal_objective == dual_objective', 'primal_objective != dual_objective'):
-        result = subprocess.run([ROOT / 'target/lift/debug/oa-lift',
-                                 tmp / 'crates/solver-core/src'], capture_output=True, text=True)
-        assert result.returncode and 'unsupported check' in result.stderr, result.stderr
+    for path, old, new, error in [
+        ('lib.rs', 'primal_objective == dual_objective',
+         'primal_objective != dual_objective', 'unsupported check'),
+        ('exact.rs', 'lift(a) * lift(b)', 'lift(a) + lift(b)', 'unsupported control flow'),
+        ('exact.rs', 'self.wide() + other.wide()', 'self.wide() - other.wide()', 'unsupported control flow'),
+        ('mip.rs', '!bound.compare(incumbent).is_gt()', 'bound.compare(incumbent).is_gt()', 'unsupported check'),
+    ]:
+        with replace(tmp / 'crates/solver-checker/src' / path, old, new):
+            result = subprocess.run([ROOT / 'target/lift/debug/oa-lift',
+                                     tmp / 'crates/solver-core/src'], capture_output=True, text=True)
+            assert result.returncode and error in result.stderr, result.stderr
 
     # Imports fall outside the language subset. The complete-file digest still changes.
     with replace(verify, 'import ceil, gcd', 'import floor as ceil, gcd'):
@@ -123,6 +136,7 @@ if __name__ == '__main__':
         tmp = Path(path)
         width_case(tmp, 1)
         width_case(tmp, 2)
-        print('PASS: Lean proves both optima. The CLI accepts cap=1, rejects overflow at cap=2.')
+        width_case(tmp, 3)
+        print('PASS: Lean and CLI agree at caps 1, 2 and 3, including exact wide objectives and gap rejection.')
         mutations(tmp)
-        print('PASS: two changed translations fail Lean, three edits fail extraction, changed import fails digest')
+        print('PASS: two changed translations fail Lean, six edits fail extraction, changed import fails digest')

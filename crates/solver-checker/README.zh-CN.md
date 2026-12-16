@@ -46,8 +46,8 @@ cargo run --locked -p solver-checker --bin oa-check -- - < "$work/proof.json"
 
 界剪枝叶节点需要非负对偶乘子。在内部最大化约定下，须满足 `Aᵀy = c` 和 `bᵀy ≤ incumbent_objective`。不可行叶节点须给出 Farkas 矛盾。若已有核验通过的整数可行解，完整证明可得到 `exact_integer_optimal`。没有当前可行解时，必须证明**每个叶节点都不可行**，才能得到 `exact_integer_infeasible`。不完整的搜索树无法证明最优性。
 
-证明树最多 4,095 个节点，深度上限为 1,024。检查器使用受检查的 `i128` 有理数算术，溢出时拒绝接受结论。需要信任的部分仍包括解析、规范化、算术、编译器、运行时和检查器代码。
+证明树最多 4,095 个节点，深度上限为 1,024。输入数值和需要写回的整数分支后继仍受 `i128` 限制。[核验器](src/exact.rs)在乘法、累加或比较超出该范围时自动切换到任意精度有理数。大数运算需要额外的时间和内存。
 
 ## 形式化验证进展
 
-[形式化验证工作](../../docs/formal-verification.md)已暂停。已有 Lean 定理在各自假设下证明了规范有理数 LP 证书和完整混合整数证明树的可靠性。可选导出器能生成具体 Lean 证据，供内核另行检查。Rust 实现以及从 JSON 到模型和证明树的翻译仍未得到证明，核验 JSON 中的 `kernel_formally_verified` 仍为 `false`。
+[Lean 证明](../../docs/formal-verification.md#生产实现等价性)覆盖提取的受限有理数运算、核验时的精度提升、规范 LP 与 Farkas 判定、整数性、分支和界叶节点。搜索仍受机器算术上限约束。源码提取、数值库、JSON 转换与完整程序仍需信任，`kernel_formally_verified` 保持为 `false`。可选导出器能生成具体证书的 Lean 证明。

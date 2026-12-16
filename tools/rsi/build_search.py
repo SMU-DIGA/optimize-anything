@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild a fixed search experiment and its predecessor in a fresh source copy.
 
-Undo the native ports, the initial CLI integration and the first five rounds
+Undo exact checker promotion, the native ports, the CLI integration and rounds 1–5
 in the copy before building any historical binary. No Git history is needed.
 """
 import argparse
@@ -38,6 +38,22 @@ INTEGRATION = PATCH.with_name('v5-to-cli.patch')
 PRODUCT_FILES = {'crates/solver-global/src/search.rs',
                  'crates/solver-mip/src/lib.rs', 'crates/solver-mip/README.md',
                  'crates/solver-mip/README.zh-CN.md'}
+# Restore the pre-promotion checker, lockfile and callers from eb64530.
+# Do this before undoing the native ports that also touched optimization.rs.
+EXACT = PATCH.with_name('exact-checker.patch')
+EXACT_ADDITION = 'crates/solver-checker/src/exact.rs'
+BEFORE_EXACT = {
+    'Cargo.lock': 'f9bea35e26eb5bd42eeeed51f6f4bb5323c9009c135a2e4c0120b1107064d545',
+    'crates/solver-core/README.md': '8318fa995eded74373044a5b58203ca9404c12bd440a045935faf33d7a1005ff',
+    'crates/solver-core/README.zh-CN.md': 'c6eeb417cf01d7ea94eed90ea0a4a47c4893b83e8416842d4ba1fc0db3e0f427',
+    'crates/solver-checker/Cargo.toml': 'dd478734a512e24cae675ffcb98bea33781f7a76682da19d77b92e9818d077f4',
+    'crates/solver-checker/README.md': 'd89d2a68ec543001d00ac144fbdb12aa56dfaba289541c0ffbdbccf260d2399a',
+    'crates/solver-checker/README.zh-CN.md': 'f2c36fcb3e65d6c878984b6ebb44f855ba50f8311942d146b1830c82866f1193',
+    'crates/solver-checker/src/lib.rs': 'a62580eb0fe9cb79f618f5c3d4026d1a290d7de8a5faf2913197216a9b09336a',
+    'crates/solver-checker/src/mip.rs': 'f710cf97b8916fd12471dc5cbfc3446f5f748f8b657e7e078a9daf65b582d63c',
+    'crates/prototype-api/src/optimization.rs': '88ede32a34d3af78367061a1f68d70b9152189f4e622560f20c9845e65107293',
+    'crates/optimize-cli/tests/cli.rs': '2e3cb1ec121ac9a926b5b05f5d2a99311c905a3215abcec1d7244c5102c56cc2',
+}
 # Reconstruct the CLI as it stood at 811530c first. New files have no
 # historical counterpart, so leave them out of the isolated source copy.
 MPS = PATCH.with_name('mps-cli.patch')
@@ -77,6 +93,7 @@ RELEASE_ADDITIONS = {
     'examples/tour.json',
 }
 PATCH_HASHES = {
+    EXACT: 'f53fca76f631746ac8fd536caddccec1d29ea2e0d0904636c3f8947d74f23d00',
     MPS: '2636ee92c07a03dd8d72742ecbbb325a229e69750e7feb5b26c972eb694efeec',
     RELEASE: '595c2a0c9fff112b970f056bf5dbcc797dc1c4b5a03407b34844cd893d4e13ee',
     INTEGRATION: 'b8b337c1b4c69616373fbf4bf94a0e428e566a2348be29da14ea39605b867169',
@@ -126,6 +143,11 @@ def original_sources(work, with_defaults):
             if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
                 raise ValueError(f'missing regular source file: {path}')
             shutil.copy2(ROOT / path, work / path)
+    (work / EXACT_ADDITION).unlink()
+    prior = apply_stage(work, inventory(work), EXACT, BEFORE_EXACT.keys(), reverse=True)
+    for path, expected in BEFORE_EXACT.items():
+        if prior.get(path) != expected:
+            raise ValueError(f'cannot reproduce the pre-promotion baseline: {path}')
     (work / 'crates/optimize-cli/src/mps.rs').unlink()
     apply_stage(work, inventory(work), MPS, {'crates/optimize-cli/src/lib.rs'}, reverse=True)
     for name in RELEASE_ADDITIONS:

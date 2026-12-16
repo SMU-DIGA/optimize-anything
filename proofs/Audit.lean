@@ -178,6 +178,47 @@ import OptimizeProofs
 #print axioms OptimizeProofs.RustSplit.checkedSplit_fits
 #print axioms OptimizeProofs.RustSplit.dispatch_fits
 #print axioms OptimizeProofs.RustSplit.comparison_overflow
+#print axioms OptimizeProofs.RustPromotion.lift_value
+#print axioms OptimizeProofs.RustPromotion.widen_value
+#print axioms OptimizeProofs.RustPromotion.product_value
+#print axioms OptimizeProofs.RustPromotion.plus_value
+#print axioms OptimizeProofs.RustPromotion.compare_value
+#print axioms OptimizeProofs.RustPromotion.eq_order
+#print axioms OptimizeProofs.RustPromotion.le_order
+#print axioms OptimizeProofs.RustPromotion.lt_order
+#print axioms OptimizeProofs.RustPromotion.translate_correct
+#print axioms OptimizeProofs.RustPromotion.plus_valid
+#print axioms OptimizeProofs.RustPromotion.run_valid
+#print axioms OptimizeProofs.RustPromotion.fold_correct
+#print axioms OptimizeProofs.RustPromotion.translate_fold
+#print axioms OptimizeProofs.RustWide.row_spec
+#print axioms OptimizeProofs.RustWide.product_spec
+#print axioms OptimizeProofs.RustWide.scatter_spec
+#print axioms OptimizeProofs.RustWide.transpose_spec
+#print axioms OptimizeProofs.RustWide.rows_iff
+#print axioms OptimizeProofs.RustWide.columns_iff
+#print axioms OptimizeProofs.RustWide.wideLP_iff
+#print axioms OptimizeProofs.RustWide.wideFarkas_iff
+#print axioms OptimizeProofs.RustWide.wideMixed_iff
+#print axioms OptimizeProofs.RustWide.wideLP_optimal
+#print axioms OptimizeProofs.RustWide.wideMixed_optimal
+#print axioms OptimizeProofs.RustWide.wideFarkas_sound
+#print axioms OptimizeProofs.RustWide.preserves_lp
+#print axioms OptimizeProofs.RustWide.preserves_mixed
+#print axioms OptimizeProofs.RustWide.preserves_farkas
+#print axioms OptimizeProofs.RustWide.denseColumn_spec
+#print axioms OptimizeProofs.RustWide.boundLeaf_iff
+#print axioms OptimizeProofs.RustWide.boundLeaf_reject_iff
+#print axioms OptimizeProofs.RustWide.boundLeaf_sound
+#print axioms OptimizeProofs.RustWide.boundLeaf_tree
+#print axioms OptimizeProofs.PythonTranslation.targetOp_eq
+#print axioms OptimizeProofs.PythonTranslation.emit_eq
+#print axioms OptimizeProofs.PythonTranslation.checked_eq
+#print axioms OptimizeProofs.PythonTranslation.total
+#print axioms OptimizeProofs.PythonTranslation.run_eq
+#print axioms OptimizeProofs.PythonTranslation.run_read
+#print axioms OptimizeProofs.PythonTranslation.run_bin
+#print axioms OptimizeProofs.PythonTranslation.run_branch
 #print axioms OptimizeProofs.RustEquivalence.create_eq
 #print axioms OptimizeProofs.RustEquivalence.neg_eq
 #print axioms OptimizeProofs.RustEquivalence.add_eq
@@ -188,15 +229,20 @@ import OptimizeProofs
 #print axioms OptimizeProofs.RustEquivalence.dot_eq
 #print axioms OptimizeProofs.RustEquivalence.floor_eq
 #print axioms OptimizeProofs.RustEquivalence.ceil_eq
+#print axioms OptimizeProofs.RustEquivalence.ops_eq
+#print axioms OptimizeProofs.RustEquivalence.accumulate_eq
+#print axioms OptimizeProofs.RustEquivalence.total_eq
+#print axioms OptimizeProofs.RustEquivalence.exactDot_eq
 #print axioms OptimizeProofs.RustEquivalence.row_eq
 #print axioms OptimizeProofs.RustEquivalence.scatter_eq
 #print axioms OptimizeProofs.RustEquivalence.transpose_eq
-#print axioms OptimizeProofs.RustEquivalence.passesRow_eq
-#print axioms OptimizeProofs.RustEquivalence.passesColumns_eq
+#print axioms OptimizeProofs.RustEquivalence.column_eq
 #print axioms OptimizeProofs.RustEquivalence.verify_eq
 #print axioms OptimizeProofs.RustEquivalence.integral_eq
 #print axioms OptimizeProofs.RustEquivalence.mixed_eq
 #print axioms OptimizeProofs.RustEquivalence.farkas_eq
+#print axioms OptimizeProofs.RustEquivalence.dense_eq
+#print axioms OptimizeProofs.RustEquivalence.boundLeaf_eq
 #print axioms OptimizeProofs.RustEquivalence.split_eq
 #print axioms OptimizeProofs.RustEquivalence.dispatch_eq
 #print axioms OptimizeProofs.RustEquivalence.partition
@@ -204,13 +250,16 @@ import OptimizeProofs
 #print axioms OptimizeProofs.RustEquivalence.mixed_iff
 #print axioms OptimizeProofs.RustEquivalence.farkas_iff
 #print axioms OptimizeProofs.RustEquivalence.width_separates
-#print axioms OptimizeProofs.RustEquivalence.no_total_equivalence
+#print axioms OptimizeProofs.RustEquivalence.narrow_no_total_equivalence
 #print axioms OptimizeProofs.PythonEquivalence.checkColumns_eq
 #print axioms OptimizeProofs.PythonEquivalence.objectiveResult_eq
 #print axioms OptimizeProofs.PythonEquivalence.objective_eq
 #print axioms OptimizeProofs.PythonEquivalence.grid_eq
+#print axioms OptimizeProofs.PythonEquivalence.rounding_eq
 #print axioms OptimizeProofs.PythonEquivalence.lattice_eq
 #print axioms OptimizeProofs.PythonEquivalence.scatter_eq
+#print axioms OptimizeProofs.PythonEquivalence.rowCharge_eq
+#print axioms OptimizeProofs.PythonEquivalence.colCharge_eq
 #print axioms OptimizeProofs.PythonEquivalence.rows_eq
 #print axioms OptimizeProofs.PythonEquivalence.cols_eq
 #print axioms OptimizeProofs.PythonEquivalence.bound_eq
@@ -285,7 +334,7 @@ open RustChecker in
 example (p : Model) (h : Canonical p) (kinds : List VariableKind) (hk : kinds.length = p.n)
     (v : Nat) (x y : List Rat) :
     FromRust.mixed p kinds v x y = true ↔
-      v = 1 ∧ x.length = p.n ∧ y.length = p.m ∧ Safe p x y ∧ LP p x y ∧
+      v = 1 ∧ x.length = p.n ∧ y.length = p.m ∧ LP p x y ∧
         MixedDomain p.n (kindAt kinds) (PythonSparse.val x) :=
   RustEquivalence.mixed_iff h hk v x y
 
@@ -298,5 +347,20 @@ example (p : Problem) (h : WellFormed p) (xs : List Rat) (u : Rat) :
 example (routes : List Inventory.Route) (blocked : List Nat) :
     FromPython.loop blocked routes 0 [] = PythonInventory.listRelaxation blocked routes :=
   PythonEquivalence.inventory_plan_eq routes blocked
+
+open RustWide in
+open PythonSparse (val) in
+example (rows : List (List Rat)) (rhs c y : List Rat)
+    (best : Option RustPromotion.Number) (kinds : Nat → VariableKind)
+    (h : DenseCanonical rows rhs c)
+    (ok : FromRust.boundLeaf rows rhs c y best = true) :
+    CertifiedTree rhs.length c.length (denseMatrix rows) (val c) kinds
+      (val rhs) (best.map RustPromotion.Number.value) := by
+  rw [RustEquivalence.boundLeaf_eq] at ok
+  exact boundLeaf_tree h ok kinds
+
+example {α δ : Type} (e : PythonTranslation.Expr true α) (k : α → δ) (err : δ) :
+    PythonTranslation.emit e k err = (PythonTranslation.source e).elim err k :=
+  PythonTranslation.emit_eq e k err
 
 end OptimizeProofs

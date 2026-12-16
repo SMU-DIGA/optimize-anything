@@ -1,7 +1,7 @@
-use super::{check_farkas, check_feasible, finish, record, Check, Verification};
+use super::{check_farkas, check_feasible, dot, finish, record, Check, Exact, Verification};
 use serde::{Deserialize, Serialize};
 use solver_core::{
-    dot, parse_vector, validate_model, Certificate, InfeasibilityCertificate, Model, ModelError,
+    parse_vector, validate_model, Certificate, InfeasibilityCertificate, Model, ModelError,
     Rational,
 };
 
@@ -148,10 +148,13 @@ fn verify_tree(
                 let upper: Rational = bounds[*variable].1.parse()?;
                 let mut left_bounds = bounds.clone();
                 let mut right_bounds = bounds;
-                if split.checked_cmp(upper)?.is_lt() {
+                if Exact::Small(split).compare(&Exact::Small(upper)).is_lt() {
                     left_bounds[*variable].1 = split.to_string();
                 }
-                if successor.checked_cmp(lower)?.is_gt() {
+                if Exact::Small(successor)
+                    .compare(&Exact::Small(lower))
+                    .is_gt()
+                {
                     right_bounds[*variable].0 = successor.to_string();
                 }
                 record(
@@ -166,7 +169,7 @@ fn verify_tree(
                 stack.push((*left, left_bounds, depth + 1));
             }
             MipNode::Bound { dual } => {
-                let incumbent = incumbent_objective.ok_or_else(|| {
+                let incumbent = incumbent_objective.as_ref().ok_or_else(|| {
                     ModelError::unsupported(
                         "没有整数可行 incumbent 时不能用目标界叶节点证明不可行。",
                     )
@@ -180,11 +183,11 @@ fn verify_tree(
                     return Err(ModelError::unsupported("节点对偶乘子必须非负。"));
                 }
                 for j in 0..normalized.objective.len() {
-                    let mut value = Rational::ZERO;
+                    let mut value = Exact::ZERO;
                     for (row, y) in normalized.a.iter().zip(&dual) {
-                        value = value.checked_add(row[j].checked_mul(*y)?)?;
+                        value = value.plus(Exact::product(row[j], *y));
                     }
-                    if value != normalized.objective[j] {
+                    if value != Exact::Small(normalized.objective[j]) {
                         return Err(ModelError::unsupported("节点对偶乘子不满足 Aᵀy=c。"));
                     }
                 }
@@ -192,7 +195,7 @@ fn verify_tree(
                 record(
                     checks,
                     &format!("node_{index}_bound"),
-                    !bound.checked_cmp(incumbent)?.is_gt(),
+                    !bound.compare(incumbent).is_gt(),
                     format!("内部最大化上界 {bound} ≤ incumbent {incumbent}。"),
                 )?;
             }

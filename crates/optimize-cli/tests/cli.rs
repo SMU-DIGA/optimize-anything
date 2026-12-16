@@ -160,6 +160,170 @@ fn batch_examples_produce_known_optima_and_correct_verification_claims() {
 }
 
 #[test]
+fn verify_reports_exact_objectives_beyond_i128_in_both_directions() {
+    let workspace = Workspace::new();
+    let limit = i128::MAX.to_string();
+    for (sense, coefficient, upper, expected, direction) in [
+        (
+            "max",
+            limit.clone(),
+            "2",
+            "340282366920938463463374607431768211454",
+            "上界",
+        ),
+        (
+            "min",
+            format!("-{limit}"),
+            "3/2",
+            "-510423550381407695195061911147652317181/2",
+            "下界",
+        ),
+    ] {
+        let bundle = serde_json::json!({
+            "schema_version": 1,
+            "model": {
+                "name": "wide", "sense": sense, "objective": [coefficient],
+                "variables": [{"name":"x", "lower":"0", "upper":upper}],
+                "constraints": []
+            },
+            "certificate": {"version":1, "primal":[upper], "dual":[limit, "0"]}
+        });
+        fs::write(workspace.0.join("proof.json"), bundle.to_string()).unwrap();
+        let replay = workspace.run(&["verify", "proof.json", "--json"], "");
+        assert_success(&replay);
+        let details = json_stdout(&replay);
+        assert_eq!(details["accepted"], true);
+        assert_eq!(details["claim"], "exact_optimal");
+        assert_eq!(details["kernel_formally_verified"], false);
+        assert_eq!(details["solution"][0], upper);
+        assert_eq!(details["objective"], expected);
+        assert_eq!(details["global_bound"], expected);
+        assert_eq!(details["absolute_gap"], "0");
+
+        for output in [
+            workspace.run(&["verify", "proof.json"], ""),
+            workspace.run(&[], "/verify proof.json\n/quit\n"),
+        ] {
+            assert_success(&output);
+            let text = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                text.contains(&format!("独立复算目标值  {expected}")),
+                "{text}"
+            );
+            assert!(
+                text.contains(&format!("已核验全局{direction}  {expected}")),
+                "{text}"
+            );
+            assert!(text.contains("已核验绝对误差  0"), "{text}");
+        }
+    }
+}
+
+#[test]
+fn verify_mip_keeps_wide_bounds_and_compares_them_to_the_incumbent() {
+    // Clipping the right child against 1/2 requires (2^126)*2.
+    // Both leaf bounds and both candidate objective values exceed i128.
+    let workspace = Workspace::new();
+    let split = 1_u128 << 126;
+    let upper = (split + 1).to_string();
+    let expected = (3 * (split + 1)).to_string();
+    let mut bundle = serde_json::json!({
+        "schema_version": 2,
+        "model": {
+            "name":"wide MIP", "sense":"max", "objective":["3"],
+            "variables":[{"name":"x", "kind":"integer", "lower":"1/2", "upper":upper}],
+            "constraints":[]
+        },
+        "mip_certificate": {
+            "version":1, "incumbent":[upper],
+            "nodes":[
+                {"kind":"split", "variable":0, "floor":(split - 1).to_string(), "left":1, "right":2},
+                {"kind":"bound", "dual":["3", "0"]},
+                {"kind":"bound", "dual":["3", "0"]}
+            ]
+        }
+    });
+    let path = workspace.0.join("proof.json");
+    fs::write(&path, bundle.to_string()).unwrap();
+    let output = workspace.run(&["verify", "proof.json", "--json"], "");
+    assert_success(&output);
+    let checked = json_stdout(&output);
+    assert_eq!(checked["claim"], "exact_integer_optimal");
+    assert_eq!(checked["objective"], expected);
+    assert_eq!(checked["global_bound"], expected);
+    assert_eq!(checked["absolute_gap"], "0");
+
+    bundle["mip_certificate"]["incumbent"][0] = split.to_string().into();
+    fs::write(path, bundle.to_string()).unwrap();
+    let forged = workspace.run(&["verify", "proof.json", "--json"], "");
+    assert!(!forged.status.success());
+    let rejected = json_stdout(&forged);
+    assert_eq!(rejected["accepted"], false);
+    assert!(rejected["objective"].is_null());
+    assert!(rejected["global_bound"].is_null());
+    assert!(rejected["absolute_gap"].is_null());
+}
+
+#[test]
+fn wide_verification_only_reports_what_the_certificate_proves() {
+    let workspace = Workspace::new();
+    let limit = i128::MAX.to_string();
+    let model = serde_json::json!({
+        "name":"wide", "sense":"max", "objective":[limit],
+        "variables":[{"name":"x", "lower":"0", "upper":"2"}], "constraints":[]
+    });
+    let verify = |bundle: Value, accepted: bool| {
+        fs::write(workspace.0.join("proof.json"), bundle.to_string()).unwrap();
+        let output = workspace.run(&["verify", "proof.json", "--json"], "");
+        assert_eq!(output.status.success(), accepted);
+        let details = json_stdout(&output);
+        assert_eq!(details["accepted"], accepted);
+        assert!(details["global_bound"].is_null());
+        assert!(details["absolute_gap"].is_null());
+        details
+    };
+    let feasible = verify(
+        serde_json::json!({
+            "schema_version":2, "model":model, "feasible_solution":["2"]
+        }),
+        true,
+    );
+    assert_eq!(feasible["claim"], "exact_feasible");
+    assert_eq!(
+        feasible["objective"],
+        "340282366920938463463374607431768211454"
+    );
+
+    // Invalid optimality and an unrepresentable input must both fail closed.
+    for primal in ["1", "170141183460469231731687303715884105728"] {
+        let rejected = verify(
+            serde_json::json!({
+                "schema_version":1, "model":model,
+                "certificate":{"version":1,"primal":[primal],"dual":[limit, "0"]}
+            }),
+            false,
+        );
+        assert!(rejected["solution"].is_null());
+        assert!(rejected["objective"].is_null());
+    }
+
+    let mut impossible = model;
+    impossible["constraints"] = serde_json::json!([
+        {"name":"negative", "coefficients":["1"], "relation":"le", "rhs":format!("-{limit}")}
+    ]);
+    let infeasible = verify(
+        serde_json::json!({
+            "schema_version":2, "model":impossible,
+            "infeasibility_certificate":{"version":1,"dual":["2", "0", "2"]}
+        }),
+        true,
+    );
+    assert_eq!(infeasible["claim"], "exact_infeasible");
+    assert!(infeasible["solution"].is_null());
+    assert!(infeasible["objective"].is_null());
+}
+
+#[test]
 fn expanded_continuous_lp_exports_a_compact_replayable_bundle() {
     let workspace = Workspace::new();
     let variables: Vec<_> = (0..65)

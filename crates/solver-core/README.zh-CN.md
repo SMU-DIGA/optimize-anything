@@ -86,4 +86,4 @@ cargo test --locked -p solver-core
 
 ## Lean 证书证明
 
-[形式化验证工作](../../docs/formal-verification.md)已暂停。已有 Lean 可靠性定理覆盖规范有理数 LP 证书和完整混合整数证明树。可选导出器能为具体证书生成证据，供 Lean 内核另行核验。Rust 实现和 JSON 到模型及证明树的翻译仍未证明，`kernel_formally_verified` 仍为 `false`。
+[Lean 证明](../../docs/formal-verification.md#生产实现等价性)覆盖提取的受限有理数运算、核验时的精度提升、规范 LP 与 Farkas 判定、整数性、分支和界叶节点。搜索仍受机器算术上限约束。源码提取、数值库、JSON 转换与完整程序仍需信任，`kernel_formally_verified` 保持为 `false`。可选导出器能生成具体证书的 Lean 证明。

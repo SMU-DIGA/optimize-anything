@@ -77,32 +77,55 @@ def shape(expr):
     return ast.dump(tree)
 
 
-OPS = {ast.Add: '+', ast.Sub: '-', ast.Mult: '*', ast.Div: '/',
-       ast.LShift: '<<<', ast.BitOr: '|||', ast.BitAnd: '&&&',
-       ast.LtE: '≤', ast.Lt: '<', ast.Gt: '>', ast.GtE: '≥', ast.Eq: '=', ast.NotEq: '≠'}
+ORDER = {ast.LtE: 'le', ast.Lt: 'lt', ast.Gt: 'gt', ast.GtE: 'ge'}
+BINARY = {ast.Add: 'add', ast.Sub: 'sub', ast.Mult: 'mul',
+          ast.LShift: 'shift', ast.BitOr: 'bitOr', ast.BitAnd: 'bitAnd'}
 
 
-def lower(node, env):
-    """All names must have explicit bindings. No fallback for calls or attributes."""
+def tree(node, env, domain='rat'):
+    """Serialize syntax only. Lean checks operand types and compiles the tree."""
     def go(x):
-        return lower(x, env)
+        return tree(x, env, domain)
+
+    def binary(op, left, right):
+        return f'(.bin {op} {go(left)} {go(right)})'
+
     key = ast.unparse(node)
     if key in env:
-        return env[key]
+        return f'(.read {env[key]})'
     if isinstance(node, ast.Constant) and type(node.value) is int and node.value >= 0:
-        return str(node.value)
+        return f'(.read {node.value})'
     if isinstance(node, ast.BinOp):
-        return f'({go(node.left)} {OPS[type(node.op)]} {go(node.right)})'
+        if isinstance(node.op, ast.Div):
+            return f'(.div rfl {go(node.left)} {go(node.right)})'
+        op = BINARY[type(node.op)]
+        if domain == 'int' and op == 'add':
+            op = 'iadd'
+        if op == 'mul' and isinstance(node.right, ast.Call) and ast.unparse(node.right.func) == 'ceil':
+            op = 'mulInt'
+        return binary('.' + op, node.left, node.right)
     if isinstance(node, ast.Compare) and len(node.ops) == 1:
-        return f'({go(node.left)} {OPS[type(node.ops[0])]} {go(node.comparators[0])})'
+        cmp = node.ops[0]
+        if isinstance(cmp, ast.Eq):
+            op = '.equal'
+        else:
+            sort = {'nat': 'ncmp', 'rat': 'qcmp'}[domain]
+            op = f'(.{sort} .{ORDER[type(cmp)]})'
+        return binary(op, node.left, node.comparators[0])
     if isinstance(node, ast.IfExp):
-        return f'(if {go(node.test)} then {go(node.body)} else {go(node.orelse)})'
+        return f'(.branch {go(node.test)} {go(node.body)} {go(node.orelse)})'
     if isinstance(node, ast.Call) and not node.keywords:
         if ast.unparse(node.func) == 'ceil' and len(node.args) == 1:
-            return f'(↑{go(node.args[0])}.ceil : Rat)'
+            return f'(.ceil {go(node.args[0])})'
         if ast.unparse(node.func) in ('gcd', 'lcm') and len(node.args) == 2:
-            return f'(Nat.{node.func.id} {go(node.args[0])} {go(node.args[1])})'
+            return binary('.' + node.func.id, *node.args)
     raise ValueError(f'Unsupported Python expression {key}')
+
+
+def lower(node, env, domain='rat'):
+    # run can only receive an Expr false. Only the lattice uses division,
+    # and has a separate checked translation and nonzero-denominator proof.
+    return f'(run {tree(node, env, domain)})'
 
 
 def sparse(verify):
@@ -133,8 +156,8 @@ def sparse(verify):
         return p['offset'] + sum(__cost for c, v in zip(p['cost'], x, strict=True))
     """)
     integer = lower(point['__integral'], {'value.denominator': '(val x j).den'})
-    term = lower(point['__term'], {'a': 't.2', 'x[j]': 'x t.1'})
-    cost = lower(point['__cost'], dict(c='costs p j', v='val x j'))
+    term = lower(point['__term'], {'a': 't.2', 'x[j]': '(x t.1)'})
+    cost = lower(point['__cost'], dict(c='(costs p j)', v='(val x j)'))
     grid = capture(verify, 'lattice', """
     def lattice(p, lower):
         numerator, denominator = __n, __d
@@ -149,9 +172,9 @@ def sparse(verify):
         step = Fraction(numerator, denominator)
         return __round
     """)
-    g = lower(grid['__gcd'], {'numerator': 'a', 'c.numerator': 'c.cost.num.natAbs'})
+    g = lower(grid['__gcd'], {'numerator': 'a', 'c.numerator': 'c.cost.num'})
     l = lower(grid['__lcm'], {'denominator': 'b', 'c.denominator': 'c.cost.den'})
-    rounding = lower(grid['__round'], {"p['offset']": 'p.offset', 'lower': 'v', 'step': 'unit'})
+    rounding = tree(grid['__round'], {"p['offset']": 'offset', 'lower': 'v', 'step': 'unit'})
     dual = capture(verify, 'bound', """
     def bound(p, prices):
         vector(prices, len(p['rows']))
@@ -181,9 +204,11 @@ def sparse(verify):
     delta = lower(dual['__reduction'], dict(y='y', a='a'))
     return f"""
 open PythonSparse
+open PythonTranslation (Expr run checked)
 
 def inside (v : Rat) (lo hi : Option Rat) : Bool :=
-  lo.all (fun a => decide {lhs}) && hi.all (fun b => decide {rhs})
+  lo.all (fun a => {lhs}) &&
+    hi.all (fun b => {rhs})
 
 def rowSum (ts : Entries) (x : Vec) : Rat :=
   ts.foldl (fun s t => s + {term}) 0
@@ -192,7 +217,7 @@ def checkColumns (p : Problem) (x : List Rat) : List Nat → Option Failure
   | [] => none
   | j::js =>
     if !inside (val x j) (col p j).lo (col p j).hi then some .domain
-    else if (col p j).discrete && decide (¬ {integer}) then some .fractional
+    else if (col p j).discrete && !{integer} then some .fractional
     else checkColumns p x js
 
 def objectiveResult (p : Problem) (x : List Rat) : Except Failure Rat :=
@@ -211,8 +236,13 @@ def grid : List Column → Nat → Nat → Option (Nat × Nat)
   | [], a, b => some (a, b)
   | c :: cs, a, b =>
     if c.cost = 0 then grid cs a b
-    else if c.discrete then grid cs {g} {l}
+    else if c.discrete then
+      grid cs {g}
+        {l}
     else none
+
+def rounding (offset v unit : Rat) : Expr true Rat :=
+  {rounding}
 
 def lattice (p : Problem) (v : Rat) : Rat :=
   match grid p.cols {lower(grid['__n'], {})} {lower(grid['__d'], {})} with
@@ -220,17 +250,21 @@ def lattice (p : Problem) (v : Rat) : Rat :=
   | some (a, b) =>
     if a = 0 then v else
       let unit := Rat.divInt a b
-      {rounding}
+      (checked (rounding p.offset v unit)).getD v
 
 def scatter (y : Rat) : Entries → Vec → Vec
   | [], c => c
   | (i, a) :: ts, c => scatter y ts (fun j => if j = i then c j - {delta} else c j)
 
 def rowCharge (v : Rat) (lo hi : Option Rat) : Option Rat :=
-  if v = 0 then some 0 else {row_end}.map (fun a => {row_pay})
+  if v = 0 then some 0 else
+    {row_end}.map
+      (fun a => {row_pay})
 
 def colCharge (v : Rat) (lo hi : Option Rat) : Option Rat :=
-  if v = 0 then some 0 else {col_end}.map (fun a => {col_pay})
+  if v = 0 then some 0 else
+    {col_end}.map
+      (fun a => {col_pay})
 
 def rowsLoop : Priced → Rat → Vec → Option (Rat × Vec)
   | [], l, c => some (l,c)
@@ -278,9 +312,9 @@ def inventory(stock):
             picks.extend(j for j, _, _ in route if __picked)
         return total, picks
     """)
-    start = lower(dp['__start'], {'best[0]': 'b.1', 'fee': 'c.setup j'})
+    start = lower(dp['__start'], {'best[0]': 'b.1', 'fee': '(c.setup j)'}, 'int')
     bits = lower(dp['__bits'], {'best[1]': 'b.2', 'j': 'j'})
-    value = lower(dp['__value'], {'v': 'pick.1', 'prices[t]': 'c.delivery j t'})
+    value = lower(dp['__value'], {'v': 'pick.1', 'prices[t]': '(c.delivery j t)'}, 'int')
     picked = lower(dp['__picked'], {'best[1]': 'mask', 'j': 'j'})
     return f"""
 open PythonInventory
@@ -345,8 +379,8 @@ def callbacks(large):
     """)
     discard = lower(upper['__discard'], dict(cost='w.2', value='v'))
     better = lower(lower_bound['__better'], dict(lower='w.2', value='v'))
-    long = lower(upper['__tooLong'], {'max(map(len, tokens))': 'width'})
-    short = lower(lower_bound['__short'], {'max(map(len, tokens))': 'width'})
+    long = lower(upper['__tooLong'], {'max(map(len, tokens))': 'width'}, 'nat')
+    short = lower(lower_bound['__short'], {'max(map(len, tokens))': 'width'}, 'nat')
     return f"""
 abbrev Endpoints := Anytime.State (List Rat) (List Rat)
 
@@ -355,14 +389,15 @@ def offer (p : Problem) (s : Endpoints) (x : List Rat) (live : Bool) (width : Na
     match objective p x with
     | none => s
     | some v =>
-      if s.upper.any (fun w => decide {discard}) then s
+      if s.upper.any (fun w => {discard}) then s
       else if {long} then s else {{ s with upper := some (x,v) }}
 
 def price (p : Problem) (s : Endpoints) (y : List Rat) (width : Nat) : Endpoints :=
   match bound p y with
   | none => s
   | some v =>
-    if s.lower.all (fun w => decide {better}) && decide {short} then
+    if s.lower.all (fun w => {better}) &&
+        {short} then
       {{ s with lower := some (y,v) }}
     else s
 """
@@ -372,7 +407,8 @@ def extract(root):
     def module(path):
         return ast.parse((root / 'tools/rsi' / path).read_text(encoding='utf-8'))
     return ('-- Generated by scripts/equivalence/python_lean.py. Do not edit.\n'
-            'import OptimizeProofs.PythonSparse\nimport OptimizeProofs.PythonInventory\n\n'
+            'import OptimizeProofs.PythonSparse\nimport OptimizeProofs.PythonInventory\n'
+            'import OptimizeProofs.PythonTranslation\n\n'
             'namespace OptimizeProofs.FromPython\nset_option autoImplicit false\n'
             + sparse(module('milp/verify.py')) + inventory(module('advance/stockbound.py'))
             + callbacks(module('advance/large.py')) + '\nend OptimizeProofs.FromPython\n')

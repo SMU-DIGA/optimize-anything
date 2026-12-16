@@ -16,11 +16,14 @@ import validation_scale_audit as audit
 
 class HistoricalSources(unittest.TestCase):
     def test_v4_and_v5_source_manifests_are_unchanged(self):
-        product = {p: builder.sha(ROOT/p) for p in builder.BASELINE.keys() | builder.RELEASE_FILES}
+        tracked = builder.BASELINE.keys() | builder.RELEASE_FILES | builder.BEFORE_EXACT.keys()
+        product = {p: builder.sha(ROOT/p) for p in tracked}
         for defaults in (True, False):
             with self.subTest(defaults=defaults), TemporaryDirectory() as tmp:
                 work = Path(tmp).resolve()/'source'
                 original = current = builder.original_sources(work, defaults)
+                self.assertNotIn(builder.EXACT_ADDITION, original)
+                self.assertEqual(original['Cargo.lock'], builder.BEFORE_EXACT['Cargo.lock'])
                 versions = {}
                 for name, (file, paths) in builder.STAGES.items():
                     current = builder.apply_stage(work, current, file, paths)
@@ -42,6 +45,8 @@ class HistoricalSources(unittest.TestCase):
                 restored = builder.apply_stage(work, current, builder.INTEGRATION, builder.PRODUCT_FILES)
                 restored = builder.apply_stage(work, restored, builder.RELEASE, builder.RELEASE_FILES)
                 restored = builder.apply_stage(work, restored, builder.MPS, {'crates/optimize-cli/src/lib.rs'})
+                self.assertEqual({p: restored[p] for p in builder.BEFORE_EXACT}, builder.BEFORE_EXACT)
+                restored = builder.apply_stage(work, restored, builder.EXACT, builder.BEFORE_EXACT.keys())
                 self.assertEqual({p: restored[p] for p in product}, product)
         self.assertEqual({p: builder.sha(ROOT/p) for p in product}, product)
 
@@ -52,6 +57,15 @@ class HistoricalSources(unittest.TestCase):
             with (root/builder.SIMPLEX).open('a') as f:
                 f.write('// changed outside the reviewed patch\n')
             with patch.object(builder, 'ROOT', root), self.assertRaisesRegex(ValueError, 'baseline'):
+                builder.original_sources(root.parent/'trial', False)
+
+    def test_unreviewed_lock_change_cannot_enter_historical_build(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()/'modified'
+            builder.copy_source(ROOT, root)
+            with (root/'Cargo.lock').open('a') as f:
+                f.write('# change beyond the reviewed patch\n')
+            with patch.object(builder, 'ROOT', root), self.assertRaisesRegex(ValueError, 'baseline: Cargo.lock'):
                 builder.original_sources(root.parent/'trial', False)
 
     def test_rejects_changed_product_patch_before_applying_it(self):

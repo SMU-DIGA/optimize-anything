@@ -1,7 +1,9 @@
 {
   "crates/optimize-cli/src/mps.rs": "c7f29fe84c01b5a942a98b5b48577f3059d00b010c5261bcc45b9af45a974cb5",
-  "crates/solver-checker/src/lib.rs": "a62580eb0fe9cb79f618f5c3d4026d1a290d7de8a5faf2913197216a9b09336a",
-  "crates/solver-checker/src/mip.rs": "f710cf97b8916fd12471dc5cbfc3446f5f748f8b657e7e078a9daf65b582d63c",
+  "crates/solver-checker/Cargo.toml": "e4bf50e178bd64d4ef9010cf464c74968d73098798164b980e4ab3cc4f05175d",
+  "crates/solver-checker/src/exact.rs": "c700d590d796f0c0b7761b750e70b5abdb006abe8154c819492675b07a62395b",
+  "crates/solver-checker/src/lib.rs": "22e1a6f570ff7e613aed48ffaf506a858c551aba92318cd84611877432278ebd",
+  "crates/solver-checker/src/mip.rs": "12e9ad67f7d27375d03dc5f2db16e9f2a4015cb02c9e8f2974843d9a896af108",
   "crates/solver-core/src/lib.rs": "d950e935297f2c753f5183cea970223c3ecfe69712de2a0ff8c7d4fb56c34a9a",
   "crates/solver-core/src/rational.rs": "3f028e9b1712a1c781bfdb600dbcaf443390e8a49c4da846d85f8abd18d8ab0e",
   "tools/rsi/advance/large.py": "2774c59f864d98182a10a78fdfd0d285476aa835235d9dabcb646408f648c25c",

@@ -22,7 +22,9 @@
 
 ## 生产实现等价性
 
-**对所有输入完全等价的命题已被反例推翻。** [`no_total_equivalence`](../proofs/OptimizeProofs/RustEquivalence.lean) 证明，即使规范矩阵、证书维度都正确，且输入的每个数都可以用 Rust 的有理数表示，精确 LP 条件也不能保证机器算术检查通过。令 `M = 2^127 − 1`，最大化 `M x`，约束为 `0 ≤ x ≤ b`。取 `x=b`，上下界乘子依次为 `M, 0`。Lean 对 `b=1` 和 `b=2` 都证明最优。生产 CLI 在第一种情况下接受，在第二种情况下计算目标值溢出，返回 `unverified`。这个结果表示无法完成核验，最优性本身仍然成立。
+**已解码的规范 LP 证书可以去掉中间运算不溢出的前提。** [`lp_iff`、`mixed_iff` 和 `farkas_iff`](../proofs/OptimizeProofs/RustEquivalence.lean) 证明提取出的核验函数与精确数学判定双向一致。这里观察的是证书接受位，假设任意精度运算有足够的时间和内存。整个程序从输入文件到最终输出的等价性仍待证明。
+
+**原来的反例如何处理。** 令 `M = 2^127 − 1`，最大化 `M x`，约束为 `0 ≤ x ≤ b`。取 `x=b`，上下界乘子依次为 `M, 0`。当 `b=2` 时，旧的 [受限核验模型](../proofs/OptimizeProofs/RustChecker.lean) 无法计算 `2M`。`width_separates` 同时证明精确条件成立、旧模型拒绝、新模型接受。[生产核验器](../crates/solver-checker/src/exact.rs) 保留受检查的 `i128` 快路径，在乘法、加法或比较溢出时用任意精度有理数完成运算。CLI 返回精确目标值和界 `340282366920938463463374607431768211454`，间隙为零。[回归测试](../tests/proofs/source_equivalence.py) 还会提交目标值同样溢出的次优解，核实它仍被拒绝。
 
 ### 已证明的等价关系
 
@@ -31,8 +33,8 @@
 | 生产入口 | 观察结果与适用条件 |
 | --- | --- |
 | [Rust 有理数](../proofs/OptimizeProofs/RustRational.lean) | 对已表示的分数，比较构造、取负、四则运算、比较、点积和上下取整的结果。错误统一为 `none`。定理保留约分、短路、部分和与交叉乘法的顺序。 |
-| [Rust 证书](../proofs/OptimizeProofs/RustChecker.lean) | 对已解析向量和规范稀疏模型，`lp_iff`、`mixed_iff`、`farkas_iff` 给出接受的充要条件。版本和维度须正确，所需的中间运算须安全，原始与对偶条件或 Farkas 矛盾须成立。混合整数入口还检查每个变量的类型约束。只比较接受位。 |
-| [Rust 分支](../proofs/OptimizeProofs/RustSplit.lean) | 对已解码的单个分支，比较下标、变量类型、子节点编号和算术检查后的两个子域或拒绝。成功时两个子域互斥且覆盖父域的全部合法整数赋值。 |
+| [Rust 证书](../proofs/OptimizeProofs/RustWide.lean) | 版本、向量维度、原始和对偶可行性及目标相等共同刻画 LP 接受条件。混合整数入口还要求变量类型与列一一对应并满足整数或二元约束。Farkas 入口要求乘子给出精确矛盾。原受限模型接受的证书继续通过。 |
+| [Rust 分支](../proofs/OptimizeProofs/RustSplit.lean)与[上界叶节点](../proofs/OptimizeProofs/RustWide.lean) | 比较自动提升精度。分支切点及要写回的整数后继仍须能表示。两个子域互斥且覆盖全部合法赋值。对于规范的稠密节点，`boundLeaf_iff` 和 `boundLeaf_reject_iff` 给出接受和拒绝条件，`boundLeaf_tree` 将已接受的上界叶接入证明树。 |
 | [Python 稀疏核验](../proofs/OptimizeProofs/PythonSparse.lean) | 输入是对齐的整数或 `Fraction` 数组，行下标有效。比较目标值、首个失败类别、乘子下界和格点取整。区分维度异常与没有有限下界。 |
 | [Python 库存](../proofs/OptimizeProofs/PythonInventory.lean) | 路径已提取并缩放为整数，来源编号唯一，每个来源对应一期，价格表完整，预算足以完成松弛。`inventory_eq` 证明与原算法的最优值和可行性相同。`inventory_plan_eq` 还与使用相同位掩码规则的列表算法逐项比较来源顺序。 |
 | [Python 候选更新](../proofs/OptimizeProofs/PythonEquivalence.lean) | 对给定的候选、截止判断和编码长度，`trace_eq` 比较每个前缀保存的解、价格与上下界。价格向量长度正确。编码失败被捕获时记为超长，初始零价格单独处理。`offer` 会检查截止时间，`price` 不会。停止事件结束整个前缀。 |
@@ -43,7 +45,9 @@
 
 [检查命令](../scripts/check-equivalence.py)用 [Rust 语法树](../proofs/extract-rust/src/main.rs)和 [Python 语法树](../scripts/equivalence/python_lean.py)识别选定的函数与循环，把算术表达式和认可的控制流程翻译成 Lean，再与仓库中的提取结果比较。[源码摘要](../proofs/sources.json)覆盖包含这些函数的文件和 CLI 嵌入入口，让导入或周边代码的改动也必须经过审查。审查源码和生成结果后，可用 `--write` 更新快照。持续集成只读取快照。
 
-**信任边界。** Lean 核验从提取到的定义开始。语法树翻译器和循环模板本身尚未形式化验证。文件摘要、源码变异测试和跨语言执行对照用于发现偏差。它们无法证明编译器、解释器和最终二进制的行为。完整 JSON/MPS 输入转换、整数树遍历、库存网络识别与环路、数值搜索、实际时钟和资源耗尽、诊断文本以及其余 CLI 路径仍在范围外。`kernel_formally_verified` 保持为 `false`。
+**翻译过程已验证的部分。** [Rust 精度提升](../proofs/OptimizeProofs/RustPromotion.lean)把累加表达式解释为带精度标记的运算。`translate_correct` 对任意表达式树证明去掉标记后与精确计算相同，`translate_fold` 把结论推广到任意长度的累加。[Python 表达式翻译](../proofs/OptimizeProofs/PythonTranslation.lean)覆盖 23 处提取的表达式。`emit_eq` 证明任意受支持表达式在成功和异常两种情况下都与源语义相符，包括条件分支短路。`rounding_eq` 另证实际格点取整不会除以零。
+
+**信任边界。** 从真实源文件到受限语法树的解析、名称与类型绑定、循环模板匹配、`BigRational` 和 `Fraction` 库、编译器及解释器仍需信任。完整 JSON/MPS 转换、整数树遍历、库存网络识别与环路、搜索过程、真实资源耗尽、诊断文本和其余 CLI 路径尚未覆盖。输入单个数的解析宽度和搜索算术上限不变。文件摘要、源码变异与跨语言执行对照用来发现偏差。`kernel_formally_verified` 保持为 `false`。
 
 使用仓库固定的 Lean 工具链、Cargo 和 Python，在仓库根目录复验源码、通用定理、溢出反例和差分测试。
 

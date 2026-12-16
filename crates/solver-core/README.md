@@ -151,9 +151,4 @@ cargo test --locked -p solver-core
 
 ## External Lean certificate proofs
 
-[Formal verification work](../../docs/formal-verification.en.md) is paused.
-Earlier Lean proofs cover the soundness of canonical rational LP certificates
-and complete mixed-integer proof trees. An optional exporter can generate
-concrete witnesses for separate Lean kernel checks. The Rust implementation
-and the translation from JSON to models and trees remain unproved.
-`kernel_formally_verified` remains `false`.
+[Lean proofs](../../docs/formal-verification.en.md#production-equivalence) cover extracted checked arithmetic, promotion during verification, canonical LP and Farkas decisions, integrality, splits and bound leaves. Search retains its machine arithmetic limits. Source extraction, arithmetic libraries, JSON translation and the full program still require trust. The flag `kernel_formally_verified` remains `false`. An optional exporter generates Lean proofs for individual certificates.

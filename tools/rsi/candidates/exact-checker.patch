@@ -1,0 +1,425 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -10,2 +10,8 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
+
++[[package]]
++name = "autocfg"
++version = "1.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
++
+ [[package]]
+@@ -537,2 +543,41 @@ dependencies = [
+
++[[package]]
++name = "num-bigint"
++version = "0.4.8"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
++dependencies = [
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "num-integer"
++version = "0.1.47"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
++dependencies = [
++ "num-traits",
++]
++
++[[package]]
++name = "num-rational"
++version = "0.4.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
++dependencies = [
++ "num-bigint",
++ "num-integer",
++ "num-traits",
++]
++
++[[package]]
++name = "num-traits"
++version = "0.2.19"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
++dependencies = [
++ "autocfg",
++]
++
+ [[package]]
+@@ -927,2 +972,3 @@ version = "0.1.0"
+ dependencies = [
++ "num-rational",
+  "serde",
+--- a/crates/optimize-cli/tests/cli.rs
++++ b/crates/optimize-cli/tests/cli.rs
+@@ -161,2 +161,166 @@ fn batch_examples_produce_known_optima_and_correct_verification_claims() {
+
++#[test]
++fn verify_reports_exact_objectives_beyond_i128_in_both_directions() {
++    let workspace = Workspace::new();
++    let limit = i128::MAX.to_string();
++    for (sense, coefficient, upper, expected, direction) in [
++        (
++            "max",
++            limit.clone(),
++            "2",
++            "340282366920938463463374607431768211454",
++            "上界",
++        ),
++        (
++            "min",
++            format!("-{limit}"),
++            "3/2",
++            "-510423550381407695195061911147652317181/2",
++            "下界",
++        ),
++    ] {
++        let bundle = serde_json::json!({
++            "schema_version": 1,
++            "model": {
++                "name": "wide", "sense": sense, "objective": [coefficient],
++                "variables": [{"name":"x", "lower":"0", "upper":upper}],
++                "constraints": []
++            },
++            "certificate": {"version":1, "primal":[upper], "dual":[limit, "0"]}
++        });
++        fs::write(workspace.0.join("proof.json"), bundle.to_string()).unwrap();
++        let replay = workspace.run(&["verify", "proof.json", "--json"], "");
++        assert_success(&replay);
++        let details = json_stdout(&replay);
++        assert_eq!(details["accepted"], true);
++        assert_eq!(details["claim"], "exact_optimal");
++        assert_eq!(details["kernel_formally_verified"], false);
++        assert_eq!(details["solution"][0], upper);
++        assert_eq!(details["objective"], expected);
++        assert_eq!(details["global_bound"], expected);
++        assert_eq!(details["absolute_gap"], "0");
++
++        for output in [
++            workspace.run(&["verify", "proof.json"], ""),
++            workspace.run(&[], "/verify proof.json\n/quit\n"),
++        ] {
++            assert_success(&output);
++            let text = String::from_utf8_lossy(&output.stdout);
++            assert!(
++                text.contains(&format!("独立复算目标值  {expected}")),
++                "{text}"
++            );
++            assert!(
++                text.contains(&format!("已核验全局{direction}  {expected}")),
++                "{text}"
++            );
++            assert!(text.contains("已核验绝对误差  0"), "{text}");
++        }
++    }
++}
++
++#[test]
++fn verify_mip_keeps_wide_bounds_and_compares_them_to_the_incumbent() {
++    // Clipping the right child against 1/2 requires (2^126)*2.
++    // Both leaf bounds and both candidate objective values exceed i128.
++    let workspace = Workspace::new();
++    let split = 1_u128 << 126;
++    let upper = (split + 1).to_string();
++    let expected = (3 * (split + 1)).to_string();
++    let mut bundle = serde_json::json!({
++        "schema_version": 2,
++        "model": {
++            "name":"wide MIP", "sense":"max", "objective":["3"],
++            "variables":[{"name":"x", "kind":"integer", "lower":"1/2", "upper":upper}],
++            "constraints":[]
++        },
++        "mip_certificate": {
++            "version":1, "incumbent":[upper],
++            "nodes":[
++                {"kind":"split", "variable":0, "floor":(split - 1).to_string(), "left":1, "right":2},
++                {"kind":"bound", "dual":["3", "0"]},
++                {"kind":"bound", "dual":["3", "0"]}
++            ]
++        }
++    });
++    let path = workspace.0.join("proof.json");
++    fs::write(&path, bundle.to_string()).unwrap();
++    let output = workspace.run(&["verify", "proof.json", "--json"], "");
++    assert_success(&output);
++    let checked = json_stdout(&output);
++    assert_eq!(checked["claim"], "exact_integer_optimal");
++    assert_eq!(checked["objective"], expected);
++    assert_eq!(checked["global_bound"], expected);
++    assert_eq!(checked["absolute_gap"], "0");
++
++    bundle["mip_certificate"]["incumbent"][0] = split.to_string().into();
++    fs::write(path, bundle.to_string()).unwrap();
++    let forged = workspace.run(&["verify", "proof.json", "--json"], "");
++    assert!(!forged.status.success());
++    let rejected = json_stdout(&forged);
++    assert_eq!(rejected["accepted"], false);
++    assert!(rejected["objective"].is_null());
++    assert!(rejected["global_bound"].is_null());
++    assert!(rejected["absolute_gap"].is_null());
++}
++
++#[test]
++fn wide_verification_only_reports_what_the_certificate_proves() {
++    let workspace = Workspace::new();
++    let limit = i128::MAX.to_string();
++    let model = serde_json::json!({
++        "name":"wide", "sense":"max", "objective":[limit],
++        "variables":[{"name":"x", "lower":"0", "upper":"2"}], "constraints":[]
++    });
++    let verify = |bundle: Value, accepted: bool| {
++        fs::write(workspace.0.join("proof.json"), bundle.to_string()).unwrap();
++        let output = workspace.run(&["verify", "proof.json", "--json"], "");
++        assert_eq!(output.status.success(), accepted);
++        let details = json_stdout(&output);
++        assert_eq!(details["accepted"], accepted);
++        assert!(details["global_bound"].is_null());
++        assert!(details["absolute_gap"].is_null());
++        details
++    };
++    let feasible = verify(
++        serde_json::json!({
++            "schema_version":2, "model":model, "feasible_solution":["2"]
++        }),
++        true,
++    );
++    assert_eq!(feasible["claim"], "exact_feasible");
++    assert_eq!(
++        feasible["objective"],
++        "340282366920938463463374607431768211454"
++    );
++
++    // Invalid optimality and an unrepresentable input must both fail closed.
++    for primal in ["1", "170141183460469231731687303715884105728"] {
++        let rejected = verify(
++            serde_json::json!({
++                "schema_version":1, "model":model,
++                "certificate":{"version":1,"primal":[primal],"dual":[limit, "0"]}
++            }),
++            false,
++        );
++        assert!(rejected["solution"].is_null());
++        assert!(rejected["objective"].is_null());
++    }
++
++    let mut impossible = model;
++    impossible["constraints"] = serde_json::json!([
++        {"name":"negative", "coefficients":["1"], "relation":"le", "rhs":format!("-{limit}")}
++    ]);
++    let infeasible = verify(
++        serde_json::json!({
++            "schema_version":2, "model":impossible,
++            "infeasibility_certificate":{"version":1,"dual":["2", "0", "2"]}
++        }),
++        true,
++    );
++    assert_eq!(infeasible["claim"], "exact_infeasible");
++    assert!(infeasible["solution"].is_null());
++    assert!(infeasible["objective"].is_null());
++}
++
+ #[test]
+--- a/crates/prototype-api/src/optimization.rs
++++ b/crates/prototype-api/src/optimization.rs
+@@ -215,9 +215,4 @@ fn verify_evidence_details_with_cancel(
+         if let Some(point) = &details.solution {
+-            let c = solver_core::parse_vector(&b.model.objective).map_err(|e| e.to_string())?;
+-            let x = solver_core::parse_vector(point).map_err(|e| e.to_string())?;
+-            details.objective = Some(
+-                solver_core::dot(&c, &x)
+-                    .map_err(|e| e.to_string())?
+-                    .to_string(),
+-            );
++            details.objective =
++                Some(solver_checker::exact_objective(&b.model, point).map_err(|e| e.to_string())?);
+         }
+--- a/crates/solver-checker/Cargo.toml
++++ b/crates/solver-checker/Cargo.toml
+@@ -10,2 +10,3 @@ serde.workspace = true
+ serde_json.workspace = true
++num-rational = "0.4.2"
+
+--- a/crates/solver-checker/README.md
++++ b/crates/solver-checker/README.md
+@@ -48,3 +48,3 @@ A bound leaf requires nonnegative dual multipliers, `Aᵀy = c` and `bᵀy ≤ i
+
+-The verifier limits trees to 4,095 nodes and a depth of 1,024. It checks rational arithmetic using `i128` and rejects claims on overflow. Parsing, canonicalization, arithmetic, compiler, runtime and checker code remain part of the trusted computing base.
++The verifier limits trees to 4,095 nodes and a depth of 1,024. Input numbers and stored split successors remain bounded by `i128`. The [checker](src/exact.rs) promotes overflowing products, sums and comparisons to arbitrary-precision rationals. Large values require additional time and memory.
+
+@@ -52,2 +52,2 @@ The verifier limits trees to 4,095 nodes and a depth of 1,024. It checks rationa
+
+-[Formal verification work](../../docs/formal-verification.en.md) is paused. Earlier Lean proofs cover soundness of the canonical rational LP and complete mixed-integer tree certificates under their stated assumptions. An optional exporter can generate concrete Lean witnesses for separate kernel checking. These results leave the Rust implementation and the translation from JSON to models and trees unproved. Verification JSON reports `kernel_formally_verified: false`.
++[Lean proofs](../../docs/formal-verification.en.md#production-equivalence) cover extracted checked arithmetic, promotion during verification, canonical LP and Farkas decisions, integrality, splits and bound leaves. Search retains its machine arithmetic limits. Source extraction, arithmetic libraries, JSON translation and the full program still require trust. The flag `kernel_formally_verified` remains `false`. An optional exporter generates Lean proofs for individual certificates.
+--- a/crates/solver-checker/README.zh-CN.md
++++ b/crates/solver-checker/README.zh-CN.md
+@@ -48,3 +48,3 @@ cargo run --locked -p solver-checker --bin oa-check -- - < "$work/proof.json"
+
+-证明树最多 4,095 个节点，深度上限为 1,024。检查器使用受检查的 `i128` 有理数算术，溢出时拒绝接受结论。需要信任的部分仍包括解析、规范化、算术、编译器、运行时和检查器代码。
++证明树最多 4,095 个节点，深度上限为 1,024。输入数值和需要写回的整数分支后继仍受 `i128` 限制。[核验器](src/exact.rs)在乘法、累加或比较超出该范围时自动切换到任意精度有理数。大数运算需要额外的时间和内存。
+
+@@ -52,2 +52,2 @@ cargo run --locked -p solver-checker --bin oa-check -- - < "$work/proof.json"
+
+-[形式化验证工作](../../docs/formal-verification.md)已暂停。已有 Lean 定理在各自假设下证明了规范有理数 LP 证书和完整混合整数证明树的可靠性。可选导出器能生成具体 Lean 证据，供内核另行检查。Rust 实现以及从 JSON 到模型和证明树的翻译仍未得到证明，核验 JSON 中的 `kernel_formally_verified` 仍为 `false`。
++[Lean 证明](../../docs/formal-verification.md#生产实现等价性)覆盖提取的受限有理数运算、核验时的精度提升、规范 LP 与 Farkas 判定、整数性、分支和界叶节点。搜索仍受机器算术上限约束。源码提取、数值库、JSON 转换与完整程序仍需信任，`kernel_formally_verified` 保持为 `false`。可选导出器能生成具体证书的 Lean 证明。
+--- a/crates/solver-checker/src/lib.rs
++++ b/crates/solver-checker/src/lib.rs
+@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
+ use solver_core::{
+-    dot, parse_vector, sparse_model, Certificate, InfeasibilityCertificate, Model, ModelError,
+-    Rational, SparseRow,
++    parse_vector, sparse_model, Certificate, InfeasibilityCertificate, Model, ModelError, Rational,
++    SparseRow,
+ };
+
++mod exact;
++use exact::{dot, Exact};
+ mod mip;
+@@ -12,6 +14,14 @@ pub use mip::{verify_mip, CertificateBundle, MipCertificate, MipNode, MAX_PROOF_
+
++/// Recompute the objective in the input direction, including when its exact
++/// value is wider than a model coefficient. Does not establish feasibility.
++pub fn exact_objective(model: &Model, solution: &[String]) -> Result<String, ModelError> {
++    let c = parse_vector(&model.objective)?;
++    let x = parse_vector(solution)?;
++    Ok(dot(&c, &x)?.to_string())
++}
++
+ // Indices are generated by canonicalization, never read from a certificate.
+-fn row_value(row: &SparseRow, x: &[Rational]) -> Result<Rational, ModelError> {
+-    row.iter().try_fold(Rational::ZERO, |sum, &(j, a)| {
+-        sum.checked_add(a.checked_mul(x[j])?)
++fn row_value(row: &SparseRow, x: &[Rational]) -> Exact {
++    row.iter().fold(Exact::ZERO, |sum, &(j, a)| {
++        sum.plus(Exact::product(a, x[j]))
+     })
+@@ -19,8 +29,4 @@ fn row_value(row: &SparseRow, x: &[Rational]) -> Result<Rational, ModelError> {
+
+-fn transpose_product(
+-    rows: &[SparseRow],
+-    y: &[Rational],
+-    n: usize,
+-) -> Result<Vec<Rational>, ModelError> {
+-    let mut sums = vec![Rational::ZERO; n];
++fn transpose_product(rows: &[SparseRow], y: &[Rational], n: usize) -> Vec<Exact> {
++    let mut sums = vec![Exact::ZERO; n];
+     for (row, &multiplier) in rows.iter().zip(y) {
+@@ -28,3 +34,3 @@ fn transpose_product(
+             for &(j, a) in row {
+-                sums[j] = sums[j].checked_add(a.checked_mul(multiplier)?)?;
++                sums[j] = sums[j].plus(Exact::product(a, multiplier));
+             }
+@@ -32,3 +38,3 @@ fn transpose_product(
+     }
+-    Ok(sums)
++    sums
+ }
+@@ -122,3 +128,3 @@ fn check_feasible(
+     for (i, (row, rhs)) in canonical.a.iter().zip(&canonical.b).enumerate() {
+-        let value = row_value(row, &primal)?;
++        let value = row_value(row, &primal);
+         record(
+@@ -126,3 +132,3 @@ fn check_feasible(
+             &format!("primal_row_{i}"),
+-            !value.checked_cmp(*rhs)?.is_gt(),
++            !value.compare(&Exact::Small(*rhs)).is_gt(),
+             format!("规范化约束 {i}：{value} ≤ {rhs}"),
+@@ -198,3 +204,3 @@ fn check_farkas(
+     }
+-    for (j, sum) in transpose_product(&canonical.a, &dual, canonical.objective.len())?
++    for (j, sum) in transpose_product(&canonical.a, &dual, canonical.objective.len())
+         .into_iter()
+@@ -205,3 +211,3 @@ fn check_farkas(
+             &format!("farkas_column_{j}"),
+-            sum.is_zero(),
++            sum == Exact::ZERO,
+             format!("Aᵀy 第 {j} 项 = {sum}，必须为 0。"),
+@@ -213,3 +219,3 @@ fn check_farkas(
+         "farkas_contradiction",
+-        contradiction.is_negative(),
++        contradiction.compare(&Exact::ZERO).is_lt(),
+         format!("bᵀy = {contradiction} < 0，故可行假设推出矛盾。"),
+@@ -286,3 +292,3 @@ fn verify_inner(
+     for (i, (row, rhs)) in canonical.a.iter().zip(&canonical.b).enumerate() {
+-        let value = row_value(row, &primal)?;
++        let value = row_value(row, &primal);
+         record(
+@@ -290,3 +296,3 @@ fn verify_inner(
+             &format!("primal_row_{i}"),
+-            !value.checked_cmp(*rhs)?.is_gt(),
++            !value.compare(&Exact::Small(*rhs)).is_gt(),
+             format!("规范化约束 {i}：{value} ≤ {rhs}"),
+@@ -302,3 +308,3 @@ fn verify_inner(
+     }
+-    for (j, value) in transpose_product(&canonical.a, &dual, n)?
++    for (j, value) in transpose_product(&canonical.a, &dual, n)
+         .into_iter()
+@@ -309,3 +315,3 @@ fn verify_inner(
+             &format!("dual_column_{j}"),
+-            value == canonical.objective[j],
++            value == Exact::Small(canonical.objective[j]),
+             format!(
+--- a/crates/solver-checker/src/mip.rs
++++ b/crates/solver-checker/src/mip.rs
+@@ -1,5 +1,5 @@
+-use super::{check_farkas, check_feasible, finish, record, Check, Verification};
++use super::{check_farkas, check_feasible, dot, finish, record, Check, Exact, Verification};
+ use serde::{Deserialize, Serialize};
+ use solver_core::{
+-    dot, parse_vector, validate_model, Certificate, InfeasibilityCertificate, Model, ModelError,
++    parse_vector, validate_model, Certificate, InfeasibilityCertificate, Model, ModelError,
+     Rational,
+@@ -150,6 +150,9 @@ fn verify_tree(
+                 let mut right_bounds = bounds;
+-                if split.checked_cmp(upper)?.is_lt() {
++                if Exact::Small(split).compare(&Exact::Small(upper)).is_lt() {
+                     left_bounds[*variable].1 = split.to_string();
+                 }
+-                if successor.checked_cmp(lower)?.is_gt() {
++                if Exact::Small(successor)
++                    .compare(&Exact::Small(lower))
++                    .is_gt()
++                {
+                     right_bounds[*variable].0 = successor.to_string();
+@@ -168,3 +171,3 @@ fn verify_tree(
+             MipNode::Bound { dual } => {
+-                let incumbent = incumbent_objective.ok_or_else(|| {
++                let incumbent = incumbent_objective.as_ref().ok_or_else(|| {
+                     ModelError::unsupported(
+@@ -182,7 +185,7 @@ fn verify_tree(
+                 for j in 0..normalized.objective.len() {
+-                    let mut value = Rational::ZERO;
++                    let mut value = Exact::ZERO;
+                     for (row, y) in normalized.a.iter().zip(&dual) {
+-                        value = value.checked_add(row[j].checked_mul(*y)?)?;
++                        value = value.plus(Exact::product(row[j], *y));
+                     }
+-                    if value != normalized.objective[j] {
++                    if value != Exact::Small(normalized.objective[j]) {
+                         return Err(ModelError::unsupported("节点对偶乘子不满足 Aᵀy=c。"));
+@@ -194,3 +197,3 @@ fn verify_tree(
+                     &format!("node_{index}_bound"),
+-                    !bound.checked_cmp(incumbent)?.is_gt(),
++                    !bound.compare(incumbent).is_gt(),
+                     format!("内部最大化上界 {bound} ≤ incumbent {incumbent}。"),
+--- a/crates/solver-core/README.md
++++ b/crates/solver-core/README.md
+@@ -153,7 +153,2 @@ cargo test --locked -p solver-core
+
+-[Formal verification work](../../docs/formal-verification.en.md) is paused.
+-Earlier Lean proofs cover the soundness of canonical rational LP certificates
+-and complete mixed-integer proof trees. An optional exporter can generate
+-concrete witnesses for separate Lean kernel checks. The Rust implementation
+-and the translation from JSON to models and trees remain unproved.
+-`kernel_formally_verified` remains `false`.
++[Lean proofs](../../docs/formal-verification.en.md#production-equivalence) cover extracted checked arithmetic, promotion during verification, canonical LP and Farkas decisions, integrality, splits and bound leaves. Search retains its machine arithmetic limits. Source extraction, arithmetic libraries, JSON translation and the full program still require trust. The flag `kernel_formally_verified` remains `false`. An optional exporter generates Lean proofs for individual certificates.
+--- a/crates/solver-core/README.zh-CN.md
++++ b/crates/solver-core/README.zh-CN.md
+@@ -88,2 +88,2 @@ cargo test --locked -p solver-core
+
+-[形式化验证工作](../../docs/formal-verification.md)已暂停。已有 Lean 可靠性定理覆盖规范有理数 LP 证书和完整混合整数证明树。可选导出器能为具体证书生成证据，供 Lean 内核另行核验。Rust 实现和 JSON 到模型及证明树的翻译仍未证明，`kernel_formally_verified` 仍为 `false`。
++[Lean 证明](../../docs/formal-verification.md#生产实现等价性)覆盖提取的受限有理数运算、核验时的精度提升、规范 LP 与 Farkas 判定、整数性、分支和界叶节点。搜索仍受机器算术上限约束。源码提取、数值库、JSON 转换与完整程序仍需信任，`kernel_formally_verified` 保持为 `false`。可选导出器能生成具体证书的 Lean 证明。

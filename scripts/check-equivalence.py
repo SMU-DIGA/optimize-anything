@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
     'crates/solver-core/src/rational.rs',
     'crates/solver-core/src/lib.rs',
+    'crates/solver-checker/Cargo.toml',
+    'crates/solver-checker/src/exact.rs',
     'crates/solver-checker/src/lib.rs',
     'crates/solver-checker/src/mip.rs',
     'crates/optimize-cli/src/mps.rs',

@@ -88,7 +88,7 @@
           <p class="oa-now"><span>现状</span>6 类中有 2 类至少测全了一个维度。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
           <p class="oa-now"><span>现状</span>在 COPT 实际运行的题中，v25 证明了 89/93 道线性规划题最优。38 道混合整数规划题中，v37 默认模式有 32 道得到经核验的可行解，混合模式有 33 道。</p></article></div>
       <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.md">算法正确性证明 ↗</a>
-        有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则及从 Rust 和 Python 提取的函数。算术溢出会让 CLI 拒绝有效证书，完整程序仍待验证。</p>
+        有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则及从 Rust 和 Python 提取的函数。线性证书核验遇到运算溢出时自动提升精度，完整程序仍待验证。</p>
       <div class="oa-loop-frame">
         <h3 id="loop-title">一轮 RSI 应该怎么走</h3>
         <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-propose" role="listitem"><small>1</small><h3>提出改动</h3><p>先定质量、覆盖率或速度目标，写明至少要改善多少道题。</p></div><div class="oa-step oa-evaluate" role="listitem"><small>2</small><h3>全面评测</h3><p>分别测试公开题库中的回归题和留出题，与同领域的领先求解器比较。</p></div><div class="oa-step oa-verify" role="listitem"><small>3</small><h3>独立核验</h3><p>对所有满足前提的输入证明算法规则，再用独立且固定的检查器复验逐题结果。</p></div><div class="oa-step oa-decide" role="listitem"><small>4</small><h3>保留或淘汰</h3><p>候选算法须达到预定目标，并保住已有的保证。落选的改动同样公开。</p></div></div>

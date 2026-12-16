@@ -19,16 +19,16 @@ abbrev Box := Nat → Bound
 def checkedSplit (split lower upper : Rat) : Option (Bound × Bound) := do
   if split.den ≠ 1 then return ← none
   let successor ← checkedAdd split 1
-  let u ← checkedCmp split upper
-  let l ← checkedCmp successor lower
+  let u := orderOf split upper
+  let l := orderOf successor lower
   return ((lower, if u = .lt then split else upper),
     (if l = .gt then successor else lower, upper))
 
 def exactSplit (split lower upper : Rat) : Bound × Bound :=
   ((lower, min upper split), (max lower (split + 1), upper))
 
-abbrev SplitSafe (split lower upper : Rat) : Prop :=
-  split.den = 1 ∧ AddSafe split 1 ∧ CmpSafe split upper ∧ CmpSafe (split + 1) lower
+abbrev SplitSafe (split _lower _upper : Rat) : Prop :=
+  split.den = 1 ∧ AddSafe split 1
 
 private theorem chooseUpper (s u : Rat) :
     (if orderOf s u = .lt then s else u) = min u s := by
@@ -40,18 +40,15 @@ private theorem chooseLower (s l : Rat) :
   rw [Rat.max_def, orderOf]
   grind
 
-/-- This includes both comparison overflows even if the endpoint would
-    remain unchanged in unlimited precision. No nonempty-box premise. -/
+/-- Endpoints are compared at full precision. The cut must be integral
+    and its successor must fit the machine representation of node bounds. -/
 theorem checkedSplit_spec (split lower upper : Rat) :
     checkedSplit split lower upper =
       if SplitSafe split lower upper then some (exactSplit split lower upper) else none := by
   by_cases integral : split.den = 1
   · by_cases add : AddSafe split 1
-    · by_cases cmp : CmpSafe split upper
-      · by_cases succ : CmpSafe (split + 1) lower <;>
-          simp [checkedSplit, SplitSafe, checkedAdd_spec, checkedCmp_spec,
-            integral, add, cmp, succ, chooseUpper, chooseLower, exactSplit]
-      · simp [checkedSplit, SplitSafe, checkedAdd_spec, checkedCmp_spec, integral, add, cmp]
+    · simp [checkedSplit, SplitSafe, checkedAdd_spec, integral, add,
+        chooseUpper, chooseLower, exactSplit]
     · simp [checkedSplit, SplitSafe, checkedAdd_spec, integral, add]
   · simp [checkedSplit, SplitSafe, integral]
 
@@ -210,7 +207,7 @@ theorem checkedSplit_fits {lo hi : Rat} {pair : Bound × Bound}
   obtain ⟨safe, rfl⟩ := (success_iff _ _ _ _).mp ok
   have succ : Fits (s + 1) := by
     apply checkedAdd_fits cut (show Fits 1 by unfold Fits; decide)
-    rw [checkedAdd_spec, ite_eq_left safe.2.1]
+    rw [checkedAdd_spec, ite_eq_left safe.2]
   simp only [BoundFits, exactSplit, Rat.min_def, Rat.max_def]
   split <;> split <;> exact ⟨⟨lower, by assumption⟩, ⟨by assumption, upper⟩⟩
 
@@ -232,15 +229,15 @@ theorem dispatch_fits (h : dispatch n kinds j left right s b = some out)
     rw [hl, hr]
     exact ⟨parent i, parent i⟩
 
-/-- A comparison can overflow even if all endpoints, the cut and its
-    successor fit. The exact split in this example has two nonempty children. -/
+/-- The old machine comparison overflows despite representable endpoints.
+    The promoted comparison produces both nonempty children. -/
 theorem comparison_overflow :
     let k : Rat := ((2 ^ 126 - 1 : Nat) : Rat)
     let limitHi : Rat := ((2 ^ 126 + 1 : Nat) : Rat)
     let lo : Rat := 1/2
     Fits k ∧ Fits lo ∧ Fits limitHi ∧ Fits (k+1) ∧
     checkedAdd k 1 = some (k+1) ∧ checkedCmp k limitHi = some .lt ∧
-    checkedCmp (k+1) lo = none ∧ checkedSplit k lo limitHi = none ∧
+    checkedCmp (k+1) lo = none ∧ checkedSplit k lo limitHi = some (exactSplit k lo limitHi) ∧
     Within (exactSplit k lo limitHi).1 k ∧ Within (exactSplit k lo limitHi).2 (k+1) := by
   unfold Within Fits
   decide +kernel

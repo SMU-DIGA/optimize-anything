@@ -36,6 +36,77 @@ fn predicates(block: &Block, schema: &str, conditions: &[&str]) {
     }
 }
 
+// Every promoted operation is recognized before referring to the
+// two-representation arithmetic semantics in RustPromotion.
+pub fn promotion(file: syn::File) {
+    let mut bodies = BTreeMap::new();
+    let mut zero = false;
+    for item in file.items {
+        match item {
+            Item::Fn(f) => assert!(bodies.insert(f.sig.ident.to_string(), *f.block).is_none()),
+            Item::Impl(i) if tokens(&i.self_ty) == "Exact" => {
+                for item in i.items {
+                    match item {
+                        syn::ImplItem::Fn(f) => {
+                            assert!(bodies.insert(f.sig.ident.to_string(), f.block).is_none())
+                        }
+                        syn::ImplItem::Const(c) if c.ident == "ZERO" => {
+                            super::exact(&c.expr, "Self::Small(Rational::ZERO)");
+                            zero = true;
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    assert!(zero);
+    same(
+        &bodies["lift"],
+        "{ BigRational::new_raw(q.numerator().into(), q.denominator().into()) }",
+    );
+    same(
+        &bodies["wide"],
+        "{ match self { Self::Small(q) => lift(*q), Self::Wide(q) => (**q).clone(), } }",
+    );
+    same(
+        &bodies["product"],
+        "{
+        match a.checked_mul(b) {
+            Ok(v) => Self::Small(v),
+            Err(_) => Self::Wide(Box::new(lift(a) * lift(b))),
+        }
+    }",
+    );
+    same(
+        &bodies["plus"],
+        "{
+        if let (Self::Small(a),Self::Small(b)) = (self,&other) {
+            if let Ok(v) = a.checked_add(*b) {return Self::Small(v);}
+        }
+        Self::Wide(Box::new(self.wide() + other.wide()))
+    }",
+    );
+    same(
+        &bodies["compare"],
+        "{
+        if let (Self::Small(a),Self::Small(b)) = (self,other) {
+            if let Ok(v) = a.checked_cmp(*b) {return v;}
+        }
+        self.wide().cmp(&other.wide())
+    }",
+    );
+    same(&bodies["eq"], "{ self.compare(other).is_eq() }");
+    same(
+        &bodies["dot"],
+        r#"{
+        if left.len() != right.len() { return Err(ModelError::unsupported("向量长度不一致。")); }
+        Ok(left.iter().zip(right).fold(Exact::ZERO, |s, (&a, &b)| s.plus(Exact::product(a, b))))
+    }"#,
+    );
+}
+
 pub fn check(file: syn::File) {
     let mut bodies = BTreeMap::new();
     for item in file.items {
@@ -53,23 +124,23 @@ pub fn check(file: syn::File) {
     same(
         &bodies["row_value"],
         "{
-        row.iter().try_fold(Rational::ZERO, |sum, &(j,a)| {
-            sum.checked_add(a.checked_mul(x[j])?)
+        row.iter().fold(Exact::ZERO, |sum, &(j,a)| {
+            sum.plus(Exact::product(a,x[j]))
         })
     }",
     );
     same(
         &bodies["transpose_product"],
         "{
-        let mut sums = vec![Rational::ZERO; n];
+        let mut sums = vec![Exact::ZERO; n];
         for (row, &multiplier) in rows.iter().zip(y) {
             if !multiplier.is_zero() {
                 for &(j,a) in row {
-                    sums[j] = sums[j].checked_add(a.checked_mul(multiplier)?)?;
+                    sums[j] = sums[j].plus(Exact::product(a, multiplier));
                 }
             }
         }
-        Ok(sums)
+        sums
     }",
     );
     predicates(
@@ -83,11 +154,11 @@ pub fn check(file: syn::File) {
         let primal = parse_vector(&certificate.primal)?;
         let dual = parse_vector(&certificate.dual)?;
         for (i,(row,rhs)) in canonical.a.iter().zip(&canonical.b).enumerate() {
-            let value = row_value(row, &primal)?;
+            let value = row_value(row, &primal);
             record()?;
         }
         for (i,value) in dual.iter().enumerate() { record()?; }
-        for (j,value) in transpose_product(&canonical.a, &dual, n)?.into_iter().enumerate() {
+        for (j,value) in transpose_product(&canonical.a, &dual, n).into_iter().enumerate() {
             record()?;
         }
         let primal_objective = dot(&canonical.objective, &primal)?;
@@ -98,9 +169,9 @@ pub fn check(file: syn::File) {
         &[
             "certificate.version == 1",
             "certificate.primal.len() == n && certificate.dual.len() == m",
-            "!value.checked_cmp(*rhs)?.is_gt()",
+            "!value.compare(&Exact::Small(*rhs)).is_gt()",
             "!value.is_negative()",
-            "value == canonical.objective[j]",
+            "value == Exact::Small(canonical.objective[j])",
             "primal_objective == dual_objective",
         ],
     );
@@ -112,7 +183,7 @@ pub fn check(file: syn::File) {
         record()?;
         let dual = parse_vector(&certificate.dual)?;
         for (i,value) in dual.iter().enumerate() { record()?; }
-        for (j,sum) in transpose_product(&canonical.a, &dual, canonical.objective.len())?
+        for (j,sum) in transpose_product(&canonical.a, &dual, canonical.objective.len())
             .into_iter().enumerate() { record()?; }
         let contradiction = dot(&canonical.b, &dual)?;
         record()
@@ -121,8 +192,8 @@ pub fn check(file: syn::File) {
             "certificate.version == 1",
             "certificate.dual.len() == canonical.b.len()",
             "!value.is_negative()",
-            "sum.is_zero()",
-            "contradiction.is_negative()",
+            "sum == Exact::ZERO",
+            "contradiction.compare(&Exact::ZERO).is_lt()",
         ],
     );
     predicates(
@@ -172,45 +243,53 @@ pub fn check(file: syn::File) {
         let result = verify_inner(model,certificate,&mut checks)
             .and_then(|()| check_integrality(model,&parse_vector(&certificate.primal)?,&mut checks));
     }");
-    // Translate recognized iteration schemas using the arithmetic definitions
-    // lifted from solver-core. RustChecker contains the independent reference.
+    same(
+        &bodies["exact_objective"],
+        "{
+        let c = parse_vector(&model.objective)?;
+        let x = parse_vector(solution)?;
+        Ok(dot(&c, &x)?.to_string())
+    }",
+    );
+    // Model each matched update by its expression tree. Lean proves the
+    // translation independently for every tree and every accumulator tag.
     println!(
         r#"
 open RustChecker
-open PythonSparse (Vec val)
+open PythonSparse (val)
+open RustPromotion
 
-def row (r : Row) (x : List Rat) : Option Rat :=
-  r.foldlM (fun s ja => do add s (← mul ja.2 (val x ja.1))) 0
+def ops : Ops := ⟨mul, add, cmp⟩
 
-def scatterRow (s : Vec) (r : Row) (v : Rat) : Option Vec :=
-  r.foldlM (fun z ja => do
-    let u ← mul ja.2 v
-    let w ← add (z ja.1) u
-    return fun k => if ja.1 = k then w else z k) s
+def accumulate (s : Number) (a b : Rat) : Number :=
+  Expr.run ops s (.plus .acc (.product a b))
 
-def transpose (rows : List Row) (y : List Rat) (_n : Nat) : Option Vec :=
-  (rows.zip y).foldlM (fun s rv =>
-    if rv.2.num = 0 then some s else scatterRow s rv.1 rv.2) (fun _ => 0)
+def total (xs ys : List Rat) : Number :=
+  (xs.zip ys).foldl (fun s ab => accumulate s ab.1 ab.2) (.small 0)
 
-def passesRow (p : Model) (x : List Rat) (i : Nat) : Bool :=
-  match row (p.rows.getD i []) x with
-  | none => false
-  | some v => match cmp v (val p.rhs i) with
-    | none | some .gt => false
-    | _ => true
+def exactDot (xs ys : List Rat) : Option Number :=
+  if xs.length ≠ ys.length then none else some (total xs ys)
 
-def passesColumns (p : Model) (y : List Rat) (c : Vec) : Bool :=
-  match transpose p.rows y p.n with
-  | none => false
-  | some v => decide (∀ j : Fin p.n, v j = c j)
+def row (r : Row) (x : List Rat) : Number :=
+  r.foldl (fun s ja => accumulate s ja.2 (val x ja.1)) (.small 0)
+
+abbrev Register := Nat → Number
+
+def scatterRow (s : Register) (r : Row) (v : Rat) : Register :=
+  r.foldl (fun z ja =>
+    let w := accumulate (z ja.1) ja.2 v
+    fun k => if ja.1 = k then w else z k) s
+
+def transpose (rows : List Row) (y : List Rat) (_n : Nat) : Register :=
+  (rows.zip y).foldl (fun s rv =>
+    if rv.2.num = 0 then s else scatterRow s rv.1 rv.2) (fun _ => .small 0)
 
 def verify (p : Model) (version : Nat) (x y : List Rat) : Bool :=
   decide (version = 1 ∧ x.length = p.n ∧ y.length = p.m) &&
-  decide (∀ i : Fin p.m, passesRow p x i = true) &&
-  y.all (fun v => decide (0 ≤ v.num)) && passesColumns p y (val p.objective) &&
-  match dot p.objective x, dot p.rhs y with
-  | some u, some v => decide (u = v)
-  | _, _ => false
+  decide (∀ i : Fin p.m, compareValue ops (row (p.rows.getD i []) x) (.small (val p.rhs i)) ≠ .gt) &&
+  y.all (fun v => decide (0 ≤ v.num)) &&
+  decide (∀ j : Fin p.n, compareValue ops (transpose p.rows y p.n j) (.small (val p.objective j)) = .eq) &&
+  decide (compareValue ops (total p.objective x) (total p.rhs y) = .eq)
 
 def integral (k : VariableKind) (v : Rat) : Bool :=
   if k ≠ .continuous then decide (v.den = 1 ∧ (k ≠ .binary ∨ v = 0 ∨ v = 1)) else true
@@ -220,17 +299,15 @@ def mixed (p : Model) (kinds : List VariableKind) (version : Nat) (x y : List Ra
 
 def farkas (p : Model) (version : Nat) (y : List Rat) : Bool :=
   decide (version = 1 ∧ y.length = p.m) && y.all (fun v => decide (0 ≤ v.num)) &&
-  passesColumns p y (fun _ => 0) &&
-  match dot p.rhs y with
-  | some v => decide (v.num < 0)
-  | none => false
+  decide (∀ j : Fin p.n, compareValue ops (transpose p.rows y p.n j) (.small 0) = .eq) &&
+  decide (compareValue ops (total p.rhs y) (.small 0) = .lt)
 "#
     );
 }
 
-struct Split(usize);
+struct Branches(usize, usize);
 
-impl VisitMut for Split {
+impl VisitMut for Branches {
     fn visit_arm_mut(&mut self, arm: &mut syn::Arm) {
         if tokens(&arm.pat).starts_with("MipNode :: Split ") {
             let pat: syn::Pat = parse_quote!(MipNode::Split {
@@ -264,8 +341,8 @@ impl VisitMut for Split {
                 let upper: Rational = bounds[*variable].1.parse()?;
                 let mut left_bounds = bounds.clone();
                 let mut right_bounds = bounds;
-                if split.checked_cmp(upper)?.is_lt() {left_bounds[*variable].1 = split.to_string();}
-                if successor.checked_cmp(lower)?.is_gt() {right_bounds[*variable].0 = successor.to_string();}
+                if Exact::Small(split).compare(&Exact::Small(upper)).is_lt() {left_bounds[*variable].1 = split.to_string();}
+                if Exact::Small(successor).compare(&Exact::Small(lower)).is_gt() {right_bounds[*variable].0 = successor.to_string();}
                 record()?;
                 stack.push((*right, right_bounds, depth + 1));
                 stack.push((*left, left_bounds, depth + 1));
@@ -274,20 +351,55 @@ impl VisitMut for Split {
             );
             self.0 += 1;
         }
+        if tokens(&arm.pat) == "MipNode :: Bound { dual }" {
+            assert!(arm.guard.is_none());
+            let syn::Expr::Block(body) = &*arm.body else {
+                panic!()
+            };
+            predicates(
+                &body.block,
+                r#"{
+                let incumbent = incumbent_objective.as_ref().ok_or_else(|| {
+                    ModelError::unsupported("没有整数可行 incumbent 时不能用目标界叶节点证明不可行。",)
+                })?;
+                let normalized = validate_model(&node_model)?;
+                if dual.len() != normalized.b.len() {
+                    return Err(ModelError::unsupported("节点对偶证书维度错误。"));
+                }
+                let dual = parse_vector(dual)?;
+                if dual.iter().any(|y| y.is_negative()) {
+                    return Err(ModelError::unsupported("节点对偶乘子必须非负。"));
+                }
+                for j in 0..normalized.objective.len() {
+                    let mut value = Exact::ZERO;
+                    for (row, y) in normalized.a.iter().zip(&dual) {
+                        value = value.plus(Exact::product(row[j], *y));
+                    }
+                    if value != Exact::Small(normalized.objective[j]) {
+                        return Err(ModelError::unsupported("节点对偶乘子不满足 Aᵀy=c。"));
+                    }
+                }
+                let bound = dot(&normalized.b, &dual)?;
+                record()?;
+            }"#,
+                &["!bound.compare(incumbent).is_gt()"],
+            );
+            self.1 += 1;
+        }
         visit_mut::visit_arm_mut(self, arm);
     }
 }
 
 pub fn split(mut file: syn::File) {
-    let mut found = Split(0);
+    let mut found = Branches(0, 0);
     found.visit_file_mut(&mut file);
-    assert_eq!(found.0, 1);
+    assert_eq!((found.0, found.1), (1, 1));
     println!(
         r#"def split (k lo hi : Rat) : Option ((Rat × Rat) × (Rat × Rat)) := do
   if k.den ≠ 1 then return ← none
   let next ← add k 1
-  let u ← cmp k hi
-  let l ← cmp next lo
+  let u := compareValue ops (.small k) (.small hi)
+  let l := compareValue ops (.small next) (.small lo)
   return ((lo, if u = .lt then k else hi), (if l = .gt then next else lo, hi))
 
 def dispatch (n : Nat) (kinds : Nat → VariableKind) (j left right : Nat) (s : Rat)
@@ -296,6 +408,18 @@ def dispatch (n : Nat) (kinds : Nat → VariableKind) (j left right : Nat) (s : 
   if left = right then return ← none
   let out ← split s (b j).1 (b j).2
   return ((fun i => if i = j then out.1 else b i), (fun i => if i = j then out.2 else b i))
+
+def denseColumn (rows : List (List Rat)) (y : List Rat) (j : Nat) : Number :=
+  (rows.zip y).foldl (fun s rv => accumulate s (val rv.1 j) rv.2) (.small 0)
+
+def boundLeaf (rows : List (List Rat)) (rhs objective y : List Rat)
+    (incumbent : Option Number) : Bool :=
+  match incumbent with
+  | none => false
+  | some v =>
+    decide (y.length = rhs.length) && y.all (fun q => decide (0 ≤ q.num)) &&
+    decide (∀ j : Fin objective.length, compareValue ops (denseColumn rows y j) (.small (val objective j)) = .eq) &&
+    decide (compareValue ops (total rhs y) v ≠ .gt)
 "#
     );
 }
