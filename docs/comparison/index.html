@@ -8,6 +8,31 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">How close are we to COPT? &nbsp; / &nbsp; 2026-12-16 <span>· v38 regression panel · 193 models · 1,443 attempts · 10 s</span></div>
 <h1>LP coverage is close. Integer solutions need work.</h1><p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p></div>
+<div class="box" id="tree-study">
+      <div class="kicker">RSI v43 · OR-Library · 16 new public models · 2 × 10 s</div>
+      <h3>Exact optimality proofs <span>1/16 → <strong>15/16</strong></span></h3>
+      <div class="cover-grid">
+        <div class="cover-bars">
+          <small>Exact proofs by application · v42 → v43</small>
+          <div><b>Warehouse location</b><span>1/4 → <strong>4/4</strong></span>
+          <i aria-hidden="true"><i style="width:25.000%"></i><i style="width:100.000%"></i></i></div><div><b>Generalized assignment</b><span>0/5 → <strong>5/5</strong></span>
+          <i aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></i></div><div><b>Multidimensional knapsack</b><span>0/7 → <strong>6/7</strong></span>
+          <i aria-hidden="true"><i style="width:0.000%"></i><i style="width:85.714%"></i></i></div>
+        </div>
+        <table aria-label="Both runs must qualify">
+          <thead><tr><th scope="col">Both runs</th>
+            <th scope="col">v42</th><th scope="col">v43</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">At reference cost</th><td>16/16</td><td>16/16</td><td>16/16</td></tr><tr><th scope="row">Own gap ≤ 1%</th><td>8/16</td><td>16/16</td><td>16/16</td></tr><tr><th scope="row">Optimal</th><td>1/16</td><td>15/16</td><td>16/16</td></tr><tr><th scope="row">Median time</th><td>2.12 s</td><td>2.47 s</td><td>0.22 s</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>One gap remains</b> · On mknap1-6, the plan earns 10,618. The verified ceiling is 10,629, a difference of 11. All three solvers reached the same objective values on these models.</p>
+      <p>The frozen candidate ran with <code>--tree</code>. Eligible MPS models now use this search by default. OA checks rational certificates. HiGHS uses numerical tolerances. Separate runs give indicative times. These small groups do not measure large-scale performance.</p>
+      <p><b>How about harder models?</b> In a separate package check, 5 of 20 earlier MIPLIB cases gained a stronger bound. None had an optimality proof. Of 17 with both endpoints, the median gap fell from 16.66% to 14.29%. On 20 earlier synthetic cases the tree cut costs on 4 and the CLI proved 15 optimal.</p>
+      <p><a href="../rsi-v43/external.csv">Results by model ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v43/package.csv">Package check ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v43/depth.csv">Effect of cuts ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v43/README.md">Proofs and examples ↗</a></p>
+    </div>
 <div class="box" id="cover-study">
       <div class="kicker">RSI v42 · Default CLI · 20 new synthetic models · 2×10 s</div>
       <h3>Median certified gap <span>9.02% → <strong>3.33%</strong></span></h3>

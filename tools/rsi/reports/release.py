@@ -1,4 +1,5 @@
 """Publish the optional MPS runs separately from the full research panels."""
+import csv
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -11,7 +12,8 @@ ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39'
           'v41': ('transfer.json', 'transfer.csv', 'transfer-protocol.json',
                   'regression.json', 'regression.csv', 'ablation.json', 'ablation.csv'),
           'v42': ('transfer.json', 'transfer.csv', 'transfer-protocol.json', 'public.json', 'public.csv',
-                  'ablation.json', 'ablation.csv', 'starts.json', 'starts.csv', 'cli.json', 'cli.csv')}
+                  'ablation.json', 'ablation.csv', 'starts.json', 'starts.csv', 'cli.json', 'cli.csv'),
+          'v43': ('external.json', 'external.csv', 'external-protocol.json')}
 SUPPORT = DIRECTORY.with_name('rsi-v40')
 
 
@@ -63,6 +65,37 @@ def cover():
             or data['highs_delta']['worst_model'] != 'relief-4'
             or set(data['by_group']) != {'charging', 'filtration', 'leases', 'relief'}):
         raise ValueError('Review the v42 results and interpretation')
+    return data
+
+
+def tree():
+    """The OR-Library trial has published optima and its own promotion rule."""
+    source = DIRECTORY.with_name('rsi-v43')
+    data = json.loads((source / 'external.json').read_text())
+    protocol = json.loads((source / 'external-protocol.json').read_text())
+    for name in ('external.csv', 'external-protocol.json', 'external-trials.jsonl.gz'):
+        if sha256((source / name).read_bytes()).hexdigest() != data['sha256'][name]:
+            raise ValueError('Stale v43 external summary for ' + name)
+    n = data['models']
+    if (data['version'] != 'v43' or protocol['version'] != 'v43'
+            or n != 16 or len(protocol['models']) != n or data['trials'] != n * 6
+            or protocol['engines'] != ['v42', 'v43', 'highs']
+            or protocol['cli_options'] != {'v42': [], 'v43': ['--tree']}
+            or (protocol['repeats'], protocol['wall_seconds'], protocol['threads']) != (2, 10, 1)
+            or set(data['by_group']) != {'cap', 'gap', 'mknap'}
+            or not 0 <= data['multi_level_trials'] <= data['tree_trials'] <= n * 2):
+        raise ValueError('Review the v43 OR-Library comparison panel')
+    for engine in protocol['engines']:
+        r = data[engine]
+        if (r['matches_reference'] != n or not 0 <= r['optimal'] <= r['tight'] <= n
+                or min(r['point'], r['bounded']) != n):
+            raise ValueError('Review the v43 OR-Library results for ' + engine)
+    gaps = data['median_gap_pct']
+    if (data['accepted'] is not True or data['conflicts'] or any(data['lost'].values())
+            or data['v42_cost']['tie'] != n or data['shared_gaps'] != n
+            or data['v42_bound']['win'] <= data['v42_bound']['loss']
+            or len(data['improved_groups']) < 2 or gaps['v43'] >= gaps['v42']):
+        raise ValueError('Review the v43 CLI default and comparison results')
     return data
 
 
@@ -323,6 +356,25 @@ def _cover_row(t, report):
         <span aria-hidden="true">↗</span></a>'''
 
 
+def _tree_row(t, report):
+    data = tree()
+    n = data['models']
+    before, after, peer = (data[e]['optimal'] for e in ('v42', 'v43', 'highs'))
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('OR-Library · Optimal in both runs', 'OR-Library · 两次均判定最优')}
+        <small class="oa-compact-note">v42 → v43 · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>v42 → v43</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="43" href="{report}#round-43">
+        <span class="oa-version">v43</span><span><b>{t('Verified branch-and-cut trees', '可复验的分支切割树')}</b>
+        <small>{_decision(t, data)} · {t(f'Both versions matched all {n} reference costs. The new tree tightened {data["v42_bound"]["win"]} bounds.',
+            f'两版均达到全部 {n} 题的参考值。新搜索树收紧了 {data["v42_bound"]["win"]} 题的下界。')}</small></span>
+        <span class="oa-bar">{before} → {after} / {n}
+          <span aria-hidden="true"><i style="width:{100*before/n:.3f}%"></i><i style="width:{100*(after-before)/n:.3f}%"></i></span></span>
+        <strong>{after-before:+}</strong>
+        <span class="oa-cost">{peer} / {n}<small>{t('Numerical optima', '数值最优')}</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
 def overview(t, report):
     data = study()
     rows = []
@@ -375,6 +427,7 @@ def overview(t, report):
     rows.append(_support_row(t, report))
     rows.append(_recourse_row(t, report))
     rows.append(_cover_row(t, report))
+    rows.append(_tree_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -548,6 +601,43 @@ def _recourse_evidence(t):
           '在局部变量组内，剩余约束中各行贡献完全相同的部分方案只保留最便宜的一个。若剩余每行至多含一个待调变量，且每个变量都有上下界，可在可行区间端点取到最低成本。Lean 证明了满足条件且搜索完整时的局部最优性。截断搜索和线性松弛重算用量只产生候选方案，不能据此断言全局最优。')}</p>'''
 
 
+def _tree_evidence(t):
+    data = tree()
+    n = data['models']
+    gaps = data['median_gap_pct']
+    old, new, peer = (data[e]['median_ms']/1000 for e in ('v42', 'v43', 'highs'))
+    with (DIRECTORY.with_name('rsi-v43') / 'external.csv').open(newline='') as stream:
+        remaining = [r for r in csv.DictReader(stream) if r['v43_optimal'] == '0']
+    if len(remaining) != 1 or remaining[0]['name'] != 'mknap1-6':
+        raise ValueError('Review the remaining v43 proof gap')
+    profit, ceiling = (-int(remaining[0][k]) for k in ('v43_upper', 'v43_lower'))
+    proof = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/proofs/OptimizeProofs/TreeBound.lean'
+    return f'''<h3 id="round-43">v43 · {t('Verified branch-and-cut on OR-Library', '在 OR-Library 上检验分支切割树')}</h3>
+      <p><strong>{_decision(t, data)}</strong> · {t(
+          f'Both CLI versions reached all {n} published optima. The tree raised the number of exact optimality proofs from {data["v42"]["optimal"]} to {data["v43"]["optimal"]}. The median certified gap fell from {gaps["v42"]:.2f}% to {gaps["v43"]:.2f}%.',
+          f'两版 CLI 在全部 {n} 题上都达到了公开参考最优值。分支切割树把精确证明最优的题数从 {data["v42"]["optimal"]} 提高到 {data["v43"]["optimal"]}，可证明差距的中位数从 {gaps["v42"]:.2f}% 降至 {gaps["v43"]:.2f}%。')}</p>
+      <p>{t('We tested three public groups from OR-Library for the first time in this project. They cover capacitated warehouse location, generalized assignment and multidimensional knapsack. The trial compared the v42 default, the frozen v43 candidate with <code>--tree</code> and standalone HiGHS. HiGHS reports numerical results. The sample is too small to establish performance on large, general MILPs.',
+            '本项目首次测试 OR-Library 中的三组公开题，涉及有容量限制的仓库选址、广义指派和多维背包。对照组为 v42 默认模式、加 <code>--tree</code> 的 v43 冻结候选版和独立运行的 HiGHS。HiGHS 按数值容差报告。样本较小，难以据此推断大型通用整数规划的表现。')}</p>
+      <p>{t('To isolate the effect of the tree, compare a default solve with <code>--no-tree</code> on the same MPS model.',
+            '在同一份 MPS 模型上，可以用 <code>--no-tree</code> 跳过树搜索，与默认求解结果比较。')}</p>
+      <div class="table-wrap"><table id="v43-comparison">
+        <thead><tr><th scope="col">{t('Both runs', '两次均达标')}</th><th scope="col">v42</th>
+        <th scope="col">v43</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{_application_rows(t, data, ('v42', 'v43', 'highs'))}</tbody>
+      </table></div>
+      <p>{t(f'One proof remains open. On <code>mknap1-6</code> the plan earned the published profit of {profit:,}, but the certificate only ruled out profits above {ceiling:,}.',
+            f'还有一题未证明最优。在 <code>mknap1-6</code> 上，方案收益达到公开参考值 {profit:,}，证书只能排除收益超过 {ceiling:,} 的方案。')}</p>
+      <p>{t(f'The median of per-model median times was {old:.2f} s for v42, {new:.2f} s for v43 and {peer:.2f} s for HiGHS. Different sessions make these times indicative. For each engine we measure the gap between its worst cost and weakest bound across the two runs.',
+            f'逐题中位时间的中位数为 v42 的 {old:.2f} 秒、v43 的 {new:.2f} 秒和 HiGHS 的 {peer:.2f} 秒。各批次运行时段不同，时间仅供参考。差距按各引擎两次运行中的较高成本和较弱下界计算。')}</p>
+      <p>{t('The frozen rule required stronger bounds in at least two groups, more gains than losses, a lower median gap, and no cost increase above 1%. Each earlier success in the table had to survive on the same model. Certificates had to replay without conflicts with other results or reference values. The CLI now runs the tree by default on eligible MPS inputs when time remains.',
+            '预设规则要求至少两类题的下界有改善、改善题数多于退步、差距中位数下降、单题成本涨幅不超过 1%，并逐题保留表中原有的达标项。证书须通过复验，结果不得与其他记录或参考值矛盾。通过验收后，CLI 对符合条件且仍有时间的 MPS 模型默认启用这项搜索。')}</p>
+      <p>{t(f'Of {2*n} v43 runs, {data["tree_trials"]} exported a tree certificate and {data["multi_level_trials"]} used at least two levels of branching. The deepest proof had {data["max_proof_depth"]} splits along one path. These counts describe the exported evidence. Search can visit additional nodes.',
+            f'v43 的 {2*n} 次运行中，{data["tree_trials"]} 次导出了树形证书，其中 {data["multi_level_trials"]} 次至少分支两层。最深的证明沿一条路径分支 {data["max_proof_depth"]} 次。这些数字只统计导出的证据，搜索可能访问更多节点。')}</p>
+      <p><a href="{proof}">{t('Lean proof', 'Lean 证明')}</a> · {t(
+          'For any valid global cuts, each integer solution must follow one side of every split. Replay checks both sides, discards branches with verified contradictions and takes the weakest remaining bound. If search stops, every surviving leaf needs a checked price witness on its path. The proof covers the mathematical replay rules. Full program equivalence remains open.',
+          '在全局割有效的前提下，每个整数解在每次分支时都必定落入其中一侧。复验检查两侧，排除已证明矛盾的分支，取余下分支中最弱的下界。搜索提前停止时，每个尚未排除的叶节点都须在自身或祖先处有通过核验的对偶价格。定理覆盖数学复验规则，完整程序等价仍待证明。')}</p>'''
+
+
 def _cover_evidence(t):
     data = cover()
     before, after = (data[e]['median_gap_pct'] for e in ('v41', 'v42'))
@@ -607,8 +697,8 @@ def evidence(lang):
       <h2>{t('Sparse MPS in the release CLI', 'Release 命令行中的稀疏 MPS 求解')}</h2>
       <p>{t('The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.',
           'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
-      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs and the synthetic v40–v42 panels require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
-          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划和 v40 至 v42 三组合成题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
+      <p>{t('The 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and the v43 OR-Library panel require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
+          '每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和 v43 的 OR-Library 公开题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
       <p>{t(f'In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
           f'v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
@@ -623,6 +713,7 @@ def evidence(lang):
       {_challenge_evidence(t)}
       {_support_evidence(t)}
       {_recourse_evidence(t)}
+      {_tree_evidence(t)}
       {_cover_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

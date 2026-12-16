@@ -272,7 +272,7 @@ pub(super) fn run(
         println!("MPS · {}", safe_text(claim));
         if report["accepted"] == true {
             show_result(claim, values);
-            if tree {
+            if tree && answer["tree"]["ran"] == true {
                 let report = &answer["tree"];
                 if let (Some(nodes), Some(depth), Some(cuts)) = (
                     report["nodes"].as_u64(),
@@ -280,8 +280,6 @@ pub(super) fn run(
                     report["cuts"].as_u64(),
                 ) {
                     println!("多层分支切割检查了 {nodes} 个节点，最深 {depth} 层，共使用 {cuts} 条全局割。");
-                } else {
-                    println!("本次求解未进入多层分支切割。");
                 }
             }
             if joint {

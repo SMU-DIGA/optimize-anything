@@ -1,0 +1,129 @@
+{
+  "binary_sha256": "33ea5748c746c85d55ba358b41c7e2f4ae55897e66af78e2fd142197599d134a",
+  "by_panel": {
+    "miplib": {
+      "after": {
+        "median_gap_pct": 14.285714,
+        "optimal": 0,
+        "status": {
+          "certified_global_gap": 17,
+          "certified_lower_bound": 1,
+          "exact_feasible": 1,
+          "exact_infeasible": 1
+        },
+        "tight": 2
+      },
+      "before": {
+        "median_gap_pct": 16.664994,
+        "optimal": 0,
+        "status": {
+          "certified_global_gap": 17,
+          "certified_lower_bound": 1,
+          "exact_feasible": 1,
+          "exact_infeasible": 1
+        },
+        "tight": 2
+      },
+      "bound_change": {
+        "absent": 2,
+        "tie": 13,
+        "win": 5
+      },
+      "cost_change": {
+        "absent": 2,
+        "tie": 18
+      },
+      "max_s": 9.132799500017427,
+      "median_ms": 5732.652,
+      "models": 20,
+      "over_10s": [],
+      "paired": 17,
+      "ran": 15
+    },
+    "public": {
+      "after": {
+        "median_gap_pct": 0.0,
+        "optimal": 15,
+        "status": {
+          "certified_global_gap": 1,
+          "exact_integer_optimal": 15
+        },
+        "tight": 16
+      },
+      "before": {
+        "median_gap_pct": 1.134793,
+        "optimal": 1,
+        "status": {
+          "certified_global_gap": 15,
+          "exact_integer_optimal": 1
+        },
+        "tight": 8
+      },
+      "bound_change": {
+        "tie": 1,
+        "win": 15
+      },
+      "cost_change": {
+        "tie": 16
+      },
+      "max_s": 3.0022825420019217,
+      "median_ms": 2247.431,
+      "models": 16,
+      "over_10s": [],
+      "paired": 16,
+      "ran": 15
+    },
+    "synthetic": {
+      "after": {
+        "median_gap_pct": 0.0,
+        "optimal": 15,
+        "status": {
+          "certified_global_gap": 5,
+          "exact_integer_optimal": 15
+        },
+        "tight": 15
+      },
+      "before": {
+        "median_gap_pct": 3.330591,
+        "optimal": 1,
+        "status": {
+          "certified_global_gap": 19,
+          "exact_integer_optimal": 1
+        },
+        "tight": 5
+      },
+      "bound_change": {
+        "tie": 1,
+        "win": 19
+      },
+      "cost_change": {
+        "tie": 16,
+        "win": 4
+      },
+      "max_s": 3.588910582999233,
+      "median_ms": 1724.089,
+      "models": 20,
+      "over_10s": [],
+      "paired": 20,
+      "ran": 19
+    }
+  },
+  "diagnostic_only": true,
+  "note": "One launch per model, default solver with --rsi-trace. Before is the last stage preceding 43 in the same invocation or the unchanged final evidence. Timings include export and exclude separate verification. No ten-second scoring. Public comparisons use canonical JSON and exact endpoints against both frozen runs.",
+  "public_vs_both_frozen_repeats": {
+    "bundles_equal": 15,
+    "endpoints_equal": 16,
+    "price_changes": {
+      "cap43": 3
+    }
+  },
+  "queues": 2,
+  "sha256": {
+    "external-trials.jsonl.gz": "2dd20c710f2d8150530e1458d22bf27db797c065015ef81f13020b8601f7fcd0",
+    "package-trials.jsonl.gz": "c4e4f6e296864766259cf6fbab42eccb1bc8ce916f38d5ceb7ce32aba9738c83",
+    "package.csv": "c2227aae9cba1bfe82615d66de89ea0282fd45a24f8c91d42c964f84e36d1ed3"
+  },
+  "source_sha256": "6a5c6bc3595382186c94060ec688ad199db5a0306da2dcf8fedeaba794d89144",
+  "timeout_s": 33,
+  "trials": 56
+}

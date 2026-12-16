@@ -28,6 +28,7 @@
 
 | 想了解什么 | 报告与证据 |
 | --- | --- |
+| 能用分支切割证明最优吗？ | [v43 公开题实验](rsi-v43/README.zh-CN.md) · [逐题结果](rsi-v43/external.csv) · [证书复验](rsi-v43/external.zh-CN.md) |
 | 每轮 RSI 改进了什么 | [实验记录](rsi.md) · [交互报告](rsi.html) · [前四轮数据与图表](rsi-history/) |
 | 多久能拿到可核验的答案 | [限时证明曲线](benchmarks/deadlines.zh-CN.svg) · [求解与核验计时](rsi-history/quality-time.csv) · [同场求解器对照](rsi.html#peer-times) |
 | RSI 的评测覆盖了哪些维度 | [评测记分卡](plan.zh-CN.md#评测记分卡) · [记分卡数据](scorecard/scorecard.json) |

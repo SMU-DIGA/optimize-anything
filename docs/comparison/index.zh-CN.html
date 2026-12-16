@@ -8,6 +8,31 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 193 题 · 1,443 次尝试 · 10 s</span></div>
 <h1>线性规划接近，<span>大规模整数题差距明显</span></h1><p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p></div>
+<div class="box" id="tree-study">
+      <div class="kicker">RSI v43 · OR-Library · 16 道新公开题 · 2 × 10 s</div>
+      <h3>精确证明最优 <span>1/16 → <strong>15/16</strong></span></h3>
+      <div class="cover-grid">
+        <div class="cover-bars">
+          <small>各类问题证明最优的题数 · v42 → v43</small>
+          <div><b>仓库选址</b><span>1/4 → <strong>4/4</strong></span>
+          <i aria-hidden="true"><i style="width:25.000%"></i><i style="width:100.000%"></i></i></div><div><b>广义指派</b><span>0/5 → <strong>5/5</strong></span>
+          <i aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></i></div><div><b>多维背包</b><span>0/7 → <strong>6/7</strong></span>
+          <i aria-hidden="true"><i style="width:0.000%"></i><i style="width:85.714%"></i></i></div>
+        </div>
+        <table aria-label="两次冷启动均达标">
+          <thead><tr><th scope="col">两次均达标</th>
+            <th scope="col">v42</th><th scope="col">v43</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">达到参考值</th><td>16/16</td><td>16/16</td><td>16/16</td></tr><tr><th scope="row">自身差距 ≤ 1%</th><td>8/16</td><td>16/16</td><td>16/16</td></tr><tr><th scope="row">判定最优</th><td>1/16</td><td>15/16</td><td>16/16</td></tr><tr><th scope="row">中位用时</th><td>2.12 s</td><td>2.47 s</td><td>0.22 s</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>还有 1 题未证明最优</b> · 在多维背包题 mknap1-6 上，方案收益为 10,618，证明给出的上限为 10,629，还差 11。三方在这批题上的方案目标值全部持平。</p>
+      <p>冻结版用 <code>--tree</code> 参测，适用的 MPS 模型现已默认启用。OA 精确复验证书，HiGHS 按数值容差报告。不同批次的用时仅供参考，这三组题未检验大规模表现。</p>
+      <p><b>更难的题表现如何？</b> 另用打包版复测 20 道 MIPLIB 旧题，5 道下界提高，没有一道证明最优。17 道同时有方案和下界的题，差距中位数从 16.66% 降至 14.29%。在 20 道合成旧题上，树搜索降低了 4 道题的成本，最终证明 15 道最优。</p>
+      <p><a href="../rsi-v43/external.csv">逐题结果 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v43/package.csv">打包复测 ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v43/depth.csv">加割效果 ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v43/README.zh-CN.md">证明与示例 ↗</a></p>
+    </div>
 <div class="box" id="cover-study">
       <div class="kicker">RSI v42 · 默认 CLI · 20 道新合成题 · 2×10 s</div>
       <h3>可证明差距中位数 <span>9.02% → <strong>3.33%</strong></span></h3>

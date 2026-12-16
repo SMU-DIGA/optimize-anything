@@ -10,6 +10,8 @@ Our current prototype is a Rust command-line tool for turning a decision into a 
 
 **Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
 
+**[RSI v43 · Verified branch-and-cut](docs/rsi-v43/README.md)** · Both versions matched all 16 OR-Library reference costs. Exact optimality proofs rose from 1 to 15. HiGHS reported 16 numerical optima. On 20 earlier MIPLIB models, 5 bounds improved and no optimum was proved. Eligible MPS models use the tree by default. Use `--no-tree` to skip it.
+
 **[RSI v42 · Certified flow bounds](docs/rsi-v42/README.md)** · The default CLI tightened 14 bounds on 20 new synthetic models with unchanged costs. The median gap fell from 9.02% to 3.33%. OA proved one optimum and HiGHS reported 20. Two earlier MIPLIB problems cost more.
 
 **[RSI v41 · Joint decisions and quantities](docs/rsi-v41/README.md)** · Try `--joint` on a blending model. On 20 new problems, OA matched 19 HiGHS costs and certified a gap of at most 1% on just one. The extra search saved no cost on this panel.

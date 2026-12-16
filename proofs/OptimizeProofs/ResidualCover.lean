@@ -453,7 +453,7 @@ def child (p : Problem) (j : Nat) (k : Int) (left : Bool) : Problem :=
             else {c with lo := some ((k + 1 : Int) : Rat)}
   {p with cols := p.cols.set j c'}
 
-private theorem restrict {p : Problem} {j : Nat} {k : Int} {x : List Rat}
+theorem restrict {p : Problem} {j : Nat} {k : Int} {x : List Rat}
     (left : Bool) (idx : j < p.cols.length) (hx : PythonSparse.Feasible p x)
     (side : if left then val x j ≤ (k : Rat) else ((k + 1 : Int) : Rat) ≤ val x j) :
     PythonSparse.Feasible (child p j k left) x ∧ cost (child p j k left) x = cost p x := by

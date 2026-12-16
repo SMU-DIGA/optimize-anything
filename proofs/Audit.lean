@@ -136,7 +136,27 @@ import OptimizeProofs
 #print axioms OptimizeProofs.ResidualCover.separation_family
 #print axioms OptimizeProofs.ResidualCover.expanded_valid
 #print axioms OptimizeProofs.ResidualCover.augmented_bound
+#print axioms OptimizeProofs.ResidualCover.restrict
 #print axioms OptimizeProofs.ResidualCover.split_bound
+#print axioms OptimizeProofs.TreeBound.join_iff
+#print axioms OptimizeProofs.TreeBound.zeroCost_spec
+#print axioms OptimizeProofs.TreeBound.ray_sound
+#print axioms OptimizeProofs.TreeBound.update_sound
+#print axioms OptimizeProofs.TreeBound.split_covers
+#print axioms OptimizeProofs.TreeBound.replay_sound
+#print axioms OptimizeProofs.TreeBound.verify_sound
+#print axioms OptimizeProofs.TreeBound.infeasible
+#print axioms OptimizeProofs.TreeBound.optimal
+#print axioms OptimizeProofs.TreeBound.update_retains
+#print axioms OptimizeProofs.TreeBound.replay_retains
+#print axioms OptimizeProofs.TreeBound.completion
+#print axioms OptimizeProofs.TreeBound.completion_le
+#print axioms OptimizeProofs.TreeBound.trim_earlier
+#print axioms OptimizeProofs.TreeBound.active_rows
+#print axioms OptimizeProofs.TreeBound.sparse_eq
+#print axioms OptimizeProofs.TreeBound.switch_min
+#print axioms OptimizeProofs.TreeBound.pair_min
+#print axioms OptimizeProofs.TreeBound.separation_family
 
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
@@ -401,6 +421,18 @@ example {σ : Type} [DecidableEq σ] (steps : List (Layer σ)) (start : List (Pr
     BlockRecourse.Feasible (run id steps start) finish p ∧
       ∀ q, BlockRecourse.Feasible (run id steps start) finish q → p.cost ≤ q.cost :=
   block_optimal steps start finish ok
+
+open TreeBound in
+example {p : PythonSparse.Problem} {cuts : List PythonSparse.Row} {t : Tree} {l : Rat}
+    (ok : verify p cuts t = some (.finite l)) (x : List Rat) (hx : PythonSparse.Feasible p x)
+    (valid : ResidualCover.Satisfied p.cols.length cuts x) : l ≤ PythonSparse.cost p x :=
+  verify_sound ok hx valid
+
+open TreeBound in
+example {p : PythonSparse.Problem} {cuts : List PythonSparse.Row} {t : Tree} {a b : Rat}
+    (d : Nat) (early : verify p cuts (trim d t) = some (.finite a))
+    (full : verify p cuts t = some (.finite b)) : a ≤ b :=
+  completion_le (trim_earlier d t) early full
 
 open CutPacking in
 example (q : Problem) (groups : List (List Nat)) (l : Rat) (ok : verify q groups = some l) :

@@ -186,6 +186,8 @@ def render(lang, guide, report, families, dashboard):
     current, peer, known = trial['v39'], trial['highs'], trial['known']
     apps = release.support()
     candidate, rival, size = apps['v40'], apps['highs'], apps['models']
+    tree = release.tree()
+    ta, tb, th = (tree[k]['median_ms']/1000 for k in ('v42', 'v43', 'highs'))
     cover = release.cover()
     a, b, h = (cover[k]['median_ms']/1000 for k in ('v41', 'v42', 'highs'))
     joint = release.recourse()
@@ -194,6 +196,10 @@ def render(lang, guide, report, families, dashboard):
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>RSI v43 · {t('16 public models from OR-Library', '16 道 OR-Library 公开题')} · 2 × 10 s</h3>
+      <p>{t(f'Exact optimality proofs rose from <b>{tree["v42"]["optimal"]}/16</b> to <b>{tree["v43"]["optimal"]}/16</b>. HiGHS reported {tree["highs"]["optimal"]}/16 numerical optima. Median cold-start times in separate sessions were {ta:.2f} s for v42, {tb:.2f} s for v43 and {th:.2f} s for HiGHS.',
+            f'精确证明最优的题数从 <b>{tree["v42"]["optimal"]}/16</b> 升至 <b>{tree["v43"]["optimal"]}/16</b>，HiGHS 报告数值最优 {tree["highs"]["optimal"]}/16。分批冷启动中位用时为 v42 {ta:.2f} 秒、v43 {tb:.2f} 秒、HiGHS {th:.2f} 秒。')}
+        <a href="#tree-study">{t('Compare three applications','对照三类公开题')} →</a></p>
       <h3>RSI v42 · {t('Lower bounds on 20 new problems', '20 道新题的下界')} · 2 × 10 s</h3>
       <p>{t(f'Cold-start medians were {a:.2f} s for v41, {b:.2f} s for v42 and {h:.2f} s for HiGHS in separate sessions. The number of models with a gap at most 1% rose from <b>{cover["v41"]["tight"]}/20</b> to <b>{cover["v42"]["tight"]}/20</b>. HiGHS reported {cover["highs"]["tight"]}/20.',
             f'分批冷启动中位用时为 v41 {a:.2f} 秒、v42 {b:.2f} 秒、HiGHS {h:.2f} 秒。可证明差距不超过 1% 的题数从 <b>{cover["v41"]["tight"]}/20</b> 升至 <b>{cover["v42"]["tight"]}/20</b>，HiGHS 报告 {cover["highs"]["tight"]}/20。')}

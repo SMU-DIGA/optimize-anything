@@ -34,8 +34,74 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def tree_study(lang):
+    """Use the frozen OR-Library sample separately from the v38 radar."""
+    t = gap_chart.words(lang)
+    panel = DATA.parent / 'rsi-v43'
+    d = json.loads((panel / 'external.json').read_bytes())
+    previous = json.loads((panel / 'package.json').read_bytes())['by_panel']
+    mip = previous['miplib']
+    synthetic = previous['synthetic']
+    if mip['after']['optimal'] or mip['models'] != 20 or synthetic['models'] != 20:
+        raise ValueError('Review package comparisons')
+    n = d['models']
+    engines = ('v42', 'v43', 'highs')
+    bars = []
+    for key, label in [('cap', t('Warehouse location', '仓库选址')),
+                       ('gap', t('Generalized assignment', '广义指派')),
+                       ('mknap', t('Multidimensional knapsack', '多维背包'))]:
+        group = d['by_group'][key]
+        a, b = (group[e]['optimal'] for e in engines[:2])
+        total = group['models']
+        bars.append(f'''<div><b>{label}</b><span>{a}/{total} → <strong>{b}/{total}</strong></span>
+          <i aria-hidden="true"><i style="width:{100*a/total:.3f}%"></i><i style="width:{100*b/total:.3f}%"></i></i></div>''')
+    body = []
+    for key, label in [('matches_reference', t('At reference cost', '达到参考值')),
+                       ('tight', t('Own gap ≤ 1%', '自身差距 ≤ 1%')),
+                       ('optimal', t('Optimal', '判定最优')),
+                       ('median_ms', t('Median time', '中位用时'))]:
+        cells = []
+        for engine in engines:
+            value = d[engine][key]
+            text = f'{value/1000:.2f} s' if key == 'median_ms' else f'{value}/{n}'
+            cells.append(f'<td>{text}</td>')
+        body.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
+    with (panel/'external.csv').open(newline='') as f:
+        unproven, = (r for r in csv.DictReader(f) if not int(r['v43_optimal']))
+    if unproven['name'] != 'mknap1-6' or d['highs_cost']['tie'] != n or not d['accepted']:
+        raise ValueError('Update the v43 interpretation')
+    profit, upper = (-int(unproven[k]) for k in ('v43_upper','v43_lower'))
+    return f'''<div class="box" id="tree-study">
+      <div class="kicker">RSI v43 · OR-Library · {t('16 new public models','16 道新公开题')} · 2 × 10 s</div>
+      <h3>{t('Exact optimality proofs', '精确证明最优')} <span>{d["v42"]["optimal"]}/{n} → <strong>{d["v43"]["optimal"]}/{n}</strong></span></h3>
+      <div class="cover-grid">
+        <div class="cover-bars">
+          <small>{t('Exact proofs by application · v42 → v43', '各类问题证明最优的题数 · v42 → v43')}</small>
+          {''.join(bars)}
+        </div>
+        <table aria-label="{t('Both runs must qualify', '两次冷启动均达标')}">
+          <thead><tr><th scope="col">{t('Both runs','两次均达标')}</th>
+            <th scope="col">v42</th><th scope="col">v43</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody>{''.join(body)}</tbody>
+        </table>
+      </div>
+      <p><b>{t('One gap remains', '还有 1 题未证明最优')}</b> · {t(
+        f'On mknap1-6, the plan earns {profit:,}. The verified ceiling is {upper:,}, a difference of {upper-profit}. All three solvers reached the same objective values on these models.',
+        f'在多维背包题 mknap1-6 上，方案收益为 {profit:,}，证明给出的上限为 {upper:,}，还差 {upper-profit}。三方在这批题上的方案目标值全部持平。')}</p>
+      <p>{t('The frozen candidate ran with <code>--tree</code>. Eligible MPS models now use this search by default. OA checks rational certificates. HiGHS uses numerical tolerances. Separate runs give indicative times. These small groups do not measure large-scale performance.',
+            '冻结版用 <code>--tree</code> 参测，适用的 MPS 模型现已默认启用。OA 精确复验证书，HiGHS 按数值容差报告。不同批次的用时仅供参考，这三组题未检验大规模表现。')}</p>
+      <p><b>{t('How about harder models?', '更难的题表现如何？')}</b> {t(
+        f'In a separate package check, {mip["bound_change"]["win"]} of 20 earlier MIPLIB cases gained a stronger bound. None had an optimality proof. Of {mip["paired"]} with both endpoints, the median gap fell from {mip["before"]["median_gap_pct"]:.2f}% to {mip["after"]["median_gap_pct"]:.2f}%. On 20 earlier synthetic cases the tree cut costs on {synthetic["cost_change"]["win"]} and the CLI proved {synthetic["after"]["optimal"]} optimal.',
+        f'另用打包版复测 20 道 MIPLIB 旧题，{mip["bound_change"]["win"]} 道下界提高，没有一道证明最优。{mip["paired"]} 道同时有方案和下界的题，差距中位数从 {mip["before"]["median_gap_pct"]:.2f}% 降至 {mip["after"]["median_gap_pct"]:.2f}%。在 20 道合成旧题上，树搜索降低了 {synthetic["cost_change"]["win"]} 道题的成本，最终证明 {synthetic["after"]["optimal"]} 道最优。')}</p>
+      <p><a href="../rsi-v43/external.csv">{t('Results by model','逐题结果')} ↓</a> ·
+        <a href="{SRC}docs/rsi-v43/package.csv">{t('Package check','打包复测')} ↗</a> ·
+        <a href="{SRC}docs/rsi-v43/depth.csv">{t('Effect of cuts','加割效果')} ↗</a> ·
+        <a href="{SRC}docs/rsi-v43/{t('README.md','README.zh-CN.md')}">{t('Proofs and examples','证明与示例')} ↗</a></p>
+    </div>'''
+
+
 def cover_study(lang):
-    """Keep the latest matched comparison visible above the previous panels."""
+    """Show the v42 synthetic panel independently of the v43 public benchmark."""
     t = gap_chart.words(lang)
     panel = DATA.parent / 'rsi-v42'
     d = json.loads((panel / 'transfer.json').read_bytes())
@@ -265,7 +331,8 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
-      {cover_study(lang)}
+      {tree_study(lang)}
+{cover_study(lang)}
       <div class="overview">
         <b>{t("Earlier regression panel", "此前的回归测试")} · {data['date']} · Release CLI {data["versions"]["oa"]} · {len(rows)} {t("models","题")} · <span>{data["trials"]:,} {t("attempts", "次尝试")}</span></b>
         <p>{findings(lang, data)}</p>
@@ -609,6 +676,7 @@ def page(lang, data, rows):
 <main class="wrap"><div class="hero">
 <div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{tree_study(lang)}
 {cover_study(lang)}
 {compare(lang,data)}
 {joint_study(lang)}

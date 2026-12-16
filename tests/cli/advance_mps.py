@@ -230,6 +230,37 @@ class Mps(unittest.TestCase):
         if NUMERIC:
             self.assertEqual(self.round_trip(raw)['result']['status'], 'exact_infeasible')
 
+    def test_tree_switches_are_exclusive_and_solve_only(self):
+        for option in ('--tree', '--no-tree'):
+            self.invoke('verify', self.cert, '--model', self.model, option, reject=True)
+            self.invoke('solve', ROOT / 'examples/production.json', option, reject=True)
+            for other in ('--tree', '--no-tree'):
+                self.invoke('solve', self.model, option, other, reject=True)
+
+    def test_replay_tree_from_original_bytes_without_solver(self):
+        tree = dict(kind='branch_cut', rows=[], root=dict(split=[
+            '0', '0', dict(price=[['1','1']]), dict(price=[['0','1']])]))
+        proof = witness(MIP, point=['0', '1'], prices=None, cuts=tree)
+        self.assertEqual(self.verify(MIP, proof)['claim'], 'exact_integer_optimal')
+        self.verify(MIP, witness(MIP, contradiction=tree), reject=True)
+        tree['root']['split'][2] = {}
+        self.verify(MIP, proof, reject=True)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_default_tree_closes_five_cycles(self):
+        raw = (ROOT / 'docs/rsi-v43/cycles.mps').read_bytes()
+        self.assertEqual(raw, triangles(5))
+        result = self.round_trip(raw, '--rsi-trace')
+        self.assertEqual(result['result']['status'], 'exact_integer_optimal')
+        self.assertEqual(result['result']['global_bound'], '10')
+        self.assertEqual(result['stages']['43'][1], 'final')
+        self.assertGreaterEqual(result['tree']['depth'], 2)
+        bundle = result['bundle']
+        self.assertEqual(bundle['evidence']['cuts']['kind'], 'branch_cut')
+        self.assertEqual(self.round_trip(raw, '--tree')['bundle'], bundle)
+        bundle['evidence']['cuts']['root']['split'].pop()
+        self.verify(raw, bundle, reject=True)
+
     def test_joint_flag_is_a_solve_option_only(self):
         self.model.write_bytes(MIP)
         self.invoke('verify', self.cert, '--model', self.model, '--joint', reject=True)
@@ -422,7 +453,7 @@ ENDATA
 
         # This instance actually enters hybrid search. An optimal floating
         # solver status cannot replace the exact dual bound or close its gap.
-        solved = self.round_trip(triangles(5), '--hybrid')
+        solved = self.round_trip(triangles(5), '--hybrid', '--no-tree')
         result = solved['result']
         self.assertEqual(result['objective'], '10')
         self.assertEqual(result['global_bound'], '8')

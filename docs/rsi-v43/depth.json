@@ -1,0 +1,268 @@
+{
+  "all": {
+    "bare": {
+      "calls": 1870,
+      "improved": 15,
+      "max_calls": 255,
+      "median_gap_pct": 0.0,
+      "node_cap_hits": 4,
+      "optimal": 12,
+      "tight": 14
+    },
+    "feedback": {
+      "calls": 575,
+      "improved": 15,
+      "max_calls": 254,
+      "median_gap_pct": 0.0,
+      "node_cap_hits": 1,
+      "optimal": 15,
+      "tight": 16
+    },
+    "feedback_vs_root": {
+      "losses": 1,
+      "wins": 1
+    },
+    "models": 16,
+    "root": {
+      "calls": 1077,
+      "improved": 15,
+      "max_calls": 254,
+      "median_gap_pct": 0.0,
+      "node_cap_hits": 2,
+      "optimal": 14,
+      "tight": 16
+    },
+    "root_vs_bare": {
+      "losses": 1,
+      "wins": 4
+    },
+    "root_vs_single": {
+      "losses": 0,
+      "wins": 12
+    },
+    "single": {
+      "calls": 77,
+      "improved": 13,
+      "max_calls": 6,
+      "median_gap_pct": 0.296302,
+      "node_cap_hits": 12,
+      "optimal": 4,
+      "tight": 13
+    },
+    "v42": {
+      "improved": 0,
+      "median_gap_pct": 1.134793,
+      "optimal": 1,
+      "tight": 8
+    }
+  },
+  "by_group": {
+    "cap": {
+      "bare": {
+        "calls": 190,
+        "improved": 3,
+        "max_calls": 71,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 0,
+        "optimal": 4,
+        "tight": 4
+      },
+      "feedback": {
+        "calls": 20,
+        "improved": 3,
+        "max_calls": 8,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 0,
+        "optimal": 4,
+        "tight": 4
+      },
+      "feedback_vs_root": {
+        "losses": 0,
+        "wins": 0
+      },
+      "models": 4,
+      "root": {
+        "calls": 22,
+        "improved": 3,
+        "max_calls": 9,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 0,
+        "optimal": 4,
+        "tight": 4
+      },
+      "root_vs_bare": {
+        "losses": 0,
+        "wins": 0
+      },
+      "root_vs_single": {
+        "losses": 0,
+        "wins": 2
+      },
+      "single": {
+        "calls": 10,
+        "improved": 3,
+        "max_calls": 3,
+        "median_gap_pct": 0.016026,
+        "node_cap_hits": 2,
+        "optimal": 2,
+        "tight": 4
+      },
+      "v42": {
+        "improved": 0,
+        "median_gap_pct": 0.016026,
+        "optimal": 1,
+        "tight": 4
+      }
+    },
+    "gap": {
+      "bare": {
+        "calls": 1131,
+        "improved": 5,
+        "max_calls": 255,
+        "median_gap_pct": 0.879765,
+        "node_cap_hits": 4,
+        "optimal": 1,
+        "tight": 3
+      },
+      "feedback": {
+        "calls": 69,
+        "improved": 5,
+        "max_calls": 26,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 0,
+        "optimal": 5,
+        "tight": 5
+      },
+      "feedback_vs_root": {
+        "losses": 0,
+        "wins": 1
+      },
+      "models": 5,
+      "root": {
+        "calls": 432,
+        "improved": 5,
+        "max_calls": 254,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 1,
+        "optimal": 4,
+        "tight": 5
+      },
+      "root_vs_bare": {
+        "losses": 0,
+        "wins": 4
+      },
+      "root_vs_single": {
+        "losses": 0,
+        "wins": 5
+      },
+      "single": {
+        "calls": 30,
+        "improved": 5,
+        "max_calls": 6,
+        "median_gap_pct": 0.879765,
+        "node_cap_hits": 5,
+        "optimal": 0,
+        "tight": 4
+      },
+      "v42": {
+        "improved": 0,
+        "median_gap_pct": 2.639296,
+        "optimal": 0,
+        "tight": 0
+      }
+    },
+    "mknap": {
+      "bare": {
+        "calls": 549,
+        "improved": 7,
+        "max_calls": 213,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 0,
+        "optimal": 7,
+        "tight": 7
+      },
+      "feedback": {
+        "calls": 486,
+        "improved": 7,
+        "max_calls": 254,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 1,
+        "optimal": 6,
+        "tight": 7
+      },
+      "feedback_vs_root": {
+        "losses": 1,
+        "wins": 0
+      },
+      "models": 7,
+      "root": {
+        "calls": 623,
+        "improved": 7,
+        "max_calls": 254,
+        "median_gap_pct": 0.0,
+        "node_cap_hits": 1,
+        "optimal": 6,
+        "tight": 7
+      },
+      "root_vs_bare": {
+        "losses": 1,
+        "wins": 0
+      },
+      "root_vs_single": {
+        "losses": 0,
+        "wins": 5
+      },
+      "single": {
+        "calls": 37,
+        "improved": 5,
+        "max_calls": 6,
+        "median_gap_pct": 0.322581,
+        "node_cap_hits": 5,
+        "optimal": 2,
+        "tight": 5
+      },
+      "v42": {
+        "improved": 0,
+        "median_gap_pct": 0.483871,
+        "optimal": 0,
+        "tight": 4
+      }
+    }
+  },
+  "diagnostic_only": true,
+  "guard_seconds": 30,
+  "note": "Same v42 plan from repeat 0, retain the stronger of each proposal and the weaker v42 lower bound. Counts are Highs.run calls. Budgets differ. Root cut variants reuse v42 residual cover rows if available. Search statistics count visited nodes, not just the exported proof.",
+  "sha256": {
+    "depth-trials.jsonl.gz": "6ab4c92b941075f78a31e45298d2f833e0867cf58de912784ab03088d1d4082e",
+    "depth.csv": "74f7839b96195640ee03db9a3c8382c35b439392343d5b9b6a716209cc601908",
+    "external-trials.jsonl.gz": "2dd20c710f2d8150530e1458d22bf27db797c065015ef81f13020b8601f7fcd0"
+  },
+  "sources": {
+    "depth43.py": "d5e0e00f22e94d7f15c54f3da9e2bb72753d7e82f46b3bc10c4a6fe17881ad91",
+    "search43.py": "4e525e29805de28f5738007fae5b5f1b13adc8c45e54ef0c8c31ebc5d41fb5a3",
+    "tree43.py": "fe9e2d6c064e37e66172da319b12d6cc3dea072bf395d22443223b4ad2cb0e81"
+  },
+  "stages": {
+    "bare": {
+      "max_nodes": 255,
+      "node_cuts": false,
+      "use_cuts": false
+    },
+    "feedback": {
+      "max_nodes": 243,
+      "node_cuts": true,
+      "use_cuts": true
+    },
+    "root": {
+      "max_nodes": 251,
+      "node_cuts": false,
+      "use_cuts": true
+    },
+    "single": {
+      "max_nodes": 3,
+      "node_cuts": false,
+      "use_cuts": true
+    }
+  },
+  "trials": 64
+}

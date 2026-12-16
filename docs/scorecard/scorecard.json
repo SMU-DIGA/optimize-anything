@@ -3633,7 +3633,470 @@
     },
     "version": "v42"
   },
-  "latest_round": 42,
+  "tree": {
+    "accepted": true,
+    "by_group": {
+      "cap": {
+        "highs": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_reference": 4,
+          "median_gap_pct": 0.0,
+          "median_ms": 380.651,
+          "optimal": 4,
+          "point": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "cap41",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "cap44",
+          "worst_pct": 0.0
+        },
+        "models": 4,
+        "shared_vs_highs": {
+          "shared": 4,
+          "v42": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          },
+          "v43": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 24,
+        "v42": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_reference": 4,
+          "median_gap_pct": 0.016026,
+          "median_ms": 1891.674,
+          "optimal": 1,
+          "point": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v42_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 3
+        },
+        "v42_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v42_delta": {
+          "best_model": "cap41",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "cap44",
+          "worst_pct": 0.0
+        },
+        "v43": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_reference": 4,
+          "median_gap_pct": 0.0,
+          "median_ms": 2130.515,
+          "optimal": 4,
+          "point": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "gap": {
+        "highs": {
+          "bounded": 5,
+          "gaps": 5,
+          "matches_reference": 5,
+          "median_gap_pct": 0.0,
+          "median_ms": 237.757,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "gap1-1",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "gap1-5",
+          "worst_pct": 0.0
+        },
+        "models": 5,
+        "shared_vs_highs": {
+          "shared": 5,
+          "v42": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          },
+          "v43": {
+            "median_pct": 0.0,
+            "within_one_pct": 5,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 30,
+        "v42": {
+          "bounded": 5,
+          "gaps": 5,
+          "matches_reference": 5,
+          "median_gap_pct": 2.639296,
+          "median_ms": 2851.563,
+          "optimal": 0,
+          "point": 5,
+          "tight": 0,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v42_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 5
+        },
+        "v42_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 5,
+          "win": 0
+        },
+        "v42_delta": {
+          "best_model": "gap1-1",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 5,
+          "worst_model": "gap1-5",
+          "worst_pct": 0.0
+        },
+        "v43": {
+          "bounded": 5,
+          "gaps": 5,
+          "matches_reference": 5,
+          "median_gap_pct": 0.0,
+          "median_ms": 2933.567,
+          "optimal": 5,
+          "point": 5,
+          "tight": 5,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      },
+      "mknap": {
+        "highs": {
+          "bounded": 7,
+          "gaps": 7,
+          "matches_reference": 7,
+          "median_gap_pct": 0.0,
+          "median_ms": 191.489,
+          "optimal": 7,
+          "point": 7,
+          "tight": 7,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "highs_bound": {
+          "loss": 1,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 6,
+          "win": 0
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 7,
+          "win": 0
+        },
+        "highs_delta": {
+          "best_model": "mknap1-4",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 7,
+          "worst_model": "mknap1-7",
+          "worst_pct": 0.0
+        },
+        "models": 7,
+        "shared_vs_highs": {
+          "shared": 7,
+          "v42": {
+            "median_pct": 0.0,
+            "within_one_pct": 7,
+            "worst_pct": 0.0
+          },
+          "v43": {
+            "median_pct": 0.0,
+            "within_one_pct": 7,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 42,
+        "v42": {
+          "bounded": 7,
+          "gaps": 7,
+          "matches_reference": 7,
+          "median_gap_pct": 0.483871,
+          "median_ms": 2068.522,
+          "optimal": 0,
+          "point": 7,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0
+        },
+        "v42_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 7
+        },
+        "v42_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 7,
+          "win": 0
+        },
+        "v42_delta": {
+          "best_model": "mknap1-1",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 7,
+          "worst_model": "mknap1-7",
+          "worst_pct": 0.0
+        },
+        "v43": {
+          "bounded": 7,
+          "gaps": 7,
+          "matches_reference": 7,
+          "median_gap_pct": 0.0,
+          "median_ms": 2468.761,
+          "optimal": 6,
+          "point": 7,
+          "tight": 7,
+          "time_limits": 0,
+          "wall_limits": 0
+        }
+      }
+    },
+    "conflicts": [],
+    "highs": {
+      "bounded": 16,
+      "gaps": 16,
+      "matches_reference": 16,
+      "median_gap_pct": 0.0,
+      "median_ms": 219.183,
+      "optimal": 16,
+      "point": 16,
+      "tight": 16,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "highs_bound": {
+      "loss": 1,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 15,
+      "win": 0
+    },
+    "highs_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 16,
+      "win": 0
+    },
+    "highs_delta": {
+      "best_model": "mknap1-4",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 16,
+      "worst_model": "mknap1-7",
+      "worst_pct": 0.0
+    },
+    "improved_groups": [
+      "cap",
+      "gap",
+      "mknap"
+    ],
+    "lost": {
+      "bounded": [],
+      "optimal": [],
+      "point": [],
+      "tight": []
+    },
+    "max_proof_depth": 17,
+    "max_proof_nodes": 247,
+    "median_gap_pct": {
+      "v42": 1.134793,
+      "v43": 0.0
+    },
+    "models": 16,
+    "multi_level_trials": 20,
+    "note": "Each model needs both runs. Worst cost and weakest bound. CLI claims replay exactly. HiGHS reports numerical values. Timings from separate sessions are descriptive. Exported tree sizes exclude explored nodes absent from the proof.",
+    "proofs": 31,
+    "regressions_over_one_pct": [],
+    "runs": {
+      "highs": {
+        "binary_sha256": null,
+        "engine": "highs",
+        "machine": "arm64",
+        "protocol_sha256": "6b94b163187eadd025a0f9da5d531449d46f82996833ba2317e976aee48cb57d",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v42": {
+        "binary_sha256": "5a517054de82d40c03788c7098ad11e9e64802963027f58701ea7bc94c1878b0",
+        "engine": "v42",
+        "machine": "arm64",
+        "protocol_sha256": "6b94b163187eadd025a0f9da5d531449d46f82996833ba2317e976aee48cb57d",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v43": {
+        "binary_sha256": "cfc1940abc4799b081d7cc1f2071b3ce2d007650dc465f97305469223309da78",
+        "engine": "v43",
+        "machine": "arm64",
+        "protocol_sha256": "6b94b163187eadd025a0f9da5d531449d46f82996833ba2317e976aee48cb57d",
+        "python": "3.10.10",
+        "system": "Darwin"
+      }
+    },
+    "sha256": {
+      "external-protocol.json": "6b94b163187eadd025a0f9da5d531449d46f82996833ba2317e976aee48cb57d",
+      "external-trials.jsonl.gz": "2dd20c710f2d8150530e1458d22bf27db797c065015ef81f13020b8601f7fcd0",
+      "external.csv": "a88008b76ed02e97eda2d7c5249dbc5f8822d82c5fe81c3f742d95a9a42ebbbc"
+    },
+    "shared_gaps": 16,
+    "shared_vs_highs": {
+      "shared": 16,
+      "v42": {
+        "median_pct": 0.0,
+        "within_one_pct": 16,
+        "worst_pct": 0.0
+      },
+      "v43": {
+        "median_pct": 0.0,
+        "within_one_pct": 16,
+        "worst_pct": 0.0
+      }
+    },
+    "tree_trials": 30,
+    "trials": 96,
+    "v42": {
+      "bounded": 16,
+      "gaps": 16,
+      "matches_reference": 16,
+      "median_gap_pct": 1.134793,
+      "median_ms": 2124.039,
+      "optimal": 1,
+      "point": 16,
+      "tight": 8,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "v42_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 1,
+      "win": 15
+    },
+    "v42_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 16,
+      "win": 0
+    },
+    "v42_delta": {
+      "best_model": "cap41",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 16,
+      "worst_model": "mknap1-7",
+      "worst_pct": 0.0
+    },
+    "v43": {
+      "bounded": 16,
+      "gaps": 16,
+      "matches_reference": 16,
+      "median_gap_pct": 0.0,
+      "median_ms": 2473.483,
+      "optimal": 15,
+      "point": 16,
+      "tight": 16,
+      "time_limits": 0,
+      "wall_limits": 0
+    },
+    "version": "v43"
+  },
+  "latest_round": 43,
   "full": 12,
   "part": 31,
   "none": 16,

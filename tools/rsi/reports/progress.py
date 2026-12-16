@@ -295,13 +295,18 @@ def rounds(lang, homepage, panels, generated, measurements):
         proof_note = t('Read each row from baseline to candidate. Counts include every problem. Times compare only problems both versions proved optimal in all four runs. The test sets differ across rounds. In v7, 14 more proofs came with longer waits on the 32 shared problems.',
                        '每行从基线读到候选版。证明数以全组为分母，时间只比较两版各跑四次都证明最优的题。各轮题组不同。例如 v7 多证明了 14 题，在共同证明的 32 题上耗时也增加了。')
         detail = time_details(lang, homepage, measurements, peers=False)
+    tree = release.tree()
+    n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
     return f'''<section id="progress" aria-labelledby="progress-title">
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v42 develop sparse MPS solving in the Release CLI.', 'RSI v24–v42 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
-        {t('This mode needs Python and HiGHS. v35–v37 add inventory bounds, infeasibility certificates and tighter integer bounds. v38 expands the test to 31 additional models. v39 compares default search with HiGHS on 42 new MIPLIB models. v40 tests integer equality pruning on 20 synthetic models. The optional v41 search <code>--joint</code> matched v40 costs on 20 different applications. v42 enables residual cover cuts by default. Only <code>--hybrid</code> enables HiGHS integer search in the CLI. The CLI checks all results exactly.',
-           '该模式需要 Python 和 HiGHS。v35–v37 加入库存成本下界、不可行证明和更强的整数下界，v38 另测 31 道新增题。v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。v40 用 20 道合成题测试整数等式剪枝。v41 的可选搜索 <code>--joint</code> 在另外 20 道应用题上与 v40 成本持平。v42 默认用新的舍入规则收紧下界。CLI 只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。每项结果都须通过精确核验。')}
+      <p><b>{t('RSI v24–v43 develop sparse MPS solving in the Release CLI.', 'RSI v24–v43 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
+        {t(f'On {n} OR-Library models both v42 and v43 matched every reference cost. The number proved optimal rose from {first} to {second}. The CLI now runs branch-and-cut by default on eligible inputs when time remains. Use <code>--tree</code> to request it explicitly or <code>--no-tree</code> to skip it.',
+           f'在 {n} 道 OR-Library 公开题上，v42 与 v43 逐题达到参考值，证明最优的题数从 {first} 增至 {second}。CLI 现在对符合条件且仍有时间的模型默认运行分支切割搜索。可用 <code>--tree</code> 显式启用，或加 <code>--no-tree</code> 跳过。')}
+        <a href="{report}#round-43">{t('v43 results and proof', 'v43 实测和证明')} →</a></p>
+      <p>{t('MPS solving needs Python and HiGHS. Only <code>--hybrid</code> enables HiGHS integer search. v42 strengthened bounds for linked flows. v41 added optional joint moves with <code>--joint</code>. v40 tested integer equality pruning. v39 compared default search with HiGHS on 42 new MIPLIB models.',
+           'MPS 求解需要 Python 和 HiGHS。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。v42 收紧了开关与流量联动时的下界，v41 加入可选的 <code>--joint</code> 联合搜索，v40 测试整数等式剪枝，v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。')}
         <a href="{report}#round-24">{t('MPS results', 'MPS 实测结果')} →</a></p>
       <p><b>{t('The native Rust solver uses selected methods from RSI v1–v23.', '原生 Rust 求解器采用了 RSI v1–v23 中的部分方法。')}</b>
         {t(f'We counted verified optima on generated problems before and after upgrading the v1–v5 CLI. Bounded sparse LPs {lp}, MILPs {mip}, knapsacks {pack}.',
