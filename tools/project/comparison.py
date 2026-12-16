@@ -34,6 +34,76 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def batch_study(lang):
+    """One column per model. The complete summary stays visible without JS."""
+    t = gap_chart.words(lang)
+    folder = DATA.parent / 'rsi-v55'
+    d = json.loads((folder/'external.json').read_bytes())
+    reserve = json.loads((folder/'reserve.json').read_bytes())['highs_full']
+    stress = json.loads((folder/'stress.json').read_bytes())
+    engines = ('v54','v55','highs')
+    labels = ('v54','v55','HiGHS')
+    summary = []
+    for field, title, fmt in [
+            ('optimal', t('Optimal','最优'), lambda x: f'{x}/12'),
+            ('tight', t('Gap ≤ 1%','差距 ≤ 1%'), lambda x: f'{x}/12'),
+            ('mean_gap_pct', t('Mean gap','平均差距'), lambda x: f'{x:.3f}%'),
+            ('worst_gap_pct', t('Largest gap','最大差距'), lambda x: f'{x:.3f}%'),
+            ('median_ms', t('Median time','中位耗时'), lambda x: f'{x/1000:.2f} s')]:
+        values = ''.join(f'<td>{fmt(d[k][field])}</td>' for k in engines)
+        summary.append(f'<tr><th scope="row">{title}</th>{values}</tr>')
+    with (folder/'external.csv').open(newline='') as stream:
+        rows = list(csv.DictReader(stream))
+    buttons = []
+    chosen = max(rows, key=lambda r: Fraction(r['v54_gap_pct']))
+    for row in rows:
+        name = escape(row['name'])
+        values = [float(Fraction(row[k+'_gap_pct'])) for k in engines]
+        if max(values) > 2 or min(values) < 0:
+            raise ValueError('Review axis range in v55 plot')
+        detail = name + '  ·  ' + '  ·  '.join(f'{label} {gap:.3f}%' for label,gap in zip(labels,values))
+        if row is chosen:
+            initial = detail
+        bars = ''.join(f'<i class="{engine}" style="height:{50*v:.4f}%"></i>'
+                       for engine,v in zip(engines,values))
+        buttons.append(f'''<button type="button" aria-pressed="{str(row is chosen).lower()}"
+            aria-label="{detail}" aria-controls="batch-detail"><span aria-hidden="true">{bars}</span>
+            {name.split('-')[-1]}</button>''')
+    cost = d['highs_cost']
+    return f'''<div class="box" id="batch-study">
+      <div class="kicker">RSI v55 · OR-Library · {t('100 binary choices and 10 resources','100 个二元变量，10 种资源')} · 2 × 10 s</div>
+      <h3>{t('Proved optimal on all 12 new knapsacks','12 道新背包题全部证明最优')}</h3>
+      <div class="cover-grid">
+        <div class="batch-chart">
+          <div class="batch-key">{t('Gap by model · 0–2%','逐题差距 · 0–2%')}
+            <b class="v54">v54</b><b class="v55">v55</b><b class="highs">HiGHS</b></div>
+          <div class="batch-bars" role="group" aria-label="{t('Select a model to see exact gap values','选择题号查看具体差距')}">{''.join(buttons)}</div>
+          <div class="batch-groups">{''.join(f'<span>{t("Capacity","容量")} {v}%</span>' for v in (25,50,75))}</div>
+          <output id="batch-detail" aria-live="polite">{initial}</output>
+        </div>
+        <table aria-label="{t('Both runs count on each of 12 models','12 道题均要求两次运行都达标')}">
+          <thead><tr><th scope="col">{t('Metric','指标')}</th><th scope="col">v54</th>
+            <th scope="col">v55</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody>{''.join(summary)}</tbody>
+        </table>
+      </div>
+      <p><b>{t(f'Profit vs HiGHS · {cost["win"]} wins, {cost["tie"]} ties, {cost["loss"]} losses.',
+                f'方案收益对比 HiGHS，{cost["win"]} 胜、{cost["tie"]} 平、{cost["loss"]} 负。')}</b> {t(
+          'v54 and v55 earned the same profit on every model. v55 ruled out every better plan by checking whole groups of assignments. On mknapcb4-10 this lowered the profit ceiling from 22,887 to the achieved 22,702.',
+          '两版 CLI 的收益逐题相同。v55 通过分组剪枝，证明没有更好的方案。以 mknapcb4-10 为例，可证收益上限从 22,887 降到了实际收益 22,702。')}</p>
+      <p>{t('Select a model number for its gap. Both CLI versions used <code>--adaptive</code> and exact verification. HiGHS reported numerical results. Each gap uses the weaker endpoints over two runs. The six development models are scored separately. The default remains v43.',
+            '选择题号可看具体差距。两版 CLI 均启用 <code>--adaptive</code> 并精确复验，HiGHS 按数值容差报告。每题取两次运行中较低的收益和较高的上限计算差距。6 道开发题单独计分。默认保留 v43。')}</p>
+      <p><b>{t('Where the result stops','适用范围')}</b> · {t(
+          f'With ten full seconds inside HiGHS, its numerical optima rose to {reserve["optimal"]}/12. At 250 items the CLI falls back to v54. All three solvers closed 0/{stress["models"]} models. v55 returned plans on {stress["v55"]["point"]}/6 and HiGHS on {stress["highs"]["point"]}/6.',
+          f'给 HiGHS 完整的 10 秒内部求解时间，数值最优增至 {reserve["optimal"]}/12。另测 250 个变量时，CLI 退回 v54 算法，三者最优均为 0/{stress["models"]}。v55 稳定给出方案 {stress["v55"]["point"]}/6，HiGHS 为 {stress["highs"]["point"]}/6。')}</p>
+      <p><a href="../rsi-v55/external.csv">{t('All 12 models','12 道逐题结果')} ↓</a> ·
+         <a href="../rsi-v55/reserve.csv">{t('Timing check','时限复测')} ↓</a> ·
+         <a href="../rsi-v55/stress.csv">{t('250 items','250 变量对照')} ↓</a> ·
+         <a href="../rsi-v55/ablation-counts.csv">{t('Pruning counts','剪枝计数')} ↓</a> ·
+         <a href="{SRC}docs/rsi-v55/{t('README.md','README.zh-CN.md')}">{t('Algorithm and evidence','算法与证据')} ↗</a></p>
+    </div>'''
+
+
 def core_study(lang):
     """Show absolute gaps on one scale. Both groups are the same family."""
     t = gap_chart.words(lang)
@@ -467,7 +537,8 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
-      {core_study(lang)}
+      {batch_study(lang)}
+{core_study(lang)}
 {adaptive_study(lang)}
 {tree_study(lang)}
 {cover_study(lang)}
@@ -814,6 +885,7 @@ def page(lang, data, rows):
 <main class="wrap"><div class="hero">
 <div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{batch_study(lang)}
 {core_study(lang)}
 {adaptive_study(lang)}
 {tree_study(lang)}

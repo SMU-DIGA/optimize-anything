@@ -175,7 +175,7 @@ def collect(engine, binary, cache):
 # FROZEN PROTOCOL
 FROZEN = 'b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db'
 CANDIDATE = '4fc1da377e00ab2f4e33dbfc5558e6a3eebe1bdcf493b9160c4e1acfb6f096ca'
-ARCHIVE = ''
+ARCHIVE = '5d1bc435e23931e0e0fca68625cdb1d86928c2d399dac79df3bd0ce225f7692a'
 BINARIES = dict(v54=BASELINE, v55=CANDIDATE, highs=None)
 # Baseline metadata and all 24 records in schedule order, pinned before v55 timing.
 BASELINE_RUNS = {

@@ -186,6 +186,8 @@ def render(lang, guide, report, families, dashboard):
     current, peer, known = trial['v39'], trial['highs'], trial['known']
     apps = release.support()
     candidate, rival, size = apps['v40'], apps['highs'], apps['models']
+    batch = release.batch_core()
+    before, after, rival55 = (batch[k]['median_ms']/1000 for k in ('v54','v55','highs'))
     core = release.binary_core()
     light, heavy = (core['by_group'][g] for g in ('m5','m10'))
     adaptive = release.adaptive()
@@ -201,6 +203,10 @@ def render(lang, guide, report, families, dashboard):
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>RSI v55 · {t('12 new ten-resource knapsacks','12 道新增十资源背包题')} · 2 × 10 s</h3>
+      <p>{t(f'Median time fell from {before:.2f} s to <b>{after:.2f} s</b> with <code>--adaptive</code>. The CLI proved {batch["v55"]["optimal"]}/12 optimal, up from {batch["v54"]["optimal"]}/12 at the same profits. HiGHS reported {batch["highs"]["optimal"]}/12 numerical optima in a median {rival55:.2f} s. Timings came from separate sessions.',
+           f'开启 <code>--adaptive</code> 后，中位耗时从 {before:.2f} 秒降至 <b>{after:.2f} 秒</b>。方案收益相同，证明最优从 {batch["v54"]["optimal"]}/12 增至 {batch["v55"]["optimal"]}/12。HiGHS 报告数值最优 {batch["highs"]["optimal"]}/12，中位耗时 {rival55:.2f} 秒。各版本分批计时。')}
+        <a href="#batch-study">{t('See all 12 gaps','查看 12 道题的差距')} →</a></p>
       <h3>RSI v54 · {t('12 new multidimensional knapsacks', '12 道新增多维背包题')} · 2 × 10 s</h3>
       <p>{t(f'With five resources, median time fell from {light["v53"]["median_ms"]/1000:.2f} s to <b>{light["v54"]["median_ms"]/1000:.2f} s</b>. With ten it rose from {heavy["v53"]["median_ms"]/1000:.2f} s to <b>{heavy["v54"]["median_ms"]/1000:.2f} s</b>. v54 proved {core["v54"]["optimal"]}/12 optimal and HiGHS reported {core["highs"]["optimal"]}/12 numerical optima. Each CLI used <code>--adaptive</code>. Timings came from separate sessions.',
           f'5 种资源的题，耗时中位数从 {light["v53"]["median_ms"]/1000:.2f} 秒降到 <b>{light["v54"]["median_ms"]/1000:.2f} 秒</b>。10 种资源的题从 {heavy["v53"]["median_ms"]/1000:.2f} 秒升到 <b>{heavy["v54"]["median_ms"]/1000:.2f} 秒</b>。v54 证明 {core["v54"]["optimal"]}/12 道最优，HiGHS 报告数值最优 {core["highs"]["optimal"]}/12。两版 CLI 都启用 <code>--adaptive</code>，分批计时。')}

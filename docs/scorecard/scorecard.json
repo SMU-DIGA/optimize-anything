@@ -5339,7 +5339,650 @@
     },
     "version": "v54"
   },
-  "latest_round": 54,
+  "batch": {
+    "accepted": true,
+    "baseline_open_groups": [
+      "t25",
+      "t50",
+      "t75"
+    ],
+    "baseline_open_models": [
+      "mknapcb4-6",
+      "mknapcb4-5",
+      "mknapcb4-3",
+      "mknapcb4-10",
+      "mknapcb4-15",
+      "mknapcb4-19",
+      "mknapcb4-11",
+      "mknapcb4-17",
+      "mknapcb4-30",
+      "mknapcb4-23",
+      "mknapcb4-29",
+      "mknapcb4-25"
+    ],
+    "by_group": {
+      "t25": {
+        "highs": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 1,
+          "mean_gap_pct": 1.391475,
+          "median_gap_pct": 1.436043,
+          "median_ms": 8745.825,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 1,
+          "tight": 0,
+          "time_limits": 8,
+          "wall_limits": 0,
+          "worst_gap_pct": 1.676282
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 4
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 3
+        },
+        "highs_delta": {
+          "best_model": "mknapcb4-5",
+          "best_pct": -0.561351,
+          "median_pct": -0.40229,
+          "shared": 4,
+          "worst_model": "mknapcb4-10",
+          "worst_pct": 0.0
+        },
+        "models": 4,
+        "paired_timing": {
+          "highs": {
+            "faster": 4,
+            "median_ratio": 0.096573,
+            "slower": 0,
+            "tied": 0
+          },
+          "v54": {
+            "faster": 4,
+            "median_ratio": 0.103939,
+            "slower": 0,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 4,
+          "v54": {
+            "median_pct": -0.40229,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          },
+          "v55": {
+            "median_pct": -0.40229,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 24,
+        "v54": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.685456,
+          "median_gap_pct": 0.674272,
+          "median_ms": 8116.159,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.814906
+        },
+        "v54_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 4
+        },
+        "v54_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v54_delta": {
+          "best_model": "mknapcb4-10",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "mknapcb4-6",
+          "worst_pct": 0.0
+        },
+        "v55": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 844.614,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 4,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        }
+      },
+      "t50": {
+        "highs": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 1,
+          "mean_gap_pct": 0.606591,
+          "median_gap_pct": 0.597807,
+          "median_ms": 8734.864,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 1,
+          "tight": 4,
+          "time_limits": 8,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.662664
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 4
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 3
+        },
+        "highs_delta": {
+          "best_model": "mknapcb4-15",
+          "best_pct": -0.19856,
+          "median_pct": -0.059101,
+          "shared": 4,
+          "worst_model": "mknapcb4-19",
+          "worst_pct": 0.0
+        },
+        "models": 4,
+        "paired_timing": {
+          "highs": {
+            "faster": 4,
+            "median_ratio": 0.114941,
+            "slower": 0,
+            "tied": 0
+          },
+          "v54": {
+            "faster": 4,
+            "median_ratio": 0.131107,
+            "slower": 0,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 4,
+          "v54": {
+            "median_pct": -0.059101,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          },
+          "v55": {
+            "median_pct": -0.059101,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 24,
+        "v54": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 3,
+          "mean_gap_pct": 0.385594,
+          "median_gap_pct": 0.399914,
+          "median_ms": 7841.802,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.410678
+        },
+        "v54_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 4
+        },
+        "v54_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v54_delta": {
+          "best_model": "mknapcb4-11",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "mknapcb4-19",
+          "worst_pct": 0.0
+        },
+        "v55": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 3,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 1004.462,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 4,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        }
+      },
+      "t75": {
+        "highs": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 3,
+          "mean_gap_pct": 0.193217,
+          "median_gap_pct": 0.192702,
+          "median_ms": 8736.338,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 1,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 3,
+          "tight": 4,
+          "time_limits": 6,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.387464
+        },
+        "highs_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 1,
+          "win": 3
+        },
+        "highs_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 3,
+          "win": 1
+        },
+        "highs_delta": {
+          "best_model": "mknapcb4-23",
+          "best_pct": -0.10801,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "mknapcb4-29",
+          "worst_pct": 0.0
+        },
+        "models": 4,
+        "paired_timing": {
+          "highs": {
+            "faster": 4,
+            "median_ratio": 0.08373,
+            "slower": 0,
+            "tied": 0
+          },
+          "v54": {
+            "faster": 4,
+            "median_ratio": 0.09303,
+            "slower": 0,
+            "tied": 0
+          }
+        },
+        "shared_vs_highs": {
+          "shared": 4,
+          "v54": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          },
+          "v55": {
+            "median_pct": 0.0,
+            "within_one_pct": 4,
+            "worst_pct": 0.0
+          }
+        },
+        "trials": 24,
+        "v54": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.140288,
+          "median_gap_pct": 0.16196,
+          "median_ms": 7435.0,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 0,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.171259
+        },
+        "v54_bound": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 0,
+          "win": 4
+        },
+        "v54_cost": {
+          "loss": 0,
+          "neither": 0,
+          "oa_only": 0,
+          "peer_only": 0,
+          "tie": 4,
+          "win": 0
+        },
+        "v54_delta": {
+          "best_model": "mknapcb4-23",
+          "best_pct": 0.0,
+          "median_pct": 0.0,
+          "shared": 4,
+          "worst_model": "mknapcb4-30",
+          "worst_pct": 0.0
+        },
+        "v55": {
+          "bounded": 4,
+          "gaps": 4,
+          "matches_published_optimum": 0,
+          "matches_reference": 4,
+          "mean_gap_pct": 0.0,
+          "median_gap_pct": 0.0,
+          "median_ms": 699.677,
+          "missing_bounds": [],
+          "missing_points": [],
+          "optimal": 4,
+          "optimum_references": 0,
+          "point": 4,
+          "reached_reference": 4,
+          "tight": 4,
+          "time_limits": 0,
+          "wall_limits": 0,
+          "worst_gap_pct": 0.0
+        }
+      }
+    },
+    "conflicts": [],
+    "highs": {
+      "bounded": 12,
+      "gaps": 12,
+      "matches_published_optimum": 0,
+      "matches_reference": 5,
+      "mean_gap_pct": 0.730428,
+      "median_gap_pct": 0.597807,
+      "median_ms": 8742.176,
+      "missing_bounds": [],
+      "missing_points": [],
+      "optimal": 1,
+      "optimum_references": 0,
+      "point": 12,
+      "reached_reference": 5,
+      "tight": 8,
+      "time_limits": 22,
+      "wall_limits": 0,
+      "worst_gap_pct": 1.676282
+    },
+    "highs_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 1,
+      "win": 11
+    },
+    "highs_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 5,
+      "win": 7
+    },
+    "highs_delta": {
+      "best_model": "mknapcb4-5",
+      "best_pct": -0.561351,
+      "median_pct": -0.059101,
+      "shared": 12,
+      "worst_model": "mknapcb4-19",
+      "worst_pct": 0.0
+    },
+    "improved": [
+      "mknapcb4-6",
+      "mknapcb4-5",
+      "mknapcb4-3",
+      "mknapcb4-10",
+      "mknapcb4-15",
+      "mknapcb4-19",
+      "mknapcb4-11",
+      "mknapcb4-17",
+      "mknapcb4-30",
+      "mknapcb4-23",
+      "mknapcb4-29",
+      "mknapcb4-25"
+    ],
+    "improved_by_group": {
+      "t25": 4,
+      "t50": 4,
+      "t75": 4
+    },
+    "improved_groups": [
+      "t25",
+      "t50",
+      "t75"
+    ],
+    "lost": {
+      "bounded": [],
+      "optimal": [],
+      "point": [],
+      "tight": []
+    },
+    "mean_gap_pct": {
+      "v54": 0.403779,
+      "v55": 0.0
+    },
+    "median_gap_pct": {
+      "v54": 0.399914,
+      "v55": 0.0
+    },
+    "models": 12,
+    "note": "Use the larger cost and smaller lower bound over both runs. Gate means and medians use the same paired models. Individual summaries use all stable endpoints for each engine. CLI claims replay exactly. HiGHS is numerical. Reference matches do not certify optimality. Elapsed times from separate sessions are indicative.",
+    "paired_timing": {
+      "highs": {
+        "faster": 12,
+        "median_ratio": 0.090779,
+        "slower": 0,
+        "tied": 0
+      },
+      "v54": {
+        "faster": 12,
+        "median_ratio": 0.101087,
+        "slower": 0,
+        "tied": 0
+      }
+    },
+    "proofs": 24,
+    "regressed": [],
+    "regressions_over_one_pct": [],
+    "runs": {
+      "highs": {
+        "binary_sha256": null,
+        "engine": "highs",
+        "machine": "arm64",
+        "protocol_sha256": "b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v54": {
+        "binary_sha256": "59695864c557618e7099d34ebabc078b816cff3862f32eab3b9c3a33d690a50b",
+        "engine": "v54",
+        "machine": "arm64",
+        "protocol_sha256": "b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db",
+        "python": "3.10.10",
+        "system": "Darwin"
+      },
+      "v55": {
+        "binary_sha256": "4fc1da377e00ab2f4e33dbfc5558e6a3eebe1bdcf493b9160c4e1acfb6f096ca",
+        "engine": "v55",
+        "machine": "arm64",
+        "protocol_sha256": "b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db",
+        "python": "3.10.10",
+        "system": "Darwin"
+      }
+    },
+    "sha256": {
+      "external-protocol.json": "b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db",
+      "external-trials.jsonl.gz": "5d1bc435e23931e0e0fca68625cdb1d86928c2d399dac79df3bd0ce225f7692a",
+      "external.csv": "e826eb82bfb13c57e9eae23d02428ce390be1315717316c1b5a68916dc069f48"
+    },
+    "shared_gaps": 12,
+    "shared_vs_highs": {
+      "shared": 12,
+      "v54": {
+        "median_pct": -0.059101,
+        "within_one_pct": 12,
+        "worst_pct": 0.0
+      },
+      "v55": {
+        "median_pct": -0.059101,
+        "within_one_pct": 12,
+        "worst_pct": 0.0
+      }
+    },
+    "trials": 72,
+    "unpaired_gaps": [],
+    "v54": {
+      "bounded": 12,
+      "gaps": 12,
+      "matches_published_optimum": 0,
+      "matches_reference": 11,
+      "mean_gap_pct": 0.403779,
+      "median_gap_pct": 0.399914,
+      "median_ms": 7841.802,
+      "missing_bounds": [],
+      "missing_points": [],
+      "optimal": 0,
+      "optimum_references": 0,
+      "point": 12,
+      "reached_reference": 12,
+      "tight": 12,
+      "time_limits": 0,
+      "wall_limits": 0,
+      "worst_gap_pct": 0.814906
+    },
+    "v54_bound": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 0,
+      "win": 12
+    },
+    "v54_cost": {
+      "loss": 0,
+      "neither": 0,
+      "oa_only": 0,
+      "peer_only": 0,
+      "tie": 12,
+      "win": 0
+    },
+    "v54_delta": {
+      "best_model": "mknapcb4-10",
+      "best_pct": 0.0,
+      "median_pct": 0.0,
+      "shared": 12,
+      "worst_model": "mknapcb4-6",
+      "worst_pct": 0.0
+    },
+    "v55": {
+      "bounded": 12,
+      "gaps": 12,
+      "matches_published_optimum": 0,
+      "matches_reference": 11,
+      "mean_gap_pct": 0.0,
+      "median_gap_pct": 0.0,
+      "median_ms": 776.082,
+      "missing_bounds": [],
+      "missing_points": [],
+      "optimal": 12,
+      "optimum_references": 0,
+      "point": 12,
+      "reached_reference": 12,
+      "tight": 12,
+      "time_limits": 0,
+      "wall_limits": 0,
+      "worst_gap_pct": 0.0
+    },
+    "version": "v55"
+  },
+  "latest_round": 55,
   "full": 12,
   "part": 31,
   "none": 16,

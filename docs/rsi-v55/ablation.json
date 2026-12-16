@@ -1,0 +1,190 @@
+{
+  "baseline_archive": "68d7b217d10c45bedeb552461cf9ed43c84edf25fc48df7b1047ab17faf589f0",
+  "cli_sha256": "4fc1da377e00ab2f4e33dbfc5558e6a3eebe1bdcf493b9160c4e1acfb6f096ca",
+  "counters": {
+    "filtered": "Visited tails rejected by an additional price.",
+    "nodes": "Core index boxes queried after tail filtering.",
+    "singles": "Core assignments examined in opened leaves.",
+    "visits": "Tail assignments enumerated under the root price budget."
+  },
+  "highs": {
+    "bounded": 6,
+    "gaps": 6,
+    "matches_published_optimum": 0,
+    "matches_reference": 5,
+    "mean_gap_pct": 0.61093,
+    "median_gap_pct": 0.49744,
+    "median_ms": 8738.598,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 0,
+    "optimum_references": 0,
+    "point": 6,
+    "reached_reference": 5,
+    "tight": 5,
+    "time_limits": 12,
+    "wall_limits": 0,
+    "worst_gap_pct": 1.040752
+  },
+  "highs_bound": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 0,
+    "win": 6
+  },
+  "highs_cost": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 5,
+    "win": 1
+  },
+  "highs_delta": {
+    "best_model": "mknapcb4-26",
+    "best_pct": -0.164667,
+    "median_pct": 0.0,
+    "shared": 6,
+    "worst_model": "mknapcb4-16",
+    "worst_pct": 0.0
+  },
+  "models": 6,
+  "names": [
+    "mknapcb4-4",
+    "mknapcb4-9",
+    "mknapcb4-16",
+    "mknapcb4-12",
+    "mknapcb4-22",
+    "mknapcb4-26"
+  ],
+  "note": "Development set selected by v54 failure to prove optimality on both runs. Two cold runs per engine, 10 seconds each. v54 and numerical HiGHS results are archived, so times across sessions are indicative. Each distinct v55 batch recipe runs once per mode at the same target. Disable one test at a time. Disabling both exceeded the checker limit during development. Cartesian pairs count all core assignments per visited tail before filtering. They are a theoretical comparison. Exact replay checks counts independently of timing.",
+  "options": [
+    "--adaptive"
+  ],
+  "paired_timing": {
+    "highs": {
+      "faster": 6,
+      "median_ratio": 0.088426,
+      "slower": 0,
+      "tied": 0
+    },
+    "v54": {
+      "faster": 6,
+      "median_ratio": 0.098426,
+      "slower": 0,
+      "tied": 0
+    }
+  },
+  "proofs": 12,
+  "queues": 2,
+  "recipes": 6,
+  "repeats": 2,
+  "sha256": {
+    "ablation-counts.csv": "d6d62d8781689edfd7e8077bb3e1f99f6f1343137acca45504c3b4e5140bfe63",
+    "ablation-trials.jsonl.gz": "64573a7869816e881cc371dedbe6d86a4084a5d2c639a127c6a3f1a36a7b0599",
+    "ablation.csv": "003bcb4cae6c053ac00e02db77f53fa505739a0270607d75466b04c2a594457d"
+  },
+  "shared_vs_highs": {
+    "shared": 6,
+    "v54": {
+      "median_pct": 0.0,
+      "within_one_pct": 6,
+      "worst_pct": 0.0
+    },
+    "v55": {
+      "median_pct": 0.0,
+      "within_one_pct": 6,
+      "worst_pct": 0.0
+    }
+  },
+  "totals": {
+    "full": {
+      "cartesian_pairs": 1884782329856,
+      "filtered": 3079119,
+      "nodes": 41125822,
+      "singles": 2749016,
+      "visits": 3594937
+    },
+    "no_prices": {
+      "cartesian_pairs": 1884782329856,
+      "filtered": 0,
+      "nodes": 137262253,
+      "singles": 3068704,
+      "visits": 3594937
+    },
+    "no_slack": {
+      "cartesian_pairs": 1884782329856,
+      "filtered": 3079119,
+      "nodes": 160916794,
+      "singles": 14741744,
+      "visits": 3594937
+    }
+  },
+  "trials": 36,
+  "v54": {
+    "bounded": 6,
+    "gaps": 6,
+    "matches_published_optimum": 0,
+    "matches_reference": 6,
+    "mean_gap_pct": 0.368418,
+    "median_gap_pct": 0.30706,
+    "median_ms": 7699.18,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 0,
+    "optimum_references": 0,
+    "point": 6,
+    "reached_reference": 6,
+    "tight": 6,
+    "time_limits": 0,
+    "wall_limits": 0,
+    "worst_gap_pct": 0.742139
+  },
+  "v54_bound": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 0,
+    "win": 6
+  },
+  "v54_cost": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 6,
+    "win": 0
+  },
+  "v54_delta": {
+    "best_model": "mknapcb4-12",
+    "best_pct": 0.0,
+    "median_pct": 0.0,
+    "shared": 6,
+    "worst_model": "mknapcb4-9",
+    "worst_pct": 0.0
+  },
+  "v55": {
+    "bounded": 6,
+    "gaps": 6,
+    "matches_published_optimum": 0,
+    "matches_reference": 6,
+    "mean_gap_pct": 0.0,
+    "median_gap_pct": 0.0,
+    "median_ms": 773.166,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 6,
+    "optimum_references": 0,
+    "point": 6,
+    "reached_reference": 6,
+    "tight": 6,
+    "time_limits": 0,
+    "wall_limits": 0,
+    "worst_gap_pct": 0.0
+  },
+  "version": "v55",
+  "wall_seconds": 10
+}

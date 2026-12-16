@@ -1,0 +1,115 @@
+{
+  "cli_options": [
+    "--adaptive"
+  ],
+  "cli_sha256": {
+    "highs": null,
+    "v54": "59695864c557618e7099d34ebabc078b816cff3862f32eab3b9c3a33d690a50b",
+    "v55": "4fc1da377e00ab2f4e33dbfc5558e6a3eebe1bdcf493b9160c4e1acfb6f096ca"
+  },
+  "collector_sha256": "3391e238e292ebf5948d246af8150496de84570fc2a155106f06b72d760e37e6",
+  "highs": "1.10.0",
+  "models": [
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb5-10",
+      "nonzeros": 2500,
+      "reference": "-59193",
+      "reference_kind": "feasible",
+      "sha256": "6974e744436bf46f6894c68c2b109f2b37c0ce9cb7197e71c6f0769ab83e3edd",
+      "tightness": "0.25",
+      "variables": 250
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb5-7",
+      "nonzeros": 2500,
+      "reference": "-58607",
+      "reference_kind": "feasible",
+      "sha256": "28c801bc313cd76ed9542d9ac866f0c1f3d1417437e8c8ec3a5e4a528cb0bfab",
+      "tightness": "0.25",
+      "variables": 250
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb5-16",
+      "nonzeros": 2500,
+      "reference": "-110841",
+      "reference_kind": "feasible",
+      "sha256": "5f5c026bab7e8eb1f29c0c2be91fdb2e3881eafa68b3fe2985f2d0858d09bc99",
+      "tightness": "0.50",
+      "variables": 250
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb5-17",
+      "nonzeros": 2500,
+      "reference": "-106075",
+      "reference_kind": "feasible",
+      "sha256": "3fbc986ce413f6291fa49e8ad1ea995924c37b24250d7d1586a887bac4830bf7",
+      "tightness": "0.50",
+      "variables": 250
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb5-28",
+      "nonzeros": 2500,
+      "reference": "-153520",
+      "reference_kind": "feasible",
+      "sha256": "2a93fd9ed9efb36d82c5c9f275e1417ed14692a1f28a057461e522e089de7850",
+      "tightness": "0.75",
+      "variables": 250
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb5-29",
+      "nonzeros": 2500,
+      "reference": "-149155",
+      "reference_kind": "feasible",
+      "sha256": "1b628d6a3b9ff432abe7c389e8c0a91e77242b69f0d78db1fce2cf2a70d061e8",
+      "tightness": "0.75",
+      "variables": 250
+    }
+  ],
+  "peer_tolerance": "1e-6 primal and MIP feasibility. Zero relative and absolute MIP gap.",
+  "purpose": "Negative control. 250 binary items exceed the batch kernel limit of 128. Retain every trial and compare fallbacks independently of acceptance.",
+  "queues": 2,
+  "references": "First table of mkcbres, zero-based. Feasible profits only. Minimize negative profit. No reference or model name is passed to a solver.",
+  "repeats": 2,
+  "schedule_sha256": "dce2ff8ee022b7bdc08a555fdfa3778bbb9aacb79794c883023e4b16dc5c43a4",
+  "scoring": "Require both runs. Count feasible models. Compare worst shared costs. For CLI pairs ties are exact. For numerical HiGHS use 1e-6 * max(1, abs(peer cost)). Cost differences in percent are 100*(candidate-peer)/max(1, abs(peer)). Compare weakest bounds separately. Tight combines worst cost and weakest lower bound within 1% of the cost using max(1, abs(cost)).",
+  "seed": "oa-v55-size-control/",
+  "selection": "Exclude the previous external panels. Take two names per consecutive block of ten by ascending SHA256(seed+name) with one-based file numbers.",
+  "source_sha256": {
+    "mkcbres": "b7965362550910ce93220f0522a0f5dbd7e6e3ea30640576ba1359a4ddfe9607",
+    "mknapcb5": "2b415ee9234415c2fe79af0cd0c445bed143e48982a995a6a1c020bb17810dbf"
+  },
+  "source_urls": {
+    "mkcbres": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/mkcbres.txt",
+    "mknapcb5": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/mknapcb5.txt"
+  },
+  "threads": 1,
+  "v54_protocol": "edd8cccb8754e406eaef288fdcc4a1b5033a94c610c4baa5e8bc74ca08df5410",
+  "v55_protocol": "b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db",
+  "version": "v55",
+  "wall_seconds": 10,
+  "worker_reserve": 1.3
+}

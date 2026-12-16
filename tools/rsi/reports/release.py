@@ -15,7 +15,9 @@ ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39'
                   'ablation.json', 'ablation.csv', 'starts.json', 'starts.csv', 'cli.json', 'cli.csv'),
           'v43': ('external.json', 'external.csv', 'external-protocol.json'),
           'v53': ('external.json', 'external.csv', 'external-protocol.json', 'rounds.json', 'pricing.json', 'package.json'),
-          'v54': ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv','core.mps')}
+          'v54': ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv','core.mps'),
+          'v55': ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv',
+                  'ablation-counts.csv','batch.mps','reserve.csv','stress.csv')}
 SUPPORT = DIRECTORY.with_name('rsi-v40')
 
 
@@ -160,6 +162,71 @@ def binary_core():
     return data
 
 
+def batch_core():
+    """Keep the frozen 100-variable comparison separate from the follow-up tests."""
+    folder = DIRECTORY.with_name('rsi-v55')
+    data = json.loads((folder/'external.json').read_bytes())
+    protocol = json.loads((folder/'external-protocol.json').read_bytes())
+    for name, expected in data['sha256'].items():
+        if sha256((folder/name).read_bytes()).hexdigest() != expected:
+            raise ValueError('Stale v55 result for '+name)
+    engines = ['v54','v55','highs']
+    n = data['models']
+    if (n != 12 or data['trials'] != 6*n or data['version'] != 'v55'
+            or protocol['engines'] != engines or len(protocol['models']) != n
+            or protocol['cli_options'] != {e:['--adaptive'] for e in engines[:2]}
+            or (protocol['repeats'],protocol['wall_seconds'],protocol['threads']) != (2,10,1)
+            or data['accepted'] is not True or data['conflicts'] or any(data['lost'].values())
+            or data['regressed'] or data['shared_gaps'] != n or data['v54_cost']['tie'] != n
+            or data['improved_by_group'] != {'t25':4,'t50':4,'t75':4}
+            or [data[k]['optimal'] for k in engines] != [0,12,1]
+            or any(data[k]['bounded'] != n or data[k]['point'] != n for k in engines)
+            or data['v55']['mean_gap_pct'] != 0):
+        raise ValueError('Review the v55 protocol, trial results and decision')
+    return data
+
+
+def _batch_row(t, report):
+    d = batch_core()
+    old, new, peer = (d[k]['optimal'] for k in ('v54','v55','highs'))
+    n = d['models']
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('Ten resources · Optimal in both runs', '十种资源 · 两次均判定最优')}
+        <small class="oa-compact-note">v54 → v55 · {t('Change','增量')} · HiGHS</small></h3>
+        <span>v54 → v55</span><span>{t('Change','增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="55" href="{report}#round-55">
+        <span class="oa-version">v55</span><span><b>{t('Rule out entire groups of packing choices','一次排除整组背包方案')}</b>
+        <small>{_decision(t,d)} · {t('Same profits as v54. Every new optimum proved.',
+                                     '收益与 v54 持平。所有新题均证明最优。')}</small></span>
+        <span class="oa-bar">{old} → {new} / {n}
+          <span aria-hidden="true"><i style="width:{100*new/n:.3f}%"></i></span></span>
+        <strong>{new-old:+}</strong>
+        <span class="oa-cost">{peer} / {n}<small>{t('Numerical optima','数值最优')}</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
+def _batch_evidence(t):
+    d = batch_core()
+    engines = ('v54','v55','highs')
+    old, new, peer = (d[k] for k in engines)
+    return f'''<h3 id="round-55">v55 · {t('Batch pruning with resource prices','利用资源价格整组剪枝')}</h3>
+      <p>{t('Group up to 524,288 assignments of the core variables by loads and profit. If the cheapest change plus the value of unavoidable unused capacity already exceeds the budget, the entire group can be skipped. Extra price vectors can eliminate all completions of a fixed outer assignment. The verifier reconstructs the groups from the original model and checks every remaining leaf with integers.',
+             '按资源用量和收益对最多 524,288 种核心变量组合分组。如果最低变更损失加上必然闲置的容量价值已超预算，就排除整组。额外的资源价格还能排除某个外围选择下的全部补全方案。复验从原模型重建分组，用整数检查剩下的叶节点。')}</p>
+      <p><strong>{_decision(t,d)}</strong> · {t(
+          f'On 12 new ten-resource knapsacks the two CLI versions earned identical profits. Mean gap fell from {old["mean_gap_pct"]:.3f}% to {new["mean_gap_pct"]:.3f}%. HiGHS averaged {peer["mean_gap_pct"]:.3f}%. v55 also proved all six development optima from v54. Those six have separate scores.',
+          f'在 12 道新增的十资源背包题上，两版 CLI 的收益逐题相同。平均差距从 {old["mean_gap_pct"]:.3f}% 降至 {new["mean_gap_pct"]:.3f}%，HiGHS 为 {peer["mean_gap_pct"]:.3f}%。v54 留下的 6 道开发题也全部证明最优，单独计分。')}</p>
+      <div class="table-wrap"><table id="v55-comparison">
+        <thead><tr><th scope="col">{t('Both runs','两次均达标')}</th>
+        <th scope="col">v54</th><th scope="col">v55</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{_application_rows(t, d, engines)}</tbody>
+      </table></div>
+      <p>{t('Each model has 100 binary variables. Both CLI versions used <code>--adaptive</code> and exact replay. Standalone HiGHS used numerical tolerances. Each ran twice with a 10-second wall limit. v43 remains the default.',
+            '每题 100 个二元变量。两版 CLI 均用 <code>--adaptive</code> 并精确复验。独立运行的 HiGHS 按数值容差报告。每题各跑两次，每次墙钟限时 10 秒。默认保留 v43。')}</p>
+      <p><a href="rsi-v55/batch.mps">{t('Seven-resource example','七资源示例')} ↓</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/proofs/OptimizeProofs/BatchBound.lean">Lean ↗</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v55/{t('README.md','README.zh-CN.md')}">{t('Full study','完整实验')} ↗</a></p>'''
+
+
 def _core_row(t, report):
     d = binary_core()
     old, new, peer = (d[k]['optimal'] for k in ('v53','v54','highs'))
@@ -187,8 +254,8 @@ def _core_evidence(t):
       <p>{t('A price on each resource assigns a minimum loss to changing each binary choice. Enumerate affordable changes outside the core. Intersect capacity masks to test up to 8,192 core completions at once. Replay reconstructs the search from the original model, integer prices, width and target.',
              '为每种资源定价后，改变一个二元决策至少要损失相应的收益。枚举核心变量之外仍有可能改进的选择，再把各项容量对应的位集求交，一次检验最多 8,192 种补全方案。复验时只用原模型、整数价格、核心宽度和目标收益重建搜索。')}</p>
       <p><strong>{_decision(t,data)}</strong> · {t(
-          f'On 12 new OR-Library knapsacks, v54 improved every bound over v53 and raised {data["v53_cost"]["win"]} profits. The mean gap fell from {old["mean_gap_pct"]:.3f}% to {new["mean_gap_pct"]:.3f}%. HiGHS averaged {peer["mean_gap_pct"]:.3f}%. Six ten-resource models remain open.',
-          f'在 12 道新增 OR-Library 背包题上，v54 比 v53 收紧了全部收益上界，{data["v53_cost"]["win"]} 道题收益提高。平均差距从 {old["mean_gap_pct"]:.3f}% 降到 {new["mean_gap_pct"]:.3f}%，HiGHS 为 {peer["mean_gap_pct"]:.3f}%。10 种资源的 6 题仍未证明最优。')}</p>
+          f'On 12 new OR-Library knapsacks, v54 improved every bound over v53 and raised {data["v53_cost"]["win"]} profits. The mean gap fell from {old["mean_gap_pct"]:.3f}% to {new["mean_gap_pct"]:.3f}%. HiGHS averaged {peer["mean_gap_pct"]:.3f}%. v54 left six ten-resource models open.',
+          f'在 12 道新增 OR-Library 背包题上，v54 比 v53 收紧了全部收益上界，{data["v53_cost"]["win"]} 道题收益提高。平均差距从 {old["mean_gap_pct"]:.3f}% 降到 {new["mean_gap_pct"]:.3f}%，HiGHS 为 {peer["mean_gap_pct"]:.3f}%。v54 没有证明 10 种资源的 6 题最优。')}</p>
       <div class="table-wrap"><table id="v54-comparison">
         <thead><tr><th scope="col">{t('Both runs','两次均达标')}</th>
         <th scope="col">v53</th><th scope="col">v54</th><th scope="col">HiGHS</th></tr></thead>
@@ -328,6 +395,10 @@ def downloads(t, prefix):
         titles = labels
         if version == 'v38':
             titles += (t('Additional models', '新增模型'),)
+        elif version == 'v55':
+            titles += (t('Ablation summary','消融汇总'), t('Earlier models','旧题对照'),
+                       t('Pruning counts','剪枝计数'), t('Example','示例'), t('Timing check','时限复测'),
+                       t('250 items','250 变量对照'))
         elif version == 'v54':
             titles += (t('Ablation summary','消融汇总'), t('Components','组件对照'), t('Example','示例'))
         elif version == 'v53':
@@ -634,6 +705,7 @@ def overview(t, report):
     rows.append(_tree_row(t, report))
     rows.append(_adaptive_rows(t, report))
     rows.append(_core_row(t, report))
+    rows.append(_batch_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -996,5 +1068,6 @@ def evidence(lang):
       {_tree_evidence(t)}
       {_adaptive_evidence(t)}
       {_core_evidence(t)}
+      {_batch_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

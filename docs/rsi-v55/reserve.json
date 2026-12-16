@@ -1,0 +1,120 @@
+{
+  "beyond_original_wall": 19,
+  "diagnostic_only": true,
+  "highs_full": {
+    "bounded": 12,
+    "gaps": 12,
+    "matches_published_optimum": 0,
+    "matches_reference": 5,
+    "mean_gap_pct": 0.675724,
+    "median_gap_pct": 0.57337,
+    "median_ms": 10098.177,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 3,
+    "optimum_references": 0,
+    "point": 12,
+    "reached_reference": 5,
+    "tight": 9,
+    "time_limits": 18,
+    "wall_limits": 0,
+    "worst_gap_pct": 1.676282
+  },
+  "highs_wall": {
+    "bounded": 12,
+    "gaps": 12,
+    "matches_published_optimum": 0,
+    "matches_reference": 5,
+    "mean_gap_pct": 0.730428,
+    "median_gap_pct": 0.597807,
+    "median_ms": 8742.176,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 1,
+    "optimum_references": 0,
+    "point": 12,
+    "reached_reference": 5,
+    "tight": 8,
+    "time_limits": 22,
+    "wall_limits": 0,
+    "worst_gap_pct": 1.676282
+  },
+  "machine": {
+    "machine": "arm64",
+    "python": "3.10.10",
+    "system": "Darwin"
+  },
+  "models": 12,
+  "note": "Post-hoc HiGHS-only rerun. Original v55 endpoints unchanged. Full solver allowance excludes startup and import. Fifteen-second parent watchdog. This follow-up has no effect on the original ten-second decision. Timings are not directly comparable.",
+  "protocol": {
+    "collector": "f16c2cc748ebeca4243f4fc878c203a8e4cd7137aca57fb8b6ded2f65d3e65b5",
+    "diagnostic_only": true,
+    "helper": "6d8f913d36a54483e80c45440882c214a26ceb60888fb9554256516021dae5ed",
+    "highs": "1.10.0",
+    "internal_seconds": 10.0,
+    "original_protocol": "b1e291a9b5d5421a6fc374eb6fb10e11e418db050b6742e34c493256ee2541db",
+    "original_trials": "5d1bc435e23931e0e0fca68625cdb1d86928c2d399dac79df3bd0ce225f7692a",
+    "queues": 2,
+    "repeats": 2,
+    "schedule": "3b1af814f38b1caac78f58fe6809a0ea02abe2ef30279c5c53418e24587f4bed",
+    "threads": 1,
+    "wall_seconds": 15,
+    "worker": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
+  },
+  "sha256": {
+    "reserve-trials.jsonl": "135dc6c349b9017bdb14aab2caa86bc40a630fa8afc411ae16e9db1513af43ea",
+    "reserve.csv": "1f80a6c30143bdb9b376ba768446dd3cecfdaa5a25e55d7f2f034a5aa8d3fd39"
+  },
+  "trials": 24,
+  "v55": {
+    "bounded": 12,
+    "gaps": 12,
+    "matches_published_optimum": 0,
+    "matches_reference": 11,
+    "mean_gap_pct": 0.0,
+    "median_gap_pct": 0.0,
+    "median_ms": 776.082,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 12,
+    "optimum_references": 0,
+    "point": 12,
+    "reached_reference": 12,
+    "tight": 12,
+    "time_limits": 0,
+    "wall_limits": 0,
+    "worst_gap_pct": 0.0
+  },
+  "v55_vs_full_bound": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 3,
+    "win": 9
+  },
+  "v55_vs_full_cost": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 5,
+    "win": 7
+  },
+  "v55_vs_wall_bound": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 1,
+    "win": 11
+  },
+  "v55_vs_wall_cost": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 5,
+    "win": 7
+  }
+}

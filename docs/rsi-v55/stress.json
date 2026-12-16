@@ -1,0 +1,199 @@
+{
+  "eligible": 0,
+  "highs": {
+    "bounded": 6,
+    "gaps": 6,
+    "matches_published_optimum": 0,
+    "matches_reference": 2,
+    "mean_gap_pct": 0.273867,
+    "median_gap_pct": 0.280109,
+    "median_ms": 8739.496,
+    "missing_bounds": [],
+    "missing_points": [],
+    "optimal": 0,
+    "optimum_references": 0,
+    "point": 6,
+    "reached_reference": 3,
+    "tight": 6,
+    "time_limits": 12,
+    "wall_limits": 0,
+    "worst_gap_pct": 0.462893
+  },
+  "highs_bound": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 1,
+    "tie": 0,
+    "win": 5
+  },
+  "highs_cost": {
+    "loss": 0,
+    "neither": 0,
+    "oa_only": 0,
+    "peer_only": 1,
+    "tie": 2,
+    "win": 3
+  },
+  "highs_delta": {
+    "best_model": "mknapcb5-16",
+    "best_pct": -0.088493,
+    "median_pct": -0.020117,
+    "shared": 5,
+    "worst_model": "mknapcb5-7",
+    "worst_pct": 0.0
+  },
+  "models": 6,
+  "note": "Negative control outside the 128-item limit. Independent of acceptance. All trials retained. Each endpoint requires both runs. Lower profits and higher profit ceilings count. Compare gaps on the common set only. Per-engine gap statistics use every model with both stable endpoints for that engine. HiGHS results are numerical. Feasible references are not optima.",
+  "paired_timing": {
+    "highs": {
+      "faster": 0,
+      "median_ratio": 1.082492,
+      "slower": 6,
+      "tied": 0
+    },
+    "v54": {
+      "faster": 3,
+      "median_ratio": 0.99849,
+      "slower": 3,
+      "tied": 0
+    }
+  },
+  "proof_kinds": {
+    "v54": {
+      "binary_core": 10
+    },
+    "v55": {
+      "binary_core": 10
+    }
+  },
+  "proofs": 5,
+  "runs": {
+    "highs": {
+      "binary_sha256": null,
+      "engine": "highs",
+      "machine": "arm64",
+      "protocol_sha256": "704692a14177ca86dd68c53f160152b113ad3d91e388cd41d806089463adbfe3",
+      "python": "3.10.10",
+      "system": "Darwin"
+    },
+    "v54": {
+      "binary_sha256": "59695864c557618e7099d34ebabc078b816cff3862f32eab3b9c3a33d690a50b",
+      "engine": "v54",
+      "machine": "arm64",
+      "protocol_sha256": "704692a14177ca86dd68c53f160152b113ad3d91e388cd41d806089463adbfe3",
+      "python": "3.10.10",
+      "system": "Darwin"
+    },
+    "v55": {
+      "binary_sha256": "4fc1da377e00ab2f4e33dbfc5558e6a3eebe1bdcf493b9160c4e1acfb6f096ca",
+      "engine": "v55",
+      "machine": "arm64",
+      "protocol_sha256": "704692a14177ca86dd68c53f160152b113ad3d91e388cd41d806089463adbfe3",
+      "python": "3.10.10",
+      "system": "Darwin"
+    }
+  },
+  "sha256": {
+    "stress-protocol.json": "704692a14177ca86dd68c53f160152b113ad3d91e388cd41d806089463adbfe3",
+    "stress-trials.jsonl.gz": "d18e4f2540b325b9037394430e0a82276569725abde6c19fff1aafb845a44328",
+    "stress.csv": "c28b2ceaa30c4fd0068f6f7430e2521640c4b64ad2c0a4e8d13eb40f6b90c5dd"
+  },
+  "shared": [
+    "mknapcb5-10",
+    "mknapcb5-7",
+    "mknapcb5-16",
+    "mknapcb5-17",
+    "mknapcb5-29"
+  ],
+  "shared_mean_gap_pct": {
+    "highs": 0.295938,
+    "v54": 0.213723,
+    "v55": 0.213723
+  },
+  "shared_vs_highs": {
+    "shared": 5,
+    "v54": {
+      "median_pct": -0.020117,
+      "within_one_pct": 5,
+      "worst_pct": 0.0
+    },
+    "v55": {
+      "median_pct": -0.020117,
+      "within_one_pct": 5,
+      "worst_pct": 0.0
+    }
+  },
+  "trials": 36,
+  "v54": {
+    "bounded": 5,
+    "gaps": 5,
+    "matches_published_optimum": 0,
+    "matches_reference": 2,
+    "mean_gap_pct": 0.213723,
+    "median_gap_pct": 0.202687,
+    "median_ms": 9484.215,
+    "missing_bounds": [
+      "mknapcb5-28"
+    ],
+    "missing_points": [
+      "mknapcb5-28"
+    ],
+    "optimal": 0,
+    "optimum_references": 0,
+    "point": 5,
+    "reached_reference": 5,
+    "tight": 5,
+    "time_limits": 0,
+    "wall_limits": 2,
+    "worst_gap_pct": 0.356371
+  },
+  "v54_bound": {
+    "loss": 0,
+    "neither": 1,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 5,
+    "win": 0
+  },
+  "v54_cost": {
+    "loss": 0,
+    "neither": 1,
+    "oa_only": 0,
+    "peer_only": 0,
+    "tie": 5,
+    "win": 0
+  },
+  "v54_delta": {
+    "best_model": "mknapcb5-10",
+    "best_pct": 0.0,
+    "median_pct": 0.0,
+    "shared": 5,
+    "worst_model": "mknapcb5-7",
+    "worst_pct": 0.0
+  },
+  "v55": {
+    "bounded": 5,
+    "gaps": 5,
+    "matches_published_optimum": 0,
+    "matches_reference": 2,
+    "mean_gap_pct": 0.213723,
+    "median_gap_pct": 0.202687,
+    "median_ms": 9482.075,
+    "missing_bounds": [
+      "mknapcb5-28"
+    ],
+    "missing_points": [
+      "mknapcb5-28"
+    ],
+    "optimal": 0,
+    "optimum_references": 0,
+    "point": 5,
+    "reached_reference": 5,
+    "tight": 5,
+    "time_limits": 0,
+    "wall_limits": 2,
+    "worst_gap_pct": 0.356371
+  },
+  "version": "v55"
+}

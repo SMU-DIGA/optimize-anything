@@ -23,12 +23,19 @@
 | [v43 多层分支切割](../proofs/OptimizeProofs/TreeBound.lean) | 对任意有限树，`verify_sound` 证明核验接受的下界对每个可行点成立。`infeasible` 和 `optimal` 分别证明全树反证与上下界相等的结论。`completion_le` 证明在保留原有定价的前提下继续分支不会削弱已核验的下界。 | 假设解码正确，新增割对所有原始可行点有效。树的生成、字节解析和资源限制仍在证明范围外。[差分测试](../tests/proofs/tree_bound_smoke.py)另计。 |
 | [v44–v53 自适应分支切割](../proofs/OptimizeProofs/Portfolio.lean) | 对任意有限次自适应调度，`run_checked` 保证保留的解和下界仍有对应证据。`prefix_improves` 和 `gap_mono` 证明沿同一调度继续执行不会扩大已核验的绝对差距。`compact_eq` 证明截短证明树不改变核验结果，`verify_pad` 证明新增定价为零的行也不改变结果。 | 假定模型格式正确、证据已正确解码、每条新增割对全部原始可行点有效。可在任一次尝试后停止。未保证速度或更换策略重跑的表现，也未证明完整 Python 或 Rust 程序等价。[差分测试](../tests/proofs/portfolio_smoke.py) |
 | [v54 二元装箱](../proofs/OptimizeProofs/ReducedCore.lean) | 对 Lean 表示的所有整数装箱模型，`certify_iff` 给出成功排除收益目标的充要条件。`bound` 恢复有理数目标常数项，`optimal` 证明有可行方案达到该界时即为最优。 | 整数精确运算、二元变量和上界约束行。另有 [Python 差分测试](../tests/proofs/reduced_core_smoke.py)。解码、内存限制、超时处理和完整实现等价仍在证明范围外。 |
+| [v55 核心分组剪枝](../proofs/OptimizeProofs/BatchBound.lean) | 对任意完整的核心分组树，`query_iff` 证明排除结果与 v54 掩码一致。`verify_iff` 刻画辅助定价和分组核验成功排除目标的充要条件，`interrupted` 证明任一访问额度不足都会拒绝。 | 固定收益目标、整数精确运算、非负价格、按主价格损失排序的尾部。Lean 单独构造完整树，Rust 树的内存布局、定宽运算和动态搜索仅做[差分测试](../tests/proofs/batch_bound_smoke.py)。 |
 
 **哪些二元选择必须复查？** 设收益向量为 `c`，容量为 `b`，资源消耗矩阵为 `A`，正整数缩放因子为 `D`，非负整数价格为 `y`。计算 `r = D c − Aᵀy`，以所有 `rⱼ > 0` 的物品为初始选择。缩放后的收益上界为 `U = yᵀb + Σ max(0,rⱼ)`。`gap_identity` 对任意二元方案 `x` 证明，`U − D cᵀx` 等于 `yᵀ(b − Ax)` 加上所有改变选择的物品对应的 `rⱼ` 绝对值之和。对可行方案，各项皆非负。若收益至少为 `t`，改变核心以外的选择所需的代价就不超过 `U − D t`。恰好等于预算的情形以及零代价的改动都要检查。
 
 核验器把物品按 `rⱼ` 的绝对值升序排列，将前几件留作核心。`tails_iff` 和 `tails_distinct` 证明其余物品在预算内的每一种选择恰好枚举一次。每次枚举中，一个比特代表核心物品的一种完整选择。将收益掩码和各行剩余容量掩码逐位求交，结果为零当且仅当没有达到目标的可行补全。Lean 核验器要求访问额度覆盖整个枚举，途中停止不能据此给出界。排除目标后，整数收益至多为 `t − 1`，成本至少为 `offset − (t − 1)`。
 
 构建 Lean 后运行 `python3 -S tests/proofs/reduced_core_smoke.py`，将可执行 Lean 公式与 [Python 核验](../tools/rsi/advance/core54.py)和独立穷举逐项对照。测试按核心以外的选择匹配每个掩码，覆盖并列值和额度恰少一次的边界。Lean 直接按条件重算掩码，Python 则预先生成有序查找表，逐个枚举翻转位置的子集。
+
+**怎样一次排除一组核心选择？** 固定尾部后，设第 `i` 行剩余容量为 `b'ᵢ`，同一组核心选择在该行的最大消耗为 `hᵢ`，组内最小改动损失为 `L`。组内每个可行补全都至少损失 `L + Σ yᵢ max(0, b'ᵢ − hᵢ)`，即使这些极值来自不同方案。只有该和严格超出剩余预算，才能据此整组排除。最低资源消耗超出容量、最高收益不足也可排除整组。若某组辅助价格给出的上界达不到目标，可跳过当前尾部对应的全部核心选择，其他尾部仍需检查。
+
+`run_iff` 要求每个未排除的内部节点完整覆盖左右两侧，在叶子逐个检查剩余选择。`boxes_mono` 证明固定分组树和尾部列表后，增加辅助价格不会增加访问的分组数。计算辅助价格本身也需要时间。执行 `OA_BIN=target/release/optimize-anything python3 -S tests/proofs/batch_bound_smoke.py` 可将 Lean、[Python 核验](../tools/rsi/advance/batch55.py)调用的 [Rust 内核](../crates/optimize-cli/src/batch55.rs)与独立穷举对照。测试包含恰好达到目标和访问额度少一次的情形。省略 `OA_BIN` 时仅比较 Lean 与穷举。
+
+**归档中的最优值能否独立重算？** [独立审计](../tests/proofs/core55_archive.py)从 OR-Library 原始文件重新读取 100 个变量、10 行约束，与单独解码的 MPS 逐项比对。[独立 Rust 程序](../tests/proofs/core55_archive.rs)把每列在 25 组价格下的约化收益绝对值相加，按总和降序逐列分支。任何一组价格证明当前前缀无法达到目标，就排除整个前缀。它无需生产程序的核心划分、分组树和提交方案。12 个模型各重复两次，24 次均确认最优。把排除目标降低到已达收益后，24 次均独立找回反例。准备好 [v55 原始缓存](rsi-v55/external.zh-CN.md) 后运行 `python3 -S tests/proofs/core55_archive.py --run`。此项复核仅覆盖归档实例。
 
 **分支切割提前停止时能保证什么？** 每个未排除的叶子必须保留本节点或祖先的下界证据。每次分支都覆盖整数变量的两侧。只有把目标和常数项置零后仍能证明严格正下界时，才可用这份反证排除相应区域。核验器取剩余两侧中较弱的下界。缺失证据时拒绝。`sparse_eq` 证明省略零价格行不改变 [Python 定价核验的 Lean 翻译](../proofs/OptimizeProofs/FromPython.lean)的计算结果。运行 `python3 -S tests/proofs/tree_bound_smoke.py` 可以对照 [Python 树核验器](../tools/rsi/advance/tree43.py)与 Lean 对已解码树的判定。
 

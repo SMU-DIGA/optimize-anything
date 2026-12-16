@@ -297,6 +297,7 @@ def rounds(lang, homepage, panels, generated, measurements):
         detail = time_details(lang, homepage, measurements, peers=False)
     tree = release.tree()
     n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
+    batch = release.batch_core()
     core = release.binary_core()
     panel = release.adaptive()
     total = panel['models']
@@ -307,9 +308,12 @@ def rounds(lang, homepage, panels, generated, measurements):
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v54 develop sparse MPS solving in the Release CLI.', 'RSI v24–v54 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
-        {t(f'On {core["models"]} new knapsacks, v54 proved {core["v54"]["optimal"]} optimal and HiGHS reported {core["highs"]["optimal"]} numerical optima. The CLI reached the published feasible profit on all {core["models"]}.',
-           f'在 {core["models"]} 道新增背包题上，v54 证明 {core["v54"]["optimal"]} 道最优，HiGHS 报告 {core["highs"]["optimal"]} 道数值最优。CLI 在全部 {core["models"]} 道题上均达到公开可行收益。')}
+      <p><b>{t('RSI v24–v55 develop sparse MPS solving in the Release CLI.', 'RSI v24–v55 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
+        {t(f'On {batch["models"]} new ten-resource knapsacks, v55 proved {batch["v55"]["optimal"]} optimal. v54 proved {batch["v54"]["optimal"]} and HiGHS reported {batch["highs"]["optimal"]} numerical optimum. Both CLI versions found the same profits.',
+           f'在 {batch["models"]} 道新增十资源背包题上，v55 证明 {batch["v55"]["optimal"]} 道最优，v54 证明 {batch["v54"]["optimal"]} 道，HiGHS 报告 {batch["highs"]["optimal"]} 道数值最优。两版 CLI 的方案收益逐题一致。')}
+        <a href="{report}#round-55">{t('v55 algorithm and tests','v55 算法与实测')} →</a></p>
+      <p>{t(f'On {core["models"]} earlier knapsacks, v54 proved {core["v54"]["optimal"]} optimal and HiGHS reported {core["highs"]["optimal"]} numerical optima. The CLI reached the published feasible profit on all {core["models"]}.',
+           f'在此前 {core["models"]} 道背包题上，v54 证明 {core["v54"]["optimal"]} 道最优，HiGHS 报告 {core["highs"]["optimal"]} 道数值最优。CLI 在全部 {core["models"]} 道题上均达到公开可行收益。')}
         <a href="{report}#round-54">{t('v54 algorithm and tests','v54 算法与实测')} →</a></p>
       <p>{t(f'On {total} earlier OR-Library models, v43 proved {old} optimal and v53 <code>--adaptive</code> proved {new}. HiGHS reported {peer} numerical optima. v53 improved two bounds in one family, short of the required two families. Mean gap fell from {mean["v43"]:.6f}% to {mean["v53"]:.6f}%. v53 was faster than v43 on {faster}/{total} models. The option remains experimental.',
            f'在先前 {total} 道 OR-Library 题上，v43 证明 {old} 题最优，v53 加 <code>--adaptive</code> 证明 {new} 题最优。HiGHS 报告 {peer} 题数值最优。v53 收紧了两题下界，但只涉及一类题，没有达到至少两类题改善的要求。平均差距从 {mean["v43"]:.6f}% 降至 {mean["v53"]:.6f}%，有 {faster}/{total} 题比 v43 快。该选项仍处于实验阶段。')}

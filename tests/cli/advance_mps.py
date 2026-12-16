@@ -283,6 +283,36 @@ class Mps(unittest.TestCase):
         self.assertTrue(mixed['adaptive']['early_exit'])
         self.assertEqual(mixed['result']['proposal'], 'continuous_lp')
 
+    def test_batch_core_inclusive_target_without_solver(self):
+        raw = (ROOT / 'docs/rsi-v55/batch.mps').read_bytes()
+        point = (['1','1','0','0']*6 + ['1','0','0','0'])
+        recipe = dict(kind='batch_core',weights=['1000000']*7,prices=[['0']*7],width='14',target='118')
+        proof = witness(raw,point=point,prices=None,cuts=recipe)
+        checked = self.verify(raw,proof)
+        self.assertEqual(checked['claim'],'exact_integer_optimal')
+        self.assertFalse(checked['kernel_formally_verified'])
+        self.assertEqual(checked['objective'],'-117')
+        proof['evidence']['point'] = None
+        recipe['target'] = '117'
+        self.verify(raw,proof,reject=True)
+        recipe['target'] = '118'
+        recipe['prices'][0][0] = '-1'
+        self.verify(raw,proof,reject=True)
+        recipe['prices'] = []
+        recipe['nodes'] = '0'
+        self.verify(raw,proof,reject=True)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_adaptive_batch_roundtrip(self):
+        raw = (ROOT / 'docs/rsi-v55/batch.mps').read_bytes()
+        out = self.round_trip(raw,'--adaptive','--rsi-trace')
+        self.assertEqual(out['stages']['55'][1],'final')
+        self.assertEqual(out['result']['global_bound'],'-117')
+        self.assertEqual(out['bundle']['evidence']['cuts']['kind'],'batch_core')
+        self.assertEqual(out['result']['proposal'],'continuous_lp')
+        self.assertGreater(out['adaptive']['binary_core']['nodes'],0)
+        self.assertLessEqual(out['adaptive']['lp_calls'],255)
+
     def test_binary_core_certificate_without_solver(self):
         raw = (ROOT / 'docs/rsi-v54/core.mps').read_bytes()
         point = (['1']*3 + ['0']*5)*2

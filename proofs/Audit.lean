@@ -204,6 +204,30 @@ import OptimizeProofs
 #print axioms OptimizeProofs.ReducedCore.certify_iff
 #print axioms OptimizeProofs.ReducedCore.bound
 #print axioms OptimizeProofs.ReducedCore.optimal
+#print axioms OptimizeProofs.BatchBound.summary_covers
+#print axioms OptimizeProofs.BatchBound.slack_bound
+#print axioms OptimizeProofs.BatchBound.batch_loss
+#print axioms OptimizeProofs.BatchBound.prune_sound
+#print axioms OptimizeProofs.BatchBound.raise_target
+#print axioms OptimizeProofs.BatchBound.batch_excludes
+#print axioms OptimizeProofs.BatchBound.misses_iff
+#print axioms OptimizeProofs.BatchBound.leaf_iff
+#print axioms OptimizeProofs.BatchBound.split_iff
+#print axioms OptimizeProofs.BatchBound.query_iff
+#print axioms OptimizeProofs.BatchBound.run_iff
+#print axioms OptimizeProofs.BatchBound.batch_identity
+#print axioms OptimizeProofs.BatchBound.skip_sound
+#print axioms OptimizeProofs.BatchBound.scan_iff
+#print axioms OptimizeProofs.BatchBound.replay_iff
+#print axioms OptimizeProofs.BatchBound.visits_mono
+#print axioms OptimizeProofs.BatchBound.boxes_mono
+#print axioms OptimizeProofs.BatchBound.checkPrices_iff
+#print axioms OptimizeProofs.BatchBound.verify_iff
+#print axioms OptimizeProofs.BatchBound.interrupted
+#print axioms OptimizeProofs.BatchBound.partition_ranks
+#print axioms OptimizeProofs.BatchBound.index_complete
+#print axioms OptimizeProofs.BatchBound.bound
+#print axioms OptimizeProofs.BatchBound.optimal
 
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
@@ -498,6 +522,13 @@ example (p : Prices) (as : List Item) (t : Int) (w n : Nat) (off : Rat) (x : Bit
     (ok : certify p as t w n = true) (feas : ReducedCore.Feasible p as x) :
     off - ((t - 1 : Int) : Rat) ≤ ReducedCore.cost off as x :=
   ReducedCore.bound ok off feas
+
+open ReducedCore in
+example (p : Prices) (extra : List ReducedCore.Vector) (as : List Item) (t : Int)
+    (w d n m : Nat) (off : Rat) (x : Bits)
+    (ok : BatchBound.certify p extra as t w d n m = true) (feas : ReducedCore.Feasible p as x) :
+    off - ((t - 1 : Int) : Rat) ≤ ReducedCore.cost off as x :=
+  BatchBound.bound ok off feas
 
 open CutPacking in
 example (q : Problem) (groups : List (List Nat)) (l : Rat) (ok : verify q groups = some l) :

@@ -24,6 +24,8 @@ PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
     ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
     ('docs/rsi-v40/README.md', 'docs/rsi-v40/README.zh-CN.md'),
+    *((f'docs/rsi-v55/{name}.md',f'docs/rsi-v55/{name}.zh-CN.md')
+      for name in ('README','external','reserve','stress')),
     ('docs/rsi-v54/README.md', 'docs/rsi-v54/README.zh-CN.md'),
     ('docs/rsi-v54/external.md', 'docs/rsi-v54/external.zh-CN.md'),
     ('docs/rsi-v54/reserve.md', 'docs/rsi-v54/reserve.zh-CN.md'),
@@ -155,6 +157,15 @@ class PublicDocs(unittest.TestCase):
             radar, folds = gap.split('<div class="folds">', 1)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
+            batch = radar.split('id="batch-study"',1)[1].split('id="core-study"',1)[0]
+            self.assertEqual(batch.count('aria-controls="batch-detail"'),12)
+            self.assertEqual(batch.count('aria-pressed="true"'),1)
+            for token in ('RSI v55','12/12','0/12','1/12','0.404%','0.730%','0.000%',
+                          '22,887','22,702','--adaptive','mknapcb4-10','3/12','250','0/6','5/6','6/6'):
+                self.assertIn(token,batch)
+            self.assertIn('docs/rsi-v55/external.csv',links)
+            for token in ('href="#batch-study"','7.84','0.78','8.74'):
+                self.assertIn(token,timing)
             for token in ('href="#core-study"', '4.80', '0.25', '6.68', '7.70'):
                 self.assertIn(token,timing)
             for token in ('RSI v54','6/12','4/12','12/12','0.184%','0.363%','0.751%','0.343%',
@@ -249,7 +260,7 @@ class PublicDocs(unittest.TestCase):
                     if not name.startswith('docs/'):
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 55):
+                    for version in range(11, 56):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     self.assertIn('id="mps-release"', content)
                     release = content.split('id="mps-release"', 1)[1].split('</section>', 1)[0]
@@ -258,7 +269,7 @@ class PublicDocs(unittest.TestCase):
                                   'v39', 'HiGHS', 'id="v39-comparison"', 'v40', 'id="v40-comparison"',
                                   'v41', 'id="v41-comparison"', '--joint', 'v42', 'id="v42-comparison"',
                                   'v43', 'id="v43-comparison"', '--no-tree', 'v53', 'id="v53-comparison"', '--adaptive',
-                                  'v54', 'id="v54-comparison"'):
+                                  'v54', 'id="v54-comparison"', 'v55', 'id="v55-comparison"'):
                         self.assertIn(token, release)
                     self.assertNotIn('cannot certify infeasibility', release)
                     self.assertNotIn('无法证明模型不可行', release)
@@ -432,7 +443,8 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
         self.assertEqual(card['release']['version'], 'v38')
-        self.assertEqual(card['latest_round'], 54)
+        self.assertEqual(card['latest_round'], 55)
+        self.assertEqual(card['batch'], json.loads((ROOT / 'docs/rsi-v55/external.json').read_text()))
         self.assertEqual(card['core'], json.loads((ROOT / 'docs/rsi-v54/external.json').read_text()))
         self.assertEqual(card['adaptive'], json.loads((ROOT / 'docs/rsi-v53/external.json').read_text()))
         self.assertEqual(card['tree'], json.loads((ROOT / 'docs/rsi-v43/external.json').read_text()))
@@ -760,8 +772,11 @@ class PublicDocs(unittest.TestCase):
 
     def check_solver_comparison(self, block, report):
         mps, extra = block.split('id="mps-comparison"', 1)[1].split('<h3>', 1)[0].split('id="mps-expanded"')
-        for version in ('v31', 'v34', 'v38', 'v39', 'v40', 'v41', 'v42', 'v43', 'v53', 'v54'):
+        for version in ('v31', 'v34', 'v38', 'v39', 'v40', 'v41', 'v42', 'v43', 'v53', 'v54', 'v55'):
             files = ('summary.json', 'results.csv', 'protocol.json')
+            if version == 'v55':
+                files = ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv',
+                         'ablation-counts.csv','batch.mps','reserve.csv','stress.csv')
             if version == 'v54':
                 files = ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv','core.mps')
             if version == 'v53':
@@ -907,7 +922,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'RSI v24–v54', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v55', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -1213,6 +1228,13 @@ class PublicDocs(unittest.TestCase):
         changes.append(['0→6/12', '+6', '4/12'])
         cells54 = [f'{v54[e][k]}/12' for k in ('point','bounded','tight','optimal') for e in ('v53','v54','highs')]
 
+        v55 = json.loads((ROOT/'docs/rsi-v55/external.json').read_bytes())
+        self.assertIs(v55['accepted'], True)
+        self.assertEqual(v55['improved_by_group'],dict(t25=4,t50=4,t75=4))
+        decisions[55] = True
+        changes.append(['0→12/12', '+12', '1/12'])
+        cells55 = [f'{v55[e][k]}/12' for k in ('point','bounded','tight','optimal') for e in ('v54','v55','highs')]
+
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -1277,7 +1299,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 55))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 56))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 choices = ('Missed', 'Passed') if name in ('index.html', 'docs/rsi.html') else ('未通过', '通过')
@@ -1338,6 +1360,11 @@ class PublicDocs(unittest.TestCase):
                 self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>', table), cells54)
                 self.assertIn(f'<strong>{choices[True]}</strong>', detail)
                 self.assertIn('ReducedCore.lean',detail)
+                detail = content.split('id="round-55"',1)[1].split('</section>',1)[0]
+                table = detail.split('id="v55-comparison"',1)[1].split('</table>',1)[0]
+                self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>', table), cells55)
+                self.assertIn(f'<strong>{choices[True]}</strong>',detail)
+                self.assertIn('BatchBound.lean',detail)
                 detail = content.split('id="round-42"', 1)[1].split('id="round-43"', 1)[0]
                 table = detail.split('id="v42-comparison"', 1)[1].split('</table>', 1)[0]
                 self.assertRegex(table, r'(?s)<thead>.*?v41.*?v42.*?HiGHS.*?</thead>')

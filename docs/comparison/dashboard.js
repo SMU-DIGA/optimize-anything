@@ -40,6 +40,14 @@
     });
   }
 
+  const plots = dashboard.querySelectorAll('.batch-bars button');
+  for (const choice of plots) {
+    choice.addEventListener('click', () => {
+      for (const item of plots) item.setAttribute('aria-pressed', String(item === choice));
+      dashboard.querySelector('#batch-detail').textContent = choice.getAttribute('aria-label');
+    });
+  }
+
   const tabs = dashboard.querySelectorAll('[data-panel]');
   for (const tab of tabs) {
     tab.addEventListener('click', () => {

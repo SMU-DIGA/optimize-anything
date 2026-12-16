@@ -7,6 +7,9 @@ on:
       - 'scripts/check-equivalence.py'
       - 'scripts/equivalence/**'
       - 'crates/optimize-cli/src/mps.rs'
+      - 'crates/optimize-cli/src/batch55.rs'
+      - 'crates/optimize-cli/src/main.rs'
+      - 'crates/optimize-cli/src/bin/oa.rs'
       - 'Cargo.lock'
       - 'crates/solver-checker/Cargo.toml'
       - 'crates/solver-checker/src/exact.rs'
@@ -19,6 +22,9 @@ on:
       - 'tools/rsi/advance/cover42.py'
       - 'tools/rsi/advance/tree43.py'
       - 'tools/rsi/advance/core54.py'
+      - 'tools/rsi/advance/batch55.py'
+      - 'tools/rsi/advance/worker.py'
+      - 'tools/rsi/advance/cuts.py'
       - 'tools/rsi/advance/large.py'
       - 'tools/rsi/advance/loader.py'
       - 'tools/rsi/advance/rowproof40.py'
@@ -35,6 +41,9 @@ on:
       - 'scripts/check-equivalence.py'
       - 'scripts/equivalence/**'
       - 'crates/optimize-cli/src/mps.rs'
+      - 'crates/optimize-cli/src/batch55.rs'
+      - 'crates/optimize-cli/src/main.rs'
+      - 'crates/optimize-cli/src/bin/oa.rs'
       - 'Cargo.lock'
       - 'crates/solver-checker/Cargo.toml'
       - 'crates/solver-checker/src/exact.rs'
@@ -47,6 +56,9 @@ on:
       - 'tools/rsi/advance/cover42.py'
       - 'tools/rsi/advance/tree43.py'
       - 'tools/rsi/advance/core54.py'
+      - 'tools/rsi/advance/batch55.py'
+      - 'tools/rsi/advance/worker.py'
+      - 'tools/rsi/advance/cuts.py'
       - 'tools/rsi/advance/large.py'
       - 'tools/rsi/advance/loader.py'
       - 'tools/rsi/advance/rowproof40.py'
@@ -97,6 +109,10 @@ jobs:
         run: python3 -S tests/proofs/portfolio_smoke.py
       - name: Verify binary packing deviations and exact capacity masks
         run: python3 -S tests/proofs/reduced_core_smoke.py
+      - name: Compare core batch pruning in Lean and the CLI with enumeration
+        env:
+          OA_BIN: target/debug/optimize-anything
+        run: python3 -S tests/proofs/batch_bound_smoke.py
       - name: Check JSON reductions, rejection cases and altered input
         run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs
