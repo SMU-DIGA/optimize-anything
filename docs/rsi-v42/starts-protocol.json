@@ -1,0 +1,38 @@
+{
+  "calls_per_slot": 2300,
+  "diagnostic_only": true,
+  "models": 12,
+  "panel": "cb094b284eec92930b55286e0eedaf63dc38e7bfd97631c5d784dc8ec7e62fd8",
+  "pool_sha256": "b24b28ead11169fec2119bfe77e00d602e83a553a06b991219ca48cca219faf9",
+  "roles": {
+    "mixed": [
+      "best",
+      "diverse"
+    ],
+    "single": [
+      "best",
+      "best"
+    ],
+    "swapped": [
+      "diverse",
+      "best"
+    ]
+  },
+  "scoring": "Min of two final costs per configuration. Compare mixed to single. Swapped order is a separate sensitivity check. No best-of-orders.",
+  "selection": "Strictly improving pool in arrival order. Best is last. Second maximizes 1-based index times Hamming distance to best on integer columns. Prefer later indices on ties.",
+  "slots": [
+    42,
+    43
+  ],
+  "sources": {
+    "dive39.py": "935e0cca6f05fe8c57139623c7ef2133e65de4b2ca9059fe6108ab706085b85b",
+    "dual.py": "6bf7bc97df1f8a1863020eff38786c9e35c30deb79259ae53f804715e6598491",
+    "mip.py": "d7e777419f2002114e00f74b6f57a6fb55ea530d33cc29b449aba19de2fd9e3a",
+    "neighborhood19.py": "9a478409aaa20cfaf320af1644b1a5e400bc4fed200fd113ab1e1be4f5d51d79",
+    "primal.py": "f93d2ceefabb3c290df1c9d9b03655e0d7d92bc634b98f7a5f1839fdf6153e1a",
+    "search40.py": "3431a31263df69361b00d7257e8b8558e920435a697474ccf075488874ebe613",
+    "starts42.py": "01fe9a6fb11f5d21e8a3538731063c861b0c1dfd2e5875476f12dd8f0d4855af"
+  },
+  "version": "v42",
+  "work": "Count one root and 2299 popped LP nodes per slot, including infeasible solves. The pool is shared by all configurations and accounted for separately."
+}

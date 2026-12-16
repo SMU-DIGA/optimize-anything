@@ -49,6 +49,9 @@ def children(p, j, k):
 
 def replay(p, cert):
     require(type(cert) is dict, 'Expected cut certificate')
+    if cert.get('kind') == 'residual_cover':
+        from advance.cover42 import verify
+        return verify(p, cert)
     if cert.get('kind') == 'stock':
         from advance.stockbound import verify
         return verify(p, cert)

@@ -188,6 +188,16 @@ def solve(raw, start, hybrid=False, trace=False, joint=False):
                         joint_result['improved_objective'] = str(improved)
         if joint:
             record(41, proof)
+        # Do not displace a feasible point or the budget reserved for hybrid.
+        if (not closed and not (proof and 'contradiction' in proof)
+                and not all(p['integer']) and len(p['cost']) <= 1024
+                and len(p['rows']) <= 2048 and monotonic()+0.15 < until):
+            with suppress(ValueError, ArithmeticError, RuntimeError):
+                from advance import separate42
+                upper, lower = check.canonical(p, proof) if proof else (None, None)
+                if upper is None or lower != upper:
+                    strengthen(separate42.propose(p, min(until, monotonic()+1.25)))
+                    record(42, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):
