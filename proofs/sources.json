@@ -1,11 +1,12 @@
 {
-  "crates/optimize-cli/src/mps.rs": "01aa69f8cec9d0cebc7065265f4054db34e79ba16da7d6df349b86723b090d8b",
+  "crates/optimize-cli/src/mps.rs": "7cebdf8a2d4848c2eb867b1307d04ebba24feb4e50a53a3d8d16d1dafc239658",
   "crates/solver-checker/Cargo.toml": "e4bf50e178bd64d4ef9010cf464c74968d73098798164b980e4ab3cc4f05175d",
   "crates/solver-checker/src/exact.rs": "c700d590d796f0c0b7761b750e70b5abdb006abe8154c819492675b07a62395b",
   "crates/solver-checker/src/lib.rs": "22e1a6f570ff7e613aed48ffaf506a858c551aba92318cd84611877432278ebd",
   "crates/solver-checker/src/mip.rs": "12e9ad67f7d27375d03dc5f2db16e9f2a4015cb02c9e8f2974843d9a896af108",
   "crates/solver-core/src/lib.rs": "d950e935297f2c753f5183cea970223c3ecfe69712de2a0ff8c7d4fb56c34a9a",
   "crates/solver-core/src/rational.rs": "3f028e9b1712a1c781bfdb600dbcaf443390e8a49c4da846d85f8abd18d8ab0e",
+  "tools/rsi/advance/core54.py": "542339f85f84226c46b78b04f2edbf910fbb628b0a323f3160eb0d66cd50f2be",
   "tools/rsi/advance/cover42.py": "c7a5ecdf743202dc8bd57696b084a05902927bd6bdc703ef9e4c4cfb47e5db3c",
   "tools/rsi/advance/large.py": "2774c59f864d98182a10a78fdfd0d285476aa835235d9dabcb646408f648c25c",
   "tools/rsi/advance/loader.py": "c3c9ec880081b83c20b61d63a98a145e22b54ea79192818f45fbd8e1239e80cb",

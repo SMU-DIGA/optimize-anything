@@ -160,6 +160,7 @@ pub(super) fn run(
         advance.cuts,
         advance.cover42,
         advance.tree43,
+        advance.core54,
         advance.distance,
         advance.stockbound,
         advance.contradiction,
@@ -209,7 +210,9 @@ pub(super) fn run(
                 advance.adaptive53,
                 advance.price46,
                 advance.repair47,
-                advance.parity51
+                advance.parity51,
+                advance.coreprimal54,
+                advance.scan54
             ));
         }
         if joint {
@@ -284,6 +287,9 @@ pub(super) fn run(
         if report["accepted"] == true {
             show_result(claim, values);
             if adaptive && answer["adaptive"]["ran"] == true {
+                if let Some(visits) = answer["adaptive"]["binary_core"]["visits"].as_u64() {
+                    println!("二元装箱搜索检查了 {visits} 个尾部组合。");
+                }
                 if let Some(calls) = answer["adaptive"]["lp_calls"].as_u64() {
                     println!("自适应搜索共调用连续松弛 {calls} 次。");
                 }

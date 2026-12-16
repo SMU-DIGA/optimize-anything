@@ -1,0 +1,214 @@
+{
+  "acceptance": "Retain every v53 plan, bound, tight and optimal success on every model. An improved model has a strictly lower paired worst cost or higher paired weakest bound. A model can also regress in the other metric. Require at least two improved models in EACH of m5 and m10 and more improvements than regressions overall. No cost regression greater than 1%. Require strictly lower mean gap on a nonempty shared set with both stable endpoints. Report median on those same pairs. Gap = 100*abs(U-L)/max(1,abs(U)). No conflicts between any upper and lower endpoint or with a published feasible profit. Only HiGHS comparisons allow relative 1e-6 tolerance. Replay all CLI claims. This panel does not change the CLI default.",
+  "baseline_sha256": "4d3a9a4e86baf74149f9890a6a4c03f81617c5e1a2a9de661f0c2571e31ace04",
+  "cli_options": {
+    "v53": [
+      "--adaptive"
+    ],
+    "v54": [
+      "--adaptive"
+    ]
+  },
+  "conversion": "Minimize negative integer profit under original resource limits and binary decisions. No model name, reference or warm start is provided to the solver.",
+  "engines": [
+    "v53",
+    "v54",
+    "highs"
+  ],
+  "formats": {
+    "mknap": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/mknapinfo.html"
+  },
+  "helpers_sha256": {
+    "external43": "957fba75b6823c09df3021a0b97da0b796ca2182f77f39409dc484fe695ab8fd",
+    "external53": "d89336467ca1cd12a7e87d84f04893a5836a0fc2962993bd633aea2bf9ddcede",
+    "peers": "c7492418a4555648635a33eb2820b501e167b70c93fd81d49f77e14a2fd91ef9",
+    "peers_worker": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc",
+    "transfer40": "dd47e6fc085810939978995727f07263ab69c0cbbecc58e80eab1de89dc4eee8",
+    "transfer42": "e258db48096bdfc212d689db24a919a3538af36d1449f25b043ee9c8daac3754"
+  },
+  "highs": "1.10.0",
+  "implementation_sha256": "52741f37182cca0842a1987e11ea99a785a95d9274136308aaf22d8ace9c7728",
+  "inputs": "Cold process. Input bytes only, no warm start. Includes startup, solve, export, shutdown. CLI uses a second verify process outside timing. A late response scores no endpoints.",
+  "models": [
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m5",
+      "name": "mknapcb1-2",
+      "nonzeros": 500,
+      "reference": "-24274",
+      "reference_kind": "feasible",
+      "sha256": "baaece6bf937e9661c925a365a874bedd64f159541ea6fe872f488850797789d",
+      "tightness": "0.25",
+      "variables": 100
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m5",
+      "name": "mknapcb1-7",
+      "nonzeros": 500,
+      "reference": "-25591",
+      "reference_kind": "feasible",
+      "sha256": "ae029396bed5bf99124098273c50b823d38c70b11091cc2a847f7b16b15fd8c9",
+      "tightness": "0.25",
+      "variables": 100
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m5",
+      "name": "mknapcb1-13",
+      "nonzeros": 500,
+      "reference": "-41968",
+      "reference_kind": "feasible",
+      "sha256": "4b66ce196a07e55c675f3c84873397842e353d6da867f1df49d406d71f17ad9f",
+      "tightness": "0.50",
+      "variables": 100
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m5",
+      "name": "mknapcb1-12",
+      "nonzeros": 500,
+      "reference": "-42545",
+      "reference_kind": "feasible",
+      "sha256": "34a74d84a7d643d99dcff5e034824f1028e9fee869ed47d7a83f234d0ec325eb",
+      "tightness": "0.50",
+      "variables": 100
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m5",
+      "name": "mknapcb1-25",
+      "nonzeros": 500,
+      "reference": "-61091",
+      "reference_kind": "feasible",
+      "sha256": "f819cddf6f6e3aa85616b2576f7b8a57b8ca7334c9b454001a2bf16369378489",
+      "tightness": "0.75",
+      "variables": 100
+    },
+    {
+      "constraints": 5,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m5",
+      "name": "mknapcb1-21",
+      "nonzeros": 500,
+      "reference": "-59822",
+      "reference_kind": "feasible",
+      "sha256": "1d9ff8fbbf480c0bd85961a6c74b17a2635cd536464d9daaf8378d83968d6d9e",
+      "tightness": "0.75",
+      "variables": 100
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb4-4",
+      "nonzeros": 1000,
+      "reference": "-22772",
+      "reference_kind": "feasible",
+      "sha256": "d7f0d97c9d23cc1158c585d2993be11774eacbe48258edf8f0712395d7780273",
+      "tightness": "0.25",
+      "variables": 100
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb4-9",
+      "nonzeros": 1000,
+      "reference": "-22511",
+      "reference_kind": "feasible",
+      "sha256": "11aac1b2c4945858df63df8d7f98e6c64599c2180f70059a7ffceeda9bdb7a21",
+      "tightness": "0.25",
+      "variables": 100
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb4-16",
+      "nonzeros": 1000,
+      "reference": "-42995",
+      "reference_kind": "feasible",
+      "sha256": "27b876f91bcc5d06c1051295d86c26ca4cc9daecfe00c7a33b9a46647846a03c",
+      "tightness": "0.50",
+      "variables": 100
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb4-12",
+      "nonzeros": 1000,
+      "reference": "-42344",
+      "reference_kind": "feasible",
+      "sha256": "6c864613a5a321b588206c71485aafb7990e6f3a292d927cc5e4334c32b465fd",
+      "tightness": "0.50",
+      "variables": 100
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb4-22",
+      "nonzeros": 1000,
+      "reference": "-58978",
+      "reference_kind": "feasible",
+      "sha256": "6fe3048c7d28283c51f3bdc0c8672735ceeef8a6abb29ed2d4df864afecf8632",
+      "tightness": "0.75",
+      "variables": 100
+    },
+    {
+      "constraints": 10,
+      "continuous": 0,
+      "family": "mip",
+      "group": "m10",
+      "name": "mknapcb4-26",
+      "nonzeros": 1000,
+      "reference": "-61437",
+      "reference_kind": "feasible",
+      "sha256": "f416f215cb2db9302c01e2de5994dcc4c7f7d9d34e2a601afea35f53ef976c50",
+      "tightness": "0.75",
+      "variables": 100
+    }
+  ],
+  "peer_tolerance": "1e-6 primal and MIP feasibility. Zero relative and absolute MIP gap.",
+  "prior_protocol_sha256": "fc10237bbfb0410f813af6ad2c6b4c49094239584955f171fb1779c3ad488eed",
+  "queues": 2,
+  "references": "mkcbres first table, zero-based indices. Negated feasible profits are upper bounds only. Beating one is allowed. Reference matches do not certify optimality.",
+  "repeats": 2,
+  "schedule_sha256": "0620d760192ea2b0e46324aedf492fe4c706a3b2b34dce401efd4faf37b4f5d1",
+  "scoring": "Require both runs. Count feasible models. Compare worst shared costs. For CLI pairs ties are exact. For numerical HiGHS use 1e-6 * max(1, abs(peer cost)). Cost differences in percent are 100*(candidate-peer)/max(1, abs(peer)). Compare weakest bounds separately. Tight combines worst cost and weakest lower bound within 1% of the cost using max(1, abs(cost)).",
+  "seed": "oa-v54-knapsack/",
+  "selection": "Within each source file, remove v53 models. Sort the remaining names in each block of ten by SHA256(seed+name), one-based indices. Use the first two per block. Twelve distinct models in one family, six per resource count, no exclusions.",
+  "source": "J. E. Beasley, OR-Library, Brunel University. Download separately.",
+  "source_sha256": {
+    "mkcbres": "b7965362550910ce93220f0522a0f5dbd7e6e3ea30640576ba1359a4ddfe9607",
+    "mknapcb1": "53011406c49617c8fe0bd783cf4bd3f0552657a70d56529c926304f750d995c3",
+    "mknapcb4": "291183198f7842f52a40979283fac2f42e5cccbca500dada05d51fa36797a039"
+  },
+  "source_urls": {
+    "mkcbres": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/mkcbres.txt",
+    "mknapcb1": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/mknapcb1.txt",
+    "mknapcb4": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/mknapcb4.txt"
+  },
+  "threads": 1,
+  "version": "v54",
+  "wall_seconds": 10,
+  "worker_reserve": 1.3
+}
