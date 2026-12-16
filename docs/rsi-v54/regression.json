@@ -1,0 +1,27 @@
+{
+  "binary": "59695864c557618e7099d34ebabc078b816cff3862f32eab3b9c3a33d690a50b",
+  "diagnostic_only": true,
+  "options": [
+    "--adaptive"
+  ],
+  "panels": {
+    "v43": {
+      "core": 6,
+      "n": 16,
+      "optimal": 16
+    },
+    "v53": {
+      "core": 6,
+      "n": 25,
+      "optimal": 25
+    }
+  },
+  "queues": 2,
+  "repeats": 1,
+  "sha256": {
+    "regression-trials.jsonl.gz": "583f8afec739d894724027d0a860ecada7b7d7b22d400b56965621a1a04784c7",
+    "regression.csv": "b6f82e28cf08954bb3c8111c4b20d34522cc2c9d8c59ac06d3d8fca8c8d0b2ac"
+  },
+  "trials": 41,
+  "wall_limit": 10
+}

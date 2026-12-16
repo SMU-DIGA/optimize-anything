@@ -178,6 +178,33 @@ import OptimizeProofs
 #print axioms OptimizeProofs.Portfolio.Switches.cut_valid
 #print axioms OptimizeProofs.Portfolio.Switches.weaker_after_split
 
+#print axioms OptimizeProofs.ReducedCore.loss_nonneg
+#print axioms OptimizeProofs.ReducedCore.gap_identity
+#print axioms OptimizeProofs.ReducedCore.gap_bound
+#print axioms OptimizeProofs.ReducedCore.total_append
+#print axioms OptimizeProofs.ReducedCore.loss_append
+#print axioms OptimizeProofs.ReducedCore.tail_budget
+#print axioms OptimizeProofs.ReducedCore.base_loss
+#print axioms OptimizeProofs.ReducedCore.forced_suffix
+#print axioms OptimizeProofs.ReducedCore.tails_iff
+#print axioms OptimizeProofs.ReducedCore.raise_target
+#print axioms OptimizeProofs.ReducedCore.tails_distinct
+#print axioms OptimizeProofs.ReducedCore.assignments_iff
+#print axioms OptimizeProofs.ReducedCore.mask_bit
+#print axioms OptimizeProofs.ReducedCore.mask_and
+#print axioms OptimizeProofs.ReducedCore.mask_empty
+#print axioms OptimizeProofs.ReducedCore.mask_prefix
+#print axioms OptimizeProofs.ReducedCore.intersect_eq
+#print axioms OptimizeProofs.ReducedCore.query_iff
+#print axioms OptimizeProofs.ReducedCore.replay_iff
+#print axioms OptimizeProofs.ReducedCore.verify_iff
+#print axioms OptimizeProofs.ReducedCore.interrupted
+#print axioms OptimizeProofs.ReducedCore.transport
+#print axioms OptimizeProofs.ReducedCore.orderedItems_sorted
+#print axioms OptimizeProofs.ReducedCore.certify_iff
+#print axioms OptimizeProofs.ReducedCore.bound
+#print axioms OptimizeProofs.ReducedCore.optimal
+
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
 #print axioms OptimizeProofs.CutPacking.verify_sound
@@ -465,6 +492,12 @@ example {p : PythonSparse.Problem} {cuts : List PythonSparse.Row} {tree : Tree} 
     verify p (cuts ++ more) (extendTree more (compact (ResidualCover.added p cuts) r tree)) =
       some r := by
   rw [verify_pad, compact_eq ok]
+
+open ReducedCore in
+example (p : Prices) (as : List Item) (t : Int) (w n : Nat) (off : Rat) (x : Bits)
+    (ok : certify p as t w n = true) (feas : ReducedCore.Feasible p as x) :
+    off - ((t - 1 : Int) : Rat) ≤ ReducedCore.cost off as x :=
+  ReducedCore.bound ok off feas
 
 open CutPacking in
 example (q : Problem) (groups : List (List Nat)) (l : Rat) (ok : verify q groups = some l) :

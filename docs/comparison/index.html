@@ -8,6 +8,42 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">How close are we to COPT? &nbsp; / &nbsp; 2026-12-16 <span>· v38 regression panel · 193 models · 1,443 attempts · 10 s</span></div>
 <h1>LP coverage is close. Integer solutions need work.</h1><p>On the 93 LPs COPT could run, OA proved 89 optimal and COPT reported 93. On the 36 shared MILPs with known optima, OA reached the 1% target on 14 and COPT on 14. Only 10 overlapped. On 30 larger MILPs outside the license, OA met that target on <strong>0/30</strong> and HiGHS on 4/30.</p></div>
+<div class="box" id="core-study">
+      <div class="kicker">RSI v54 · OR-Library · 12 new multidimensional knapsacks · 2 × 10 s</div>
+      <h3>Optimal results &nbsp; <span><strong>v54 6/12</strong> · HiGHS 4/12</span></h3>
+      <div class="cover-grid">
+        <div class="core-bars">
+          <small>Mean gap · shorter is better · scale 0–1%</small>
+          <div><b>5 resources</b> · v54 optimal 6/6
+          <div class="gap-line v53"><span>v53</span>
+              <span aria-hidden="true"><i style="width:54.008%"></i></span>
+              <b>0.540%</b></div><div class="gap-line v54"><span>v54</span>
+              <span aria-hidden="true"><i style="width:0.000%"></i></span>
+              <b>0.000%</b></div><div class="gap-line highs"><span>HiGHS</span>
+              <span aria-hidden="true"><i style="width:11.602%"></i></span>
+              <b>0.116%</b></div></div><div><b>10 resources</b> · v54 optimal 0/6
+          <div class="gap-line v53"><span>v53</span>
+              <span aria-hidden="true"><i style="width:96.095%"></i></span>
+              <b>0.961%</b></div><div class="gap-line v54"><span>v54</span>
+              <span aria-hidden="true"><i style="width:36.842%"></i></span>
+              <b>0.368%</b></div><div class="gap-line highs"><span>HiGHS</span>
+              <span aria-hidden="true"><i style="width:61.093%"></i></span>
+              <b>0.611%</b></div></div>
+        </div>
+        <table aria-label="Two successful runs required per model">
+          <thead><tr><th scope="col">Metric</th><th scope="col">v53</th>
+            <th scope="col">v54</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">At reference</th><td>3/12</td><td>12/12</td><td>9/12</td></tr><tr><th scope="row">Gap ≤ 1%</th><td>10/12</td><td>12/12</td><td>11/12</td></tr><tr><th scope="row">Optimal</th><td>0/12</td><td>6/12</td><td>4/12</td></tr><tr><th scope="row">Mean gap</th><td>0.751%</td><td>0.184%</td><td>0.363%</td></tr><tr><th scope="row">Median time</th><td>5.58 s</td><td>4.16 s</td><td>8.73 s</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>Profit against HiGHS · 3 wins, 9 ties, 0 losses.</b> v54 tightened all 12 profit ceilings over v53. Both CLI versions used <code>--adaptive</code> and verified exact certificates. HiGHS reported numerical results. Published reference profits are feasible plans.</p>
+      <p><b>Ten resources · no optimum proved.</b> The largest v54 gap is on mknapcb4-4. Profit is 22,772 with a verified ceiling of 22,941, leaving 169 units. Every model here has 100 binary variables. This result covers one family. The default remains v43.</p>
+      <p>Giving HiGHS 10 full seconds of internal solve time in a separate check left the count at 4/12 and reduced its mean gap to 0.343%.
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v54/reserve.md">Timing check ↗</a></p>
+      <p><a href="../rsi-v54/external.csv">All 12 comparisons ↓</a> ·
+        <a href="../rsi-v54/ablation.csv">Six development cases ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v54/README.md">Algorithm and evidence ↗</a></p>
+    </div>
 <div class="box" id="adaptive-study">
       <div class="kicker">RSI v44–v53 · OR-Library · 25 new models · 2 × 10 s</div>
       <h3>Optimal results &nbsp; <span><strong>v53 19/25</strong> · HiGHS 22/25</span></h3>

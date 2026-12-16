@@ -193,8 +193,8 @@ def collect(engine, binary, cache):
 
 # FROZEN PROTOCOL
 FROZEN = 'edd8cccb8754e406eaef288fdcc4a1b5033a94c610c4baa5e8bc74ca08df5410'
-CANDIDATE = None
-ARCHIVE = None
+CANDIDATE = '59695864c557618e7099d34ebabc078b816cff3862f32eab3b9c3a33d690a50b'
+ARCHIVE = '68d7b217d10c45bedeb552461cf9ed43c84edf25fc48df7b1047ab17faf589f0'
 BINARIES = dict(v53=BASELINE, v54=CANDIDATE, highs=None)
 
 

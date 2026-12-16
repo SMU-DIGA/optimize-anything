@@ -186,6 +186,8 @@ def render(lang, guide, report, families, dashboard):
     current, peer, known = trial['v39'], trial['highs'], trial['known']
     apps = release.support()
     candidate, rival, size = apps['v40'], apps['highs'], apps['models']
+    core = release.binary_core()
+    light, heavy = (core['by_group'][g] for g in ('m5','m10'))
     adaptive = release.adaptive()
     base, opt, peer53 = (adaptive[k] for k in ('v43','v53','highs'))
     paired = adaptive['paired_timing']['v43']
@@ -199,6 +201,10 @@ def render(lang, guide, report, families, dashboard):
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      <h3>RSI v54 · {t('12 new multidimensional knapsacks', '12 道新增多维背包题')} · 2 × 10 s</h3>
+      <p>{t(f'With five resources, median time fell from {light["v53"]["median_ms"]/1000:.2f} s to <b>{light["v54"]["median_ms"]/1000:.2f} s</b>. With ten it rose from {heavy["v53"]["median_ms"]/1000:.2f} s to <b>{heavy["v54"]["median_ms"]/1000:.2f} s</b>. v54 proved {core["v54"]["optimal"]}/12 optimal and HiGHS reported {core["highs"]["optimal"]}/12 numerical optima. Each CLI used <code>--adaptive</code>. Timings came from separate sessions.',
+          f'5 种资源的题，耗时中位数从 {light["v53"]["median_ms"]/1000:.2f} 秒降到 <b>{light["v54"]["median_ms"]/1000:.2f} 秒</b>。10 种资源的题从 {heavy["v53"]["median_ms"]/1000:.2f} 秒升到 <b>{heavy["v54"]["median_ms"]/1000:.2f} 秒</b>。v54 证明 {core["v54"]["optimal"]}/12 道最优，HiGHS 报告数值最优 {core["highs"]["optimal"]}/12。两版 CLI 都启用 <code>--adaptive</code>，分批计时。')}
+        <a href="#core-study">{t('Compare the two groups','对照两组差距')} →</a></p>
       <h3>RSI v53 · {t('25 new OR-Library models', '25 道新增 OR-Library 公开题')} · 2 × 10 s</h3>
       <p>{t(f'v43 and v53 both proved <b>{opt["optimal"]}/25</b> optimal. HiGHS reported <b>{peer53["optimal"]}/25</b> numerical optima. Median times were {base["median_ms"]/1000:.2f} s, {opt["median_ms"]/1000:.2f} s and {peer53["median_ms"]/1000:.2f} s respectively. Comparing the same models, v53 beat v43 on time in {paired["faster"]}/25 cases. Its median time ratio was {paired["median_ratio"]:.2f}×. Timings come from separate sessions.',
           f'v43 和 v53 均精确证明 <b>{opt["optimal"]}/25</b> 道最优，HiGHS 报告数值最优 <b>{peer53["optimal"]}/25</b>。三者耗时中位数依次为 {base["median_ms"]/1000:.2f} 秒、{opt["median_ms"]/1000:.2f} 秒、{peer53["median_ms"]/1000:.2f} 秒。逐题对照，v53 仅在 {paired["faster"]}/25 题上快于 v43，两者耗时比的中位数为 {paired["median_ratio"]:.2f} 倍。分批计时仅供参考。')}

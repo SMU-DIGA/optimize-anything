@@ -6,6 +6,8 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 [First run](#first-run) · [Installation](#installation) · [Modeling](#describe-your-decision) · [Commands](#terminal-reference) · [Providers](#modeling-providers-and-privacy) · [Dictation](#dictation) · [JSON](#write-a-model) · [Results](#read-and-verify-a-result) · [Troubleshooting](#troubleshooting)
 
+**[RSI v54 · Exact profit bounds for multidimensional knapsack](rsi-v54/README.md)** · On 12 new knapsacks with 100 binary variables and 10 seconds per run, v54 `--adaptive` proved 6 optimal and HiGHS reported 4 numerical optima. Profit comparison gave 3 wins and 9 ties. All six ten-resource cases remain open. This test covers one family. v43 remains the default.
+
 **[RSI v44–v53 · Adaptive search](rsi-v53/README.md)** · On 25 new OR-Library models, both v43 and optional `--adaptive` proved 19 optimal. HiGHS reported 22 numerical optima. Only two knapsack bounds improved. Neither version proved an optimum on 20 earlier MIPLIB cases. v43 remains the default.
 
 **[RSI v43 · Verified branch-and-cut](rsi-v43/README.md)** · Both versions matched all 16 OR-Library reference costs. Exact optimality proofs rose from 1 to 15. HiGHS reported 16 numerical optima. On 20 earlier MIPLIB models, 5 bounds improved and no optimum was proved. Eligible MPS models use the tree by default. Use `--no-tree` to skip it.

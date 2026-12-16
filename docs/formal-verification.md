@@ -22,6 +22,13 @@
 | [v42 联动下界](../proofs/OptimizeProofs/ResidualCover.lean) | 证明流量上界、带符号余量舍入、投影还原、对偶定价与整数分支。新增的有效约束接入已有 Python 下界计算的 Lean 翻译。 | 需保证新增行对原问题的可行点成立。解析、模型提取与浮点选行仍在证明范围外。[差分测试](../tests/proofs/residual_cover_smoke.py) |
 | [v43 多层分支切割](../proofs/OptimizeProofs/TreeBound.lean) | 对任意有限树，`verify_sound` 证明核验接受的下界对每个可行点成立。`infeasible` 和 `optimal` 分别证明全树反证与上下界相等的结论。`completion_le` 证明在保留原有定价的前提下继续分支不会削弱已核验的下界。 | 假设解码正确，新增割对所有原始可行点有效。树的生成、字节解析和资源限制仍在证明范围外。[差分测试](../tests/proofs/tree_bound_smoke.py)另计。 |
 | [v44–v53 自适应分支切割](../proofs/OptimizeProofs/Portfolio.lean) | 对任意有限次自适应调度，`run_checked` 保证保留的解和下界仍有对应证据。`prefix_improves` 和 `gap_mono` 证明沿同一调度继续执行不会扩大已核验的绝对差距。`compact_eq` 证明截短证明树不改变核验结果，`verify_pad` 证明新增定价为零的行也不改变结果。 | 假定模型格式正确、证据已正确解码、每条新增割对全部原始可行点有效。可在任一次尝试后停止。未保证速度或更换策略重跑的表现，也未证明完整 Python 或 Rust 程序等价。[差分测试](../tests/proofs/portfolio_smoke.py) |
+| [v54 二元装箱](../proofs/OptimizeProofs/ReducedCore.lean) | 对 Lean 表示的所有整数装箱模型，`certify_iff` 给出成功排除收益目标的充要条件。`bound` 恢复有理数目标常数项，`optimal` 证明有可行方案达到该界时即为最优。 | 整数精确运算、二元变量和上界约束行。另有 [Python 差分测试](../tests/proofs/reduced_core_smoke.py)。解码、内存限制、超时处理和完整实现等价仍在证明范围外。 |
+
+**哪些二元选择必须复查？** 设收益向量为 `c`，容量为 `b`，资源消耗矩阵为 `A`，正整数缩放因子为 `D`，非负整数价格为 `y`。计算 `r = D c − Aᵀy`，以所有 `rⱼ > 0` 的物品为初始选择。缩放后的收益上界为 `U = yᵀb + Σ max(0,rⱼ)`。`gap_identity` 对任意二元方案 `x` 证明，`U − D cᵀx` 等于 `yᵀ(b − Ax)` 加上所有改变选择的物品对应的 `rⱼ` 绝对值之和。对可行方案，各项皆非负。若收益至少为 `t`，改变核心以外的选择所需的代价就不超过 `U − D t`。恰好等于预算的情形以及零代价的改动都要检查。
+
+核验器把物品按 `rⱼ` 的绝对值升序排列，将前几件留作核心。`tails_iff` 和 `tails_distinct` 证明其余物品在预算内的每一种选择恰好枚举一次。每次枚举中，一个比特代表核心物品的一种完整选择。将收益掩码和各行剩余容量掩码逐位求交，结果为零当且仅当没有达到目标的可行补全。Lean 核验器要求访问额度覆盖整个枚举，途中停止不能据此给出界。排除目标后，整数收益至多为 `t − 1`，成本至少为 `offset − (t − 1)`。
+
+构建 Lean 后运行 `python3 -S tests/proofs/reduced_core_smoke.py`，将可执行 Lean 公式与 [Python 核验](../tools/rsi/advance/core54.py)和独立穷举逐项对照。测试按核心以外的选择匹配每个掩码，覆盖并列值和额度恰少一次的边界。Lean 直接按条件重算掩码，Python 则预先生成有序查找表，逐个枚举翻转位置的子集。
 
 **分支切割提前停止时能保证什么？** 每个未排除的叶子必须保留本节点或祖先的下界证据。每次分支都覆盖整数变量的两侧。只有把目标和常数项置零后仍能证明严格正下界时，才可用这份反证排除相应区域。核验器取剩余两侧中较弱的下界。缺失证据时拒绝。`sparse_eq` 证明省略零价格行不改变 [Python 定价核验的 Lean 翻译](../proofs/OptimizeProofs/FromPython.lean)的计算结果。运行 `python3 -S tests/proofs/tree_bound_smoke.py` 可以对照 [Python 树核验器](../tools/rsi/advance/tree43.py)与 Lean 对已解码树的判定。
 

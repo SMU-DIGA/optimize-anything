@@ -297,6 +297,7 @@ def rounds(lang, homepage, panels, generated, measurements):
         detail = time_details(lang, homepage, measurements, peers=False)
     tree = release.tree()
     n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
+    core = release.binary_core()
     panel = release.adaptive()
     total = panel['models']
     old, new, peer = (panel[e]['optimal'] for e in ('v43', 'v53', 'highs'))
@@ -306,9 +307,12 @@ def rounds(lang, homepage, panels, generated, measurements):
       <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v53 develop sparse MPS solving in the Release CLI.', 'RSI v24–v53 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
-        {t(f'On {total} new OR-Library models, v43 proved {old} optimal and v53 <code>--adaptive</code> proved {new}. HiGHS reported {peer} numerical optima. v53 improved two bounds in one family, short of the required two families. Mean gap fell from {mean["v43"]:.6f}% to {mean["v53"]:.6f}%. v53 was faster than v43 on {faster}/{total} models. The option remains experimental.',
-           f'在 {total} 道 OR-Library 新题上，v43 证明 {old} 题最优，v53 加 <code>--adaptive</code> 证明 {new} 题最优。HiGHS 报告 {peer} 题数值最优。v53 收紧了两题下界，但只涉及一类题，没有达到至少两类题改善的要求。平均差距从 {mean["v43"]:.6f}% 降至 {mean["v53"]:.6f}%，有 {faster}/{total} 题比 v43 快。该选项仍处于实验阶段。')}
+      <p><b>{t('RSI v24–v54 develop sparse MPS solving in the Release CLI.', 'RSI v24–v54 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b>
+        {t(f'On {core["models"]} new knapsacks, v54 proved {core["v54"]["optimal"]} optimal and HiGHS reported {core["highs"]["optimal"]} numerical optima. The CLI reached the published feasible profit on all {core["models"]}.',
+           f'在 {core["models"]} 道新增背包题上，v54 证明 {core["v54"]["optimal"]} 道最优，HiGHS 报告 {core["highs"]["optimal"]} 道数值最优。CLI 在全部 {core["models"]} 道题上均达到公开可行收益。')}
+        <a href="{report}#round-54">{t('v54 algorithm and tests','v54 算法与实测')} →</a></p>
+      <p>{t(f'On {total} earlier OR-Library models, v43 proved {old} optimal and v53 <code>--adaptive</code> proved {new}. HiGHS reported {peer} numerical optima. v53 improved two bounds in one family, short of the required two families. Mean gap fell from {mean["v43"]:.6f}% to {mean["v53"]:.6f}%. v53 was faster than v43 on {faster}/{total} models. The option remains experimental.',
+           f'在先前 {total} 道 OR-Library 题上，v43 证明 {old} 题最优，v53 加 <code>--adaptive</code> 证明 {new} 题最优。HiGHS 报告 {peer} 题数值最优。v53 收紧了两题下界，但只涉及一类题，没有达到至少两类题改善的要求。平均差距从 {mean["v43"]:.6f}% 降至 {mean["v53"]:.6f}%，有 {faster}/{total} 题比 v43 快。该选项仍处于实验阶段。')}
         <a href="{report}#round-53">{t('v53 results and limitations', 'v53 实测和局限')} →</a></p>
       <p>{t(f'On {n} earlier OR-Library models both v42 and v43 matched every reference cost. The number proved optimal rose from {first} to {second}. The CLI now runs branch-and-cut by default on eligible inputs when time remains. Use <code>--tree</code> to request it explicitly or <code>--no-tree</code> to skip it.',
            f'在先前的 {n} 道 OR-Library 公开题上，v42 与 v43 逐题达到参考值，证明最优的题数从 {first} 增至 {second}。CLI 现在对符合条件且仍有时间的模型默认运行分支切割搜索。可用 <code>--tree</code> 显式启用，或加 <code>--no-tree</code> 跳过。')}

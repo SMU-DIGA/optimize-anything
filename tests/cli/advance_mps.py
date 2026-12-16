@@ -283,6 +283,35 @@ class Mps(unittest.TestCase):
         self.assertTrue(mixed['adaptive']['early_exit'])
         self.assertEqual(mixed['result']['proposal'], 'continuous_lp')
 
+    def test_binary_core_certificate_without_solver(self):
+        raw = (ROOT / 'docs/rsi-v54/core.mps').read_bytes()
+        point = (['1']*3 + ['0']*5)*2
+        recipe = dict(kind='binary_core', weights=['1000000']*2, width='13', target='19')
+        proof = witness(raw, point=point, prices=None, cuts=recipe)
+        self.assertEqual(self.verify(raw, proof)['claim'], 'exact_integer_optimal')
+        recipe['target'] = '18'
+        # Remove the incumbent so that rejection has to come from the
+        # contradictory profit found inside the replay, not crossed bounds.
+        proof['evidence']['point'] = None
+        self.verify(raw, proof, reject=True)
+        recipe['target'] = '20'
+        self.assertEqual(self.verify(raw, proof)['global_bound'], '-19')
+        recipe['weights'].pop()
+        self.verify(raw, proof, reject=True)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_adaptive_binary_core_proves_integrality_gap(self):
+        raw = (ROOT / 'docs/rsi-v54/core.mps').read_bytes()
+        result = self.round_trip(raw, '--adaptive', '--rsi-trace')
+        self.assertEqual(result['stages']['54'][1], 'final')
+        self.assertEqual(result['result']['global_bound'], '-18')
+        self.assertEqual(result['bundle']['evidence']['cuts']['kind'], 'binary_core')
+        self.assertEqual(result['adaptive']['binary_core']['root_profit_bound'], 20)
+        self.assertEqual(result['adaptive']['lp_calls'], 1)
+        self.assertTrue(result['adaptive']['early_exit'])
+        self.assertFalse(result['tree']['ran'])
+        self.assertNotIn('adaptive', self.round_trip(raw))
+
     def test_joint_flag_is_a_solve_option_only(self):
         self.model.write_bytes(MIP)
         self.invoke('verify', self.cert, '--model', self.model, '--joint', reject=True)

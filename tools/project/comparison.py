@@ -34,6 +34,72 @@ def findings(lang, data):
              f'<strong>OA 达标 {large["oa"]["quality"]} 道，HiGHS 达标 {large["highs"]["quality"]} 道</strong>。')
 
 
+def core_study(lang):
+    """Show absolute gaps on one scale. Both groups are the same family."""
+    t = gap_chart.words(lang)
+    folder = DATA.parent / 'rsi-v54'
+    d = json.loads((folder/'external.json').read_bytes())
+    new,peer = (d[e] for e in ('v54','highs'))
+    extra = json.loads((folder/'reserve.json').read_bytes())['highs_full']
+    labels = [('v53','v53'),('v54','v54'),('highs','HiGHS')]
+    groups = []
+    for key, name in [('m5',t('5 resources','5 种资源')),('m10',t('10 resources','10 种资源'))]:
+        g = d['by_group'][key]
+        bars = []
+        for engine,label in labels:
+            pct = g[engine]['mean_gap_pct']
+            if not 0 <= pct <= 1:
+                raise ValueError('Check the displayed gap range')
+            bars.append(f'''<div class="gap-line {engine}"><span>{label}</span>
+              <span aria-hidden="true"><i style="width:{pct*100:.3f}%"></i></span>
+              <b>{pct:.3f}%</b></div>''')
+        groups.append(f'''<div><b>{name}</b> · v54 {t('optimal','最优')} {g['v54']['optimal']}/6
+          {''.join(bars)}</div>''')
+    body = []
+    for key,title in [('reached_reference',t('At reference','达到参考值')),('tight',t('Gap ≤ 1%','差距 ≤ 1%')),
+                      ('optimal',t('Optimal','最优')),('mean_gap_pct',t('Mean gap','平均差距')),
+                      ('median_ms',t('Median time','耗时中位数'))]:
+        values = []
+        for engine,_ in labels:
+            v = d[engine][key]
+            display = f'{v/1000:.2f} s' if key == 'median_ms' else f'{v:.3f}%' if key == 'mean_gap_pct' else f'{v}/12'
+            values.append(f'<td>{display}</td>')
+        body.append(f'<tr><th scope="row">{title}</th>{"".join(values)}</tr>')
+    with (folder/'external.csv').open(newline='') as stream:
+        worst = max(csv.DictReader(stream), key=lambda r: float(Fraction(r['v54_gap_pct'])))
+    name = escape(worst['name'])
+    plan, ceiling = (-int(worst['v54_'+k]) for k in ('upper','lower'))
+    cost = d['highs_cost']
+    return f'''<div class="box" id="core-study">
+      <div class="kicker">RSI v54 · OR-Library · {t('12 new multidimensional knapsacks','12 道新增多维背包题')} · 2 × 10 s</div>
+      <h3>{t('Optimal results','最优题数')} &nbsp; <span><strong>v54 {new['optimal']}/12</strong> · HiGHS {peer['optimal']}/12</span></h3>
+      <div class="cover-grid">
+        <div class="core-bars">
+          <small>{t('Mean gap · shorter is better · scale 0–1%', '平均差距 · 越短越好 · 刻度 0–1%')}</small>
+          {''.join(groups)}
+        </div>
+        <table aria-label="{t('Two successful runs required per model','达标题数要求两次运行均成功')}">
+          <thead><tr><th scope="col">{t('Metric','指标')}</th><th scope="col">v53</th>
+            <th scope="col">v54</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody>{''.join(body)}</tbody>
+        </table>
+      </div>
+      <p><b>{t(f'Profit against HiGHS · {cost["win"]} wins, {cost["tie"]} ties, {cost["loss"]} losses.',
+                f'方案收益对比 HiGHS，{cost["win"]} 胜、{cost["tie"]} 平、{cost["loss"]} 负。')}</b> {t(
+          f'v54 tightened all {d["v53_bound"]["win"]} profit ceilings over v53. Both CLI versions used <code>--adaptive</code> and verified exact certificates. HiGHS reported numerical results. Published reference profits are feasible plans.',
+          f'v54 比 v53 收紧了全部 {d["v53_bound"]["win"]} 道题的收益上界。两版 CLI 均使用 <code>--adaptive</code> 并精确复验证书，HiGHS 按数值容差报告。公开参考值来自可行方案。')}</p>
+      <p><b>{t('Ten resources · no optimum proved.', '10 种资源的 6 题均未证明最优。')}</b> {t(
+          f'The largest v54 gap is on {name}. Profit is {plan:,} with a verified ceiling of {ceiling:,}, leaving {ceiling-plan} units. Every model here has 100 binary variables. This result covers one family. The default remains v43.',
+          f'v54 差距最大的是 {name}，收益 {plan:,}，可证上限 {ceiling:,}，仍差 {ceiling-plan}。本组只测一种题型，每题 100 个二元变量。默认保留 v43。')}</p>
+      <p>{t(f'Giving HiGHS 10 full seconds of internal solve time in a separate check left the count at {extra["optimal"]}/12 and reduced its mean gap to {extra["mean_gap_pct"]:.3f}%.',
+            f'另给 HiGHS 整整 10 秒内部求解时间，数值最优仍为 {extra["optimal"]}/12，平均差距缩至 {extra["mean_gap_pct"]:.3f}%。')}
+        <a href="{SRC}docs/rsi-v54/{t('reserve.md','reserve.zh-CN.md')}">{t('Timing check','时限复测')} ↗</a></p>
+      <p><a href="../rsi-v54/external.csv">{t('All 12 comparisons','12 道逐题结果')} ↓</a> ·
+        <a href="../rsi-v54/ablation.csv">{t('Six development cases','6 道开发题')} ↓</a> ·
+        <a href="{SRC}docs/rsi-v54/{t('README.md','README.zh-CN.md')}">{t('Algorithm and evidence','算法与证据')} ↗</a></p>
+    </div>'''
+
+
 def adaptive_study(lang):
     """Keep the new transfer set and the historical package checks separate."""
     t = gap_chart.words(lang)
@@ -401,7 +467,8 @@ def challenge(lang):
 def inline_dashboard(lang, data, rows):
     t = gap_chart.words(lang)
     return f'''<div id="oa-dashboard">
-      {adaptive_study(lang)}
+      {core_study(lang)}
+{adaptive_study(lang)}
 {tree_study(lang)}
 {cover_study(lang)}
       <div class="overview">
@@ -747,6 +814,7 @@ def page(lang, data, rows):
 <main class="wrap"><div class="hero">
 <div class="kicker">{title} &nbsp; / &nbsp; {data['date']} <span>· {t("v38 regression panel", "v38 回归测试")} · {len(rows)} {t("models","题")} · {data['trials']:,} {t("attempts","次尝试")} · 10 s</span></div>
 <h1>{intro}</h1><p>{findings(lang,data)}</p></div>
+{core_study(lang)}
 {adaptive_study(lang)}
 {tree_study(lang)}
 {cover_study(lang)}

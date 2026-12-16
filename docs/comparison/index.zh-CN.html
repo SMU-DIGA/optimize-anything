@@ -8,6 +8,42 @@
 <main class="wrap"><div class="hero">
 <div class="kicker">离 COPT 还有多远？ &nbsp; / &nbsp; 2026-12-16 <span>· v38 回归测试 · 193 题 · 1,443 次尝试 · 10 s</span></div>
 <h1>线性规划接近，<span>大规模整数题差距明显</span></h1><p>同测 93 道线性规划题，OA 证明 89 道最优，COPT 报告 93 道最优。同测的 36 道已知最优值的混合整数题中，达到 1% 目标的有 OA 14 道、COPT 14 道，重合 10 道。换到 COPT 许可外的 30 道已知最优值的大题，<strong>OA 达标 0 道，HiGHS 达标 4 道</strong>。</p></div>
+<div class="box" id="core-study">
+      <div class="kicker">RSI v54 · OR-Library · 12 道新增多维背包题 · 2 × 10 s</div>
+      <h3>最优题数 &nbsp; <span><strong>v54 6/12</strong> · HiGHS 4/12</span></h3>
+      <div class="cover-grid">
+        <div class="core-bars">
+          <small>平均差距 · 越短越好 · 刻度 0–1%</small>
+          <div><b>5 种资源</b> · v54 最优 6/6
+          <div class="gap-line v53"><span>v53</span>
+              <span aria-hidden="true"><i style="width:54.008%"></i></span>
+              <b>0.540%</b></div><div class="gap-line v54"><span>v54</span>
+              <span aria-hidden="true"><i style="width:0.000%"></i></span>
+              <b>0.000%</b></div><div class="gap-line highs"><span>HiGHS</span>
+              <span aria-hidden="true"><i style="width:11.602%"></i></span>
+              <b>0.116%</b></div></div><div><b>10 种资源</b> · v54 最优 0/6
+          <div class="gap-line v53"><span>v53</span>
+              <span aria-hidden="true"><i style="width:96.095%"></i></span>
+              <b>0.961%</b></div><div class="gap-line v54"><span>v54</span>
+              <span aria-hidden="true"><i style="width:36.842%"></i></span>
+              <b>0.368%</b></div><div class="gap-line highs"><span>HiGHS</span>
+              <span aria-hidden="true"><i style="width:61.093%"></i></span>
+              <b>0.611%</b></div></div>
+        </div>
+        <table aria-label="达标题数要求两次运行均成功">
+          <thead><tr><th scope="col">指标</th><th scope="col">v53</th>
+            <th scope="col">v54</th><th scope="col">HiGHS</th></tr></thead>
+          <tbody><tr><th scope="row">达到参考值</th><td>3/12</td><td>12/12</td><td>9/12</td></tr><tr><th scope="row">差距 ≤ 1%</th><td>10/12</td><td>12/12</td><td>11/12</td></tr><tr><th scope="row">最优</th><td>0/12</td><td>6/12</td><td>4/12</td></tr><tr><th scope="row">平均差距</th><td>0.751%</td><td>0.184%</td><td>0.363%</td></tr><tr><th scope="row">耗时中位数</th><td>5.58 s</td><td>4.16 s</td><td>8.73 s</td></tr></tbody>
+        </table>
+      </div>
+      <p><b>方案收益对比 HiGHS，3 胜、9 平、0 负。</b> v54 比 v53 收紧了全部 12 道题的收益上界。两版 CLI 均使用 <code>--adaptive</code> 并精确复验证书，HiGHS 按数值容差报告。公开参考值来自可行方案。</p>
+      <p><b>10 种资源的 6 题均未证明最优。</b> v54 差距最大的是 mknapcb4-4，收益 22,772，可证上限 22,941，仍差 169。本组只测一种题型，每题 100 个二元变量。默认保留 v43。</p>
+      <p>另给 HiGHS 整整 10 秒内部求解时间，数值最优仍为 4/12，平均差距缩至 0.343%。
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v54/reserve.zh-CN.md">时限复测 ↗</a></p>
+      <p><a href="../rsi-v54/external.csv">12 道逐题结果 ↓</a> ·
+        <a href="../rsi-v54/ablation.csv">6 道开发题 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v54/README.zh-CN.md">算法与证据 ↗</a></p>
+    </div>
 <div class="box" id="adaptive-study">
       <div class="kicker">RSI v44–v53 · OR-Library · 25 道新增公开题 · 2 × 10 s</div>
       <h3>最优题数 &nbsp; <span><strong>v53 19/25</strong> · HiGHS 22/25</span></h3>
