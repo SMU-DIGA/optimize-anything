@@ -157,6 +157,7 @@ pub(super) fn run(
     let mut files = std::collections::BTreeMap::from(modules!(
         advance.worker,
         advance.check,
+        advance.model56,
         advance.exact56,
         advance.cover56,
         advance.cuts,

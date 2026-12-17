@@ -5,7 +5,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/rsi'))
-from milp import model
+from advance import model56 as model
+from milp import model as archived
 
 
 SAMPLE = b"""NAME sample
@@ -28,6 +29,12 @@ ENDATA
 
 
 class BoundedReader(unittest.TestCase):
+    def test_vintage_reader_uses_original_language(self):
+        with self.assertRaises(ValueError):
+            archived.parse(SAMPLE)
+        plain = SAMPLE.replace(b'x .000000', b'x').replace(b'y 1.000000', b'y')
+        self.assertEqual(archived.parse(plain), model.parse(plain))
+
     def test_exact_boundary_and_named_bound_placeholders(self):
         p = model.parse(SAMPLE, limits=(2, 1, 1))
         plain = SAMPLE.replace(b'x .000000', b'x').replace(b'y 1.000000', b'y')

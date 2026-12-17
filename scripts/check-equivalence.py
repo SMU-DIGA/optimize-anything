@@ -25,6 +25,7 @@ SOURCES = (
     'tools/rsi/advance/batch55.py',
     'crates/optimize-cli/src/cover56.rs',
     'tools/rsi/milp/model.py',
+    'tools/rsi/advance/model56.py',
     'tools/rsi/advance/check.py',
     'tools/rsi/advance/cover56.py',
     'tools/rsi/advance/search56.py',

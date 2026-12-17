@@ -19,12 +19,13 @@ from pathlib import Path
 import re
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from . import final_catalog, final_runner, mip
 from .peers import ROOT, digest, require
 
 sys.path.insert(0, str(ROOT/'tools/rsi'))
-from advance import check, cover56
+from advance import check, cover56, model56
 from lp16.reader import original
 from milp import crosscheck, model
 
@@ -51,25 +52,11 @@ def shapes():
     return out
 
 
-def parse55(raw):
-    # In unbounded mode the only syntax added since beab597 is a redundant
-    # fourth field on named FR and BV records. Reject it as v55 did.
-    p = model.parse(raw)
-    start = raw.find(b'\nBOUNDS')
-    if start >= 0:
-        for line in raw[start:].splitlines():
-            fields = line.split()
-            if (len(fields) >= 4 and fields[0] in (b'FR', b'BV')
-                    and not any(f.startswith(b'$') for f in fields[:4])):
-                raise ValueError('Invalid bound entry')
-    return p
-
-
 def read55(raw):
-    """Reproduce beab597's reader without loading or executing historical code."""
+    """Run the archived parser with the limits and fallback rules of beab597."""
     require(0 < len(raw) <= OLD_SIZE, 'Expected an uncompressed MPS of at most 16 MiB')
     try:
-        p = parse55(raw)
+        p = model.parse(raw)
     except ValueError:
         header = raw.split(b'\n', 1)[0]
         require(not re.search(rb'\b(MAX\w*|OBJNAME|OBJSENSE)\b', header.upper()),
@@ -77,7 +64,7 @@ def read55(raw):
         fixed = original(raw)
         if fixed == raw:
             raise
-        p = parse55(fixed)
+        p = model.parse(fixed)
         require(not any(p['integer']), 'Ambiguous fixed-width integer model')
     columns = 8192 if any(p['integer']) else 16384
     require(len(p['cost']) <= columns and len(p['rows']) <= 16384
@@ -90,12 +77,13 @@ def attempt(row, key, reader, raw):
     try:
         p = reader(raw)
     except ValueError as exc:
-        message = str(exc)
+        # Record the reason independently of the parser's line prefix.
+        message = re.sub(r'^MPS line [0-9]+: ', '', str(exc))
         if message.startswith('Expected an uncompressed MPS'):
             category = 'byte_limit'
         elif message == 'Sparse dimension or nonzero limit exceeded':
             category = 'dimension_limit'
-        elif isinstance(exc, model.SizeLimit):
+        elif isinstance(exc, model56.SizeLimit):
             category = 'record_limit'
         else:
             category = 'format'
@@ -148,16 +136,19 @@ def inspect(item, path, shape):
     p = attempt(row, 'v56', check.read, raw)
     if p is None:
         return row
-    # Fixed-label fallback in check.read is continuous only. An integer
-    # input is always the direct original parse used by crosscheck.
+    # Fixed-label fallback in check.read is continuous only.
     require(any(p['integer']), 'Unexpected continuous MIPLIB model ' + item['name'])
     cover = cover56.eligible(p)
     row.update(parsed_columns=len(p['cost']), parsed_rows=len(p['rows']),
                parsed_nnz=sum(len(a) for _, a, _ in p['rows']),
                exact_cover=int(cover), cover_le128=int(cover and len(p['rows']) <= 128))
     del p
+    # The archived checker binds its old parser at import time. Inject the
+    # production reader for this single-process diagnostic. It reparses the
+    # original bytes and HiGHS reads those same bytes independently.
     try:
-        crosscheck.check_model(raw)
+        with patch.object(crosscheck, 'parse', check.read):
+            crosscheck.check_model(raw)
         row['highs_read'] = 'agree'
     except ValueError as exc:
         row.update(highs_read='unconfirmed', highs_detail=str(exc))

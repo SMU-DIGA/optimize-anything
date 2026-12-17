@@ -5,7 +5,8 @@ import json
 import re
 
 from lp16.reader import original
-from milp import model, check17
+from milp import check17
+from advance import model56 as model
 from advance.exact56 import bound, objective
 from milp.verify import decode, require
 
