@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from . import benchmarks, problems, scorecard, vision
+from . import benchmarks, scorecard, vision
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
@@ -133,6 +133,7 @@ def render(lang, rounds, comparison, upcoming, dashboard):
     plan = resource(t('plan.md', 'plan.zh-CN.md'))
     lead = f'''<div class="progress-story oa-lead">
     {vision.render(lang, resource)}
+    {vision.proof(lang, resource)}
     {vision.solver_updates(lang, resource, latest)}
   </div>'''
     grid = ''.join(f'<path d="M{40+92*i} 22V214M40 {214-48*i}H424"/>' for i in range(5))
@@ -157,8 +158,7 @@ def render(lang, rounds, comparison, upcoming, dashboard):
       </div>
       {vision.demo(lang)}
     </div>
-    {vision.pillars(lang, resource)}
-    {problems.families(lang)}
+    {vision.storyline(lang)}
   </div>
   <div class="content">
     {lead}
@@ -166,10 +166,10 @@ def render(lang, rounds, comparison, upcoming, dashboard):
       <div class="start-grid">
         <div>
           <div class="section-heading">
-            <div class="eyebrow">{t('Try it', '试用')}</div>
-            <h2>{t('How do we know this plan is optimal?', '怎么知道生产计划已经最优？')}</h2>
-            <p>{t('A factory can make four tonnes a day. A earns ¥3,000 per tonne and needs two machine hours. B earns ¥2,000 and needs one hour. Vary the hours to see the best mix.',
-                  '工厂每天最多生产 4 吨。甲产品每吨利润 3,000 元，占用机器 2 小时。乙产品每吨利润 2,000 元，占用 1 小时。调整工时，看看最优产量如何变化。')}</p>
+            <div class="eyebrow oa-chapter"><b aria-hidden="true">▶</b>{t('Try it', '试用')}</div>
+            <h2>{t('Try it here, then run it locally', '先在网页上试，再到本机运行')}</h2>
+            <p>{t('Take a production plan. A factory can make four tonnes a day. A earns ¥3,000 per tonne and needs two machine hours. B earns ¥2,000 and needs one hour. Vary the hours to see the best mix.',
+                  '以生产计划为例。工厂每天最多生产 4 吨。甲产品每吨利润 3,000 元，占用机器 2 小时。乙产品每吨利润 2,000 元，占用 1 小时。调整工时，看看最优产量如何变化。')}</p>
             <p>{t('Adding the two constraints gives a profit ceiling of', '把两条约束相加，得到利润上限')}
               <strong id="ceiling">¥9,000</strong>{t('. The plan reaches it, proving optimality.', '。图中的方案达到这个上限，因此是最优解。')}</p>
           </div>

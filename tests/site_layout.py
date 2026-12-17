@@ -29,9 +29,9 @@ MEASURE = """() => {
     const range = document.createRange();
     for (const el of document.querySelectorAll(
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
-        '.oa-goals h3, .oa-goals p, .oa-step h3, .oa-plan h4, #project-choices label, #choice-result, ' +
-        '.oa-plan-heading, .oa-return, .oa-feeds, .oa-demo li > *, .oa-math code, .oa-group h3, .oa-group p, ' +
-        '.oa-group-head > *, .oa-status, .oa-release, .problem-list li span, .oa-guarantees li > *, ' +
+        '.oa-say-grid p, .oa-step h3, .oa-plan h4, #project-choices label, #choice-result, ' +
+        '.oa-plan-heading, .oa-return, .oa-feeds, .oa-demo li > *, .oa-math code, .oa-storyline h2, .oa-storyline li > *, ' +
+        '.oa-cycle span, .oa-chapter, .oa-status, .problem-head > *, .problem-list li span, .oa-guarantees li > *, ' +
         '.oa-path h3, .oa-path p, .oa-invite > :not(.oa-line), .oa-choices span, .oa-line span, ' +
         '.oa-page-title > *, .oa-local h3, .oa-local p, .oa-local pre, ' +
         '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
@@ -91,7 +91,14 @@ def check_home_navigation(page):
         # The interactive example sits beside the last heading on wide screens.
         expected = ('#quickstart', '#example') if section == 'quickstart' else ('#' + section,)
         assert alternate.get_attribute('href').endswith(expected), alternate.get_attribute('href')
-
+    # Each step of the storyline opens the chapter with the same number.
+    steps = page.locator('.oa-storyline h3 a')
+    assert steps.count() == 3
+    for i in range(3):
+        steps.nth(i).click()
+        page.wait_for_function(
+            "n => [...document.querySelectorAll('.oa-chapter b')].find(b => b.textContent === n)"
+            ".closest('section').getBoundingClientRect().top < 160", arg=str(i + 1))
 
 def check_site_navigation(page):
     """Every page lists the same pages, marks itself and reaches its translation."""

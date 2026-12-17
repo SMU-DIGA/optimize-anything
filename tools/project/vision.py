@@ -1,16 +1,10 @@
-"""Show what sets the project apart with a real knapsack and the proposed contribution workflow."""
+"""Tell the project as one story in three steps, with a real knapsack and the proposed contribution workflow."""
 import json
 from pathlib import Path
 
-ICONS = {
-    'speak': '<rect x="12" y="3.5" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4.5M11 28.5h10"/>',
-    'route': '''<path d="M7 16h21M12 16c6 0 5-9 11-9h5M12 16c6 0 5 9 11 9h5"/>
-        <circle cx="5" cy="16" r="2.5" class="dot"/>''',
-    'proof': '<path d="M16 3l11 4v8c0 7-4.5 11.5-11 14C9.5 26.5 5 22 5 15V7Z"/><path d="M11 15.5l4 4 6.5-8" class="mark"/>',
-    'loop': '<path d="M26.5 16a10.5 10.5 0 1 1-3.2-7.5M27 4v5.5h-5.5"/><circle cx="16" cy="16" r="2.5" class="dot"/>',
-    'merge': '''<path d="M8 10v12M24 15c0 6-16 1-16 7"/>
-        <circle cx="8" cy="7" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="8" cy="25" r="3" class="dot"/>''',
-}
+from . import problems
+
+MICROPHONE = '<rect x="12" y="3.5" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4.5M11 28.5h10"/>'
 WAVE = (4, 9, 13, 7, 11, 5, 12, 8, 3, 10, 6)
 
 
@@ -39,7 +33,7 @@ def demo(lang):
       <figcaption id="demo-title">{t('Example · from one sentence to a proof', '示例 · 从一句话到一份证明')}</figcaption>
       <ol>
         <li class="oa-say">
-          <span class="oa-tag"><svg aria-hidden="true" viewBox="0 0 32 32" width="17" height="17">{ICONS['speak']}</svg>{t('You say', '你说')}
+          <span class="oa-tag"><svg aria-hidden="true" viewBox="0 0 32 32" width="17" height="17">{MICROPHONE}</svg>{t('You say', '你说')}
             <svg class="oa-wave" aria-hidden="true" viewBox="0 0 42 14" width="42" height="14">{bars}</svg></span>
           <p>{t('“I have a budget of 5. A, B and C cost 2, 3 and 4. They return 6, 10 and 12. Which should I fund?”',
                 '“我有 5 万元。A、B、C 三个项目要花 2、3、4 万元，收益 6、10、12 万元。怎么选收益最高？”')}</p>
@@ -63,85 +57,92 @@ def demo(lang):
     </figure>'''
 
 
-def pillars(lang, resource):
-    """Five features in two groups. Each states what works today."""
+def steps(lang):
+    """The storyline and the three chapters below it share these names and numbers."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    ready, draft, planned = 'ready', 'draft', 'planned'
-    groups = [
-        ('use', t('Everyday use', '日常使用'), 'vision', t('Walk through an example', '看完整示例'), [
-            ('speak', t('Say it. Get a model.', '说出来就能建模'),
-             t('Speak or type. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm.',
-               '语音或文字都可以。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。'),
-             draft, t('Prototype', '已有原型')),
-            ('route', t('No solver to choose', '不用选求解器'),
-             t('The system recognizes the structure and picks the algorithm. Linear, integer and combinatorial problems share one entry point.',
-               '系统识别问题结构，自动选择算法。线性、整数和组合问题走同一个入口。'),
-             ready, t('Available · small scale', '已可用 · 规模有限')),
-            ('proof', t('Answers come with proof', '答案附带证明'),
-             t('A proof of optimality, or a bound on the remaining gap. Combinatorial problems aim for at least a guarantee backed by theory. Anyone can verify the certificate.',
-               '证明最优，或给出差距上限。组合优化的目标同样是至少给出有理论保证的质量界。证书可以独立复验。'),
-             ready, t('Available · small scale', '已可用 · 规模有限')),
-        ]),
-        ('improve', t('When a problem is hard', '遇到难题'), 'solver-updates', t('See how it works', '看改进流程'), [
-            ('loop', t('Bring your own model', '接入自己的模型，改进算法'),
-             t('Connect your own model and run recursive self-improvement (RSI). It proposes new algorithms and proofs for your problem. A fixed checker judges them.',
-               '接上你自己的模型，运行递归自我改进（RSI）。它为你的难题提出新算法和证明，由固定的检查器验收。'),
-             planned, t('Planned', '规划中')),
-            ('merge', t('Better algorithms are shared', '好算法，社区共享'),
-             t('When a new algorithm is verifiably better, you are asked whether to contribute it. With your consent it enters the development version. Maintainers decide what reaches stable.',
-               '新算法确实更好时，系统会问你是否愿意贡献。同意后进入开发版，由维护者决定是否合入稳定版。'),
-             planned, t('Planned', '规划中')),
-        ]),
+    return [
+        ('say', 'vision', 'draft', t('Prototype', '已有原型'), t('Say the problem', '说出问题'),
+         t('Speak or type. The assistant drafts the model and picks the algorithm. You need no modeling skills and no solver to choose.',
+           '语音或文字都可以。助手整理成数学模型并自动选择算法，你不用懂建模，也不用选求解器。')),
+        ('proof', 'guarantees', 'ready', t('Available · small scale', '已可用 · 规模有限'),
+         t('Get an answer with proof', '拿到答案和证明'),
+         t('A proof of optimality, or a bound on the remaining gap. Combinatorial problems aim for at least a guarantee backed by theory. Anyone can verify the certificate.',
+           '证明最优，或给出差距上限。组合优化至少要给出有理论保证的质量界。证书可以独立复验。')),
+        ('improve', 'solver-updates', 'planned', t('Planned', '规划中'),
+         t('Hard problems improve the solver', '难题让求解器变强'),
+         t('Connect your own model and improve the algorithm with RSI. When it is verifiably better, you decide whether to contribute it. Maintainers decide what reaches the stable version.',
+           '接入自己的模型，用 RSI 改进算法。确实更好时，由你决定是否贡献给社区，维护者决定是否合入稳定版。')),
     ]
-    blocks = ''.join(f'''<div class="oa-group oa-group-{key}">
-        <div class="oa-group-head"><h2>{label}</h2><a href="#{anchor}">{more} <span aria-hidden="true">↓</span></a></div>
-        <ul>{''.join(f"""<li id="feature-{icon}">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30">{ICONS[icon]}</svg>
-          <h3>{title}</h3><p>{body}</p><span class="oa-status oa-{state}">{status}</span>
-        </li>""" for icon, title, body, state, status in features)}</ul>
-      </div>''' for key, label, anchor, more, features in groups)
-    guide = resource(t('guide.md#first-run', 'guide.zh-CN.md#首次运行'))
-    return f'''<div class="oa-pillars" id="highlights">{blocks}</div>
-    <p class="oa-release">{t(f'The solver and the RSI tools are planned to ship together. Each works on its own. Today you can try the <a href="{guide}">command-line prototype</a>.',
-        f'求解器和 RSI 工具计划配套发布，两者可以单独使用。今天可以试用<a href="{guide}">命令行原型</a>。')}</p>'''
+
+
+def chapter(lang, number):
+    name = steps(lang)[number - 1][4]
+    return f'<span class="oa-index oa-chapter"><b aria-hidden="true">{number}</b>{name}</span>'
+
+
+def storyline(lang):
+    """The whole method at a glance: three steps and the way back to the first."""
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    items = ''.join(f'''<li id="step-{key}">
+          <h3><a href="#{anchor}">{title} <span aria-hidden="true">↓</span></a></h3>
+          <p>{body}</p><span class="oa-status oa-{state}">{status}</span>
+        </li>''' for key, anchor, state, status, title, body in steps(lang))
+    cycle = t('Upgrade, and your next solve uses the improved algorithm',
+              '升级到新的稳定版，下一次求解就用上改进后的算法')
+    return f'''<div class="oa-storyline" id="highlights">
+      <div class="oa-storyline-head">
+        <p class="kicker">{t('How it works', '我们的方法')}</p>
+        <h2>{t('Three steps, one loop', '三步，一个闭环')}</h2>
+      </div>
+      <ol>{items}</ol>
+      <p class="oa-cycle"><span>{cycle}</span></p>
+    </div>'''
 
 
 def render(lang, resource):
+    """Step 1. The request, the confirmed model and the six families behind one entry point."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
     plan = resource(t('plan.md#from-a-spoken-request-to-a-proof', 'plan.zh-CN.md#从一句话到一份证明'))
     voice = resource(t('guide.md#dictation', 'guide.zh-CN.md#口述需求'))
-    proof = resource(t('formal-verification.en.md', 'formal-verification.md'))
     choices = ''.join(f'''<label><input type="checkbox" value="{cost}" data-return="{value}"{' checked' if name in ('A', 'B') else ''}>
           <strong>{name}</strong> {t(f'Cost {cost} · Return {value}', f'花费 {cost} · 收益 {value}')}</label>'''
                       for name, cost, value in knapsack())
+    return f'''<section id="vision" aria-labelledby="vision-title">
+      {chapter(lang, 1)}
+      <h2 id="vision-title">{t('Say the problem. The assistant does the rest.', '说出问题，其余交给助手')}</h2>
+      <div class="oa-say-grid">
+        <div>
+          <p>{t('Describe what you need by voice or text. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm. The system recognizes the structure and picks the algorithm, so you never choose a solver. When a condition changes, edit it and solve again. The installed solver stays as it is.',
+                '用语音或文字描述需求。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。系统识别问题结构并自动选择算法，全程不用选求解器。条件变了，修改后重新求解即可，不会改动已安装的求解器。')}</p>
+          <p class="oa-now"><span>{t('Today', '现状')}</span>{t(f'Type, or <a href="{voice}">dictate</a> with Codex. Conversational modeling needs a model service. The CLI already picks the algorithm, and the certificate can be <a href="{plan}">verified offline</a>.',
+              f'可打字，或用 Codex <a href="{voice}">转写语音</a>。对话建模需接入模型服务。命令行已能自动选算法，证书可以<a href="{plan}">离线复验</a>。')}</p>
+        </div>
+        <fieldset id="project-choices" disabled>
+          <legend>{t('Try the opening example · Budget 5', '用开头的例子试试 · 预算 5 万元')}</legend>
+          <div>{choices}</div>
+          <output id="choice-result" aria-live="polite">{t('Cost 5 · Return 16 · Proven optimal', '花费 5 万元 · 收益 16 万元 · 已证明最优')}</output>
+        </fieldset>
+      </div>
+      {problems.families(lang)}
+    </section>'''
 
-    goals = [
-        (t('Describe the decision', '说出你的需求'),
-         t('“I have a budget of 5. A, B and C cost 2, 3 and 4. They return 6, 10 and 12. Which projects should I fund?”',
-           '“我有 5 万元。A、B、C 三个项目要花 2、3、4 万元，预计收益分别是 6、10、12 万元。怎么选收益最高？”'),
-         t(f'<a href="{voice}">Dictate</a> with Codex or type. Review the draft before sending it for modeling.',
-           f'可打字或用 Codex <a href="{voice}">转写语音</a>。先核对草稿，再提交建模。')),
-        (t('Confirm the model', '核对数学模型'),
-         t('Can a project be partially funded? You confirm each is all or nothing, at most once. The assistant shows the goal of maximizing return and the spending cap of 5.',
-           '“能只投一部分吗？”你确认每项只能全投或不投，最多一次。助手把目标写成总收益最大，约束是花费不超过 5 万元。'),
-         t('A modeling service can ask follow-up questions. You check the numbers, units and rules.',
-           '对话建模需接入模型服务。数字、单位和规则由你确认。')),
-        (t('Check the answer', '拿到方案和证明'),
-         t('Fund A and B. They cost 5 and return 16. Every project returns three times its cost, plus one extra unit for B. No selection within budget can beat 3 × 5 + 1 = 16.',
-           '选 A 和 B，花 5 万元，预计收益 16 万元。收益是总花费的 3 倍，选 B 再多 1 万元。方案达到上界 3 × 5 + 1 = 16，已证明最优。'),
-         t(f'The CLI picks the algorithm. <a href="{plan}">Verify this certificate offline</a> without repeating the search.',
-           f'命令行自动选算法。可<a href="{plan}">离线复验证书</a>，无需重跑搜索。')),
-    ]
-    cards = ''.join(f'''<article><b aria-hidden="true">0{i}</b><h3>{title}</h3><p>{body}</p>
-          <p class="oa-now"><span>{t('Today', '现状')}</span>{today}</p></article>''' for i, (title, body, today) in enumerate(goals, 1))
+
+def proof(lang, resource):
+    """Step 2. What each answer can claim, from a proof of optimality down to no claim."""
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    scope = resource(t('formal-verification.en.md', 'formal-verification.md'))
     levels = [
         ('optimal', t('Proven optimal', '已证明最优'),
          t('The plan reaches a verified bound. Nothing better exists.', '方案达到经过核验的界，不存在更好的方案。'),
-         t('Project choice · return 16 = upper bound 16', '项目组合 · 收益 16 = 上界 16')),
+         t('Project choice · return 16 = bound 3 × 5 + 1 = 16', '项目组合 · 收益 16 = 上界 3 × 5 + 1 = 16')),
         ('gap', t('Proven gap', '已证差距上限'),
          t('Not yet proven optimal, but the remaining improvement is bounded.', '还没证明最优，但知道最多还能改进多少。'),
          t('A 105 km route · every valid route is at least 100 km · at most 5 km left to save',
@@ -155,30 +156,20 @@ def render(lang, resource):
     ]
     ladder = ''.join(f'<li class="oa-g-{key}"><b>{title}</b><p>{body}</p><small>{note}</small></li>'
                      for key, title, body, note in levels)
-    return f'''<section id="vision" aria-labelledby="vision-title">
-      <span class="oa-index">{t('01A / Using the assistant', '01A / 用户怎么用')}</span>
-      <h2 id="vision-title">{t('Which projects should I fund?', '预算有限，选哪些项目？')}</h2>
-      <p>{t('You work with the assistant. Review the requirements and check the result. You can change a constraint and solve again without choosing an algorithm or changing the installed solver.',
-            '你只需和助手核对需求、查看方案和证明。条件变了，修改后重新求解即可。全程无需选择算法，也不会改动已安装的求解器。')}</p>
-      <div class="oa-goals">{cards}</div>
-      <fieldset id="project-choices" disabled>
-        <legend>{t('Try a different selection · Budget 5', '试选其他组合 · 预算 5 万元')}</legend>
-        <div>{choices}</div>
-        <output id="choice-result" aria-live="polite">{t('Cost 5 · Return 16 · Proven optimal', '花费 5 万元 · 收益 16 万元 · 已证明最优')}</output>
-      </fieldset>
-      <div class="oa-guarantees" id="guarantees">
-        <h3>{t('Every answer states how much has been proven', '每个答案都写明证明到了哪一步')}</h3>
-        <p>{t('Combinatorial problems are no exception. The goal is a proof of optimality, or at least a quality guarantee that is backed by theory and can be verified.',
-              '组合优化也不例外。目标是证明最优，至少给出有理论保证、可以核验的质量界。')}</p>
-        <ul>{ladder}</ul>
-      </div>
+    return f'''<section id="guarantees" aria-labelledby="guarantees-title">
+      {chapter(lang, 2)}
+      <h2 id="guarantees-title">{t('Every answer states how much has been proven', '每个答案都写明证明到了哪一步')}</h2>
+      <p>{t('Each answer carries a certificate that anyone can verify offline on another machine, without repeating the search or trusting the solver. Combinatorial problems are no exception. The goal is a proof of optimality, or at least a quality guarantee that is backed by theory and can be verified.',
+            '答案附带证书，任何人都能在另一台机器上离线复验，不用重跑搜索，也不必相信求解过程。组合优化也不例外。目标是证明最优，至少给出有理论保证、可以核验的质量界。')}</p>
+      <ul class="oa-guarantees">{ladder}</ul>
       <p class="oa-foot">{t('A proof applies to the confirmed model. It cannot promise that real returns match the forecast. An approximation algorithm must state its theorem and assumptions, and the problem must be shown to meet them.',
            '证明适用于你确认的模型，不保证实际收益符合预测。若使用有理论保证的近似算法，要列出定理和适用前提，并核实本题满足这些前提。')}
-        <a href="{proof}">{t('What do the proofs cover?', '证明覆盖哪些范围？')} ↗</a></p>
+        <a href="{scope}">{t('What do the proofs cover?', '证明覆盖哪些范围？')} ↗</a></p>
     </section>'''
 
 
 def solver_updates(lang, resource, rounds):
+    """Step 3. A private experiment on one hard problem, then the shared path to a stable version."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -199,7 +190,7 @@ def solver_updates(lang, resource, rounds):
     experiment = ''.join(f'<li><h3>{title}</h3><p>{body}</p></li>' for title, body in path)
     marks = ''.join(f'<span class="oa-at-{key}"><b>{value}</b><small>{label}</small></span>' for key, value, label in [
         ('bound', 100, t('Proven bound', '已证下界')), ('new', 102, t('New', '新算法')), ('old', 105, t('Before', '原算法'))])
-    steps = [
+    stages = [
         ('dev', t('Development version', '进入开发版'),
          t('Team proposals and approved contributions first become development candidates. Each is frozen and compared with the original solver under the same limits. Only people who opt in run it.',
            '团队提出的算法和用户授权的贡献，都先成为开发版候选。固定候选代码和原版，在相同预算下对照。只有主动试用的人才会运行它。')),
@@ -213,10 +204,11 @@ def solver_updates(lang, resource, rounds):
          t('Install the new version to use the change. Existing installations keep working. Saved proofs still refer to the original problems.',
            '安装新版本后，后续求解才会用到新算法。未升级的用户继续使用原版，旧证书仍对应原题。')),
     ]
+    # The private experiment has three steps. The shared pipeline continues the count.
     loop = ''.join(f'''<div class="oa-step oa-{key}" role="listitem"><small>{i}</small><h3>{title}</h3><p>{body}</p></div>'''
-                   for i, (key, title, body) in enumerate(steps, 1))
+                   for i, (key, title, body) in enumerate(stages, len(path) + 1))
     return f'''<section id="solver-updates" aria-labelledby="solver-updates-title">
-      <span class="oa-index">{t('01B / Hard problems and community', '01B / 难题与社区共建')}</span>
+      {chapter(lang, 3)}
       <h2 id="solver-updates-title">{t('Hard problem? Connect your own model and improve the algorithm.', '遇到难题？接入自己的模型，改进算法')}</h2>
       <p>{t('Recursive self-improvement (RSI) lets a model propose new algorithms and proofs for a hard problem. A fixed checker judges them. Experiments start separately. Solving a problem never starts one or submits anything to the community.',
            '递归自我改进（RSI）让模型针对难题提出新算法和证明，再由固定的检查器验收。实验需要单独启动。日常求解不会启动实验，也不会把你的问题发到社区。')}</p>
@@ -244,7 +236,7 @@ def solver_updates(lang, resource, rounds):
             f'开发版候选有两个来源。团队用同一套 RSI 在公开基准上持续研发，已进行到第 {rounds} 轮。用户自愿贡献的入口仍在规划中。')}
           <a href="#progress">{t('See the research rounds', '查看逐轮实验')} ↓</a></p>
         <div class="oa-loop" role="list" aria-labelledby="loop-title">{loop}</div>
-        <p class="oa-return">{t(f'Today, <a href="{rsi}">RSI runs from source</a>. Source users <a href="{install}">rebuild or reinstall</a> to upgrade. A joint release of the solver and optional RSI tools is planned. <a href="#next">Milestones ↓</a>',
-            f'目前 <a href="{rsi}">RSI 从源码运行</a>，源码用户通过<a href="{install}">重新构建或安装</a>升级。求解器与可选 RSI 工具的配套发布仍在规划中。<a href="#next">查看里程碑 ↓</a>')}</p>
+        <p class="oa-return">{t(f'Today, <a href="{rsi}">RSI runs from source</a>. Source users <a href="{install}">rebuild or reinstall</a> to upgrade. The solver and the optional RSI tools are planned to ship together, and each works on its own. <a href="#next">Milestones ↓</a>',
+            f'目前 <a href="{rsi}">RSI 从源码运行</a>，源码用户通过<a href="{install}">重新构建或安装</a>升级。求解器和可选的 RSI 工具计划配套发布，两者可以单独使用。<a href="#next">查看里程碑 ↓</a>')}</p>
       </div>
     </section>'''

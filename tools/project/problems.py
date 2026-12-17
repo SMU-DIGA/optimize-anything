@@ -40,7 +40,10 @@ def families(lang):
           <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">{DIAGRAMS[key]}</svg>
           <span><strong>{title}</strong><small>{example}</small></span>
         </li>''' for key, title, example in groups)
-    return f'''<section class="problem-list" id="problems" aria-labelledby="problems-title">
-      <h2 id="problems-title">{t('Research scope · problems we aim to solve', '研究范围 · 我们希望覆盖的经典场景')}</h2>
+    return f'''<div class="problem-list" id="problems" role="group" aria-labelledby="problems-title">
+      <div class="problem-head">
+        <h3 id="problems-title"><span>{t('Research scope', '研究范围')}</span>{t('One entry point, with six problem families as the goal', '一个入口，目标覆盖六类问题')}</h3>
+        <a href="#scorecard">{t('Where each family stands today', '各类问题今天做到哪一步')} ↓</a>
+      </div>
       <ul>{items}</ul>
-    </section>'''
+    </div>'''

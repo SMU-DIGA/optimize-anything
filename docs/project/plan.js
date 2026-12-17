@@ -123,7 +123,7 @@
         const rect = node.getBoundingClientRect();
         if (rect.top <= threshold && rect.bottom > threshold) reading = node.id;
       }
-      if (scrollY < 60) reading = location.hash === '#problems' ? 'problems' : '';
+      if (scrollY < 60) reading = '';
       scheduled = false;
     }
     function schedule() {

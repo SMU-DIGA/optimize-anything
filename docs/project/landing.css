@@ -7,7 +7,7 @@
 [hidden] {display:none!important}
 body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .mast {position:sticky;top:0;z-index:5;background:#fffefa;border-bottom:1px solid var(--line)}
-.mast-inner,.opening,.content,.oa-pillars,.oa-release,.problem-list,.oa-page-title {width:var(--width);margin-inline:auto;padding-inline:0}
+.mast-inner,.opening,.content,.oa-storyline,.oa-page-title {width:var(--width);margin-inline:auto;padding-inline:0}
 .mast-inner,.wordmark,.mast nav,.actions,.repo,.manual {display:flex;align-items:center}
 .mast-inner {min-height:76px;gap:24px}
 .mast a,.manual {text-decoration:none;color:var(--ink)}
@@ -84,36 +84,49 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .oa-demo li:nth-child(3) {animation-delay:.9s}
 }
 
-/* Five features. The label under each says what already works. */
-.oa-pillars {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:30px clamp(26px,3.4vw,48px);padding-top:clamp(4px,1vw,12px)}
-.oa-group {border-top:2px solid var(--green);min-width:0}
-.oa-group-head {display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;padding:12px 0 4px}
-.oa-group-head h2 {font-size:1.06rem;letter-spacing:-.01em;color:var(--green)}
-.oa-group-head a {font-size:.875rem;font-weight:600;text-decoration:none;white-space:nowrap}
-.oa-group-head a:hover {text-decoration:underline}
-.oa-group ul {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px clamp(18px,2vw,28px);list-style:none;margin:0;padding:0}
-.oa-group-improve ul {grid-template-columns:repeat(2,minmax(0,1fr))}
-.oa-group li {display:flex;flex-direction:column;align-items:flex-start;padding-top:12px;min-width:0}
-.oa-group svg {flex:none;fill:none;stroke:var(--green);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.oa-group .dot {fill:#f0a34f;stroke:#fbfaf5;stroke-width:1.2}
-.oa-group .mark {stroke:#d9892f;stroke-width:2.2}
-.oa-group h3 {margin:10px 0 6px;font-size:1.09rem;letter-spacing:-.015em;line-height:1.35}
-.oa-group p {font-size:.92rem;line-height:1.6;color:var(--muted);text-wrap:pretty}
-.oa-status {margin-top:auto;font-size:.78rem;font-weight:650;line-height:1.5;padding:1px 8px;border-radius:5px;transform:translateY(12px);margin-bottom:12px}
+/* The method in three numbered steps and the way back to the first.
+   The chapters below carry the same numbers. */
+.oa-storyline {--gap:clamp(28px,4.4vw,64px);padding-block:clamp(24px,2.8vw,36px) clamp(44px,4.2vw,56px);border-top:1px solid var(--line)}
+.oa-storyline-head {display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px}
+.oa-storyline-head h2 {font-size:clamp(1.45rem,2.4vw,1.95rem);letter-spacing:-.03em;line-height:1.3}
+.oa-storyline ol {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);list-style:none;margin:26px 0 0;padding:0;counter-reset:story}
+.oa-storyline li {position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding-top:60px;counter-increment:story}
+.oa-storyline li::before,.oa-chapter b {border-radius:50%;background:var(--green);color:#fff;text-align:center;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.oa-storyline li::before {content:counter(story);position:absolute;top:0;left:0;width:44px;height:44px;font:650 1.15rem/44px var(--mono)}
+/* An arrow from each number to the next. */
+.oa-storyline li:not(:last-child)::after {
+  content:"";position:absolute;top:15px;left:58px;right:calc(14px - var(--gap));height:14px;
+  background:linear-gradient(#a9c4bc,#a9c4bc) 0 50%/calc(100% - 3px) 2px no-repeat,
+    conic-gradient(from 225deg at 100% 50%,#a9c4bc 90deg,#0000 0) 100% 50%/9px 14px no-repeat
+}
+.oa-storyline h3 {font-size:clamp(1.22rem,1.75vw,1.45rem);letter-spacing:-.02em;line-height:1.35}
+.oa-storyline h3 a {color:var(--ink);text-decoration:none}
+.oa-storyline h3 a:hover {color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.oa-storyline h3 span {color:var(--green);font-weight:500}
+.oa-storyline li p {order:1;margin-top:12px;font-size:1rem;line-height:1.65;color:var(--muted);text-wrap:pretty}
+.oa-status {margin-top:9px;font-size:.8125rem;font-weight:650;line-height:1.5;padding:2px 9px;border-radius:5px}
 .oa-ready {background:#dcefe7;color:#00594a}
 .oa-draft {background:#fbe9d2;color:#7a4a12}
 .oa-planned {border:1px dashed #9db3ad;color:var(--muted)}
-.oa-release {margin-top:22px;font-size:.92rem;color:var(--muted)}
-.oa-release a {font-weight:600}
+/* The return path runs under the steps, from the third number back to the first. */
+.oa-cycle {position:relative;box-sizing:border-box;height:34px;margin:20px 0 0 21px;width:calc((100% - 2*var(--gap))/3*2 + 2*var(--gap));border:2px solid #a9c4bc;border-top:0;border-radius:0 0 18px 18px}
+.oa-cycle::before {content:"";position:absolute;left:-8px;top:-3px;width:14px;height:9px;background:conic-gradient(from 135deg at 50% 0,#a9c4bc 90deg,#0000 0)}
+.oa-cycle span {position:absolute;left:50%;bottom:-1px;transform:translate(-50%,50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 56px);padding:0 16px;background:#fbfaf5;font-size:.95rem;font-weight:620;line-height:1.5;color:var(--green);text-align:center;text-wrap:balance}
 
-.problem-list {margin-top:clamp(24px,2.8vw,36px);padding:16px 0 clamp(24px,2.8vw,36px);border-top:1px solid var(--line)}
-.problem-list h2 {font:600 .763rem/1.5 var(--mono);letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
-.problem-list ul {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 18px;list-style:none;margin:12px 0 0;padding:0}
-.problem-list li {display:flex;gap:10px;align-items:flex-start;line-height:1.35;min-width:0}
-.problem-list svg {flex:none;width:26px;height:26px;fill:none;stroke:var(--green);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.problem-list .dot {fill:#f0a34f;stroke:#fbfaf5;stroke-width:1}
-.problem-list strong {display:block;font-size:.875rem;letter-spacing:-.005em;font-weight:620}
-.problem-list small {display:block;margin-top:2px;color:var(--muted);font-size:.8125rem}
+/* Six families behind one entry point, inside the first chapter. */
+.problem-list {margin-top:clamp(26px,3vw,38px);padding-top:clamp(20px,2.2vw,28px);border-top:1px solid var(--line)}
+.problem-head {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 24px}
+.progress-story .problem-head h3 {font-size:19px}
+.problem-head h3 span {margin-right:12px;padding:2px 8px;border:1px dashed #9db3ad;border-radius:5px;font-size:13px;font-weight:650;color:var(--muted);white-space:nowrap;vertical-align:2px}
+.problem-head a {font-size:15px;white-space:nowrap}
+.problem-list ul {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 18px;list-style:none;margin:18px 0 0;padding:0}
+.progress-story .problem-list li {display:flex;gap:10px;align-items:flex-start;line-height:1.35;min-width:0;padding:0;border:0}
+.progress-story .problem-list li::before {content:none}
+.problem-list svg {flex:none;width:28px;height:28px;fill:none;stroke:var(--green);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.problem-list .dot {fill:#f0a34f;stroke:#fff;stroke-width:1}
+.progress-story .problem-list li span {color:var(--ink)}
+.problem-list strong {display:block;font-size:15px;letter-spacing:-.005em;font-weight:620}
+.problem-list small {display:block;margin-top:2px;color:var(--muted);font-size:13.5px}
 .progress-story>section {padding:clamp(32px,3.2vw,50px) 0}
 .progress-story .oa-proof {padding:11px 0}
 .progress-story a.oa-row:hover {text-decoration:none}
@@ -219,7 +232,6 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .oa-local pre {margin:0;padding:18px 22px;border-radius:14px;background:#0d3934;color:#e6f4ee;font:500 .84rem/1.9 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .oa-local pre:focus-visible {outline:3px solid #c18628;outline-offset:3px}
 @media(max-width:1100px) {
-  .oa-pillars {grid-template-columns:minmax(0,1fr)}
   .problem-list ul {grid-template-columns:repeat(3,minmax(0,1fr))}
   .mast-inner {gap:14px}
   .mast nav {gap:14px}
@@ -243,12 +255,19 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 @media(max-width:760px) {
   .oa-local {grid-template-columns:minmax(0,1fr)}
   .oa-local pre {padding:14px 16px;font-size:.78rem}
-  .oa-group ul,.oa-group-improve ul {grid-template-columns:minmax(0,1fr);gap:0}
-  .oa-group li {display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:14px;padding:14px 0;border-top:1px solid var(--line)}
-  .oa-group li:first-child {border-top:0;padding-top:8px}
-  .oa-group li>:not(svg) {grid-column:2}
-  .oa-group h3 {margin:0 0 4px}
-  .oa-status {justify-self:start;transform:none;margin:8px 0 0}
+  /* Stack the steps. The arrows run down the left edge. */
+  .oa-storyline ol {grid-template-columns:minmax(0,1fr);gap:0;margin-top:20px}
+  .oa-storyline li {padding:0 0 26px 60px}
+  .oa-storyline li:last-child {padding-bottom:0}
+  .oa-storyline li:not(:last-child)::after {
+    top:50px;bottom:6px;left:15px;right:auto;width:14px;height:auto;
+    background:linear-gradient(#a9c4bc,#a9c4bc) 50% 0/2px calc(100% - 3px) no-repeat,
+      conic-gradient(from 315deg at 50% 100%,#a9c4bc 90deg,#0000 0) 50% 100%/14px 9px no-repeat
+  }
+  .oa-storyline h3 {padding-top:6px}
+  .oa-cycle {height:auto;width:auto;margin:22px 0 0;padding:12px 0 0 60px;border:0;border-top:1px solid var(--line);border-radius:0}
+  .oa-cycle::before {content:"↺";left:11px;top:9px;width:auto;height:auto;background:none;color:var(--green);font-size:1.35rem;font-weight:700;line-height:1.4}
+  .oa-cycle span {position:static;display:block;transform:none;width:auto;max-width:none;padding:0;text-align:left;line-height:1.6}
   .oa-demo {max-width:560px;width:100%;margin-inline:auto}
   .opening,.start-grid {grid-template-columns:100%;gap:24px}
   .progress-story .oa-row.oa-proof {padding:10px 0;row-gap:5px}
@@ -310,25 +329,23 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .progress-story .oa-plan li {grid-template-columns:26px minmax(0,1fr); gap:12px}
   .progress-story .oa-plan .oa-goal {grid-column:2}
 }
-/* Goals, the improvement loop and the evaluation scorecard. */
-.progress-story .oa-goals {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin-top:30px}
-.progress-story .oa-goals article {display:flex; flex-direction:column; border-top:2px solid var(--accent); padding-top:14px}
-.progress-story .oa-goals b {font:600 15px/1.6 var(--mono); color:var(--accent)}
-.progress-story .oa-goals h3 {font-size:20px; margin:2px 0 8px}
-.progress-story .oa-goals p {font-size:15.5px}
-.progress-story .oa-goals .oa-now {margin-top:auto; padding-top:14px; font-size:14.5px; color:var(--dark)}
+/* Chapters, the improvement loop and the evaluation scorecard. */
+.oa-index.oa-chapter,.eyebrow.oa-chapter {display:flex; align-items:center; gap:12px; font-family:inherit; font-size:15.5px; font-weight:650; line-height:1.4; letter-spacing:.01em; text-transform:none}
+.oa-chapter b {flex:none; width:34px; height:34px; font:650 16px/34px var(--mono)}
+.eyebrow.oa-chapter b {box-sizing:border-box; border:1.5px solid var(--green); background:none; color:var(--green); font-size:14px; line-height:31px}
+.progress-story>section>.oa-chapter+h2 {margin-top:16px}
+.progress-story .oa-say-grid {display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); gap:clamp(28px,4.4vw,60px); align-items:start}
+.progress-story .oa-say-grid p:not([class]) {font-size:clamp(1rem,1.3vw,1.0625rem); line-height:1.7}
+.progress-story .oa-say-grid .oa-now {margin-top:14px; font-size:14.5px; color:var(--dark)}
 .progress-story .oa-now span {display:inline-block; margin-right:8px; padding:0 7px; border-radius:4px; background:#fbe9d2; color:#7a4a12; font-size:12.5px; font-weight:650}
-#project-choices {margin:24px 0 0; min-width:0; border:1px solid var(--rule); border-radius:10px; padding:10px 18px 16px}
-#project-choices legend {font-weight:650; padding:0 6px}
+#project-choices {margin:0; min-width:0; border:1px solid var(--rule); border-radius:12px; padding:10px 20px 18px; background:var(--light)}
+#project-choices legend {font-weight:650; padding:0 8px; background:#fff; border:1px solid var(--rule); border-radius:6px}
 #project-choices div {display:flex; flex-wrap:wrap; gap:4px 28px}
 #project-choices label {display:flex; align-items:center; gap:8px; min-height:42px; cursor:pointer; font-size:15px}
 #project-choices input {accent-color:var(--accent); width:18px; height:18px; margin:0}
 #choice-result {display:block; margin-top:6px; color:var(--accent); font-weight:600; text-wrap:balance}
 #choice-result[data-state="over"] {color:#994521}
-.progress-story .oa-guarantees {margin-top:34px}
-.progress-story .oa-guarantees h3 {font-size:21px}
-.progress-story .oa-guarantees>p {margin-top:6px; font-size:16px}
-.progress-story .oa-guarantees ul {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; list-style:none; margin:18px 0 0; padding:0; background:var(--rule); border:1px solid var(--rule); border-radius:12px; overflow:hidden}
+.progress-story .oa-guarantees {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1px; list-style:none; margin:24px 0 0; padding:0; background:var(--rule); border:1px solid var(--rule); border-radius:12px; overflow:hidden}
 .progress-story .oa-guarantees li {display:flex; flex-direction:column; gap:0; padding:16px 18px 17px; border:0; background:#fff}
 .progress-story .oa-guarantees li::before {content:none}
 .progress-story .oa-guarantees .oa-g-optimal {background:var(--light)}
@@ -429,16 +446,15 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .progress-story .oa-step:nth-child(2)::after {display:none}
 }
 @media (max-width:920px) {
-  .progress-story .oa-guarantees ul {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .progress-story .oa-guarantees {grid-template-columns:repeat(2,minmax(0,1fr))}
   .progress-story .oa-hard {grid-template-columns:minmax(0,1fr); gap:26px}
   .progress-story .oa-invite {max-width:560px}
-  .progress-story .oa-goals {grid-template-columns:1fr; gap:22px}
-  .progress-story .oa-goals .oa-now {padding-top:10px}
+  .progress-story .oa-say-grid {grid-template-columns:minmax(0,1fr); gap:24px}
   .progress-story .oa-feedback {grid-template-columns:1fr; gap:26px}
   .progress-story .oa-feedback-intro {grid-row:auto}
 }
 @media (max-width:520px) {
-  .progress-story .oa-guarantees ul {grid-template-columns:minmax(0,1fr)}
+  .progress-story .oa-guarantees {grid-template-columns:minmax(0,1fr)}
   .progress-story .oa-path li,.progress-story .oa-hard .oa-now {padding-left:44px}
   .progress-story .oa-loop {grid-template-columns:1fr; gap:26px}
   .progress-story .oa-step:not(:last-child)::after {content:"↓"; display:block; right:auto; left:50%; top:auto; bottom:-25px; transform:translateX(-50%)}

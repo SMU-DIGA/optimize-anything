@@ -25,7 +25,7 @@ LOCAL_PAGES = {HOMEPAGES[0]: tuple(f'docs/project/{stem}.html' for stem in STEMS
                HOMEPAGES[1]: tuple(f'docs/project/{stem}.zh-CN.html' for stem in STEMS)}
 SITE_PAGES = {'index.html': tuple(f'{stem}.html' for stem in STEMS),
               'zh.html': ('zh.html', *(f'{stem}.zh.html' for stem in STEMS[1:]))}
-SECTIONS = (['problems', 'vision', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
+SECTIONS = (['vision', 'guarantees', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
             ['progress'], ['gap'], ['next'])
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
@@ -170,7 +170,7 @@ class PublicDocs(unittest.TestCase):
             for asset in ('dashboard.css', 'dashboard.js', 'summary.json', 'models.csv'):
                 self.assertIn('docs/comparison/' + asset, links)
             self.assertIn('class="button primary" href="#vision"', text)
-            actions = text.split('class="actions"', 1)[1].split('id="problems"', 1)[0]
+            actions = text.split('class="actions"', 1)[1].split('id="highlights"', 1)[0]
             self.assertTrue({'#vision', '#solver-updates', '#quickstart'} <= Page(actions).links)
             self.assertIn(f'href="{SITE_PAGES[home][3]}#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
@@ -694,18 +694,23 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual([[unescape(s) for s in re.findall(r'<(?:h4|p|small)>([^<]+)<', body)]
                               for _, body in rows], expected)
         vision = content.split('id="vision"', 1)[1].split('</section>', 1)[0]
-        self.assertIn('3 × 5 + 1 = 16', vision)
         self.assertIn('choice-result', Page(vision).ids)
-        self.assertEqual(re.findall(r'<li class="oa-g-(\w+)">', vision), ['optimal', 'gap', 'infeasible', 'open'])
-        # The opening shows the same knapsack and names what already works.
+        proof = content.split('id="guarantees"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('3 × 5 + 1 = 16', proof)
+        self.assertEqual(re.findall(r'<li class="oa-g-(\w+)">', proof), ['optimal', 'gap', 'infeasible', 'open'])
+        # The opening shows the same knapsack. Three steps tell the whole story and name what already works.
         cover = content.split('class="cover"', 1)[1].split('id="vision"', 1)[0]
         demo = cover.split('id="demo"', 1)[1].split('</figure>', 1)[0]
         for token in ('6a + 10b + 12c', '2a + 3b + 4c ≤ 5', '3 × 5 + 1 = 16'):
             self.assertIn(token, demo)
-        self.assertEqual(re.findall(r'<li id="feature-(\w+)">.*?class="oa-status oa-(\w+)"', cover, re.S),
-                         [('speak', 'draft'), ('route', 'ready'), ('proof', 'ready'),
-                          ('loop', 'planned'), ('merge', 'planned')])
-        self.assertLess(cover.index('id="highlights"'), cover.index('id="problems"'))
+        story = cover.split('id="highlights"', 1)[1]
+        steps = re.findall(r'<li id="step-(\w+)">\s*<h3><a href="#([\w-]+)">([^<]+?) <span.*?class="oa-status oa-(\w+)"', story, re.S)
+        self.assertEqual([(key, anchor, state) for key, anchor, _, state in steps],
+                         [('say', 'vision', 'draft'), ('proof', 'guarantees', 'ready'),
+                          ('improve', 'solver-updates', 'planned')])
+        # Each chapter repeats the number and the name of its step, in the same order.
+        chapters = re.findall(r'<section id="([\w-]+)"[^>]*>\s*<span class="oa-index oa-chapter"><b aria-hidden="true">(\d)</b>([^<]+)</span>', content)
+        self.assertEqual(chapters, [(anchor, str(i), title) for i, (_, anchor, title, _) in enumerate(steps, 1)])
         updates = content.split('id="solver-updates"', 1)[1].split('</section>', 1)[0]
         self.assertTrue({'team-research', 'private-experiments'} <= Page(updates).ids)
         # The mock invitation keeps private use first and submits nothing by itself.
@@ -718,7 +723,9 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(re.findall(r'class="oa-step oa-(\w+)"', updates),
                          ['dev', 'check', 'stable', 'install'])
         self.assertTrue({SITE_PAGES[name][2] + '#progress', SITE_PAGES[name][4] + '#next'} <= Page(updates).links)
-        overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
+        # The six families sit in the first chapter and lead to the scorecard.
+        overview = vision.split('id="problems"', 1)[1]
+        self.assertIn(SITE_PAGES[name][1] + '#scorecard', Page(overview).links)
         groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
         self.assertEqual([key for key, _ in groups],
                          ['linear', 'integer', 'convex', 'nonconvex', 'combinatorial', 'blackbox'])
