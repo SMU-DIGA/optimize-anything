@@ -187,14 +187,15 @@ def batch_core():
     return data
 
 
-def miplib(previous='v55', current='v56'):
+def miplib(previous='v55', current='v56', tier='quick'):
     """Compare default CLIs on the frozen track and use the newer paired HiGHS run."""
     folder = DIRECTORY.parent / 'benchmarks/final'
     protocol = json.loads((folder / 'protocol.json').read_bytes())
     track, limits = protocol['tracks']['milp'], protocol['mps']
     n = track['models']
-    # Version comparisons use the archived quick runs, not the limit for final reports.
+    # Comparisons through v57 use the archived quick runs. Later rounds use the final limit.
     quick = limits['tiers']['quick']
+    wall = limits['tiers'][tier]
     if (n != 240 or track['suites'] != {'miplib2017': n}
             or limits['engines'] != ['oa', 'highs']
             or (limits['repeats'], quick, limits['threads']) != (2, 10, 1)):
@@ -207,7 +208,7 @@ def miplib(previous='v55', current='v56'):
         if (data['protocol'] != protocol['version'] or meta['track'] != 'milp'
                 or meta['population_sha256'] != track['population_sha256'] or meta['cli_flags'] != []
                 or any(meta[k] != limits[k] for k in ('repeats', 'threads', 'highs', 'queues'))
-                or meta['wall_seconds'] != quick
+                or meta['wall_seconds'] != wall or (tier == 'standard') != (meta.get('tier') == 'standard')
                 or data['models'] != n or data['trials'] != 2 * n * limits['repeats']
                 or set(results) != set(limits['engines']) or data['suites'] != {'miplib2017': results}
                 or type(data['review_required']) is not bool):
@@ -231,19 +232,20 @@ def miplib_status(t, data):
         'Full MILP track', '混合整数规划全量终评')
 
 
-def _miplib_row(t, report, previous, current, title):
-    data = miplib(previous, current)
+def _miplib_row(t, report, previous, current, title, tier='quick'):
+    data = miplib(previous, current, tier)
     n = data['models']
     baseline = previous.split('-')[0]
-    version = current[1:]
+    label = current.split('-')[0]
+    version = label[1:]
     old, new, peer = (data[k]['feasible'] for k in (previous, current, 'highs'))
     loss = ' class="oa-loss"' if new < old else ''
     return f'''<div class="oa-row oa-proof oa-labels">
         <h3>{t('MIPLIB 2017 · Feasible in both runs', 'MIPLIB 2017 · 两次均有可行解')}
-        <small class="oa-compact-note">{baseline} → {current} · {t('Change', '增量')} · HiGHS</small></h3>
-        <span>{baseline} → {current}</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+        <small class="oa-compact-note">{baseline} → {label} · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>{baseline} → {label}</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
       <a class="oa-row oa-proof" data-round="{version}" href="{report}#round-{version}">
-        <span class="oa-version">{current}</span><span><b>{title}</b>
+        <span class="oa-version">{label}</span><span><b>{title}</b>
         <small>{miplib_status(t, data)} · {t(
             f'{data[current]["bounded"]} finite bounds and {data[current]["optimal"]} verified optima',
             f'{data[current]["bounded"]} 题有有限下界，{data[current]["optimal"]} 题证明最优')}</small></span>
@@ -254,7 +256,7 @@ def _miplib_row(t, report, previous, current, title):
         <span aria-hidden="true">↗</span></a>'''
 
 
-def _miplib_table(t, previous, current, data):
+def _miplib_table(t, previous, current, data, seconds=10):
     n = data['models']
     rows = []
     for key, label in (
@@ -266,9 +268,9 @@ def _miplib_table(t, previous, current, data):
             ('unresolved', t('Unresolved', '未判定'))):
         cells = ''.join(f'<td>{data[engine][key]}/{n}</td>' for engine in (previous, current, 'highs'))
         rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
-    return f'''<div class="table-wrap"><table id="{current}-comparison">
-        <thead><tr><th scope="col">{t('MIPLIB 2017 · 2 × 10 s', 'MIPLIB 2017 · 2 × 10 秒')}</th>
-        <th scope="col">{previous.split("-")[0]}</th><th scope="col">{current}</th><th scope="col">HiGHS</th></tr></thead>
+    return f'''<div class="table-wrap"><table id="{current.split("-")[0]}-comparison">
+        <thead><tr><th scope="col">{t(f'MIPLIB 2017 · 2 × {seconds} s', f'MIPLIB 2017 · 2 × {seconds} 秒')}</th>
+        <th scope="col">{previous.split("-")[0]}</th><th scope="col">{current.split("-")[0]}</th><th scope="col">HiGHS</th></tr></thead>
         <tbody>{''.join(rows)}</tbody>
       </table></div>'''
 
