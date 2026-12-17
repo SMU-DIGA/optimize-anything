@@ -64,8 +64,8 @@ def steps(lang):
 
     return [
         ('say', 'vision', 'draft', t('Prototype', '已有原型'), t('Say the problem', '说出问题'),
-         t('Speak or type. The assistant drafts the model and picks the algorithm. You need no modeling skills and no solver to choose.',
-           '语音或文字都可以。助手整理成数学模型并自动选择算法，你不用懂建模，也不用选求解器。')),
+         t('Speak or type. One entry point serves six families of optimization problems. The assistant drafts the model and picks the algorithm, so you never choose a solver.',
+           '语音或文字都可以。一个入口面向六类优化问题，助手整理成数学模型并自动选择算法，你不用懂建模，也不用选求解器。')),
         ('proof', 'guarantees', 'ready', t('Available · small scale', '已可用 · 规模有限'),
          t('Get an answer with proof', '拿到答案和证明'),
          t('A proof of optimality, or a bound on the remaining gap. Combinatorial problems aim for at least a guarantee backed by theory. Anyone can verify the certificate.',
@@ -104,7 +104,7 @@ def storyline(lang):
 
 
 def render(lang, resource):
-    """Step 1. The request, the confirmed model and the six families behind one entry point."""
+    """Step 1. Six problem families behind one entry point, then how a request becomes a confirmed model."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -116,10 +116,14 @@ def render(lang, resource):
     return f'''<section id="vision" aria-labelledby="vision-title">
       {chapter(lang, 1)}
       <h2 id="vision-title">{t('Say the problem. The assistant does the rest.', '说出问题，其余交给助手')}</h2>
+      <p class="oa-scope">{t('You do not need to know which kind of problem you have, and you never choose a solver. One entry point serves the six families below. The system recognizes the structure and picks the algorithm.',
+            '不用先分辨问题属于哪一类，也不用选求解器。同一个入口面向下面六类优化问题，系统识别问题结构并自动选择算法。')}</p>
+      {problems.families(lang, resource)}
       <div class="oa-say-grid">
         <div>
-          <p>{t('Describe what you need by voice or text. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm. The system recognizes the structure and picks the algorithm, so you never choose a solver. When a condition changes, edit it and solve again. The installed solver stays as it is.',
-                '用语音或文字描述需求。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。系统识别问题结构并自动选择算法，全程不用选求解器。条件变了，修改后重新求解即可，不会改动已安装的求解器。')}</p>
+          <h3>{t('After you speak', '说完之后，助手做什么')}</h3>
+          <p>{t('Describe what you need by voice or text. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm. When a condition changes, edit it and solve again. The installed solver stays as it is.',
+                '用语音或文字描述需求。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。条件变了，修改后重新求解即可，不会改动已安装的求解器。')}</p>
           <p class="oa-now"><span>{t('Today', '现状')}</span>{t(f'Type, or <a href="{voice}">dictate</a> with Codex. Conversational modeling needs a model service. The CLI already picks the algorithm, and the certificate can be <a href="{plan}">verified offline</a>.',
               f'可打字，或用 Codex <a href="{voice}">转写语音</a>。对话建模需接入模型服务。命令行已能自动选算法，证书可以<a href="{plan}">离线复验</a>。')}</p>
         </div>
@@ -129,7 +133,6 @@ def render(lang, resource):
           <output id="choice-result" aria-live="polite">{t('Cost 5 · Return 16 · Proven optimal', '花费 5 万元 · 收益 16 万元 · 已证明最优')}</output>
         </fieldset>
       </div>
-      {problems.families(lang)}
     </section>'''
 
 

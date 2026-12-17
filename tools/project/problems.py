@@ -1,4 +1,4 @@
-"""One example for each research direction."""
+"""Six problem families behind one entry point: what you might ask, and what the solver handles today."""
 
 # The small diagrams distinguish model structure from application examples.
 DIAGRAMS = {
@@ -24,26 +24,46 @@ DIAGRAMS = {
 }
 
 
-def families(lang):
+def families(lang, resource):
     def t(en, zh):
         return en if lang == 'en' else zh
 
+    # The last field names what `oa solve` accepts today. Black-box methods exist only in the RSI lab.
     groups = [
-        ('linear', t('Linear programming', '线性规划'), t('Production planning', '生产计划')),
-        ('integer', t('Mixed-integer programming', '混合整数规划'), t('Facility location', '设施选址')),
-        ('convex', t('Convex optimization', '凸优化'), t('Portfolio allocation', '投资组合配置')),
-        ('nonconvex', t('Nonconvex optimization', '非凸优化'), t('Engineering design', '工程设计')),
-        ('combinatorial', t('Combinatorial optimization', '组合优化'), t('Job scheduling', '任务调度')),
-        ('blackbox', t('Black-box optimization', '黑盒优化'), t('Simulation tuning', '仿真调参')),
+        ('linear', t('Linear programming', '线性规划'),
+         t('How much of each product should we make, and where should it ship?', '每种产品生产多少、运往哪里，利润最高？'),
+         t('continuous linear models', '连续线性模型')),
+        ('integer', t('Mixed-integer programming', '混合整数规划'),
+         t('Which warehouses should open? Which projects fit the budget?', '启用哪些仓库？预算内选哪些项目？'),
+         t('mixed-integer linear models', '混合整数线性模型')),
+        ('convex', t('Convex optimization', '凸优化'),
+         t('How should we split resources when costs are quadratic?', '成本是二次函数时，资源怎么分配？'),
+         t('convex quadratic programs', '凸二次规划')),
+        ('nonconvex', t('Nonconvex optimization', '非凸优化'),
+         t('Which settings cost the least when there are several local minima?', '存在多个局部最优时，哪组参数成本最低？'),
+         t('bounded polynomials', '有界多项式')),
+        ('combinatorial', t('Combinatorial optimization', '组合优化'),
+         t('Which items, assignments or routes should we choose?', '物品怎么选、任务怎么分、路线怎么走？'),
+         t('knapsack, assignment, TSP and vehicle routing', '背包、指派、旅行商、车辆路径')),
+        ('blackbox', t('Black-box optimization', '黑盒优化'),
+         t('How do we tune the parameters when every simulation is expensive?', '每次仿真都很昂贵，参数怎么调？'), None),
     ]
-    items = ''.join(f'''<li id="family-{key}">
+    ready, later = t('Solvable today', '今天可解'), t('In research', '研究中')
+    pending = t('not in the solver yet', '尚未接入求解器')
+    items = ''.join(f'''<li id="family-{key}"{'' if today else ' class="oa-later"'}>
           <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">{DIAGRAMS[key]}</svg>
-          <span><strong>{title}</strong><small>{example}</small></span>
-        </li>''' for key, title, example in groups)
+          <strong>{title}</strong><p>{t('“', '“')}{question}{t('”', '”')}</p>
+          <small><b>{ready if today else later}</b>{today or pending}</small>
+        </li>''' for key, title, question, today in groups)
+    limits = resource(t('guide.md#examples-and-practical-limits', 'guide.zh-CN.md#示例与实际限制'))
+    solvable = sum(bool(today) for *_, today in groups)
+    count = t(('zero', 'one', 'two', 'three', 'four', 'five', 'six')[solvable], '零一二三四五六'[solvable])
     return f'''<div class="problem-list" id="problems" role="group" aria-labelledby="problems-title">
       <div class="problem-head">
-        <h3 id="problems-title"><span>{t('Research scope', '研究范围')}</span>{t('One entry point, with six problem families as the goal', '一个入口，目标覆盖六类问题')}</h3>
+        <h3 id="problems-title">{t('Six families of optimization problems, one entry point', '六类优化问题，一个入口')}</h3>
         <a href="#scorecard">{t('Where each family stands today', '各类问题今天做到哪一步')} ↓</a>
       </div>
       <ul>{items}</ul>
+      <p class="oa-foot">{t(f'The command line already solves the first {count} and exports a certificate for each answer, at limited scale. <a href="{limits}">See the limits ↗</a> Black-box optimization is still evaluated in the lab.',
+           f'前{count}类今天已能在命令行求解并导出证书，规模有限，<a href="{limits}">上限见使用指南 ↗</a>。黑盒优化还在实验室评测。')}</p>
     </div>'''

@@ -76,7 +76,7 @@
       </div>
       <ol><li id="step-say">
           <h3><a href="#vision">Say the problem <span aria-hidden="true">↓</span></a></h3>
-          <p>Speak or type. The assistant drafts the model and picks the algorithm. You need no modeling skills and no solver to choose.</p><span class="oa-status oa-draft">Prototype</span>
+          <p>Speak or type. One entry point serves six families of optimization problems. The assistant drafts the model and picks the algorithm, so you never choose a solver.</p><span class="oa-status oa-draft">Prototype</span>
         </li><li id="step-proof">
           <h3><a href="#guarantees">Get an answer with proof <span aria-hidden="true">↓</span></a></h3>
           <p>A proof of optimality, or a bound on the remaining gap. Combinatorial problems aim for at least a guarantee backed by theory. Anyone can verify the certificate.</p><span class="oa-status oa-ready">Available · small scale</span>
@@ -92,9 +92,56 @@
     <section id="vision" aria-labelledby="vision-title">
       <span class="oa-index oa-chapter"><b aria-hidden="true">1</b>Say the problem</span>
       <h2 id="vision-title">Say the problem. The assistant does the rest.</h2>
+      <p class="oa-scope">You do not need to know which kind of problem you have, and you never choose a solver. One entry point serves the six families below. The system recognizes the structure and picks the algorithm.</p>
+      <div class="problem-list" id="problems" role="group" aria-labelledby="problems-title">
+      <div class="problem-head">
+        <h3 id="problems-title">Six families of optimization problems, one entry point</h3>
+        <a href="evaluation.html#scorecard">Where each family stands today →</a>
+      </div>
+      <ul><li id="family-linear">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
+        <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
+        <circle cx="17" cy="22" r="2.5" class="dot"/></svg>
+          <strong>Linear programming</strong><p>“How much of each product should we make, and where should it ship?”</p>
+          <small><b>Solvable today</b>continuous linear models</small>
+        </li><li id="family-integer">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M6 6l21 19"/>
+        <path d="M10 10v13h14" stroke-dasharray="2 3"/>
+        <path d="M10 10v.01M10 17v.01M10 24v.01M17 17v.01M17 24v.01M24 24v.01" stroke-width="3.8"/>
+        <circle cx="17" cy="17" r="2.5" class="dot"/></svg>
+          <strong>Mixed-integer programming</strong><p>“Which warehouses should open? Which projects fit the budget?”</p>
+          <small><b>Solvable today</b>mixed-integer linear models</small>
+        </li><li id="family-convex">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g transform="rotate(-35 16 16)">
+        <ellipse cx="16" cy="16" rx="15" ry="10"/><ellipse cx="16" cy="16" rx="9" ry="6"/>
+        </g><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
+          <strong>Convex optimization</strong><p>“How should we split resources when costs are quadratic?”</p>
+          <small><b>Solvable today</b>convex quadratic programs</small>
+        </li><li id="family-nonconvex">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 6c2 22 7 23 12 10S24 33 30 5"/>
+        <circle cx="8.5" cy="23.2" r="2.5" class="dot"/></svg>
+          <strong>Nonconvex optimization</strong><p>“Which settings cost the least when there are several local minima?”</p>
+          <small><b>Solvable today</b>bounded polynomials</small>
+        </li><li id="family-combinatorial">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M7 6l18 10M7 16 25 6M7 26h18"/>
+        <g fill="#103d36"><circle cx="7" cy="6" r="2.8"/><circle cx="7" cy="16" r="2.8"/>
+        <circle cx="7" cy="26" r="2.8"/><circle cx="25" cy="6" r="2.8"/>
+        <circle cx="25" cy="16" r="2.8" class="dot"/><circle cx="25" cy="26" r="2.8"/></g></svg>
+          <strong>Combinatorial optimization</strong><p>“Which items, assignments or routes should we choose?”</p>
+          <small><b>Solvable today</b>knapsack, assignment, TSP and vehicle routing</small>
+        </li><li id="family-blackbox" class="oa-later">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M3 9q4 22 15 7t11-9" stroke-dasharray="2 3"/>
+        <circle cx="4" cy="12" r="2"/><circle cx="10" cy="20" r="2.5" class="dot"/>
+        <circle cx="19" cy="15" r="2"/><circle cx="26" cy="7" r="2"/></svg>
+          <strong>Black-box optimization</strong><p>“How do we tune the parameters when every simulation is expensive?”</p>
+          <small><b>In research</b>not in the solver yet</small>
+        </li></ul>
+      <p class="oa-foot">The command line already solves the first five and exports a certificate for each answer, at limited scale. <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#examples-and-practical-limits">See the limits ↗</a> Black-box optimization is still evaluated in the lab.</p>
+    </div>
       <div class="oa-say-grid">
         <div>
-          <p>Describe what you need by voice or text. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm. The system recognizes the structure and picks the algorithm, so you never choose a solver. When a condition changes, edit it and solve again. The installed solver stays as it is.</p>
+          <h3>After you speak</h3>
+          <p>Describe what you need by voice or text. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm. When a condition changes, edit it and solve again. The installed solver stays as it is.</p>
           <p class="oa-now"><span>Today</span>Type, or <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#dictation">dictate</a> with Codex. Conversational modeling needs a model service. The CLI already picks the algorithm, and the certificate can be <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#from-a-spoken-request-to-a-proof">verified offline</a>.</p>
         </div>
         <fieldset id="project-choices" disabled>
@@ -106,44 +153,6 @@
           <output id="choice-result" aria-live="polite">Cost 5 · Return 16 · Proven optimal</output>
         </fieldset>
       </div>
-      <div class="problem-list" id="problems" role="group" aria-labelledby="problems-title">
-      <div class="problem-head">
-        <h3 id="problems-title"><span>Research scope</span>One entry point, with six problem families as the goal</h3>
-        <a href="evaluation.html#scorecard">Where each family stands today →</a>
-      </div>
-      <ul><li id="family-linear">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
-        <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
-        <circle cx="17" cy="22" r="2.5" class="dot"/></svg>
-          <span><strong>Linear programming</strong><small>Production planning</small></span>
-        </li><li id="family-integer">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M6 6l21 19"/>
-        <path d="M10 10v13h14" stroke-dasharray="2 3"/>
-        <path d="M10 10v.01M10 17v.01M10 24v.01M17 17v.01M17 24v.01M24 24v.01" stroke-width="3.8"/>
-        <circle cx="17" cy="17" r="2.5" class="dot"/></svg>
-          <span><strong>Mixed-integer programming</strong><small>Facility location</small></span>
-        </li><li id="family-convex">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g transform="rotate(-35 16 16)">
-        <ellipse cx="16" cy="16" rx="15" ry="10"/><ellipse cx="16" cy="16" rx="9" ry="6"/>
-        </g><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
-          <span><strong>Convex optimization</strong><small>Portfolio allocation</small></span>
-        </li><li id="family-nonconvex">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 6c2 22 7 23 12 10S24 33 30 5"/>
-        <circle cx="8.5" cy="23.2" r="2.5" class="dot"/></svg>
-          <span><strong>Nonconvex optimization</strong><small>Engineering design</small></span>
-        </li><li id="family-combinatorial">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M7 6l18 10M7 16 25 6M7 26h18"/>
-        <g fill="#103d36"><circle cx="7" cy="6" r="2.8"/><circle cx="7" cy="16" r="2.8"/>
-        <circle cx="7" cy="26" r="2.8"/><circle cx="25" cy="6" r="2.8"/>
-        <circle cx="25" cy="16" r="2.8" class="dot"/><circle cx="25" cy="26" r="2.8"/></g></svg>
-          <span><strong>Combinatorial optimization</strong><small>Job scheduling</small></span>
-        </li><li id="family-blackbox">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M3 9q4 22 15 7t11-9" stroke-dasharray="2 3"/>
-        <circle cx="4" cy="12" r="2"/><circle cx="10" cy="20" r="2.5" class="dot"/>
-        <circle cx="19" cy="15" r="2"/><circle cx="26" cy="7" r="2"/></svg>
-          <span><strong>Black-box optimization</strong><small>Simulation tuning</small></span>
-        </li></ul>
-    </div>
     </section>
     <section id="guarantees" aria-labelledby="guarantees-title">
       <span class="oa-index oa-chapter"><b aria-hidden="true">2</b>Get an answer with proof</span>

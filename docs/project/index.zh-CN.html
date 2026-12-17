@@ -76,7 +76,7 @@
       </div>
       <ol><li id="step-say">
           <h3><a href="#vision">说出问题 <span aria-hidden="true">↓</span></a></h3>
-          <p>语音或文字都可以。助手整理成数学模型并自动选择算法，你不用懂建模，也不用选求解器。</p><span class="oa-status oa-draft">已有原型</span>
+          <p>语音或文字都可以。一个入口面向六类优化问题，助手整理成数学模型并自动选择算法，你不用懂建模，也不用选求解器。</p><span class="oa-status oa-draft">已有原型</span>
         </li><li id="step-proof">
           <h3><a href="#guarantees">拿到答案和证明 <span aria-hidden="true">↓</span></a></h3>
           <p>证明最优，或给出差距上限。组合优化至少要给出有理论保证的质量界。证书可以独立复验。</p><span class="oa-status oa-ready">已可用 · 规模有限</span>
@@ -92,9 +92,56 @@
     <section id="vision" aria-labelledby="vision-title">
       <span class="oa-index oa-chapter"><b aria-hidden="true">1</b>说出问题</span>
       <h2 id="vision-title">说出问题，其余交给助手</h2>
+      <p class="oa-scope">不用先分辨问题属于哪一类，也不用选求解器。同一个入口面向下面六类优化问题，系统识别问题结构并自动选择算法。</p>
+      <div class="problem-list" id="problems" role="group" aria-labelledby="problems-title">
+      <div class="problem-head">
+        <h3 id="problems-title">六类优化问题，一个入口</h3>
+        <a href="evaluation.zh-CN.html#scorecard">各类问题今天做到哪一步 →</a>
+      </div>
+      <ul><li id="family-linear">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
+        <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
+        <circle cx="17" cy="22" r="2.5" class="dot"/></svg>
+          <strong>线性规划</strong><p>“每种产品生产多少、运往哪里，利润最高？”</p>
+          <small><b>今天可解</b>连续线性模型</small>
+        </li><li id="family-integer">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M6 6l21 19"/>
+        <path d="M10 10v13h14" stroke-dasharray="2 3"/>
+        <path d="M10 10v.01M10 17v.01M10 24v.01M17 17v.01M17 24v.01M24 24v.01" stroke-width="3.8"/>
+        <circle cx="17" cy="17" r="2.5" class="dot"/></svg>
+          <strong>混合整数规划</strong><p>“启用哪些仓库？预算内选哪些项目？”</p>
+          <small><b>今天可解</b>混合整数线性模型</small>
+        </li><li id="family-convex">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g transform="rotate(-35 16 16)">
+        <ellipse cx="16" cy="16" rx="15" ry="10"/><ellipse cx="16" cy="16" rx="9" ry="6"/>
+        </g><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
+          <strong>凸优化</strong><p>“成本是二次函数时，资源怎么分配？”</p>
+          <small><b>今天可解</b>凸二次规划</small>
+        </li><li id="family-nonconvex">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 6c2 22 7 23 12 10S24 33 30 5"/>
+        <circle cx="8.5" cy="23.2" r="2.5" class="dot"/></svg>
+          <strong>非凸优化</strong><p>“存在多个局部最优时，哪组参数成本最低？”</p>
+          <small><b>今天可解</b>有界多项式</small>
+        </li><li id="family-combinatorial">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M7 6l18 10M7 16 25 6M7 26h18"/>
+        <g fill="#103d36"><circle cx="7" cy="6" r="2.8"/><circle cx="7" cy="16" r="2.8"/>
+        <circle cx="7" cy="26" r="2.8"/><circle cx="25" cy="6" r="2.8"/>
+        <circle cx="25" cy="16" r="2.8" class="dot"/><circle cx="25" cy="26" r="2.8"/></g></svg>
+          <strong>组合优化</strong><p>“物品怎么选、任务怎么分、路线怎么走？”</p>
+          <small><b>今天可解</b>背包、指派、旅行商、车辆路径</small>
+        </li><li id="family-blackbox" class="oa-later">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M3 9q4 22 15 7t11-9" stroke-dasharray="2 3"/>
+        <circle cx="4" cy="12" r="2"/><circle cx="10" cy="20" r="2.5" class="dot"/>
+        <circle cx="19" cy="15" r="2"/><circle cx="26" cy="7" r="2"/></svg>
+          <strong>黑盒优化</strong><p>“每次仿真都很昂贵，参数怎么调？”</p>
+          <small><b>研究中</b>尚未接入求解器</small>
+        </li></ul>
+      <p class="oa-foot">前五类今天已能在命令行求解并导出证书，规模有限，<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#示例与实际限制">上限见使用指南 ↗</a>。黑盒优化还在实验室评测。</p>
+    </div>
       <div class="oa-say-grid">
         <div>
-          <p>用语音或文字描述需求。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。系统识别问题结构并自动选择算法，全程不用选求解器。条件变了，修改后重新求解即可，不会改动已安装的求解器。</p>
+          <h3>说完之后，助手做什么</h3>
+          <p>用语音或文字描述需求。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。条件变了，修改后重新求解即可，不会改动已安装的求解器。</p>
           <p class="oa-now"><span>现状</span>可打字，或用 Codex <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#口述需求">转写语音</a>。对话建模需接入模型服务。命令行已能自动选算法，证书可以<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#从一句话到一份证明">离线复验</a>。</p>
         </div>
         <fieldset id="project-choices" disabled>
@@ -106,44 +153,6 @@
           <output id="choice-result" aria-live="polite">花费 5 万元 · 收益 16 万元 · 已证明最优</output>
         </fieldset>
       </div>
-      <div class="problem-list" id="problems" role="group" aria-labelledby="problems-title">
-      <div class="problem-head">
-        <h3 id="problems-title"><span>研究范围</span>一个入口，目标覆盖六类问题</h3>
-        <a href="evaluation.zh-CN.html#scorecard">各类问题今天做到哪一步 →</a>
-      </div>
-      <ul><li id="family-linear">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
-        <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
-        <circle cx="17" cy="22" r="2.5" class="dot"/></svg>
-          <span><strong>线性规划</strong><small>生产计划</small></span>
-        </li><li id="family-integer">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M6 6l21 19"/>
-        <path d="M10 10v13h14" stroke-dasharray="2 3"/>
-        <path d="M10 10v.01M10 17v.01M10 24v.01M17 17v.01M17 24v.01M24 24v.01" stroke-width="3.8"/>
-        <circle cx="17" cy="17" r="2.5" class="dot"/></svg>
-          <span><strong>混合整数规划</strong><small>设施选址</small></span>
-        </li><li id="family-convex">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><g transform="rotate(-35 16 16)">
-        <ellipse cx="16" cy="16" rx="15" ry="10"/><ellipse cx="16" cy="16" rx="9" ry="6"/>
-        </g><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
-          <span><strong>凸优化</strong><small>投资组合配置</small></span>
-        </li><li id="family-nonconvex">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M2 6c2 22 7 23 12 10S24 33 30 5"/>
-        <circle cx="8.5" cy="23.2" r="2.5" class="dot"/></svg>
-          <span><strong>非凸优化</strong><small>工程设计</small></span>
-        </li><li id="family-combinatorial">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M7 6l18 10M7 16 25 6M7 26h18"/>
-        <g fill="#103d36"><circle cx="7" cy="6" r="2.8"/><circle cx="7" cy="16" r="2.8"/>
-        <circle cx="7" cy="26" r="2.8"/><circle cx="25" cy="6" r="2.8"/>
-        <circle cx="25" cy="16" r="2.8" class="dot"/><circle cx="25" cy="26" r="2.8"/></g></svg>
-          <span><strong>组合优化</strong><small>任务调度</small></span>
-        </li><li id="family-blackbox">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M3 9q4 22 15 7t11-9" stroke-dasharray="2 3"/>
-        <circle cx="4" cy="12" r="2"/><circle cx="10" cy="20" r="2.5" class="dot"/>
-        <circle cx="19" cy="15" r="2"/><circle cx="26" cy="7" r="2"/></svg>
-          <span><strong>黑盒优化</strong><small>仿真调参</small></span>
-        </li></ul>
-    </div>
     </section>
     <section id="guarantees" aria-labelledby="guarantees-title">
       <span class="oa-index oa-chapter"><b aria-hidden="true">2</b>拿到答案和证明</span>

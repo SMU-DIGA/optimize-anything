@@ -31,7 +31,7 @@ MEASURE = """() => {
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
         '.oa-say-grid p, .oa-step h3, .oa-plan h4, #project-choices label, #choice-result, ' +
         '.oa-plan-heading, .oa-return, .oa-feeds, .oa-demo li > *, .oa-math code, .oa-storyline h2, .oa-storyline li > *, ' +
-        '.oa-cycle span, .oa-chapter, .oa-status, .problem-head > *, .problem-list li span, .oa-guarantees li > *, ' +
+        '.oa-cycle span, .oa-chapter, .oa-status, .problem-head > *, .problem-list li > *, .problem-list .oa-foot, .oa-scope, .oa-say-grid h3, .oa-guarantees li > *, ' +
         '.oa-path h3, .oa-path p, .oa-invite > :not(.oa-line), .oa-choices span, .oa-line span, ' +
         '.oa-page-title > *, .oa-local h3, .oa-local p, .oa-local pre, ' +
         '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'

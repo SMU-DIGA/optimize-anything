@@ -726,11 +726,16 @@ class PublicDocs(unittest.TestCase):
         # The six families sit in the first chapter and lead to the scorecard.
         overview = vision.split('id="problems"', 1)[1]
         self.assertIn(SITE_PAGES[name][1] + '#scorecard', Page(overview).links)
-        groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
-        self.assertEqual([key for key, _ in groups],
+        groups = re.findall(r'<li id="family-(\w+)"( class="oa-later")?>(.*?)</li>', overview, re.S)
+        self.assertEqual([key for key, _, _ in groups],
                          ['linear', 'integer', 'convex', 'nonconvex', 'combinatorial', 'blackbox'])
-        for _, item in groups:
-            self.assertRegex(item, r'<strong>[^<]+</strong><small>[^<]+</small>')
+        # Each family names a question a user might ask and what the solver handles today.
+        for _, _, item in groups:
+            self.assertRegex(item, r'<strong>[^<]+</strong><p>[^<]+</p>\s*<small><b>[^<]+</b>[^<]+</small>')
+        # Black-box methods run only in the RSI lab, so that card must not claim solver support.
+        self.assertEqual([key for key, later, _ in groups if later], ['blackbox'])
+        self.assertFalse(list((ROOT / 'crates').rglob('*blackbox*')))
+        self.assertLess(vision.index('id="problems"'), vision.index('class="oa-say-grid"'))
         self.assertIn(report, Page(content).links)
         self.assertIn(f'../{name}#problems', document(self.site / report).links)
         sheet = 'curves.svg' if name == 'index.html' else 'curves.zh-CN.svg'
