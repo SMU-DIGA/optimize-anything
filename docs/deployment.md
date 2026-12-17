@@ -2,7 +2,7 @@
 
 **English** · [简体中文](deployment.zh-CN.md) · [Project overview](../README.md) · [Pages workflow](../.github/workflows/pages.yml)
 
-The static site has English and Chinese editions of the homepage and RSI report. The homepage covers the main benchmark results, next steps and a quickstart. The browser updates the interactive production example using the exact formula for this one model. The solver and certificate checker run on the user's machine. Publishing the site requires no AI key, Rust server or custom domain. For CLI downloads, see the separate [binary release procedure](releasing.en.md).
+The static site has English and Chinese editions of the project pages and RSI report. The home page presents the vision, the method and how to try it. Evaluation, the RSI log, the solver comparison and the plan each have their own page. The browser updates the interactive production example using the exact formula for this one model. The solver and certificate checker run on the user's machine. Publishing the site requires no AI key, Rust server or custom domain. For CLI downloads, see the separate [binary release procedure](releasing.en.md).
 
 ## Before making the repository public
 
@@ -22,6 +22,10 @@ The [default project URLs](https://docs.github.com/en/pages/getting-started-with
 | Page | English | 简体中文 |
 | --- | --- | --- |
 | Home | [Default](https://smu-diga.github.io/optimize-anything/) | [中文首页](https://smu-diga.github.io/optimize-anything/zh.html) |
+| Evaluation | [Scorecard and time limits](https://smu-diga.github.io/optimize-anything/evaluation.html) | [评测](https://smu-diga.github.io/optimize-anything/evaluation.zh.html) |
+| RSI log | [Rounds](https://smu-diga.github.io/optimize-anything/rsi-log.html) | [RSI 日志](https://smu-diga.github.io/optimize-anything/rsi-log.zh.html) |
+| Solver comparison | [HiGHS and COPT](https://smu-diga.github.io/optimize-anything/solvers.html) | [求解器对照](https://smu-diga.github.io/optimize-anything/solvers.zh.html) |
+| Plan | [Milestones](https://smu-diga.github.io/optimize-anything/roadmap.html) | [计划](https://smu-diga.github.io/optimize-anything/roadmap.zh.html) |
 | Experiment report | [RSI report](https://smu-diga.github.io/optimize-anything/docs/rsi.html) | [中文报告](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html) |
 
 **Existing `gh-pages` branch.** It contains a generated snapshot. The new workflow publishes a fresh artifact from `main` without updating that branch. Selecting **Deploy from a branch → gh-pages → /(root)** will serve the snapshot. To see the current design and future updates from `main`, use **GitHub Actions**. The repository root and `docs/` are source directories and do not contain the assembled site.
@@ -41,7 +45,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 
 Open [the local preview](http://127.0.0.1:8000/optimize-anything/) and press Ctrl+C to stop. To run the additional quickstart replay, first build `oa` using the [README](../README.md) and then run `python3 tests/public_docs_smoke.py`.
 
-- **Homepage.** Section 06 reads the two plain-text tables marked `product-milestones` and `solver-milestones` in the [English](plan.md) and [Chinese](plan.zh-CN.md) plans. Section 01A uses the [knapsack model](../examples/knapsack.json) for a browser-only example. The [site builder](../tools/project_page.py) and [shared components](../tools/project/) generate the remaining content. Edit CSS and JavaScript in [docs/project/](project/). Rebuilding overwrites `index.html` and `index.zh-CN.html`.
+- **Project pages.** Section 06 on the plan page reads the two plain-text tables marked `product-milestones` and `solver-milestones` in the [English](plan.md) and [Chinese](plan.zh-CN.md) plans. Section 01A uses the [knapsack model](../examples/knapsack.json) for a browser-only example. The [site builder](../tools/project_page.py) and [shared components](../tools/project/) generate the remaining content. Edit CSS and JavaScript in [docs/project/](project/). Rebuilding overwrites the `.html` and `.zh-CN.html` files of the five pages `index`, `evaluation`, `rsi-log`, `solvers` and `roadmap`. A script on the home page sends anchors of the former single page to the right page.
 - **RSI report.** Update the [English](../tools/rsi/reports/report_template.en.html) and [Chinese](../tools/rsi/reports/report_template.html) templates and the [report components](../tools/rsi/reports/). The local files `docs/rsi.en.html` and `docs/rsi.html` become `docs/rsi.html` and `docs/rsi.zh.html` on Pages, respectively.
 - Rebuild the checked-in HTML with the commands below. Review the changes and preview both languages before pushing. The workflow verifies the outputs and publishes only the files listed in the site builder.
 

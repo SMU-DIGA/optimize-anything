@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Optimize Anything · 57 轮递归自我改进实验</title>
+  <meta name="description" content="57 轮 RSI 实验分别改了什么、怎样测试、结果如何。">
+  <meta property="og:title" content="Optimize Anything · 57 轮递归自我改进实验">
+  <meta property="og:description" content="57 轮 RSI 实验分别改了什么、怎样测试、结果如何。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#103d36">
+  <link rel="alternate" hreflang="en" href="rsi-log.html">
+  <link rel="alternate" hreflang="zh-CN" href="rsi-log.zh-CN.html">
+  <link rel="alternate" hreflang="x-default" href="rsi-log.html">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="plan.css">
+  <link rel="stylesheet" href="progress.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="wordmark" href="index.zh-CN.html"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
+    <nav id="sections" aria-label="站内页面"><a href="index.zh-CN.html" data-page="home">首页</a><a href="evaluation.zh-CN.html" data-page="evaluation">评测</a><a href="rsi-log.zh-CN.html" data-page="rounds" aria-current="page">RSI 日志</a><a href="solvers.zh-CN.html" data-page="solvers">求解器对照</a><a href="roadmap.zh-CN.html" data-page="roadmap">计划</a></nav>
+    <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="rsi-log.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="rsi-log.zh-CN.html" aria-current="page">中文</a></div>
+    <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
+</header>
+<main id="main">
+  <div class="cover oa-page-head">
+    <div class="oa-page-title">
+      <p class="kicker">RSI 日志</p>
+      <h1>57 轮递归自我改进实验</h1>
+      <p class="deck">每一轮改了什么算法、和上一版怎样对照、通过还是未通过，都记在这里。逐行数据见<a href="../rsi.html">完整报告</a>。</p>
+    </div>
+  </div>
+  <div class="content">
+    <div class="progress-story">
+    <section id="progress" aria-labelledby="progress-title">
+      <span class="oa-index">04 / RSI 进展</span>
+      <h2 id="progress-title">每轮 RSI 分别改进了什么？</h2>
+      <p><b>开发实验</b> · 各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。
+        <a href="solvers.zh-CN.html#final-eval">终评标准 →</a></p>
+      <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。</p>
+      <p><b>RSI v24–v57 研究了命令行 Release 构建中的稀疏 MPS 求解。</b></p>
+      <p><b>混合整数规划全量终评 · MIPLIB 2017</b> · 两版 CLI 都用默认参数跑完 240 题，每次限时 10 秒。两次都找到可行解且通过精确复验的题数，v56 打包复测为 95 题，v57 为 104 题。与 v57 同轮的 HiGHS 在 124 题上两次都报告了数值可行解。
+        <a href="../rsi.html#round-57">v57 完整结果与下界 →</a></p>
+      <p><b>此前开发诊断 · v55</b> ·
+        在 12 道新增十资源背包题上，v55 证明 12 道最优，v54 证明 0 道，HiGHS 报告 1 道数值最优。两版 CLI 的方案收益逐题一致。
+        <a href="../rsi.html#round-55">v55 算法与实测 →</a></p>
+      <p>在此前 12 道背包题上，v54 证明 6 道最优，HiGHS 报告 4 道数值最优。CLI 在全部 12 道题上均达到公开可行收益。
+        <a href="../rsi.html#round-54">v54 算法与实测 →</a></p>
+      <p>在先前 25 道 OR-Library 题上，v43 证明 19 题最优，v53 加 <code>--adaptive</code> 证明 19 题最优。HiGHS 报告 22 题数值最优。v53 收紧了两题下界，但只涉及一类题，没有达到至少两类题改善的要求。平均差距从 0.175605% 降至 0.175341%，有 12/25 题比 v43 快。该选项仍处于实验阶段。
+        <a href="../rsi.html#round-53">v53 实测和局限 →</a></p>
+      <p>在先前的 16 道 OR-Library 公开题上，v42 与 v43 逐题达到参考值，证明最优的题数从 1 增至 15。CLI 现在对符合条件且仍有时间的模型默认运行分支切割搜索。可用 <code>--tree</code> 显式启用，或加 <code>--no-tree</code> 跳过。
+        <a href="../rsi.html#round-43">v43 实测和证明 →</a></p>
+      <p>MPS 求解需要 Python 和 HiGHS。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。v42 收紧了开关与流量联动时的下界，v41 加入可选的 <code>--joint</code> 联合搜索，v40 测试整数等式剪枝，v39 在 42 道 MIPLIB 新题上对照默认搜索与 HiGHS。
+        <a href="../rsi.html#round-24">MPS 实测结果 →</a></p>
+      <p><b>原生 Rust 求解器采用了 RSI v1–v23 中的部分方法。</b>
+        与 v1–v5 版 CLI 相比，生成题中证明最优的题数分别为有界稀疏 LP 12 → 30 / 30，混合整数规划 40 → 80 / 80，背包 205 → 218 / 240。
+        另测公开路线题。TSPLIB 旅行商有 33/40 题达到参考值，15 题证明最优。XML100 车辆路径有 21/54 题达到参考值，0 题证明最优。
+        <a href="../rsi-history/native-release.csv">线性、整数与路线逐题数据（CSV） ↓</a> ·
+        <a href="../rsi-history/native-controls.csv">综合题与背包对照（CSV） ↓</a></p>
+      <div class="oa-row oa-time oa-labels">
+        <h3>耗时变化 · 同一批 45 题</h3>
+        <span>首测</span><span>重编复测</span>
+      </div>
+      <a class="oa-row oa-time" data-round="1" href="../rsi.html#round-1">
+          <span class="oa-version">v1</span><span>改进整数初解</span>
+          <strong>−20.79%</strong><span class="oa-repeat">−19.16%</span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-time" data-round="2" href="../rsi.html#round-2">
+          <span class="oa-version">v2</span><span>用变量界剔除冗余约束</span>
+          <strong>−16.83%</strong><span class="oa-repeat">−15.68%</span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-time" data-round="3" href="../rsi.html#round-3">
+          <span class="oa-version">v3</span><span>在搜索节点间复用 LP 矩阵</span>
+          <strong>−11.14%</strong><span class="oa-repeat">−9.61%</span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-time" data-round="4" href="../rsi.html#round-4">
+          <span class="oa-version">v4</span><span>简化精确枢轴运算，修复整数解</span>
+          <strong>−29.44%</strong><span class="oa-repeat">−27.97%</span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">先对每道题的求解耗时取中位数，再加总，与该轮基线比较。
+        <a href="../rsi.html#timing-chart">计时曲线 →</a> · <a href="../rsi.html#defaults-v4">查看直接对照 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>各轮解质量与耗时
+          <small class="oa-compact-note">证明最优题数 · 同题求解与核验合计耗时的中位数</small></h3>
+        <span>证明最优 / 总数</span><span>增量</span>
+        <span>求解与核验合计中位数</span>
+      </div>
+      <a class="oa-row oa-proof" data-round="5" href="../rsi.html#round-5">
+          <span class="oa-version">v5</span><span><b>0–1 背包</b><small>对照 v4</small></span>
+          <span class="oa-bar">133 → 145 / 180
+            <span aria-hidden="true"><i style="width:73.889%"></i><i style="width:6.667%"></i></span>
+          </span><strong>+12</strong>
+          <span class="oa-cost">10.5 → 6.5 ms<small>共同证明最优 133 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="6" href="../rsi.html#round-6">
+          <span class="oa-version">v6</span><span><b>Netlib 线性规划</b><small>对照 v5</small></span>
+          <span class="oa-bar">4 → 18 / 27
+            <span aria-hidden="true"><i style="width:14.815%"></i><i style="width:51.852%"></i></span>
+          </span><strong>+14</strong>
+          <span class="oa-cost">46.0 → 67.3 ms<small>共同证明最优 4 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="7" href="../rsi.html#round-7">
+          <span class="oa-version">v7</span><span><b>合成整数规划</b><small>对照 v6</small></span>
+          <span class="oa-bar">32 → 46 / 60
+            <span aria-hidden="true"><i style="width:53.333%"></i><i style="width:23.333%"></i></span>
+          </span><strong>+14</strong>
+          <span class="oa-cost">40.7 → 85.5 ms<small>共同证明最优 32 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="8" href="../rsi.html#round-8">
+          <span class="oa-version">v8</span><span><b>整数装填新题</b><small>对照 v7</small></span>
+          <span class="oa-bar">8 → 19 / 20
+            <span aria-hidden="true"><i style="width:40.000%"></i><i style="width:55.000%"></i></span>
+          </span><strong>+11</strong>
+          <span class="oa-cost">152.7 → 155.2 ms<small>共同证明最优 8 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="9" href="../rsi.html#round-9">
+          <span class="oa-version">v9</span><span><b>带显式边界的线性规划新题</b><small>对照 v6</small></span>
+          <span class="oa-bar">12 → 60 / 60
+            <span aria-hidden="true"><i style="width:20.000%"></i><i style="width:80.000%"></i></span>
+          </span><strong>+48</strong>
+          <span class="oa-cost">42.5 → 68.0 ms<small>共同证明最优 12 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="10" href="../rsi.html#round-10">
+          <span class="oa-version">v10</span><span><b>混合整数覆盖新题</b><small>对照 v8</small></span>
+          <span class="oa-bar">20 → 20 / 20
+            <span aria-hidden="true"><i style="width:100.000%"></i><i style="width:0.000%"></i></span>
+          </span><strong>0</strong>
+          <span class="oa-cost">90.0 → 90.8 ms<small>共同证明最优 20 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">各轮题组不同，表中仅 v6 使用公开题。证明数统计整组，耗时只比较两版各跑四次都证明最优的题。</p>
+      <p class="oa-foot">v10 未达到新增 4 份证明的目标。<a href="../rsi.html#stress-10">另行补测 · 2 → 18 / 20</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · 11 道留出题
+          <small class="oa-compact-note">覆盖题数 · 含失败的耗时中位数</small></h3>
+        <span>覆盖 / 总数</span><span>增量</span>
+        <span>耗时中位数</span>
+      </div>
+      <a class="oa-row oa-proof" data-round="11" href="../rsi.html#round-11">
+          <span class="oa-version">v11</span><span><b>有可核验下界</b><small>对照 v10</small></span>
+          <span class="oa-bar">0 → 11 / 11
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></span>
+          </span><strong>+11</strong>
+          <span class="oa-cost">96 → 119 ms<small>全部 11 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="12" href="../rsi.html#round-12">
+          <span class="oa-version">v12</span><span><b>有整数可行解</b><small>对照 v11</small></span>
+          <span class="oa-bar">0 → 6 / 11
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:54.545%"></i></span>
+          </span><strong>+6</strong>
+          <span class="oa-cost">119 → 408 ms<small>全部 11 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">v11 有 9 题的下界强于只用变量界的结果。v12 的 6 个新解均未达到参考最优值。耗时包含启动和失败尝试。
+        <a href="../rsi.html#round-12">查看全部 28 题和分规模耗时 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · 28 道回归题
+          <small class="oa-compact-note">距参考值 1% 以内 · 累计耗时中位数</small></h3>
+        <span>距参考值 ≤ 1%</span><span>增量</span>
+        <span>累计耗时中位数</span>
+      </div>
+      <a class="oa-row oa-proof" data-round="13" href="../rsi.html#round-13">
+          <span class="oa-version">v13</span><span><b>离散局部搜索</b><small>通过 · 比 v12 改善了 4/9 道留出题</small></span>
+          <span class="oa-bar">6 → 8 / 28
+            <span aria-hidden="true"><i style="width:21.429%"></i><i style="width:7.143%"></i></span>
+          </span><strong>+2</strong>
+          <span class="oa-cost">366 → 375 ms<small>全部 28 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="14" href="../rsi.html#round-14">
+          <span class="oa-version">v14</span><span><b>连续松弛再优化</b><small>通过 · 比 v13 改善了 3/9 道留出题</small></span>
+          <span class="oa-bar">8 → 9 / 28
+            <span aria-hidden="true"><i style="width:28.571%"></i><i style="width:3.571%"></i></span>
+          </span><strong>+1</strong>
+          <span class="oa-cost">375 → 576 ms<small>全部 28 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">在 v12 已找到解的 21 道回归题上，与参考最优值的偏差中位数逐轮下降（<b>21.79% → 4.24% → 2.00%</b>）。耗时包含前面各阶段。验收看留出题的改善，同时要求保住全部题的解质量和下界。v14 在留出题中找到 5 个可行解，其中 0 个距参考值 1% 以内。
+        <a href="../rsi.html#round-13">查看全部 42 题 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>Netlib · 仅回归测试<small class="oa-compact-note">累计已有证明 · 新增 · 耗时中位数</small></h3>
+        <span>累计已有证明</span><span>新增</span><span>耗时中位数</span>
+      </div><a class="oa-row oa-proof" data-round="15" href="../rsi.html#round-15">
+          <span class="oa-version">v15</span><span><b>还原有理数解与对偶价格</b><small>通过 · 本次两遍均证明 16 题</small></span>
+          <span class="oa-bar">50 → 54 / 98
+            <span aria-hidden="true"><i style="width:51.020%"></i><i style="width:4.082%"></i></span>
+          </span><strong>+4</strong>
+          <span class="oa-cost">101 ms<small>全部 98 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="16" href="../rsi.html#round-16">
+          <span class="oa-version">v16</span><span><b>稀疏基精确求解</b><small>通过 · 本次两遍均证明 86 题</small></span>
+          <span class="oa-bar">54 → 86 / 98
+            <span aria-hidden="true"><i style="width:55.102%"></i><i style="width:32.653%"></i></span>
+          </span><strong>+32</strong>
+          <span class="oa-cost">145 ms<small>全部 98 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">从 v9 的证明库起步。v15 有 38 题仅靠旧证明保留，耗时只统计本次尝试。
+        <a href="../rsi.html#round-15">查看本次证明数和计时规则 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · 16 道留出题<small class="oa-compact-note">留出题改善数 · 全组 · 耗时中位数</small></h3>
+        <span>留出题改善数</span><span>全组</span><span>耗时中位数</span>
+      </div><a class="oa-row oa-proof" data-round="17" href="../rsi.html#round-17">
+          <span class="oa-version">v17</span><span><b>加强下界</b><small>通过 · 对照 v14</small></span>
+          <span class="oa-bar">7 / 16
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:43.750%"></i></span>
+          </span><strong>24</strong>
+          <span class="oa-cost">1464 ms<small>全部 64 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="18" href="../rsi.html#round-18">
+          <span class="oa-version">v18</span><span><b>可行性泵</b><small>通过 · 对照 v17</small></span>
+          <span class="oa-bar">4 / 16
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:25.000%"></i></span>
+          </span><strong>10</strong>
+          <span class="oa-cost">1785 ms<small>全部 64 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="19" href="../rsi.html#round-19">
+          <span class="oa-version">v19</span><span><b>局部分支搜索</b><small>通过 · 对照 v18</small></span>
+          <span class="oa-bar">7 / 16
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:43.750%"></i></span>
+          </span><strong>19</strong>
+          <span class="oa-cost">1990 ms<small>全部 64 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">分别列出 16 道留出题和全部 64 道题中连续三次都改善的题数。每轮须在留出题上有进展。耗时从进程启动累计。
+        <a href="../rsi.html#round-17">查看验收结果、成本与差距 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>组合优化 · 旅行商<small class="oa-compact-note">证明最优 · 新增 · 耗时中位数</small></h3>
+        <span>证明最优</span><span>新增</span><span>耗时中位数</span>
+      </div><a class="oa-row oa-proof" data-round="20" href="../rsi.html#round-20">
+          <span class="oa-version">v20</span><span><b>路线搜索与 1-树下界</b><small>通过 · 31 题达到参考值</small></span>
+          <span class="oa-bar">0 → 7 / 40
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:17.500%"></i></span>
+          </span><strong>+7</strong>
+          <span class="oa-cost">682 ms<small>全部 40 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="21" href="../rsi.html#round-21">
+          <span class="oa-version">v21</span><span><b>分支切割</b><small>通过 · 39 题达到参考值</small></span>
+          <span class="oa-bar">7 → 36 / 40
+            <span aria-hidden="true"><i style="width:17.500%"></i><i style="width:72.500%"></i></span>
+          </span><strong>+29</strong>
+          <span class="oa-cost">825 ms<small>全部 40 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">路线达到公开最短距离时，可能仍缺少证明。只有三次运行中路线长度都等于独立核验的下界，才计作证明最优。耗时从启动累计。
+        <a href="../rsi.html#round-20">查看路线长度和最优证明 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+        <h3>组合优化 · 车辆路径<small class="oa-compact-note">改善题数 · X · XML100 · 耗时中位数</small></h3>
+        <span>改善题数 · X</span><span>XML100</span><span>耗时中位数</span>
+      </div><a class="oa-row oa-proof" data-round="22" href="../rsi.html#round-22">
+          <span class="oa-version">v22</span><span><b>缩短总里程</b><small>通过 · X 4.13% → 1.14% · XML100 3.06% → 0.40%</small></span>
+          <span class="oa-bar">100 / 100
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></span>
+          </span><strong>54/54</strong>
+          <span class="oa-cost">250 ms<small>全部 154 题</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="23" href="../rsi.html#round-23">
+          <span class="oa-version">v23</span><span><b>提高下界</b><small>通过 · X 18.77% → 7.03% · XML100 26.14% → 5.97%</small></span>
+          <span class="oa-bar">100 / 100
+            <span aria-hidden="true"><i style="width:0.000%"></i><i style="width:100.000%"></i></span>
+          </span><strong>54/54</strong>
+          <span class="oa-cost">535 ms<small>全部 154 题</small></span>
+          <span aria-hidden="true">↗</span></a>
+      <p class="oa-foot">X 回归组和 XML100 留出组各自都要把差距中位数减半。v22 衡量路线与参考值的偏差，v23 衡量可证明差距。每轮至少 85 道 X 组题、38 道 XML100 题在三种种子下都要改善。耗时从本次实验的基线启动时累计。
+        <a href="../rsi.html#round-22">查看路线和证书 →</a></p>
+      <div class="oa-row oa-proof oa-labels">
+              <h3>Netlib 线性规划 · MPS<small class="oa-compact-note">证明最优 · 改善 · 上一版题数</small></h3>
+              <span>证明最优</span><span>改善</span><span>上一版题数</span></div><a class="oa-row oa-proof" data-round="24" href="../rsi.html#round-24">
+          <span class="oa-version">v24</span><span><b>稀疏线性规划证书</b><small>通过 · 线性规划最优证明</small></span>
+          <span class="oa-bar">83 / 93<span aria-hidden="true"><i style="width:89.247%"></i></span></span>
+          <strong>78</strong><span class="oa-cost">5<small>上一版最优证明数</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="25" href="../rsi.html#round-25">
+          <span class="oa-version">v25</span><span><b>整数行消元</b><small>通过 · 线性规划最优证明</small></span>
+          <span class="oa-bar">89 / 93<span aria-hidden="true"><i style="width:95.699%"></i></span></span>
+          <strong>6</strong><span class="oa-cost">83<small>上一版最优证明数</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB 混合整数规划 · MPS<small class="oa-compact-note">可行解 · 改善 · 距参考值 ≤ 1%</small></h3>
+              <span>可行解</span><span>改善</span><span>距参考值 ≤ 1%</span></div><a class="oa-row oa-proof" data-round="26" href="../rsi.html#round-26">
+          <span class="oa-version">v26</span><span><b>整数解修复</b><small>通过 · 0 题证明最优</small></span>
+          <span class="oa-bar">27 / 38<span aria-hidden="true"><i style="width:71.053%"></i></span></span>
+          <strong>25</strong><span class="oa-cost">1 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="27" href="../rsi.html#round-27">
+          <span class="oa-version">v27</span><span><b>可行性泵</b><small>通过 · 0 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>23</strong><span class="oa-cost">6 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="28" href="../rsi.html#round-28">
+          <span class="oa-version">v28</span><span><b>邻域与分支</b><small>通过 · 1 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>26</strong><span class="oa-cost">10 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="29" href="../rsi.html#round-29">
+          <span class="oa-version">v29</span><span><b>装填问题局部调整</b><small>通过 · 1 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>4</strong><span class="oa-cost">13 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="30" href="../rsi.html#round-30">
+          <span class="oa-version">v30</span><span><b>离散下界</b><small>通过 · 2 题证明最优</small></span>
+          <span class="oa-bar">28 / 38<span aria-hidden="true"><i style="width:73.684%"></i></span></span>
+          <strong>16</strong><span class="oa-cost">13 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="31" href="../rsi.html#round-31">
+          <span class="oa-version">v31</span><span><b>可选的 HiGHS 整数搜索</b><small>通过 · 2 题证明最优</small></span>
+          <span class="oa-bar">33 / 38<span aria-hidden="true"><i style="width:86.842%"></i></span></span>
+          <strong>18</strong><span class="oa-cost">18 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="32" href="../rsi.html#round-32">
+          <span class="oa-version">v32</span><span><b>构造首个可行解</b><small>通过 · 2 题证明最优</small></span>
+          <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
+          <strong>4</strong><span class="oa-cost">13 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="33" href="../rsi.html#round-33">
+          <span class="oa-version">v33</span><span><b>库存网络优化</b><small>通过 · 2 题证明最优</small></span>
+          <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
+          <strong>3</strong><span class="oa-cost">15 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="34" href="../rsi.html#round-34">
+          <span class="oa-version">v34</span><span><b>用二元码证明装填上界</b><small>通过 · 3 题证明最优</small></span>
+          <span class="oa-bar">32 / 38<span aria-hidden="true"><i style="width:84.211%"></i></span></span>
+          <strong>1</strong><span class="oa-cost">15 / 36<small>距参考值 ≤ 1%</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB · 证明<small class="oa-compact-note">最优 · 改善 · 不可行</small></h3>
+              <span>最优</span><span>改善</span><span>不可行</span></div><a class="oa-row oa-proof" data-round="35" href="../rsi.html#round-35">
+          <span class="oa-version">v35</span><span><b>库存网络最优证明</b><small>通过 · 32 题有可行解</small></span>
+          <span class="oa-bar">5 / 38<span aria-hidden="true"><i style="width:13.158%"></i></span></span>
+          <strong>2</strong><span class="oa-cost">0 / 38<small>证明不可行</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="36" href="../rsi.html#round-36">
+          <span class="oa-version">v36</span><span><b>不可行证明</b><small>通过 · 32 题有可行解</small></span>
+          <span class="oa-bar">5 / 38<span aria-hidden="true"><i style="width:13.158%"></i></span></span>
+          <strong>2</strong><span class="oa-cost">2 / 38<small>证明不可行</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="37" href="../rsi.html#round-37">
+          <span class="oa-version">v37</span><span><b>加强整数下界</b><small>通过 · 32 题有可行解</small></span>
+          <span class="oa-bar">8 / 38<span aria-hidden="true"><i style="width:21.053%"></i></span></span>
+          <strong>3</strong><span class="oa-cost">2 / 38<small>证明不可行</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+              <h3>MIPLIB · 新增模型<small class="oa-compact-note">可行解 · 下界 · 混合模式可行解</small></h3>
+              <span>可行解</span><span>下界</span><span>混合模式可行解</span></div><a class="oa-row oa-proof" data-round="38" href="../rsi.html#round-38">
+          <span class="oa-version">v38</span><span><b>更大的稀疏整数规划</b><small>通过 · 26 个有限下界</small></span>
+          <span class="oa-bar">14 / 31<span aria-hidden="true"><i style="width:45.161%"></i></span></span>
+          <strong>26</strong><span class="oa-cost">17 / 31<small>混合模式可行解</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB · 三次均距参考值 ≤ 1%
+          <small class="oa-compact-note">v38 → v39 · 增量 · HiGHS</small></h3>
+        <span>v38 → v39</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="39" href="../rsi.html#round-39">
+        <span class="oa-version">v39</span><span><b>二元翻转与线性松弛引导搜索</b>
+        <small>未通过 · 仅作诊断 · 可行解 v39 18/38，HiGHS 19/38</small></span>
+        <span class="oa-bar">1 → 5 / 38
+          <span aria-hidden="true"><i style="width:2.632%"></i><i style="width:10.526%"></i></span>
+        </span><strong>+4</strong>
+        <span class="oa-cost">7 / 38<small>HiGHS · 距参考值 ≤ 1%</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>合成题 · 两次均有可行解
+          <small class="oa-compact-note">v39 → v40 · 增量 · HiGHS</small></h3>
+        <span>v39 → v40</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="40" href="../rsi.html#round-40">
+        <span class="oa-version">v40</span><span><b>利用整数等式剪枝</b>
+        <small>合成题 · 2 次冷启动，每次 10 秒</small></span>
+        <span class="oa-bar">19 → 19 / 20
+          <span aria-hidden="true"><i style="width:95.000%"></i><i style="width:0.000%"></i></span>
+        </span><strong>+0</strong>
+        <span class="oa-cost">20 / 20<small>HiGHS · 可行解</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>新合成题 · 比较两次中较高的成本
+          <small class="oa-compact-note">与 HiGHS 同成本 · 自身差距 ≤ 1% · 最大成本差</small></h3>
+        <span>与 HiGHS 同成本</span><span>≤ 1%</span><span>相对 HiGHS 最大成本差</span></div>
+      <a class="oa-row oa-proof" data-round="41" href="../rsi.html#round-41">
+        <span class="oa-version">v41</span><span><b>联合调整整数选择和连续用量</b>
+        <small>未通过 · <code>--joint</code> · 比 v40 便宜的有 0/20 题，自身差距 ≤ 1% 的有 1/20 题。</small></span>
+        <span class="oa-bar">19 / 20
+          <span aria-hidden="true"><i style="width:95.000%"></i></span></span>
+        <strong>1</strong>
+        <span class="oa-cost">+7.46%<small>backbone-4</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>新题 · 可证明差距
+        <small class="oa-compact-note">下界增强 · 差距 ≤ 1% · 中位差距</small></h3>
+        <span>下界增强</span><span>≤ 1%</span><span>中位差距</span></div>
+      <a class="oa-row oa-proof" data-round="42" href="../rsi.html#round-42">
+        <span class="oa-version">v42</span><span><b>开关与流量联动的下界</b>
+        <small>通过 · 默认启用。差距中位数 9.02% → 3.33%，方案成本持平。</small></span>
+        <span class="oa-bar">14 / 20
+          <span aria-hidden="true"><i style="width:70.000%"></i></span></span>
+        <strong>5</strong>
+        <span class="oa-cost">3.33%<small>上轮 9.02%</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>OR-Library · 两次均判定最优
+        <small class="oa-compact-note">v42 → v43 · 增量 · HiGHS</small></h3>
+        <span>v42 → v43</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="43" href="../rsi.html#round-43">
+        <span class="oa-version">v43</span><span><b>可复验的分支切割树</b>
+        <small>通过 · 两版均达到全部 16 题的参考值。新搜索树收紧了 15 题的下界。</small></span>
+        <span class="oa-bar">1 → 15 / 16
+          <span aria-hidden="true"><i style="width:6.250%"></i><i style="width:87.500%"></i></span></span>
+        <strong>+14</strong>
+        <span class="oa-cost">16 / 16<small>数值最优</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+      <h3>搜索树诊断 · 同一题组
+        <small class="oa-compact-note">最优 · 有解 · LP 调用</small></h3>
+      <span>最优</span><span>有解</span><span>LP 调用</span></div><p class="oa-foot">24 题中，16 道旧题沿用已有解，8 道构造题不提供初始解。v43 搜索树调用 LP 1873 次，证明 18 题最优。下列各轮逐项增加方法。完整 CLI 的对照另列在后。</p><a class="oa-row oa-proof" data-round="44" href="../rsi.html#round-44">
+          <span class="oa-version">v44</span><span><b>减少无效割的开销</b></span>
+          <span class="oa-bar">19 / 24<span aria-hidden="true"><i style="width:79.167%"></i></span></span>
+          <strong>19</strong>
+          <span class="oa-cost">1999<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="45" href="../rsi.html#round-45">
+          <span class="oa-version">v45</span><span><b>试探分支两侧</b></span>
+          <span class="oa-bar">19 / 24<span aria-hidden="true"><i style="width:79.167%"></i></span></span>
+          <strong>19</strong>
+          <span class="oa-cost">1953<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="46" href="../rsi.html#round-46">
+          <span class="oa-version">v46</span><span><b>复用约束行的整数表示</b></span>
+          <span class="oa-bar">19 / 24<span aria-hidden="true"><i style="width:79.167%"></i></span></span>
+          <strong>19</strong>
+          <span class="oa-cost">1953<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="47" href="../rsi.html#round-47">
+          <span class="oa-version">v47</span><span><b>修复稀疏对偶定价</b></span>
+          <span class="oa-bar">19 / 24<span aria-hidden="true"><i style="width:79.167%"></i></span></span>
+          <strong>19</strong>
+          <span class="oa-cost">1953<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="48" href="../rsi.html#round-48">
+          <span class="oa-version">v48</span><span><b>分批舍入寻找首个解</b></span>
+          <span class="oa-bar">19 / 24<span aria-hidden="true"><i style="width:79.167%"></i></span></span>
+          <strong>21</strong>
+          <span class="oa-cost">1957<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="49" href="../rsi.html#round-49">
+          <span class="oa-version">v49</span><span><b>先核对子节点的界</b></span>
+          <span class="oa-bar">19 / 24<span aria-hidden="true"><i style="width:79.167%"></i></span></span>
+          <strong>21</strong>
+          <span class="oa-cost">1957<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="50" href="../rsi.html#round-50">
+          <span class="oa-version">v50</span><span><b>从短奇环生成割</b></span>
+          <span class="oa-bar">20 / 24<span aria-hidden="true"><i style="width:83.333%"></i></span></span>
+          <strong>22</strong>
+          <span class="oa-cost">1622<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="51" href="../rsi.html#round-51">
+          <span class="oa-version">v51</span><span><b>用模二消元寻找割</b></span>
+          <span class="oa-bar">23 / 24<span aria-hidden="true"><i style="width:95.833%"></i></span></span>
+          <strong>23</strong>
+          <span class="oa-cost">863<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="52" href="../rsi.html#round-52">
+          <span class="oa-version">v52</span><span><b>跨搜索保留最强证据</b></span>
+          <span class="oa-bar">23 / 24<span aria-hidden="true"><i style="width:95.833%"></i></span></span>
+          <strong>23</strong>
+          <span class="oa-cost">863<small>LP 调用</small></span>
+          <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>OR-Library 新题 · 两次均判定最优
+          <small class="oa-compact-note">v43 → v53 · 增量 · HiGHS</small></h3>
+        <span>v43 → v53</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="53" href="../rsi.html#round-53">
+        <span class="oa-version">v53</span><span><b>精确证明后提前结束</b>
+        <small>未通过 · 两题下界改善，均来自同一题型。验收要求至少两类题有改善。</small></span>
+        <span class="oa-bar">19 → 19 / 25
+          <span aria-hidden="true"><i style="width:76.000%"></i></span></span>
+        <strong>+0</strong>
+        <span class="oa-cost">22 / 25<small>数值最优</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>多维背包 · 两次均判定最优
+        <small class="oa-compact-note">v53 → v54 · 增量 · HiGHS</small></h3>
+        <span>v53 → v54</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="54" href="../rsi.html#round-54">
+        <span class="oa-version">v54</span><span><b>证明二元背包的收益上限</b>
+        <small>通过 · 两组下界均有改善，仅测一种题型。</small></span>
+        <span class="oa-bar">0 → 6 / 12
+          <span aria-hidden="true"><i style="width:50.000%"></i></span></span>
+        <strong>+6</strong>
+        <span class="oa-cost">4 / 12<small>数值最优</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>十种资源 · 两次均判定最优
+        <small class="oa-compact-note">v54 → v55 · 增量 · HiGHS</small></h3>
+        <span>v54 → v55</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="55" href="../rsi.html#round-55">
+        <span class="oa-version">v55</span><span><b>一次排除整组背包方案</b>
+        <small>通过 · 收益与 v54 持平。所有新题均证明最优。</small></span>
+        <span class="oa-bar">0 → 12 / 12
+          <span aria-hidden="true"><i style="width:100.000%"></i></span></span>
+        <strong>+12</strong>
+        <span class="oa-cost">1 / 12<small>数值最优</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB 2017 · 两次均有可行解
+        <small class="oa-compact-note">v55 → v56 · 增量 · HiGHS</small></h3>
+        <span>v55 → v56</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="56" href="../rsi.html#round-56">
+        <span class="oa-version">v56</span><span><b>大型稀疏模型与精确覆盖</b>
+        <small>混合整数规划全量终评 · 172 题有有限下界，13 题证明最优</small></span>
+        <span class="oa-bar">72 → 96 / 240
+          <span aria-hidden="true"><i style="width:40.000%"></i></span></span>
+        <strong>+24</strong>
+        <span class="oa-cost">124 / 240<small>数值可行解</small></span>
+        <span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>MIPLIB 2017 · 两次均有可行解
+        <small class="oa-compact-note">v56 → v57 · 增量 · HiGHS</small></h3>
+        <span>v56 → v57</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="57" href="../rsi.html#round-57">
+        <span class="oa-version">v57</span><span><b>匹配与局部覆盖，对照 v56 打包版</b>
+        <small>混合整数规划全量终评 · 172 题有有限下界，14 题证明最优</small></span>
+        <span class="oa-bar">95 → 104 / 240
+          <span aria-hidden="true"><i style="width:43.333%"></i></span></span>
+        <strong>+9</strong>
+        <span class="oa-cost">124 / 240<small>数值可行解</small></span>
+        <span aria-hidden="true">↗</span></a><p class="oa-foot">改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。 <br><b>v31</b> · <a href="../rsi-v31/summary.json">汇总 (JSON)</a> · <a href="../rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="../rsi-v34/summary.json">汇总 (JSON)</a> · <a href="../rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="../rsi-v38/summary.json">汇总 (JSON)</a> · <a href="../rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="../rsi-v39/summary.json">汇总 (JSON)</a> · <a href="../rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="../rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="../rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="../rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v40/ablation.csv">传播对照 (CSV)</a><br><b>v41</b> · <a href="../rsi-v41/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v41/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v41/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v41/regression.json">旧题汇总 (JSON)</a> · <a href="../rsi-v41/regression.csv">旧题复测 (CSV)</a> · <a href="../rsi-v41/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v41/ablation.csv">组件对照 (CSV)</a><br><b>v42</b> · <a href="../rsi-v42/transfer.json">汇总 (JSON)</a> · <a href="../rsi-v42/transfer.csv">逐题结果 (CSV)</a> · <a href="../rsi-v42/transfer-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v42/public.json">MIPLIB 汇总 (JSON)</a> · <a href="../rsi-v42/public.csv">MIPLIB 下界 (CSV)</a> · <a href="../rsi-v42/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v42/ablation.csv">组件对照 (CSV)</a> · <a href="../rsi-v42/starts.json">多起点汇总 (JSON)</a> · <a href="../rsi-v42/starts.csv">起点对照 (CSV)</a> · <a href="../rsi-v42/cli.json">CLI 汇总 (JSON)</a> · <a href="../rsi-v42/cli.csv">CLI 复测 (CSV)</a><br><b>v43</b> · <a href="../rsi-v43/external.json">汇总 (JSON)</a> · <a href="../rsi-v43/external.csv">逐题结果 (CSV)</a> · <a href="../rsi-v43/external-protocol.json">实验协议 (JSON)</a><br><b>v53</b> · <a href="../rsi-v53/external.json">汇总 (JSON)</a> · <a href="../rsi-v53/external.csv">逐题结果 (CSV)</a> · <a href="../rsi-v53/external-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v53/rounds.json">逐轮树搜索诊断 (JSON)</a> · <a href="../rsi-v53/pricing.json">定价对照 (JSON)</a> · <a href="../rsi-v53/package.json">打包版复测 (JSON)</a><br><b>v54</b> · <a href="../rsi-v54/external.json">汇总 (JSON)</a> · <a href="../rsi-v54/external.csv">逐题结果 (CSV)</a> · <a href="../rsi-v54/external-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v54/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v54/ablation.csv">组件对照 (CSV)</a> · <a href="../rsi-v54/core.mps">示例 (MPS)</a><br><b>v55</b> · <a href="../rsi-v55/external.json">汇总 (JSON)</a> · <a href="../rsi-v55/external.csv">逐题结果 (CSV)</a> · <a href="../rsi-v55/external-protocol.json">实验协议 (JSON)</a> · <a href="../rsi-v55/ablation.json">消融汇总 (JSON)</a> · <a href="../rsi-v55/ablation.csv">旧题对照 (CSV)</a> · <a href="../rsi-v55/ablation-counts.csv">剪枝计数 (CSV)</a> · <a href="../rsi-v55/batch.mps">示例 (MPS)</a> · <a href="../rsi-v55/reserve.csv">时限复测 (CSV)</a> · <a href="../rsi-v55/stress.csv">250 变量对照 (CSV)</a><br><b>v56</b> · <a href="../rsi-v56/cover.mps">精确覆盖示例 (MPS)</a><br><b>v57</b> · <a href="../rsi-v57/ring.mps">匹配示例 (MPS)</a> · <a href="../rsi-v57/summary.json">逐题变化 (JSON)</a> · <a href="../rsi-v57/transfer.json">投影算法诊断 (JSON)</a></p>
+    </section>
+  </div>
+    <footer>
+      <a id="full-report" href="../rsi.html">完整 RSI 报告 ↗</a>
+      <a href="https://github.com/SMU-DIGA/optimize-anything">GitHub ↗</a>
+      <a href="#main">返回顶部 ↑</a>
+    </footer>
+  </div>
+</main>
+<script src="plan.js"></script>
+</body>
+</html>

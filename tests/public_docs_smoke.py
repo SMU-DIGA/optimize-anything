@@ -19,6 +19,14 @@ ROOT = Path(__file__).resolve().parents[1]
 OVERVIEWS = ('README.md', 'README.zh-CN.md')
 PLANS = ('docs/plan.md', 'docs/plan.zh-CN.md')
 HOMEPAGES = ('docs/project/index.html', 'docs/project/index.zh-CN.html')
+# The site has one page per topic. Each tuple lists the home page first.
+STEMS = ('index', 'evaluation', 'rsi-log', 'solvers', 'roadmap')
+LOCAL_PAGES = {HOMEPAGES[0]: tuple(f'docs/project/{stem}.html' for stem in STEMS),
+               HOMEPAGES[1]: tuple(f'docs/project/{stem}.zh-CN.html' for stem in STEMS)}
+SITE_PAGES = {'index.html': tuple(f'{stem}.html' for stem in STEMS),
+              'zh.html': ('zh.html', *(f'{stem}.zh.html' for stem in STEMS[1:]))}
+SECTIONS = (['problems', 'vision', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
+            ['progress'], ['gap'], ['next'])
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
@@ -119,6 +127,10 @@ class PublicDocs(unittest.TestCase):
         subprocess.run([sys.executable, 'tools/project_page.py', '--check', '--site', cls.site],
                        cwd=ROOT, check=True, timeout=30)
 
+    def site_text(self, name):
+        """A home page together with the pages split from it. Other pages are read alone."""
+        return ''.join((self.site / page).read_text() for page in SITE_PAGES.get(name, (name,)))
+
     def check_links(self, path):
         for link in document(path).links:
             url = urlsplit(link)
@@ -150,15 +162,17 @@ class PublicDocs(unittest.TestCase):
             page = 'docs/comparison/' + filename
             self.assertEqual(document(self.site / page).lang, lang)
             self.check_links(self.site / page)
-            text = (self.site / home).read_text()
-            links = document(self.site / home).links
+            text = self.site_text(home)
+            solvers = SITE_PAGES[home][3]
+            links = document(self.site / solvers).links
             self.assertNotIn(page, links)
+            self.assertNotIn('dashboard.js', (self.site / home).read_text())
             for asset in ('dashboard.css', 'dashboard.js', 'summary.json', 'models.csv'):
                 self.assertIn('docs/comparison/' + asset, links)
             self.assertIn('class="button primary" href="#vision"', text)
             actions = text.split('class="actions"', 1)[1].split('id="problems"', 1)[0]
-            self.assertTrue({'#vision', '#solver-updates', '#gap'} <= Page(actions).links)
-            self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertTrue({'#vision', '#solver-updates', '#quickstart'} <= Page(actions).links)
+            self.assertIn(f'href="{SITE_PAGES[home][3]}#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
             radar, folds = gap.split('<div class="folds">', 1)
             for html in (radar,(self.site/page).read_text()):
@@ -170,7 +184,7 @@ class PublicDocs(unittest.TestCase):
                               'miplib-v57.json','id="miplib-study"','id="mip-picker"',
                               'miplib-v57-30s.csv','id="miplib-standard"','id="mip-standard"'):
                     self.assertIn(token,standard)
-            self.assertIn('#final-eval',links)
+            self.assertIn(solvers + '#final-eval', document(self.site / SITE_PAGES[home][1]).links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
             batch = radar.split('id="batch-study"',1)[1].split('id="core-study"',1)[0]
@@ -180,9 +194,9 @@ class PublicDocs(unittest.TestCase):
                           '22,887','22,702','--adaptive','mknapcb4-10','3/12','250','0/6','5/6','6/6'):
                 self.assertIn(token,batch)
             self.assertIn('docs/rsi-v55/external.csv',links)
-            for token in ('href="#batch-study"','7.84','0.78','8.74'):
+            for token in (f'href="{solvers}#batch-study"','7.84','0.78','8.74'):
                 self.assertIn(token,timing)
-            for token in ('href="#core-study"', '4.80', '0.25', '6.68', '7.70'):
+            for token in (f'href="{solvers}#core-study"', '4.80', '0.25', '6.68', '7.70'):
                 self.assertIn(token,timing)
             for token in ('RSI v54','6/12','4/12','12/12','0.184%','0.363%','0.751%','0.343%',
                           'mknapcb4-4','22,772','22,941','169','--adaptive'):
@@ -190,21 +204,21 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(core.count('class="gap-line '),6)
             self.assertIn('docs/rsi-v54/external.csv',links)
             adaptive = radar.split('id="adaptive-study"', 1)[1].split('id="tree-study"', 1)[0]
-            self.assertIn('href="#adaptive-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn(f'href="{solvers}#adaptive-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('v53', 'HiGHS', '19/25', '22/25', '0.175605%', '0.175341%', '12/25', '4/25',
                           'MIPLIB', '--adaptive', '3.02 s', '0.53 s', '0.27 s'):
                 self.assertIn(token, adaptive)
             self.assertEqual([adaptive.count(f'<i class="{k}" title=') for k in ('both','peer','open')], [19, 3, 3])
             self.assertIn('docs/rsi-v53/external.csv', links)
             current = radar.split('id="tree-study"', 1)[1].split('id="cover-study"', 1)[0]
-            self.assertIn('href="#tree-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn(f'href="{solvers}#tree-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('RSI v43', 'OR-Library', '10,618', '10,629', 'mknap1-6', '2.47 s', '0.22 s', 'MIPLIB', '16.66%', '14.29%'):
                 self.assertIn(token, current)
             self.assertIn('docs/rsi-v43/external.csv', links)
             self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>', current),
                              ['16/16']*3 + ['8/16', '16/16', '16/16', '1/16', '15/16', '16/16'])
             latest = radar.split('id="cover-study"', 1)[1].split('<div class="overview"', 1)[0]
-            self.assertIn('href="#cover-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn(f'href="{solvers}#cover-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('RSI v42', '9.02%', '3.33%', 'relief-4', '9.23%', '27.31%', '0.37%'):
                 self.assertIn(token, latest)
             self.assertEqual(re.findall(r'<td>(\d+/\d+)</td>', latest),
@@ -212,7 +226,7 @@ class PublicDocs(unittest.TestCase):
             for name in ('transfer','cli','starts','ablation'):
                 self.assertIn('docs/rsi-v42/' + name + '.csv', links)
             new = radar.split('id="joint-study"', 1)[1].split('id="equality-study"', 1)[0]
-            self.assertIn('href="#joint-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn(f'href="{solvers}#joint-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('--joint', 'backbone-3', '59.55%', '9.75%', 'RSI v41', '31.67%'):
                 self.assertIn(token, new)
             self.assertEqual(re.findall(r'<td>(\d+/\d+)<i', new),
@@ -221,7 +235,7 @@ class PublicDocs(unittest.TestCase):
                 self.assertIn('docs/rsi-v41/' + name + '.csv', links)
             app = json.loads((ROOT / 'docs/rsi-v40/transfer.json').read_bytes())
             study = radar.split('id="equality-study"', 1)[1].split('id="highs-challenge"', 1)[0]
-            self.assertIn('href="#equality-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn(f'href="{solvers}#equality-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             self.assertEqual(re.findall(r'<td>(\d+/\d+)<i', study), [
                 f'{app[e][field]}/{app["models"]}' for field in ('point', 'tight', 'optimal')
                 for e in ('v39', 'v40', 'highs')])
@@ -256,14 +270,18 @@ class PublicDocs(unittest.TestCase):
 
     def test_site(self):
         # Repository copies link to the archive. Pages keeps the original public CSV URLs.
-        for local in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
+        for local in (*sum(LOCAL_PAGES.values(), ()), 'docs/rsi.en.html', 'docs/rsi.html'):
             with self.subTest(local=local):
                 self.check_links(ROOT / local)
         for i, lang in enumerate(('en', 'zh-CN')):
-            local = document(ROOT / HOMEPAGES[i])
-            self.assertEqual(local.lang, lang)
-            self.assertIn(Path(HOMEPAGES[1-i]).name, local.links)
-            self.assertIn(SOURCE + 'blob/main/' + PLANS[i], local.links)
+            pages = LOCAL_PAGES[HOMEPAGES[i]]
+            for page, other in zip(pages, LOCAL_PAGES[HOMEPAGES[1-i]]):
+                local = document(ROOT / page)
+                self.assertEqual(local.lang, lang)
+                self.assertIn(Path(other).name, local.links)
+                # Every page reaches every other page in its language.
+                self.assertTrue({Path(peer).name for peer in pages} - {Path(page).name} <= local.links)
+            self.assertIn(SOURCE + 'blob/main/' + PLANS[i], document(ROOT / pages[4]).links)
             self.assertIn(PLANS[i], document(ROOT / OVERVIEWS[i]).links)
         for en, zh in (('index.html', 'zh.html'), ('docs/rsi.html', 'docs/rsi.zh.html')):
             for name, other, lang in ((en, zh, 'en'), (zh, en, 'zh-CN')):
@@ -272,8 +290,21 @@ class PublicDocs(unittest.TestCase):
                     self.assertEqual(document(page).lang, lang)
                     self.assertIn(Path(other).name, document(page).links)
                     self.check_links(page)
-                    content = page.read_text()
+                    content = self.site_text(name)
                     if not name.startswith('docs/'):
+                        pages = zip(SITE_PAGES[name], SITE_PAGES[other], SECTIONS)
+                        for part, translation, sections in pages:
+                            # Each page has one title and its own sections, and no id twice.
+                            split = (self.site / part).read_text()
+                            self.assertEqual(document(self.site / part).lang, lang)
+                            self.assertIn(translation, document(self.site / part).links)
+                            self.check_links(self.site / part)
+                            self.assertEqual(split.count('<h1>'), 1, part)
+                            self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', split), sections)
+                            ids = re.findall(r'\bid="([^"]+)"', split)
+                            self.assertEqual(len(ids), len(set(ids)), part)
+                            self.assertEqual(len(re.findall(r'<a [^>]*aria-current="page"[^>]*data-page|data-page="[^"]+" aria-current="page"', split)), 1)
+                            self.assertEqual(split.count(' data-page="'), len(STEMS))
                         self.check_homepage(name, content)
                         continue
                     for version in range(11, 58):
@@ -433,10 +464,17 @@ class PublicDocs(unittest.TestCase):
         self.assertIn('CVRPLIB', content)
         scope = 'formal-verification.en.md' if name == 'index.html' else 'formal-verification.md'
         self.assertIn(SOURCE + 'blob/main/docs/' + scope, Page(content).links)
-        self.assertEqual(content.count('<h1>'), 1)
-        self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', content),
-                         ['problems', 'vision', 'solver-updates', 'scorecard', 'benchmarks',
-                          'progress', 'gap', 'next', 'quickstart'])
+        # Bookmarks to the former single page lead to the page that now holds the section.
+        home = (self.site / name).read_text()
+        moved = json.loads(re.search(r'<script id="moved" type="application/json">(.*?)</script>', home)[1])
+        for anchor, key in (('scorecard', 'evaluation'), ('deadlines', 'evaluation'), ('progress', 'rounds'),
+                            ('gap', 'solvers'), ('final-eval', 'solvers'), ('miplib-study', 'solvers'),
+                            ('next', 'roadmap')):
+            self.assertEqual(moved[anchor], key)
+            page = SITE_PAGES[name][('home', 'evaluation', 'rounds', 'solvers', 'roadmap').index(key)]
+            self.assertIn(anchor, document(self.site / page).ids)
+        self.assertFalse(set(moved) & document(self.site / name).ids)
+        self.assertIn('git clone https://github.com/SMU-DIGA/optimize-anything.git', home.split('id="local-run"', 1)[1])
         # The scorecard on the page and its published data come from the same archived results.
         card = json.loads((ROOT / 'docs/scorecard/scorecard.json').read_text())
         self.assertEqual((self.site / 'docs/scorecard/scorecard.json').read_bytes(),
@@ -512,8 +550,8 @@ class PublicDocs(unittest.TestCase):
                       f'{current["37"]["feasible"]}/38', f'{current["37"]["near"]}/36',
                       'v16', 'v19', 'v21', 'v23'):
             self.assertIn(token, timing)
-        self.assertIn('#mps-comparison', Page(timing).links)
-        self.assertIn('#mps-expanded', Page(timing).links)
+        self.assertIn(SITE_PAGES[name][3] + '#mps-comparison', Page(timing).links)
+        self.assertIn(SITE_PAGES[name][3] + '#mps-expanded', Page(timing).links)
         self.assertEqual(cvrp['version'], 'v23')
         self.assertEqual(cvrp['cells']['panel'], {'state': 'part', 'done': 154, 'total': 10100})
         self.assertNotIn('full', {c['state'] for c in cvrp['cells'].values()})
@@ -668,8 +706,6 @@ class PublicDocs(unittest.TestCase):
                          [('speak', 'draft'), ('route', 'ready'), ('proof', 'ready'),
                           ('loop', 'planned'), ('merge', 'planned')])
         self.assertLess(cover.index('id="highlights"'), cover.index('id="problems"'))
-        ids = re.findall(r'\bid="([^"]+)"', content)
-        self.assertEqual(len(ids), len(set(ids)))
         updates = content.split('id="solver-updates"', 1)[1].split('</section>', 1)[0]
         self.assertTrue({'team-research', 'private-experiments'} <= Page(updates).ids)
         # The mock invitation keeps private use first and submits nothing by itself.
@@ -681,7 +717,7 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(token, updates)
         self.assertEqual(re.findall(r'class="oa-step oa-(\w+)"', updates),
                          ['dev', 'check', 'stable', 'install'])
-        self.assertTrue({'#progress', '#next'} <= Page(updates).links)
+        self.assertTrue({SITE_PAGES[name][2] + '#progress', SITE_PAGES[name][4] + '#next'} <= Page(updates).links)
         overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
         groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
         self.assertEqual([key for key, _ in groups],
@@ -744,7 +780,7 @@ class PublicDocs(unittest.TestCase):
                     for metric in ('checked', 'bounded', 'proved'):
                         self.assertEqual(sum(r[metric] == '1' for r in runs), stats[metric])
         for page, guide in [('index.html', 'README.md'), ('zh.html', 'README.zh-CN.md')]:
-            content = (self.site / page).read_text()
+            content = self.site_text(page)
             block = content.split('id="benchmarks"', 1)[1].split('</section>', 1)[0]
             self.check_proof_deadlines(page, block)
             chart = folder / ('coverage.svg' if page == 'index.html' else 'coverage.zh-CN.svg')
@@ -841,7 +877,7 @@ class PublicDocs(unittest.TestCase):
         for name in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
             with self.subTest(page=name):
                 path = self.site / name
-                content = path.read_text()
+                content = self.site_text(name)
                 anchors = re.findall(r'<a\b[^>]*\bdata-round="(\d+)"[^>]*>(.*?)</a>', content, re.S)
                 for version, baseline in enumerate(('v4', 'v5', 'v6', 'v7', 'v6', 'v8'), 5):
                     panel = f'v{version}'
@@ -1017,7 +1053,7 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(sum(r[side + '_claim'] == 'exact_integer_optimal'
                                  for r in native['knapsack']), proofs)
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
-        for name in (*HOMEPAGES, 'docs/rsi.en.html', 'docs/rsi.html'):
+        for name in (*(pages[2] for pages in LOCAL_PAGES.values()), 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
             for token in ('RSI v1–v23', 'RSI v24–v57', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
@@ -1405,8 +1441,9 @@ class PublicDocs(unittest.TestCase):
 
         for name in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
             with self.subTest(page=name):
-                content = (self.site / name).read_text()
-                self.assertEqual(content.count('<div class="progress-story">'), 1)
+                content = self.site_text(name)
+                # The report tells the three parts as one story. The site gives each its own page.
+                self.assertEqual(content.count('<div class="progress-story">'), 3 if name in SITE_PAGES else 1)
                 story = content.split('<div class="progress-story">', 1)[1]
                 sections = re.findall(r'<section\b[^>]*\bid="(progress|gap|next)"[^>]*>(.*?)</section>',
                                       story, re.S)
@@ -1574,6 +1611,10 @@ class PublicDocs(unittest.TestCase):
             page = self.site / name
             self.assertIn(SOURCE + 'blob/main/docs/' + guide, document(page).links)
             html = page.read_text()
+            # The page shows the same first-run commands as the guide.
+            commands = re.search(r'```sh\n(.*?)\n```', (ROOT / 'docs' / guide.split('#')[0]).read_text().split(
+                '\n## First run\n' if name == 'index.html' else '\n## 首次运行\n', 1)[1], re.S)
+            self.assertIn(commands[1], unescape(html))
             ceiling = int(report['global_bound']) * 1000
             self.assertIn(f'id="ceiling">¥{ceiling:,}</strong>', html)
             self.assertIn(f'for="hours">¥{ceiling:,}</output>', html)

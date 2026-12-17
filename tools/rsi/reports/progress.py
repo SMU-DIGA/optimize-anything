@@ -532,7 +532,19 @@ def comparison(lang, homepage, panels, measurements, preview):
 
 
 def render(lang, homepage=False, roadmap=None, preview=''):
-    """`roadmap` renders the homepage milestones from the plan URL. The report keeps its list by family."""
+    """The report shows the rounds, the solver comparison and the next experiments as one story."""
+    return '''<div class="progress-story">
+    {}
+    {}
+    {}
+  </div>'''.format(*parts(lang, homepage, roadmap, preview))
+
+
+def parts(lang, homepage=False, roadmap=None, preview=''):
+    """The project site gives each of the three sections its own page.
+
+    `roadmap` renders the site milestones from the plan URL. The report keeps its list by family.
+    """
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -569,12 +581,10 @@ def render(lang, homepage=False, roadmap=None, preview=''):
         <li><b>{t('Black-box optimization', '黑盒优化')}</b><span>{t('Compare tuning algorithms on unseen functions and seeds. Track how often each method reaches a target within the same evaluation budget.',
               '用未测的函数和种子对照调参方法，固定评估次数，统计各算法达到目标的频率。')}</span></li>
       </ol>'''
-    return f'''<div class="progress-story">
-    {rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'], measurements)}
-    {comparison(lang, homepage, panels, measurements, preview)}
-    <section id="next" aria-labelledby="next-title"><span id="decision"></span>
+    return (rounds(lang, homepage, summary(6)['panels'], summary(7)['generated'], measurements),
+            comparison(lang, homepage, panels, measurements, preview),
+            f'''<section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">{index}</span>
       <h2 id="next-title">{question}</h2>
       {steps}{more}
-    </section>
-  </div>'''
+    </section>''')

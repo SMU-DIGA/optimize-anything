@@ -1,6 +1,6 @@
 # RSI final evaluation
 
-[简体中文](README.zh-CN.md) · [Protocol](protocol.json) · [Runner](../../../tools/benchmarks/final_eval.py) · [Live progress](https://smu-diga.github.io/optimize-anything/#final-eval)
+[简体中文](README.zh-CN.md) · [Protocol](protocol.json) · [Runner](../../../tools/benchmarks/final_eval.py) · [Live progress](https://smu-diga.github.io/optimize-anything/solvers.html#final-eval)
 
 **Use samples to develop a method. Run every problem in the relevant track to report its performance.** The 12 cases from v55 help explain knapsack pruning. A knapsack result requires all 325 instances. A general mixed-integer programming result requires the separate 240-model MIPLIB benchmark. Claims covering several tracks require all of them. A solver-wide assessment requires all 12 tracks, with results broken down by suite.
 

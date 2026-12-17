@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Optimize Anything · 接下来的五项里程碑</title>
+  <meta name="description" content="优化助手和求解器更新的五项里程碑，各有验收条件和现状。">
+  <meta property="og:title" content="Optimize Anything · 接下来的五项里程碑">
+  <meta property="og:description" content="优化助手和求解器更新的五项里程碑，各有验收条件和现状。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#103d36">
+  <link rel="alternate" hreflang="en" href="roadmap.html">
+  <link rel="alternate" hreflang="zh-CN" href="roadmap.zh-CN.html">
+  <link rel="alternate" hreflang="x-default" href="roadmap.html">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="plan.css">
+  <link rel="stylesheet" href="progress.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="wordmark" href="index.zh-CN.html"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
+    <nav id="sections" aria-label="站内页面"><a href="index.zh-CN.html" data-page="home">首页</a><a href="evaluation.zh-CN.html" data-page="evaluation">评测</a><a href="rsi-log.zh-CN.html" data-page="rounds">RSI 日志</a><a href="solvers.zh-CN.html" data-page="solvers">求解器对照</a><a href="roadmap.zh-CN.html" data-page="roadmap" aria-current="page">计划</a></nav>
+    <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="roadmap.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="roadmap.zh-CN.html" aria-current="page">中文</a></div>
+    <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
+</header>
+<main id="main">
+  <div class="cover oa-page-head">
+    <div class="oa-page-title">
+      <p class="kicker">计划</p>
+      <h1>接下来的五项里程碑</h1>
+      <p class="deck">两项关于日常使用，三项关于求解器更新。每项都写明怎样验收，以及今天做到了哪一步。</p>
+    </div>
+  </div>
+  <div class="content">
+    <div class="progress-story">
+    <section id="next" aria-labelledby="next-title"><span id="decision"></span>
+      <span class="oa-index">06 / 计划</span>
+      <h2 id="next-title">接下来做什么？</h2>
+      <p>两组目标分别验收。第一次使用的人能否独立拿到并核验方案？维护者能否追溯一个算法从实验到发布的每一步？</p>
+      <h3 class="oa-plan-heading" id="product-milestones">A · 日常使用</h3>
+      <ol class="oa-plan" aria-labelledby="product-milestones"><li id="milestone-1">
+          <div><h4>用语音或文字建模</h4><p>让初次使用者口述需求，纠正数字或把“至少”改成“恰好”，逐条确认模型。澄清期间不得沿用旧答案。</p></div>
+          <div class="oa-goal"><b>现状</b><small>已有原型。语音依赖 Codex，实机测试待补。</small></div>
+        </li><li id="milestone-2">
+          <div><h4>自动求解并解释保证</h4><p>用户无需选择求解器。用组合问题检查系统能否说清已证最优、已证差距上限、仅可行、已证不可行和无结论。另一台机器能复验证书，篡改证据必须被拒绝。</p></div>
+          <div class="oa-goal"><b>现状</b><small>已有自动分派和证书。面向普通用户的解释待完善。</small></div>
+        </li></ol>
+      <h3 class="oa-plan-heading" id="solver-milestones">B · 求解器更新</h3>
+      <ol class="oa-plan" aria-labelledby="solver-milestones"><li id="milestone-3">
+          <div><h4>独立试验新算法</h4><p>配套发布求解器和可选的 RSI 工具。团队可用公开题研发，用户可在私人实验中接入 GPT 或 RM。两条路径均不得替换已安装的求解器。</p></div>
+          <div class="oa-goal"><b>现状</b><small>目前安装包只有 CLI，RSI 需从源码运行。</small></div>
+        </li><li id="milestone-4">
+          <div><h4>自愿贡献到开发版</h4><p>核验改进后询问分享意愿。用户拒绝或退出时，不向社区上传任何内容。确认后只提交预览过的代码、证明和公开测试材料。</p></div>
+          <div class="oa-goal"><b>现状</b><small>规划中。还没有从会话投稿的入口。</small></div>
+        </li><li id="milestone-5">
+          <div><h4>审核、发布与升级</h4><p>独立复验证书，跑完受影响的全部赛道，记录退步。演练维护者拒绝合入和批准发布两种情况，确认用户升级后才用到新版，并验证能恢复旧版。</p></div>
+          <div class="oa-goal"><b>现状</b><small>已有构建和安装脚本。社区审核和首次公开发布待完成。</small></div>
+        </li></ol>
+      <p class="oa-foot">评估算法能否惠及更多人，要跑完受影响的全部赛道，还要另测未见题。
+        <a href="solvers.zh-CN.html#final-eval">查看全量终评进度 →</a></p>
+      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看产品计划、证明范围和技术任务 ↗</a>
+    </section>
+  </div>
+    <footer>
+      <a id="full-report" href="../rsi.html">完整 RSI 报告 ↗</a>
+      <a href="https://github.com/SMU-DIGA/optimize-anything">GitHub ↗</a>
+      <a href="#main">返回顶部 ↑</a>
+    </footer>
+  </div>
+</main>
+<script src="plan.js"></script>
+</body>
+</html>

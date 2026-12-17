@@ -1,6 +1,6 @@
 # RSI 全量终评标准
 
-[English](README.md) · [终评协议](protocol.json) · [评测入口](../../../tools/benchmarks/final_eval.py) · [首页评测进度](https://smu-diga.github.io/optimize-anything/zh.html#final-eval)
+[English](README.md) · [终评协议](protocol.json) · [评测入口](../../../tools/benchmarks/final_eval.py) · [首页评测进度](https://smu-diga.github.io/optimize-anything/solvers.zh.html#final-eval)
 
 **开发可抽样，终评必须覆盖所汇报赛道的每一道题。** 例如 v55 的 12 道新题可以帮助分析背包剪枝。汇报多维背包表现时必须跑完 325 题。汇报通用混合整数规划时必须另跑 MIPLIB 240 题。横跨多个赛道的结论要覆盖涉及的每个赛道。整套求解器的终评要求全部 12 个赛道，逐组列出结果。
 

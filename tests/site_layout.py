@@ -33,6 +33,7 @@ MEASURE = """() => {
         '.oa-plan-heading, .oa-return, .oa-feeds, .oa-demo li > *, .oa-math code, .oa-group h3, .oa-group p, ' +
         '.oa-group-head > *, .oa-status, .oa-release, .problem-list li span, .oa-guarantees li > *, ' +
         '.oa-path h3, .oa-path p, .oa-invite > :not(.oa-line), .oa-choices span, .oa-line span, ' +
+        '.oa-page-title > *, .oa-local h3, .oa-local p, .oa-local pre, ' +
         '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
     )) {
         if (!el.offsetWidth) continue;
@@ -81,12 +82,43 @@ MEASURE = """() => {
 
 def check_home_navigation(page):
     page.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
-    for section in ('vision', 'solver-updates'):
+    for section in ('vision', 'solver-updates', 'quickstart'):
         page.locator(f'.actions a[href="#{section}"]').click()
-        page.wait_for_selector(f'#sections a[href="#{section}"][aria-current="location"]', timeout=5000)
+        page.wait_for_function("id => document.getElementById(id).getBoundingClientRect().top < 160", arg=section)
+        page.wait_for_timeout(100)
         alternate = page.locator('.language a:not([aria-current])')
         alternate.focus()
-        assert alternate.get_attribute('href').endswith('#' + section)
+        # The interactive example sits beside the last heading on wide screens.
+        expected = ('#quickstart', '#example') if section == 'quickstart' else ('#' + section,)
+        assert alternate.get_attribute('href').endswith(expected), alternate.get_attribute('href')
+
+
+def check_site_navigation(page):
+    """Every page lists the same pages, marks itself and reaches its translation."""
+    current = page.locator('#sections a[aria-current="page"]')
+    assert page.locator('#sections a').count() == 5 and current.count() == 1
+    here = page.url.split('#')[0].split('?')[0]
+    assert current.evaluate('a => a.href') == here
+    alternate = page.locator('.language a:not([aria-current])').evaluate('a => a.href')
+    assert alternate != here and page.locator('.language a[aria-current="page"]').evaluate('a => a.href') == here
+
+
+def check_old_bookmarks(page, live):
+    """Anchors of the former single page lead to the page that now holds the section."""
+    home = page.url.split('#')[0].split('?')[0]
+    zh = page.locator('html').get_attribute('lang') != 'en'
+    for anchor, stem in (('scorecard', 'evaluation'), ('deadlines', 'evaluation'), ('progress', 'rsi-log'),
+                         ('gap', 'solvers'), ('miplib-study', 'solvers'), ('next', 'roadmap'), ('roadmap', 'roadmap')):
+        page.goto(home + '#' + anchor)
+        suffix = ('.zh.html' if live else '.zh-CN.html') if zh else '.html'
+        page.wait_for_url(lambda url: url.split('#')[0].endswith('/' + stem + suffix), timeout=5000)
+        assert page.url.endswith('#' + ('next' if anchor == 'roadmap' else anchor)), page.url
+    page.goto(home + '#round-12')
+    page.wait_for_url(lambda url: 'rsi' in url.split('/')[-1] and url.endswith('#round-12'), timeout=5000)
+    page.goto(home + '#vision')
+    page.wait_for_timeout(200)
+    assert page.url == home + '#vision'
+    page.goto(home)
 
 
 def check_project_choices(page):
@@ -114,6 +146,8 @@ def main():
         browser = playwright.chromium.launch()
         for local, deployed in [
             ('project/index.html', 'index.html'), ('project/index.zh-CN.html', 'zh.html'),
+            *((f'project/{stem}{end}', f'{stem}{out}') for stem in ('evaluation', 'rsi-log', 'solvers', 'roadmap')
+              for end, out in (('.html', '.html'), ('.zh-CN.html', '.zh.html'))),
             ('comparison/index.html', 'docs/comparison/index.html'),
             ('comparison/index.zh-CN.html', 'docs/comparison/index.zh-CN.html'),
             ('rsi.en.html', 'docs/rsi.html'), ('rsi.html', 'docs/rsi.zh.html'),
@@ -122,6 +156,10 @@ def main():
             page.goto(SITE + deployed if args.live else (ROOT/'docs'/local).as_uri())
             page.evaluate("document.fonts.ready.then(() => document.querySelectorAll('details').forEach(d => d.open = true))")
             if local.startswith('project/'):
+                check_site_navigation(page)
+            if local.startswith('project/index'):
+                check_old_bookmarks(page, args.live)
+                page.evaluate("document.fonts.ready.then(() => document.querySelectorAll('details').forEach(d => d.open = true))")
                 for width in (320, 1280):
                     page.set_viewport_size(dict(width=width, height=900))
                     check_home_navigation(page)

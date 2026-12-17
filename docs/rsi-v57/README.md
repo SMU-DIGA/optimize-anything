@@ -1,6 +1,6 @@
 # RSI v57 · Matching inside a larger MIP
 
-[简体中文](README.zh-CN.md) · [Explore all 240 models](https://smu-diga.github.io/optimize-anything/#miplib-study) · [Changes by model](summary.json) · [Proof scope](lean.md)
+[简体中文](README.zh-CN.md) · [Explore all 240 models](https://smu-diga.github.io/optimize-anything/solvers.html#miplib-study) · [Changes by model](summary.json) · [Proof scope](lean.md)
 
 **On all 240 MIPLIB 2017 Benchmark v2 models the default CLI found feasible points twice on 104 models and proved 14 optima. The packaged v56 rerun reached 95 and 13. Standalone HiGHS reached 124 and 19 alongside v57.**
 

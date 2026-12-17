@@ -1,6 +1,6 @@
 # RSI v55 · Proving optimality in ten-resource knapsacks
 
-[简体中文](README.zh-CN.md) · [12 new models](external.md) · [Timing check](reserve.md) · [250-item stress test](stress.md) · [Interactive gaps](https://smu-diga.github.io/optimize-anything/#batch-study)
+[简体中文](README.zh-CN.md) · [12 new models](external.md) · [Timing check](reserve.md) · [250-item stress test](stress.md) · [Interactive gaps](https://smu-diga.github.io/optimize-anything/solvers.html#batch-study)
 
 **On twelve new knapsacks with 100 binary choices and ten resources, v55 proved every optimum twice. v54 proved none. Both versions earned the same profit on each model.** On mknapcb4-10, for example, both earned 22,702. v54 certified a ceiling of 22,887. v55 excluded every plan worth at least 22,703. HiGHS reported one numerical optimum. Against HiGHS, v55 earned more on seven models and tied on five. It certified tighter ceilings on eleven and tied on one.
 

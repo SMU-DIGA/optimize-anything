@@ -1,6 +1,6 @@
 # RSI v56 · 大规模稀疏整数规划的可验证搜索
 
-[English](README.md) · [交互对照](https://smu-diga.github.io/optimize-anything/zh.html#miplib-study) · [逐题变化](summary.json) · [证明范围](lean.md)
+[English](README.md) · [交互对照](https://smu-diga.github.io/optimize-anything/solvers.zh.html#miplib-study) · [逐题变化](summary.json) · [证明范围](lean.md)
 
 **在 MIPLIB 2017 全部 240 道基准题上，默认 CLI 两次都找到并验证可行解的题数从 72 增至 96，精确证明最优从 8 增至 13。** 同轮独立运行的 HiGHS 报告 124 个可行解和 18 个数值最优。OA 在这两项上仍分别少 28 题和 5 题。
 

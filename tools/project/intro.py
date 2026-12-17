@@ -1,14 +1,36 @@
-"""Shared, server-free introduction to the two public project pages."""
+"""Shared, server-free shell and content of the public project pages."""
+from html import escape
 import json
 from pathlib import Path
+import re
 
 from . import benchmarks, problems, scorecard, vision
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
+# Page key, file stem and the label in the site navigation.
+SITE = [('home', 'index', 'Home', '首页'), ('evaluation', 'evaluation', 'Evaluation', '评测'),
+        ('rounds', 'rsi-log', 'RSI log', 'RSI 日志'), ('solvers', 'solvers', 'Solvers', '求解器对照'),
+        ('roadmap', 'roadmap', 'Plan', '计划')]
 
 
-def render(lang, progress, dashboard):
+def filename(key, lang):
+    stem = next(stem for page, stem, _, _ in SITE if page == key)
+    return stem + ('.html' if lang == 'en' else '.zh-CN.html')
+
+
+def first_run(lang):
+    """Show the commands of the guide, so the page and the guide cannot drift apart."""
+    guide = (ROOT / 'docs' / ('guide.md' if lang == 'en' else 'guide.zh-CN.md')).read_text()
+    section = guide.split('\n## First run\n' if lang == 'en' else '\n## 首次运行\n', 1)[1]
+    commands = re.search(r'```sh\n(.*?)\n```', section, re.S)[1]
+    if not all(word in commands for word in ('git clone', 'cargo build', ' solve examples/production.json', ' verify ')):
+        raise ValueError('Review the first-run commands shown on the site')
+    return escape(commands)
+
+
+def render(lang, rounds, comparison, upcoming, dashboard):
+    """Return each page of the site in one language, keyed as in SITE."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -28,33 +50,23 @@ def render(lang, progress, dashboard):
     plan = resource(t('plan.md', 'plan.zh-CN.md'))
     card = scorecard.measure()
     latest = card['latest_round']
-    lead = f'''<div class="progress-story oa-lead">
-    {vision.render(lang, resource)}
-    {vision.solver_updates(lang, resource, latest)}
-    {scorecard.render(lang, plan, card)}
-  </div>'''
-    nav = [('vision', 'Use', '使用'), ('solver-updates', 'Improve', '共建'),
-           ('scorecard', 'Scores', '评测'), ('benchmarks', 'Time', '时限'),
-           ('progress', 'Rounds', '进展'), ('gap', 'Solvers', '对照'),
-           ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
+    readme = t('README.md', 'README.zh-CN.md')
     public = benchmarks.render(lang, resource('benchmarks/' + readme), report, card['families'], dashboard)
-    links = ''.join(f'<a href="#{key}">{t(en, zh)}</a>' for key, en, zh in nav)
-    languages = ''.join(
-        f'<a lang="{locale}" hreflang="{locale}" href="{page}"'
-        + (' aria-current="page"' if lang == key else '') + f'>{name}</a>'
-        for key, locale, page, name in [('en', 'en', 'index.html', 'English'),
-                                         ('zh', 'zh-CN', 'index.zh-CN.html', '中文')])
-    grid = ''.join(f'<path d="M{40+92*i} 22V214M40 {214-48*i}H424"/>' for i in range(5))
-    ticks = ''.join(f'<text x="{40+i*92}" y="235">{i}</text>'
-                    f'<text x="22" y="{219-48*i}">{i}</text>' for i in range(1, 5))
-    money = t('Profit per day', '每日利润')
-    label = t('Production plan', '每日生产计划')
-    title = t('Describe a problem. Get an answer with proof.', '说出问题，答案自带证明')
-    description = t(f'Speak or type an optimization problem. It is modeled and solved for you, and the answer comes with a proof you can verify. For hard problems, the plan is to connect your own model, improve the algorithm with RSI and contribute it to the community. See {latest} RSI rounds.',
-                    f'用语音或文字描述优化问题，自动建模和求解，答案附带可复验的证明。遇到难题，计划支持接入自己的模型，用 RSI 改进算法并自愿贡献给社区。了解 {latest} 轮 RSI 实验。')
+    languages = [('en', 'en', 'English'), ('zh', 'zh-CN', '中文')]
     locale = t('en', 'zh-CN')
-    return f'''<!doctype html>
+
+    def shell(key, title, description, body, assets=''):
+        links = ''.join(f'<a href="{filename(page, lang)}" data-page="{page}"'
+                        + (' aria-current="page"' if page == key else '') + f'>{t(en, zh)}</a>'
+                        for page, _, en, zh in SITE)
+        switch = ''.join(f'<a lang="{code}" hreflang="{code}" href="{filename(key, other)}"'
+                         + (' aria-current="page"' if lang == other else '') + f'>{name}</a>'
+                         for other, code, name in languages)
+        alternates = ''.join(f'\n  <link rel="alternate" hreflang="{code}" href="{filename(key, other)}">'
+                             for other, code, _ in languages)
+        home = '#main' if key == 'home' else filename('home', lang)
+        return f'''<!doctype html>
 <html lang="{locale}">
 <head>
   <meta charset="utf-8">
@@ -64,30 +76,71 @@ def render(lang, progress, dashboard):
   <meta property="og:title" content="Optimize Anything · {title}">
   <meta property="og:description" content="{description}">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#103d36">
-  <link rel="alternate" hreflang="en" href="index.html">
-  <link rel="alternate" hreflang="zh-CN" href="index.zh-CN.html">
-  <link rel="alternate" hreflang="x-default" href="index.html">
+  <meta name="theme-color" content="#103d36">{alternates}
+  <link rel="alternate" hreflang="x-default" href="{filename(key, 'en')}">
   <link rel="icon" type="image/svg+xml" href="mark.svg">
   <link rel="stylesheet" href="plan.css">
   <link rel="stylesheet" href="progress.css">
-  <link rel="stylesheet" href="landing.css">
-  <link rel="stylesheet" href="../comparison/dashboard.css">
-  <script src="../comparison/dashboard.js" defer></script>
+  <link rel="stylesheet" href="landing.css">{assets}
 </head>
 <body>
 <a class="skip" href="#main">{t('Skip to main content', '跳到正文')}</a>
 <header class="mast">
   <div class="mast-inner">
-    <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="{t('On this page', '章节导航')}">{links}</nav>
-    <div class="language" role="group" aria-label="{t('Language', '语言')}">{languages}</div>
+    <a class="wordmark" href="{home}"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
+    <nav id="sections" aria-label="{t('Site pages', '站内页面')}">{links}</nav>
+    <div class="language" role="group" aria-label="{t('Language', '语言')}">{switch}</div>
     <a class="repo" href="{REPO}" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
   <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
 </header>
 <main id="main">
-  <div class="cover">
+  {body}
+    <footer>
+      <a id="full-report" href="{report}">{t('Full RSI report', '完整 RSI 报告')} ↗</a>
+      <a href="{REPO}">GitHub ↗</a>
+      <a href="#main">{t('Back to top', '返回顶部')} ↑</a>
+    </footer>
+  </div>
+</main>
+<script src="plan.js"></script>
+</body>
+</html>
+'''
+
+    def subpage(key, name, heading, deck, content, description, assets=''):
+        """A short title band, then the sections that used to follow the introduction."""
+        body = f'''<div class="cover oa-page-head">
+    <div class="oa-page-title">
+      <p class="kicker">{name}</p>
+      <h1>{heading}</h1>
+      <p class="deck">{deck}</p>
+    </div>
+  </div>
+  <div class="content">
+    {content}'''
+        return shell(key, heading, description, body, assets)
+
+    guide = resource(t('guide.md#first-run', 'guide.zh-CN.md#首次运行'))
+    model = json.loads((ROOT / 'examples/production.json').read_text())
+    if (model['sense'] != 'max' or model['objective'] != ['3', '2']
+            or [(v['kind'], v['lower'], v['upper']) for v in model['variables']]
+            != [('continuous', '0', '4')] * 2
+            or [(r['coefficients'], r['relation'], r['rhs']) for r in model['constraints']]
+            != [(['1', '1'], 'le', '4'), (['2', '1'], 'le', '5')]):
+        raise ValueError('Update the interactive example to match production.json')
+    template = json.dumps(model, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    plan = resource(t('plan.md', 'plan.zh-CN.md'))
+    lead = f'''<div class="progress-story oa-lead">
+    {vision.render(lang, resource)}
+    {vision.solver_updates(lang, resource, latest)}
+  </div>'''
+    grid = ''.join(f'<path d="M{40+92*i} 22V214M40 {214-48*i}H424"/>' for i in range(5))
+    ticks = ''.join(f'<text x="{40+i*92}" y="235">{i}</text>'
+                    f'<text x="22" y="{219-48*i}">{i}</text>' for i in range(1, 5))
+    money = t('Profit per day', '每日利润')
+    label = t('Production plan', '每日生产计划')
+    home = f'''<div class="cover">
     <div class="opening">
       <div class="pitch">
         <p class="kicker">{t('Research prototype', '优化助手 · 研究原型')}</p>
@@ -98,7 +151,7 @@ def render(lang, progress, dashboard):
           <a class="button primary" href="#vision">{t('Try an example', '试算一个问题')} <span aria-hidden="true">↓</span></a>
           <div class="manuals">
             <a class="manual" href="#solver-updates">{t('When a problem is hard', '难题如何改进算法')} <span aria-hidden="true">↓</span></a>
-            <a class="manual" href="#gap">{t('HiGHS and COPT comparison', 'HiGHS 与 COPT 对照')} <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#quickstart">{t('Run it locally', '在本机试用')} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>
@@ -109,13 +162,11 @@ def render(lang, progress, dashboard):
   </div>
   <div class="content">
     {lead}
-    {public}
-    {progress}
     <section class="section" id="quickstart">
       <div class="start-grid">
         <div>
           <div class="section-heading">
-            <div class="eyebrow">{t('Interactive example', '交互示例')}</div>
+            <div class="eyebrow">{t('Try it', '试用')}</div>
             <h2>{t('How do we know this plan is optimal?', '怎么知道生产计划已经最优？')}</h2>
             <p>{t('A factory can make four tonnes a day. A earns ¥3,000 per tonne and needs two machine hours. B earns ¥2,000 and needs one hour. Vary the hours to see the best mix.',
                   '工厂每天最多生产 4 吨。甲产品每吨利润 3,000 元，占用机器 2 小时。乙产品每吨利润 2,000 元，占用 1 小时。调整工时，看看最优产量如何变化。')}</p>
@@ -160,15 +211,62 @@ def render(lang, progress, dashboard):
         <script id="example-model" type="application/json">{template}</script>
       </figure>
       </div>
-    </section>
-    <footer>
-      <a href="{report}">{t('Full RSI report', '完整 RSI 报告')} ↗</a>
-      <a href="{REPO}">GitHub ↗</a>
-      <a href="#main">{t('Back to top', '返回顶部')} ↑</a>
-    </footer>
+      <div class="oa-local" id="local-run">
+        <div>
+          <h3>{t('Run it on your machine', '在本机求解并复验')}</h3>
+          <p>{t('You need Git and a recent Rust toolchain. The last command checks the certificate without repeating the search and should report',
+                '需要 Git 和较新的 Rust 工具链。最后一条命令不重跑搜索，只复验证书，应返回')} <code>exact_optimal</code>{t('.', '。')}</p>
+          <p>{t('Importing JSON, solving and verifying all work offline. Dictation needs Codex with audio, and conversational modeling needs a model service.',
+                '导入 JSON、求解和复验都可以离线进行。口述需要支持音频的 Codex，对话建模需要配置模型服务。')}</p>
+          <a class="manual" href="{guide}">{t('First-run guide', '首次运行指南')} ↗</a>
+        </div>
+        <pre tabindex="0" aria-label="{t('First-run commands', '首次运行命令')}"><code>{first_run(lang)}</code></pre>
+      </div>
+    </section>'''
+    title = t('Describe a problem. Get an answer with proof.', '说出问题，答案自带证明')
+    description = t(f'Speak or type an optimization problem. It is modeled and solved for you, and the answer comes with a proof you can verify. For hard problems, the plan is to connect your own model, improve the algorithm with RSI and contribute it to the community.',
+                    f'用语音或文字描述优化问题，自动建模和求解，答案附带可复验的证明。遇到难题，计划支持接入自己的模型，用 RSI 改进算法并自愿贡献给社区。')
+    dashboard_assets = '''
+  <link rel="stylesheet" href="../comparison/dashboard.css">
+  <script src="../comparison/dashboard.js" defer></script>'''
+    return {
+        'home': shell('home', title, description, home),
+        'evaluation': subpage(
+            'evaluation', t('Evaluation', '评测'), t('What can it do today?', '现在能做到什么？'),
+            t('The scorecard shows what the experiments measure across six problem families. The time limits show how many public problems are proved optimal before each cutoff.',
+              '记分卡说明六类问题上的实验量到了什么。时限曲线说明各档时限内能证明多少道公开题最优。'),
+            f'''<div class="progress-story oa-lead">
+    {scorecard.render(lang, plan, card)}
   </div>
-</main>
-<script src="plan.js"></script>
-</body>
-</html>
-'''
+    {public}''',
+            t('Scorecard for six problem families and ten dimensions, and the number of public problems proved optimal within each time limit.',
+              '六类问题、十个维度的记分卡，以及各档时限内证明最优的公开题数。')),
+        'rounds': subpage(
+            'rounds', t('RSI log', 'RSI 日志'), t(f'{latest} rounds of recursive self-improvement', f'{latest} 轮递归自我改进实验'),
+            t(f'Each round changed an algorithm, tested it against the previous version and recorded what passed or failed. The <a href="{report}">full report</a> has the data behind every row.',
+              f'每一轮改了什么算法、和上一版怎样对照、通过还是未通过，都记在这里。逐行数据见<a href="{report}">完整报告</a>。'),
+            f'''<div class="progress-story">
+    {rounds}
+  </div>''',
+            t(f'What each of the {latest} RSI rounds changed, how it was tested and what the results were.',
+              f'{latest} 轮 RSI 实验分别改了什么、怎样测试、结果如何。')),
+        'solvers': subpage(
+            'solvers', t('Solver comparison', '求解器对照'), t('Same models, same limits', '同样的题，同样的时限'),
+            t('Model-by-model results against HiGHS and COPT, including the cases where we time out, find no solution or prove less.',
+              '与 HiGHS 和 COPT 逐题对照，如实列出我们超时、缺解和证明更弱的题。'),
+            f'''<div class="progress-story">
+    {comparison}
+  </div>''',
+            t('Model-by-model comparison with HiGHS and COPT under the same limits, with the full MIPLIB and Netlib results.',
+              '在相同时限下与 HiGHS、COPT 逐题对照，包含 MIPLIB 和 Netlib 全量结果。'),
+            dashboard_assets),
+        'roadmap': subpage(
+            'roadmap', t('Plan', '计划'), t('Five milestones', '接下来的五项里程碑'),
+            t('Two for using the assistant and three for updating the solver. Each has an acceptance test and its status today.',
+              '两项关于日常使用，三项关于求解器更新。每项都写明怎样验收，以及今天做到了哪一步。'),
+            f'''<div class="progress-story">
+    {upcoming}
+  </div>''',
+            t('Five milestones for the assistant and for solver updates, each with an acceptance test and its current status.',
+              '优化助手和求解器更新的五项里程碑，各有验收条件和现状。')),
+    }

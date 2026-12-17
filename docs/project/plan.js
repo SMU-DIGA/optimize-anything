@@ -3,23 +3,33 @@
     const english = document.documentElement.lang === 'en';
     const byId = id => document.getElementById(id);
 
-    // Route older round bookmarks to the detailed report in the same language.
-    const rounds = new Set(Array.from(document.querySelectorAll('a[data-round]'), link => link.hash.slice(1)));
-    const moved = new Map([
+    // The site used to be one page. Send its bookmarks to the page that now holds the section,
+    // and round bookmarks to the detailed report in the same language.
+    const aliases = new Map([
       ['roadmap', 'next'], ['research-plan', 'next'], ['mission', 'main'],
       ['commercial', 'gap'], ['impact', 'progress'], ['evolution', 'progress'],
       ['validation', 'benchmarks'], ['discrete', 'problems'], ['first-loop', 'example'],
       ['project', 'quickstart'], ['evidence', 'progress']
     ]);
+    const elsewhere = byId('moved') ? JSON.parse(byId('moved').textContent) : {};
     function followBookmark() {
-      const fragment = location.hash.slice(1);
-      if (moved.has(fragment)) {
-        location.replace('#' + moved.get(fragment));
-      } else if (rounds.has(fragment) || /^(round-times|stress-10|timing-chart|tracks|defaults(-v4)?|peer-times|objectives|prior-comparison|trajectory)$/.test(fragment)) {
-        const report = new URL(document.querySelector('[data-round]').href);
-        report.hash = fragment;
-        location.replace(report.href);
+      let fragment = location.hash.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch (error) { return; }
+      const renamed = aliases.get(fragment);
+      if (renamed) fragment = renamed;
+      let target = '';
+      if (byId(fragment)) {
+        if (renamed) target = '#' + fragment;
+      } else if (Object.hasOwn(elsewhere, fragment)) {
+        target = document.querySelector(`#sections a[data-page="${elsewhere[fragment]}"]`).href;
+      } else if (/^(round-\d+|round-times|stress-10|timing-chart|tracks|defaults(-v4)?|peer-times|objectives|prior-comparison|trajectory)$/.test(fragment)) {
+        target = byId('full-report').href;
       }
+      if (!target) return;
+      const url = new URL(target, location.href);
+      url.search = location.search;
+      url.hash = fragment;
+      location.replace(url.href);
     }
     window.addEventListener('hashchange', followBookmark);
     followBookmark();
@@ -47,16 +57,19 @@
         result.textContent = `花费 ${spent} 万元 · 收益 ${gain} 万元 · ${status}`;
       }
     }
-    projects.addEventListener('change', showSelection);
-    projects.disabled = false;
-    showSelection();
+    if (projects) {
+      projects.addEventListener('change', showSelection);
+      projects.disabled = false;
+      showSelection();
+    }
 
+    // Each page carries only some of the interactive parts.
     const hours = byId('hours');
-    const model = JSON.parse(byId('example-model').textContent);
+    const model = hours && JSON.parse(byId('example-model').textContent);
     const download = byId('save-example');
-    const original = download.getAttribute('href');
+    const original = download?.getAttribute('href');
     const queryHours = params.get('hours');
-    if (/^(?:[4-7](?:\.5)?|8)$/.test(queryHours)) hours.value = queryHours;
+    if (hours && /^(?:[4-7](?:\.5)?|8)$/.test(queryHours)) hours.value = queryHours;
     // For 4 <= h <= 8 the two constraints bind at (h-4, 8-h), attaining 4+h.
     function showProduction() {
       const h = hours.valueAsNumber;
@@ -87,14 +100,16 @@
       download.href = h === 5 ? original : 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(model, null, 2));
       download.download = h === 5 ? 'production.json' : `production-${h}h.json`;
     }
-    hours.addEventListener('input', showProduction);
-    hours.parentElement.hidden = false;
-    showProduction();
+    if (hours) {
+      hours.addEventListener('input', showProduction);
+      hours.parentElement.hidden = false;
+      showProduction();
+    }
 
     // Keep the current section, time limit and production example across translations.
     const alternate = document.querySelector('.language a:not([aria-current])');
-    const links = [...document.querySelectorAll('#sections a')];
-    const sections = links.map(link => byId(link.hash.slice(1)));
+    const sections = [...document.querySelectorAll('main section[id]')];
+    const landmarks = ['deadlines', 'example'].map(byId).filter(Boolean);
     const progress = byId('reading-progress');
     let reading = '';
     let scheduled = false;
@@ -104,17 +119,11 @@
       const threshold = Math.max(155, innerHeight / 4);
       const active = sections.filter(node => node.getBoundingClientRect().top <= threshold).pop();
       reading = active?.id || '';
-      for (const node of [byId('problems'), byId('deadlines'), byId('example')]) {
+      for (const node of landmarks) {
         const rect = node.getBoundingClientRect();
         if (rect.top <= threshold && rect.bottom > threshold) reading = node.id;
       }
       if (scrollY < 60) reading = location.hash === '#problems' ? 'problems' : '';
-      if (scrollY >= extent - 1 && reading !== 'example') reading = 'quickstart';
-      links.forEach((link, i) => {
-        const selected = reading === 'example' || reading === 'quickstart' ? sections[i].id === 'quickstart' : sections[i] === active;
-        if (selected) link.setAttribute('aria-current', 'location');
-        else link.removeAttribute('aria-current');
-      });
       scheduled = false;
     }
     function schedule() {
@@ -123,7 +132,7 @@
     function syncLink() {
       const url = new URL(alternate.href);
       url.search = '';
-      if (hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
+      if (hours && hours.valueAsNumber !== 5) url.searchParams.set('hours', hours.value);
       const budget = deadlines.find(input => input.checked);
       if (budget && !budget.defaultChecked) url.searchParams.set('deadline', budget.value);
       url.hash = reading;

@@ -129,7 +129,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 **[公开基准复测](docs/benchmarks/README.zh-CN.md)** · 收录 578 个条目，实际计时 111 题。新增 71 道 Netlib 线性规划题，v6 到 v9 的最优证明从 9 道增至 23 道。新增 234 道 MIPLIB 题中，7 道符合规模要求，v8 和 v10 均未给出通过核验的解。新增凸与非凸二次题均超出当前规模限制。[查看逐题结果](docs/benchmarks/results.csv)。
 
-**[限时内能证明多少题最优？](https://smu-diga.github.io/optimize-anything/zh.html#deadlines)** 在 1 秒内，v16 证明了 81/98 道线性规划题最优，v19 证明了 2/64 道混合整数规划题最优，v21 证明了 25/40 道旅行商题最优。延长到 10 秒后，分别为 86、2 和 36 道。每次重复都须在时限内达标，计时包含内部核验。[v6 与 v9 历史曲线](docs/benchmarks/deadlines.zh-CN.svg) · [逐轮求解与核验耗时](docs/rsi-history/quality-time.csv)。
+**[限时内能证明多少题最优？](https://smu-diga.github.io/optimize-anything/evaluation.zh.html#deadlines)** 在 1 秒内，v16 证明了 81/98 道线性规划题最优，v19 证明了 2/64 道混合整数规划题最优，v21 证明了 25/40 道旅行商题最优。延长到 10 秒后，分别为 86、2 和 36 道。每次重复都须在时限内达标，计时包含内部核验。[v6 与 v9 历史曲线](docs/benchmarks/deadlines.zh-CN.svg) · [逐轮求解与核验耗时](docs/rsi-history/quality-time.csv)。
 
 下面保留历轮 RSI 记录。针对单项算法生成的测试题与公开基准分开计分。
 
@@ -150,7 +150,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 </details>
 
-[五项产品里程碑](docs/plan.zh-CN.md#接下来的五项里程碑)列出每一步的验收条件。我们的[算法与证明研究](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)希望覆盖[六类经典优化问题](https://smu-diga.github.io/optimize-anything/zh.html#problems)，长期目标是在相同条件下超越领先的开源与商业求解器。查看[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 HiGHS、COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
+[五项产品里程碑](docs/plan.zh-CN.md#接下来的五项里程碑)列出每一步的验收条件。我们的[算法与证明研究](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)希望覆盖[六类经典优化问题](https://smu-diga.github.io/optimize-anything/zh.html#problems)，长期目标是在相同条件下超越领先的开源与商业求解器。查看[逐轮进展](https://smu-diga.github.io/optimize-anything/rsi-log.zh.html#progress)和[与 HiGHS、COPT 的实测差距](https://smu-diga.github.io/optimize-anything/solvers.zh.html#gap)。
 
 ## 文档与开发
 

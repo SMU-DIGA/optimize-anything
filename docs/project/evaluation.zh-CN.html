@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Optimize Anything · 现在能做到什么？</title>
+  <meta name="description" content="六类问题、十个维度的记分卡，以及各档时限内证明最优的公开题数。">
+  <meta property="og:title" content="Optimize Anything · 现在能做到什么？">
+  <meta property="og:description" content="六类问题、十个维度的记分卡，以及各档时限内证明最优的公开题数。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#103d36">
+  <link rel="alternate" hreflang="en" href="evaluation.html">
+  <link rel="alternate" hreflang="zh-CN" href="evaluation.zh-CN.html">
+  <link rel="alternate" hreflang="x-default" href="evaluation.html">
+  <link rel="icon" type="image/svg+xml" href="mark.svg">
+  <link rel="stylesheet" href="plan.css">
+  <link rel="stylesheet" href="progress.css">
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="mast">
+  <div class="mast-inner">
+    <a class="wordmark" href="index.zh-CN.html"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
+    <nav id="sections" aria-label="站内页面"><a href="index.zh-CN.html" data-page="home">首页</a><a href="evaluation.zh-CN.html" data-page="evaluation" aria-current="page">评测</a><a href="rsi-log.zh-CN.html" data-page="rounds">RSI 日志</a><a href="solvers.zh-CN.html" data-page="solvers">求解器对照</a><a href="roadmap.zh-CN.html" data-page="roadmap">计划</a></nav>
+    <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="evaluation.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="evaluation.zh-CN.html" aria-current="page">中文</a></div>
+    <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><i id="reading-progress"></i></div>
+</header>
+<main id="main">
+  <div class="cover oa-page-head">
+    <div class="oa-page-title">
+      <p class="kicker">评测</p>
+      <h1>现在能做到什么？</h1>
+      <p class="deck">记分卡说明六类问题上的实验量到了什么。时限曲线说明各档时限内能证明多少道公开题最优。</p>
+    </div>
+  </div>
+  <div class="content">
+    <div class="progress-story oa-lead">
+    <section id="scorecard" aria-labelledby="scorecard-title">
+      <span class="oa-index">02 / 评测</span>
+      <h2 id="scorecard-title">RSI 得到的反馈有多全面？</h2>
+      <p><a href="solvers.zh-CN.html#final-eval">查看全量基准评测 →</a>
+        下表衡量开发阶段的反馈。格子标为完整，表示覆盖了该次历史实验的全部计时题。</p>
+      <p>RSI 只会朝评测量得出来的方向改进。记分卡覆盖六类问题、十个维度。59 格中，表列版本有 <strong>12 格数据完整</strong>，31 格只有部分数据，16 格未测。</p>
+      <p>第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。
+        <a href="solvers.zh-CN.html#mps-comparison">查看 MPS 同题对照 →</a></p>
+      <p>v39 在 42 道 MIPLIB 题上与 HiGHS 对照。v40–v42 每轮测试 20 道不同的应用题。v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。v56 和 v57 都跑完了 MIPLIB 全部 240 题。
+        <a href="rsi-log.zh-CN.html#progress">查看逐轮结果 →</a></p>
+      <p>粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，64 题中只有 13 题距参考值 1% 以内。</p>
+      <div class="oa-grid-scroll">
+        <table class="oa-scorecard">
+          <caption>各研究版本在公开题库上的评测覆盖与成绩</caption>
+          <thead><tr><td></td><th scope="col">公开题库<small>已测 / 题库</small></th><th scope="col">解的质量<small>距参考值 1% 以内</small></th><th scope="col">界与证明<small>证明最优</small></th><th scope="col">达标时间<small>在时限内达标</small></th><th scope="col">求解器对照<small>持平或领先</small></th><th scope="col">未见过的题<small>留出题中解出</small></th><th scope="col">失败原因<small>有记录原因的失败</small></th><th scope="col">稳定性<small>每次运行结果相同</small></th><th scope="col">可靠性<small>通过独立复验的声明</small></th><th scope="col">规模<small>最大一档题的成绩</small></th></tr></thead>
+          <tbody><tr><th scope="row">线性规划<small>v16 · 全部 98 道 Netlib 题</small></th><td class="oa-full" aria-label="线性规划 · 公开题库 · 完整 · 98 / 98"><div class="oa-dimension" aria-hidden="true">公开题库<small>已测 / 题库</small></div><i aria-hidden="true"></i><span>98 / 98</span></td><td class="oa-full" aria-label="线性规划 · 解的质量 · 完整 · 86 / 98"><div class="oa-dimension" aria-hidden="true">解的质量<small>距参考值 1% 以内</small></div><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-full" aria-label="线性规划 · 界与证明 · 完整 · 86 / 98"><div class="oa-dimension" aria-hidden="true">界与证明<small>证明最优</small></div><i aria-hidden="true"></i><span>86 / 98</span><u aria-hidden="true"><u style="width:87.8%"></u></u></td><td class="oa-part" aria-label="线性规划 · 达标时间 · 部分 · 81 / 98 ≤ 1 s"><div class="oa-dimension" aria-hidden="true">达标时间<small>在时限内达标</small></div><i aria-hidden="true"></i><span>81 / 98<small>≤ 1 s</small></span><u aria-hidden="true"><u style="width:82.7%"></u></u></td><td class="oa-full" aria-label="线性规划 · 求解器对照 · 完整 · 87 / 98"><div class="oa-dimension" aria-hidden="true">求解器对照<small>持平或领先</small></div><i aria-hidden="true"></i><span>87 / 98</span><u aria-hidden="true"><u style="width:88.8%"></u></u></td><td class="oa-part" aria-label="线性规划 · 未见过的题 · 部分 · 23 / 71 v9"><div class="oa-dimension" aria-hidden="true">未见过的题<small>留出题中解出</small></div><i aria-hidden="true"></i><span>23 / 71<small>v9</small></span><u aria-hidden="true"><u style="width:32.4%"></u></u></td><td class="oa-full" aria-label="线性规划 · 失败原因 · 完整 · 12 / 12"><div class="oa-dimension" aria-hidden="true">失败原因<small>有记录原因的失败</small></div><i aria-hidden="true"></i><span>12 / 12</span></td><td class="oa-full" aria-label="线性规划 · 稳定性 · 完整 · 98 / 98"><div class="oa-dimension" aria-hidden="true">稳定性<small>每次运行结果相同</small></div><i aria-hidden="true"></i><span>98 / 98</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-full" aria-label="线性规划 · 可靠性 · 完整 · 86 / 86"><div class="oa-dimension" aria-hidden="true">可靠性<small>通过独立复验的声明</small></div><i aria-hidden="true"></i><span>86 / 86</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="线性规划 · 规模 · 部分 · 21 / 30 2049+ 变量"><div class="oa-dimension" aria-hidden="true">规模<small>最大一档题的成绩</small></div><i aria-hidden="true"></i><span>21 / 30<small>2049+ 变量</small></span><u aria-hidden="true"><u style="width:70.0%"></u></u></td></tr><tr><th scope="row">混合整数规划<small>v19 · 240 道 MIPLIB 题中的 64 道</small></th><td class="oa-part" aria-label="混合整数规划 · 公开题库 · 部分 · 64 / 240"><div class="oa-dimension" aria-hidden="true">公开题库<small>已测 / 题库</small></div><i aria-hidden="true"></i><span>64 / 240</span></td><td class="oa-full" aria-label="混合整数规划 · 解的质量 · 完整 · 13 / 64"><div class="oa-dimension" aria-hidden="true">解的质量<small>距参考值 1% 以内</small></div><i aria-hidden="true"></i><span>13 / 64</span><u aria-hidden="true"><u style="width:20.3%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 界与证明 · 部分 · 2 / 64"><div class="oa-dimension" aria-hidden="true">界与证明<small>证明最优</small></div><i aria-hidden="true"></i><span>2 / 64</span><u aria-hidden="true"><u style="width:3.1%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 达标时间 · 部分 · 3 / 64 1% 差距"><div class="oa-dimension" aria-hidden="true">达标时间<small>在时限内达标</small></div><i aria-hidden="true"></i><span>3 / 64<small>1% 差距</small></span><u aria-hidden="true"><u style="width:4.7%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 求解器对照 · 完整 · 19 / 64"><div class="oa-dimension" aria-hidden="true">求解器对照<small>持平或领先</small></div><i aria-hidden="true"></i><span>19 / 64</span><u aria-hidden="true"><u style="width:29.7%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 未见过的题 · 完整 · 13 / 16"><div class="oa-dimension" aria-hidden="true">未见过的题<small>留出题中解出</small></div><i aria-hidden="true"></i><span>13 / 16</span><u aria-hidden="true"><u style="width:81.2%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 失败原因 · 部分 · 17 / 17"><div class="oa-dimension" aria-hidden="true">失败原因<small>有记录原因的失败</small></div><i aria-hidden="true"></i><span>17 / 17</span></td><td class="oa-full" aria-label="混合整数规划 · 稳定性 · 完整 · 63 / 64"><div class="oa-dimension" aria-hidden="true">稳定性<small>每次运行结果相同</small></div><i aria-hidden="true"></i><span>63 / 64</span><u aria-hidden="true"><u style="width:98.4%"></u></u></td><td class="oa-full" aria-label="混合整数规划 · 可靠性 · 完整 · 110 / 110"><div class="oa-dimension" aria-hidden="true">可靠性<small>通过独立复验的声明</small></div><i aria-hidden="true"></i><span>110 / 110</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="混合整数规划 · 规模 · 部分 · 3 / 17 2049–3072 变量"><div class="oa-dimension" aria-hidden="true">规模<small>最大一档题的成绩</small></div><i aria-hidden="true"></i><span>3 / 17<small>2049–3072 变量</small></span><u aria-hidden="true"><u style="width:17.6%"></u></u></td></tr><tr><th scope="row">凸优化<small>早期测过 138 道 Maros–Mészáros 题中的 11 道</small></th><td class="oa-part" aria-label="凸优化 · 公开题库 · 部分 · 11 / 138"><div class="oa-dimension" aria-hidden="true">公开题库<small>已测 / 题库</small></div><i aria-hidden="true"></i><span>11 / 138</span></td><td class="oa-part" aria-label="凸优化 · 解的质量 · 部分"><div class="oa-dimension" aria-hidden="true">解的质量<small>距参考值 1% 以内</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 界与证明 · 部分"><div class="oa-dimension" aria-hidden="true">界与证明<small>证明最优</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 达标时间 · 未测"><div class="oa-dimension" aria-hidden="true">达标时间<small>在时限内达标</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 求解器对照 · 未测"><div class="oa-dimension" aria-hidden="true">求解器对照<small>持平或领先</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 未见过的题 · 未测"><div class="oa-dimension" aria-hidden="true">未见过的题<small>留出题中解出</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="凸优化 · 失败原因 · 未测"><div class="oa-dimension" aria-hidden="true">失败原因<small>有记录原因的失败</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="凸优化 · 稳定性 · 部分"><div class="oa-dimension" aria-hidden="true">稳定性<small>每次运行结果相同</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="凸优化 · 可靠性 · 部分"><div class="oa-dimension" aria-hidden="true">可靠性<small>通过独立复验的声明</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="凸优化 · 规模 · 未测"><div class="oa-dimension" aria-hidden="true">规模<small>最大一档题的成绩</small></div><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">非凸优化<small>102 道 QPLIB 题全部超出规模上限，早期测过 9 道小型多项式题</small></th><td class="oa-none" aria-label="非凸优化 · 公开题库 · 未测 · 0 / 102"><div class="oa-dimension" aria-hidden="true">公开题库<small>已测 / 题库</small></div><i aria-hidden="true"></i><span>0 / 102</span></td><td class="oa-part" aria-label="非凸优化 · 解的质量 · 部分"><div class="oa-dimension" aria-hidden="true">解的质量<small>距参考值 1% 以内</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 界与证明 · 部分"><div class="oa-dimension" aria-hidden="true">界与证明<small>证明最优</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 达标时间 · 未测"><div class="oa-dimension" aria-hidden="true">达标时间<small>在时限内达标</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 求解器对照 · 未测"><div class="oa-dimension" aria-hidden="true">求解器对照<small>持平或领先</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 未见过的题 · 未测"><div class="oa-dimension" aria-hidden="true">未见过的题<small>留出题中解出</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="非凸优化 · 失败原因 · 未测"><div class="oa-dimension" aria-hidden="true">失败原因<small>有记录原因的失败</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="非凸优化 · 稳定性 · 部分"><div class="oa-dimension" aria-hidden="true">稳定性<small>每次运行结果相同</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="非凸优化 · 可靠性 · 部分"><div class="oa-dimension" aria-hidden="true">可靠性<small>通过独立复验的声明</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="非凸优化 · 规模 · 未测"><div class="oa-dimension" aria-hidden="true">规模<small>最大一档题的成绩</small></div><i aria-hidden="true"></i><span>未测</span></td></tr><tr><th scope="row">组合优化<small>v23 · 车辆路径，X 和 XML100</small></th><td class="oa-part" aria-label="组合优化 · 公开题库 · 部分 · 154 / 10100"><div class="oa-dimension" aria-hidden="true">公开题库<small>已测 / 题库</small></div><i aria-hidden="true"></i><span>154 / 10100</span></td><td class="oa-part" aria-label="组合优化 · 解的质量 · 部分 · 81 / 154"><div class="oa-dimension" aria-hidden="true">解的质量<small>距参考值 1% 以内</small></div><i aria-hidden="true"></i><span>81 / 154</span><u aria-hidden="true"><u style="width:52.6%"></u></u></td><td class="oa-part" aria-label="组合优化 · 界与证明 · 部分 · 0 / 154"><div class="oa-dimension" aria-hidden="true">界与证明<small>证明最优</small></div><i aria-hidden="true"></i><span>0 / 154</span><u aria-hidden="true"><u style="width:0.0%"></u></u></td><td class="oa-part" aria-label="组合优化 · 达标时间 · 部分 · 2 / 154 1% 差距"><div class="oa-dimension" aria-hidden="true">达标时间<small>在时限内达标</small></div><i aria-hidden="true"></i><span>2 / 154<small>1% 差距</small></span><u aria-hidden="true"><u style="width:1.3%"></u></u></td><td class="oa-part" aria-label="组合优化 · 求解器对照 · 部分 · 144 / 154 PyVRP"><div class="oa-dimension" aria-hidden="true">求解器对照<small>持平或领先</small></div><i aria-hidden="true"></i><span>144 / 154<small>PyVRP</small></span><u aria-hidden="true"><u style="width:93.5%"></u></u></td><td class="oa-part" aria-label="组合优化 · 未见过的题 · 部分 · 43 / 54 距参考值 ≤ 1%"><div class="oa-dimension" aria-hidden="true">未见过的题<small>留出题中解出</small></div><i aria-hidden="true"></i><span>43 / 54<small>距参考值 ≤ 1%</small></span><u aria-hidden="true"><u style="width:79.6%"></u></u></td><td class="oa-none" aria-label="组合优化 · 失败原因 · 未测"><div class="oa-dimension" aria-hidden="true">失败原因<small>有记录原因的失败</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="组合优化 · 稳定性 · 部分 · 14 / 154"><div class="oa-dimension" aria-hidden="true">稳定性<small>每次运行结果相同</small></div><i aria-hidden="true"></i><span>14 / 154</span><u aria-hidden="true"><u style="width:9.1%"></u></u></td><td class="oa-part" aria-label="组合优化 · 可靠性 · 部分 · 154 / 154"><div class="oa-dimension" aria-hidden="true">可靠性<small>通过独立复验的声明</small></div><i aria-hidden="true"></i><span>154 / 154</span><u aria-hidden="true"><u style="width:100.0%"></u></u></td><td class="oa-part" aria-label="组合优化 · 规模 · 部分 · 4 / 10 801–1,000 位客户"><div class="oa-dimension" aria-hidden="true">规模<small>最大一档题的成绩</small></div><i aria-hidden="true"></i><span>4 / 10<small>801–1,000 位客户</small></span><u aria-hidden="true"><u style="width:40.0%"></u></u></td></tr><tr><th scope="row">黑盒优化<small>早期对照实验，600 道 COCO BBOB 题</small></th><td class="oa-part" aria-label="黑盒优化 · 公开题库 · 部分"><div class="oa-dimension" aria-hidden="true">公开题库<small>已测 / 题库</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 解的质量 · 部分"><div class="oa-dimension" aria-hidden="true">解的质量<small>距参考值 1% 以内</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-na" aria-label="黑盒优化 · 界与证明 · 不适用"><div class="oa-dimension" aria-hidden="true">界与证明<small>证明最优</small></div><i aria-hidden="true"></i><span>不适用</span></td><td class="oa-none" aria-label="黑盒优化 · 达标时间 · 未测"><div class="oa-dimension" aria-hidden="true">达标时间<small>在时限内达标</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-none" aria-label="黑盒优化 · 求解器对照 · 未测"><div class="oa-dimension" aria-hidden="true">求解器对照<small>持平或领先</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 未见过的题 · 部分"><div class="oa-dimension" aria-hidden="true">未见过的题<small>留出题中解出</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 失败原因 · 未测"><div class="oa-dimension" aria-hidden="true">失败原因<small>有记录原因的失败</small></div><i aria-hidden="true"></i><span>未测</span></td><td class="oa-part" aria-label="黑盒优化 · 稳定性 · 部分"><div class="oa-dimension" aria-hidden="true">稳定性<small>每次运行结果相同</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-part" aria-label="黑盒优化 · 可靠性 · 部分"><div class="oa-dimension" aria-hidden="true">可靠性<small>通过独立复验的声明</small></div><i aria-hidden="true"></i><span>部分</span></td><td class="oa-none" aria-label="黑盒优化 · 规模 · 未测"><div class="oa-dimension" aria-hidden="true">规模<small>最大一档题的成绩</small></div><i aria-hidden="true"></i><span>未测</span></td></tr></tbody>
+        </table>
+      </div>
+      <p class="oa-key"><span class="oa-full"><i></i>完整表示表列版本测了该类全部计时公开题</span>
+        <span class="oa-part"><i></i>部分：只测了一部分，或用的是早期方法、替代指标</span>
+        <span class="oa-none"><i></i>未测</span>
+        <span class="oa-meter"><u><u style="width:60%"></u></u>细条：成绩，达标题数占比</span></p>
+      <p class="oa-foot">HiGHS 按 v16、v19 的限制跑完了全部 162 道计时的线性规划和整数规划题。COPT 未授权版有规模上限，跑了 131 道，拒绝了 31 道。对照求解器在另一个时段单独运行，只比较时限内的结果，耗时仅供参考。它们的结果是求解器自报的浮点值，没有经过精确复验。
+          <a href="../peers/results.csv">对照结果</a> · <a href="../peers/protocol.json">协议</a></p>
+      <p class="oa-foot">Netlib 仅统计 v16 两次都证明最优的题，1 秒内证明也要求两次都达标。未见题成绩来自 v9，v16 只测了旧题。稳定性比较同一道题多次冷启动的结果。可靠性统计在原始模型上通过精确复验的已发布声明，核验器在发布前拒绝了 51 个整数规划候选解。</p>
+      <p class="oa-foot">三个整数规划阶段都通过了留出题验收。 MIPLIB 有 47 个核验过的解和 63 个有限下界。从进程启动计时，最早可见的是 v12 交回的结果。停止原因只提供部分诊断。</p>
+      <p class="oa-foot">组合优化一行统计车辆路径题，包括全部 100 道 X 组题和从 10,000 道 XML100 题中留出的 54 道。解质量、留出题和规模三列统计距参考值 1% 以内的题数。达标时间采用我们自己的 1% 保证。稳定性要求三种种子的成本和下界一致。PyVRP 对照采用不同时间预算，只比较路线长度。
+          <a href="../rsi.html#round-22">车辆路径实验</a></p>
+      <p class="oa-foot">早期 40 道 TSPLIB 旅行商题和 432 道 PSPLIB 调度题分别计分。v21 有 39 道旅行商题达到参考值，36 道独立证明最优。
+          <a href="../rsi.html#round-20">旅行商实验</a></p>
+      <div class="oa-feedback">
+        <div class="oa-feedback-intro">
+          <h3>评测给下一轮的反馈</h3>
+          <p>按原因统计的失败、与对照求解器的差距、离参考值的距离，合起来能看出改哪里收益最大。同一道题可能计入多项。</p>
+          <p>提议程序收到的是同一份数据，另含按规模的分组、各阶段耗时和开发题的逐题清单。</p>
+          <a href="../scorecard/scorecard.json">记分卡数据 ↓</a>
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#评测记分卡">每一格的定义 ↗</a>
+        </div>
+        <div><h3>线性规划 · v16，98 道题</h3><div class="oa-finding"><b>7</b><span><i style="width:7.1%"></i></span>
+            <em>基分解超限或遇到奇异基</em></div><div class="oa-finding"><b>3</b><span><i style="width:3.1%"></i></span>
+            <em>没有得到可用的单纯形基</em></div><div class="oa-finding"><b>2</b><span><i style="width:2.0%"></i></span>
+            <em>精确还原未在时限内完成</em></div></div><div><h3>混合整数规划 · v19，64 道题</h3><div class="oa-finding"><b>62</b><span><i style="width:96.9%"></i></span>
+            <em>没有最优性证明</em></div><div class="oa-finding"><b>34</b><span><i style="width:53.1%"></i></span>
+            <em>解距参考值超过 1%</em></div><div class="oa-finding"><b>17</b><span><i style="width:26.6%"></i></span>
+            <em>没有可核验的解，其中 2 题官方标为不可行。17 题没有任何阶段提出过候选解</em></div><div class="oa-finding"><b>1</b><span><i style="width:1.6%"></i></span>
+            <em>没有可核验的有限下界</em></div><div class="oa-finding"><b>6</b><span><i style="width:9.4%"></i></span>
+            <em>下界不比变量取值范围更强</em></div></div><div><h3>与 COPT、HiGHS 相比 · 同一时限</h3><div class="oa-finding"><b>11</b><span><i style="width:17.2%"></i></span>
+            <em>道线性规划题对照求解器解出，我们没有证明</em></div><div class="oa-finding"><b>12</b><span><i style="width:18.8%"></i></span>
+            <em>道整数规划题对照有解，我们没有</em></div><div class="oa-finding"><b>32</b><span><i style="width:50.0%"></i></span>
+            <em>道整数规划题对照的解更好</em></div><div class="oa-finding"><b>10</b><span><i style="width:15.6%"></i></span>
+            <em>道整数规划题对照报告最优，我们没有证明</em></div><div class="oa-finding"><b>1</b><span><i style="width:1.6%"></i></span>
+            <em>道整数规划题对照报告不可行，我们没有结论</em></div><div class="oa-finding oa-good"><b>8</b><span><i style="width:12.5%"></i></span>
+            <em>道整数规划题我们的解更好</em></div></div><div><h3>v19 的解离参考最优值多远</h3><div class="oa-finding oa-good"><b>9</b><span><i style="width:14.1%"></i></span>
+            <em>命中参考最优值</em></div><div class="oa-finding oa-good"><b>4</b><span><i style="width:6.2%"></i></span>
+            <em>差距在 1% 以内</em></div><div class="oa-finding"><b>15</b><span><i style="width:23.4%"></i></span>
+            <em>差距 1%–10%</em></div><div class="oa-finding"><b>17</b><span><i style="width:26.6%"></i></span>
+            <em>差距 10%–100%</em></div><div class="oa-finding"><b>2</b><span><i style="width:3.1%"></i></span>
+            <em>差距超过 100%</em></div><div class="oa-finding"><b>17</b><span><i style="width:26.6%"></i></span>
+            <em>没有可核验的解</em></div></div><div><h3>TSPLIB · v21 · 40</h3><div class="oa-finding"><b>4</b><span><i style="width:10.0%"></i></span>
+            <em>没有最优性证明</em></div><div class="oa-finding"><b>3</b><span><i style="width:7.5%"></i></span>
+            <em>达到参考值，仍缺最优证明</em></div></div><div><h3>CVRPLIB · v23 · 154</h3><div class="oa-finding"><b>154</b><span><i style="width:100.0%"></i></span>
+            <em>没有最优性证明</em></div><div class="oa-finding"><b>73</b><span><i style="width:47.4%"></i></span>
+            <em>解距参考值超过 1%</em></div><div class="oa-finding"><b>152</b><span><i style="width:98.7%"></i></span>
+            <em>还不能证明差距在 1% 以内</em></div></div>
+      </div>
+    </section>
+  </div>
+    <div class="progress-story oa-benchmarks">
+    <section id="benchmarks" aria-labelledby="benchmarks-title">
+      <span class="oa-index">03 / 时间</span>
+      <h2 id="benchmarks-title">限时内能证明多少题最优？</h2>
+      <h3>RSI v57 · MIPLIB 2017 · 全量 240 题 · 2 × 30 s</h3>
+      <p>每次限时 30 秒，OA 两次均证明最优的有 <b>14/240</b> 题，均找到可行解的有 <b>112/240</b> 题。独立运行的 HiGHS 报告数值最优 37 题，有可行解 165 题。成本与参考值相差不超过 1% 的，OA 有 35 题，HiGHS 有 77 题。
+        <a href="solvers.zh-CN.html#miplib-standard">与 10 秒对照 →</a></p>
+      <h3>RSI v57 · MIPLIB 2017 · 全量 240 题 · 2 × 10 s</h3>
+      <p>默认 CLI 单线程运行两次，均证明最优的有 <b>14/240</b> 题，均找到可行解的有 <b>104/240</b> 题。v56 打包版复测分别为 13 和 95 题。与 v57 同轮独立运行的 HiGHS 报告数值最优 19 题，有可行解 124 题。
+        <a href="solvers.zh-CN.html#miplib-study">逐题比较 →</a></p>
+      <p>v57 找出要求“每组恰选一项”的二元变量，尝试同时满足各组要求，再补全其余变量，逐条核对原模型的全部约束。
+        <a href="../rsi.html#round-57">算法与证明范围 →</a></p>
+      <p class="final-notice">
+      <a href="solvers.zh-CN.html#final-eval">全量终评 · 查看 MIPLIB 和 Netlib 的 30 秒结果 →</a>
+      终评必须覆盖对应赛道的全部题目。下方 v55 及历轮抽样结果仅用于开发诊断。</p>
+      <h3>RSI v55 · 12 道新增十资源背包题 · 2 × 10 s</h3>
+      <p>开启 <code>--adaptive</code> 后，中位耗时从 7.84 秒降至 <b>0.78 秒</b>。方案收益相同，证明最优从 0/12 增至 12/12。HiGHS 报告数值最优 1/12，中位耗时 8.74 秒。各版本分批计时。
+        <a href="solvers.zh-CN.html#batch-study">查看 12 道题的差距 →</a></p>
+      <h3>RSI v54 · 12 道新增多维背包题 · 2 × 10 s</h3>
+      <p>5 种资源的题，耗时中位数从 4.80 秒降到 <b>0.25 秒</b>。10 种资源的题从 6.68 秒升到 <b>7.70 秒</b>。v54 证明 6/12 道最优，HiGHS 报告数值最优 4/12。两版 CLI 都启用 <code>--adaptive</code>，分批计时。
+        <a href="solvers.zh-CN.html#core-study">对照两组差距 →</a></p>
+      <h3>RSI v53 · 25 道新增 OR-Library 公开题 · 2 × 10 s</h3>
+      <p>v43 和 v53 均精确证明 <b>19/25</b> 道最优，HiGHS 报告数值最优 <b>22/25</b>。三者耗时中位数依次为 3.02 秒、0.53 秒、0.27 秒。逐题对照，v53 仅在 12/25 题上快于 v43，两者耗时比的中位数为 1.10 倍。分批计时仅供参考。
+        <a href="solvers.zh-CN.html#adaptive-study">查看差距集中在哪些题 →</a></p>
+      <h3>RSI v43 · 16 道 OR-Library 公开题 · 2 × 10 s</h3>
+      <p>精确证明最优的题数从 <b>1/16</b> 升至 <b>15/16</b>，HiGHS 报告数值最优 16/16。分批冷启动中位用时为 v42 2.12 秒、v43 2.47 秒、HiGHS 0.22 秒。
+        <a href="solvers.zh-CN.html#tree-study">对照三类公开题 →</a></p>
+      <h3>RSI v42 · 20 道新题的下界 · 2 × 10 s</h3>
+      <p>分批冷启动中位用时为 v41 1.26 秒、v42 1.40 秒、HiGHS 0.14 秒。可证明差距不超过 1% 的题数从 <b>1/20</b> 升至 <b>5/20</b>，HiGHS 报告 20/20。
+        <a href="solvers.zh-CN.html#cover-study">对照四类应用 →</a></p>
+      <h3>RSI v41 · 20 道新应用题 · 2 × 10 s</h3>
+      <p>分批冷启动中位用时为 v40 1.54 秒、v41 2.23 秒、HiGHS 0.17 秒。两版 CLI 都交付了全部方案，证明最优均为 <b>0/20</b>。HiGHS 报告最优 <b>20/20</b>。额外搜索需指定 <code>--joint</code>。
+        <a href="solvers.zh-CN.html#joint-study">对照成本与证明差距 →</a></p>
+      <h3>RSI v40 · 合成应用题 · 2 × 10 s</h3>
+      <p>默认 CLI 两次都能给出可行方案的有 <b>19/20</b>，两次都能证明最优的有 <b>5/20</b>。HiGHS 分别报告 20/20 和 15/20。两批运行的中位用时分别为 1.64 秒和 1.76 秒，提前返回时可能仍未证明最优。
+        <a href="solvers.zh-CN.html#equality-study">查看质量与成本差距 →</a></p>
+      <h3>RSI v39 · 混合整数留出题，每次 10 秒</h3>
+      <p>42 道新题中，三次都能判定最优或不可行且与参考结论一致的，默认 CLI 有 0 题，HiGHS 报告 2 题。在 38 道有公开参考最优值的题中，三次都能交付距参考值 1% 以内解的，默认 CLI 有 <b>5/38</b>，HiGHS 有 <b>7/38</b>。一题存在参考冲突，本轮仅作诊断。
+        <a href="solvers.zh-CN.html#highs-challenge">查看新题对照 →</a></p>
+      <h3>2026-12-16 · Release 命令行默认模式 · 冷启动实测 · v38 回归题</h3>
+      <p>98 道线性规划题中，1 秒内返回已核验最优解的有 69 道，10 秒内有 91 道。95 道混合整数题中，10 秒内证明 8 道最优、2 道不可行。每题所有重复都须达标。
+        <a href="solvers.zh-CN.html#gap">查看 COPT 与 HiGHS 同题对照 →</a></p>
+      <h3>早期发布版实验 · MPS 每题 10 秒</h3>
+      <p>在 COPT 实际运行的题中，<b>v25 证明了 89/93 道线性规划题最优</b>。38 道混合整数规划题中，<b>v37 默认模式证明 8 题最优、2 题不可行</b>。共有 32/38 题找到可行解，15/36 题距参考值不超过 1%。</p>
+      <p>在同一组题上单独复测 <code>--hybrid</code>，有 33/38 题找到可行解，18/36 题距参考值不超过 1%，证明 8 题最优、2 题不可行。</p>
+      <p><b>v38 另测了 31 道新增的混合整数规划题。</b>默认模式得到 26 个有限下界和 14 个可行解，混合模式得到 17 个可行解。
+        <a href="solvers.zh-CN.html#mps-expanded">查看新增题成绩 →</a></p>
+      <p class="oa-foot">每次从冷启动计时，含读取文件、搜索、核验和导出。线性规划两次、混合整数规划三次均达标才计数。这组回归题只展示 10 秒结果。
+        <a href="solvers.zh-CN.html#mps-comparison">查看同题对照 →</a></p>
+      <h3>早期实验的时限曲线 · v16、v19、v21、v23</h3>
+      <p>把时限从 1 秒延长到 10 秒，线性规划多证明了 5 题最优，旅行商多证明了 11 题。混合整数规划中，有可行解的题目从 32 道增至 47 道，10 秒内证明最优的有 2 道。
+        154 道车辆路径题中，1 秒内有 79 题距参考值不超过 1%，10 秒内有 81 题。</p>
+      <div id="deadlines" class="oa-deadlines">
+        <div>
+          <h3>按时证明最优的题数</h3>
+          <div class="oa-budgets" role="group" aria-label="单次求解时限"><input id="oa-budget-100" type="radio" name="deadline" value="0.1" aria-describedby="oa-budget-100-counts">
+            <label for="oa-budget-100">0.1 秒</label>
+            <div class="oa-counts" data-budget="0.1" id="oa-budget-100-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>28 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>0 / 64</b><small>0 题有解 · 0 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>6 / 40</b><small>18 题有解 · 6 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>135 题有解 · 0 题可证明差距 ≤ 1%<br>8 题距参考值 ≤ 1%</small></div></div><input id="oa-budget-250" type="radio" name="deadline" value="0.25" aria-describedby="oa-budget-250-counts">
+            <label for="oa-budget-250">0.25 秒</label>
+            <div class="oa-counts" data-budget="0.25" id="oa-budget-250-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>66 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>1 / 64</b><small>3 题有解 · 1 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>11 / 40</b><small>33 题有解 · 14 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>153 题有解 · 0 题可证明差距 ≤ 1%<br>52 题距参考值 ≤ 1%</small></div></div><input id="oa-budget-500" type="radio" name="deadline" value="0.5" aria-describedby="oa-budget-500-counts">
+            <label for="oa-budget-500">0.5 秒</label>
+            <div class="oa-counts" data-budget="0.5" id="oa-budget-500-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>76 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>15 题有解 · 2 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>18 / 40</b><small>40 题有解 · 18 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>154 题有解 · 2 题可证明差距 ≤ 1%<br>73 题距参考值 ≤ 1%</small></div></div><input id="oa-budget-1000" type="radio" name="deadline" value="1" aria-describedby="oa-budget-1000-counts" checked>
+            <label for="oa-budget-1000">1 秒</label>
+            <div class="oa-counts" data-budget="1" id="oa-budget-1000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>81 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>32 题有解 · 2 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>25 / 40</b><small>40 题有解 · 25 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>154 题有解 · 2 题可证明差距 ≤ 1%<br>79 题距参考值 ≤ 1%</small></div></div><input id="oa-budget-2000" type="radio" name="deadline" value="2" aria-describedby="oa-budget-2000-counts">
+            <label for="oa-budget-2000">2 秒</label>
+            <div class="oa-counts" data-budget="2" id="oa-budget-2000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>85 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>42 题有解 · 2 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>35 / 40</b><small>40 题有解 · 36 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>154 题有解 · 2 题可证明差距 ≤ 1%<br>81 题距参考值 ≤ 1%</small></div></div><input id="oa-budget-5000" type="radio" name="deadline" value="5" aria-describedby="oa-budget-5000-counts">
+            <label for="oa-budget-5000">5 秒</label>
+            <div class="oa-counts" data-budget="5" id="oa-budget-5000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>86 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>47 题有解 · 3 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>36 / 40</b><small>40 题有解 · 40 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>154 题有解 · 2 题可证明差距 ≤ 1%<br>81 题距参考值 ≤ 1%</small></div></div><input id="oa-budget-10000" type="radio" name="deadline" value="10" aria-describedby="oa-budget-10000-counts">
+            <label for="oa-budget-10000">10 秒</label>
+            <div class="oa-counts" data-budget="10" id="oa-budget-10000-counts"><div class="oa-series-lp"><span>Netlib · LP · v16</span>
+              <b>86 / 98</b><small>仅记录最优证明时间</small></div><div class="oa-series-mip"><span>MIPLIB · MILP · v19</span>
+              <b>2 / 64</b><small>47 题有解 · 3 题可证明差距 ≤ 1%</small></div><div class="oa-series-tsp"><span>TSPLIB · TSP · v21</span>
+              <b>36 / 40</b><small>40 题有解 · 40 题可证明差距 ≤ 1%</small></div><div class="oa-series-cvrp"><span>CVRPLIB · CVRP · v23</span>
+              <b>0 / 154</b><small>154 题有解 · 2 题可证明差距 ≤ 1%<br>81 题距参考值 ≤ 1%</small></div></div></div>
+        </div>
+        <svg class="oa-curve" viewBox="0 0 530 308" role="img" aria-label="各时限内证明最优的题目占比">
+          <text class="oa-chart-title" x="60" y="17">各时限内证明最优的题目占比</text>
+          <g text-anchor="end"><path d="M60 236H504"/><text x="48" y="241">0%</text><path d="M60 186H504"/><text x="48" y="191">25%</text><path d="M60 136H504"/><text x="48" y="141">50%</text><path d="M60 86H504"/><text x="48" y="91">75%</text><path d="M60 36H504"/><text x="48" y="41">100%</text></g>
+          <g text-anchor="middle"><text x="60.0" y="263">0.1</text><text x="148.34" y="263">0.25</text><text x="215.17" y="263">0.5</text><text x="282.0" y="263">1</text><text x="348.83" y="263">2</text><text x="437.17" y="263">5</text><text x="504.0" y="263">10</text><text x="282" y="295">单次时限（秒，对数刻度）</text></g>
+          <g class="oa-guides"><path class="oa-budget-100" d="M60.0 36V236"/><path class="oa-budget-250" d="M148.34 36V236"/><path class="oa-budget-500" d="M215.17 36V236"/><path class="oa-budget-1000" d="M282.0 36V236"/><path class="oa-budget-2000" d="M348.83 36V236"/><path class="oa-budget-5000" d="M437.17 36V236"/><path class="oa-budget-10000" d="M504.0 36V236"/></g>
+          <g class="oa-series-lp"><polyline points="60.0,178.86 148.34,101.31 215.17,80.9 282.0,70.69 348.83,62.53 437.17,60.49 504.0,60.49"/><circle cx="60.0" cy="178.86" r="4.5"/><circle cx="148.34" cy="101.31" r="4.5"/><circle cx="215.17" cy="80.9" r="4.5"/><circle cx="282.0" cy="70.69" r="4.5"/><circle cx="348.83" cy="62.53" r="4.5"/><circle cx="437.17" cy="60.49" r="4.5"/><circle cx="504.0" cy="60.49" r="4.5"/></g><g class="oa-series-mip"><polyline points="60.0,236.0 148.34,232.88 215.17,229.75 282.0,229.75 348.83,229.75 437.17,229.75 504.0,229.75"/><circle cx="60.0" cy="236.0" r="4.5"/><circle cx="148.34" cy="232.88" r="4.5"/><circle cx="215.17" cy="229.75" r="4.5"/><circle cx="282.0" cy="229.75" r="4.5"/><circle cx="348.83" cy="229.75" r="4.5"/><circle cx="437.17" cy="229.75" r="4.5"/><circle cx="504.0" cy="229.75" r="4.5"/></g><g class="oa-series-tsp"><polyline points="60.0,206.0 148.34,181.0 215.17,146.0 282.0,111.0 348.83,61.0 437.17,56.0 504.0,56.0"/><circle cx="60.0" cy="206.0" r="4.5"/><circle cx="148.34" cy="181.0" r="4.5"/><circle cx="215.17" cy="146.0" r="4.5"/><circle cx="282.0" cy="111.0" r="4.5"/><circle cx="348.83" cy="61.0" r="4.5"/><circle cx="437.17" cy="56.0" r="4.5"/><circle cx="504.0" cy="56.0" r="4.5"/></g><g class="oa-series-cvrp"><polyline points="60.0,236.0 148.34,236.0 215.17,236.0 282.0,236.0 348.83,236.0 437.17,236.0 504.0,236.0"/><circle cx="60.0" cy="236.0" r="4.5"/><circle cx="148.34" cy="236.0" r="4.5"/><circle cx="215.17" cy="236.0" r="4.5"/><circle cx="282.0" cy="236.0" r="4.5"/><circle cx="348.83" cy="236.0" r="4.5"/><circle cx="437.17" cy="236.0" r="4.5"/><circle cx="504.0" cy="236.0" r="4.5"/></g>
+        </svg>
+      </div>
+      <p class="oa-foot">七档时限取自 10 秒实验的记录。线性规划每题跑两次，其余每题三次，车辆路径使用三个种子。每次都按时达标才计数。计时含启动和内部核验，外部复验另计。可证明差距由求解器自己的下界计算，参考距离只用于评价路线质量。</p>
+      <p class="oa-foot">逐轮报告 · <a href="../rsi.html#round-16">v16</a> · <a href="../rsi.html#round-19">v19</a> · <a href="../rsi.html#round-21">v21</a> · <a href="../rsi.html#round-23">v23</a> ·
+        <a href="../benchmarks/deadlines.zh-CN.svg">v6 与 v9 历史曲线</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/README.zh-CN.md">早期基准实验 ↗</a></p>
+    </section>
+  </div>
+    <footer>
+      <a id="full-report" href="../rsi.html">完整 RSI 报告 ↗</a>
+      <a href="https://github.com/SMU-DIGA/optimize-anything">GitHub ↗</a>
+      <a href="#main">返回顶部 ↑</a>
+    </footer>
+  </div>
+</main>
+<script src="plan.js"></script>
+</body>
+</html>

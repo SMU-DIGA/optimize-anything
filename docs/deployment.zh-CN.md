@@ -2,7 +2,7 @@
 
 [English](deployment.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [部署工作流](../.github/workflows/pages.yml)
 
-静态网站的首页和 RSI 报告均有中英文两版。首页展示主要基准结果、下一步计划和快速上手指南。生产计划交互示例由浏览器根据该模型的精确公式响应工时变化。求解器和证书检查器在用户本机运行。部署网站无需 AI 密钥、Rust 服务器或自定义域名。要让用户直接下载命令行程序，另看[二进制发布流程](releasing.md)。
+静态网站的项目页面和 RSI 报告均有中英文两版。首页介绍愿景、方法和试用方式。评测、RSI 日志、求解器对照和计划各占一页。生产计划交互示例由浏览器根据该模型的精确公式响应工时变化。求解器和证书检查器在用户本机运行。部署网站无需 AI 密钥、Rust 服务器或自定义域名。要让用户直接下载命令行程序，另看[二进制发布流程](releasing.md)。
 
 ## 公开仓库前
 
@@ -22,6 +22,10 @@
 | 页面 | English | 简体中文 |
 | --- | --- | --- |
 | 项目主页 | [默认英文首页](https://smu-diga.github.io/optimize-anything/) | [中文首页](https://smu-diga.github.io/optimize-anything/zh.html) |
+| 评测 | [Evaluation](https://smu-diga.github.io/optimize-anything/evaluation.html) | [记分卡与时限](https://smu-diga.github.io/optimize-anything/evaluation.zh.html) |
+| RSI 日志 | [RSI log](https://smu-diga.github.io/optimize-anything/rsi-log.html) | [逐轮实验](https://smu-diga.github.io/optimize-anything/rsi-log.zh.html) |
+| 求解器对照 | [Solver comparison](https://smu-diga.github.io/optimize-anything/solvers.html) | [HiGHS 与 COPT](https://smu-diga.github.io/optimize-anything/solvers.zh.html) |
+| 计划 | [Plan](https://smu-diga.github.io/optimize-anything/roadmap.html) | [里程碑](https://smu-diga.github.io/optimize-anything/roadmap.zh.html) |
 | 实验报告 | [英文报告](https://smu-diga.github.io/optimize-anything/docs/rsi.html) | [中文报告](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html) |
 
 **已有的 `gh-pages` 分支**保存了之前生成的快照。新工作流从 `main` 生成文件并直接发布，不会改写该分支。若选择 **Deploy from a branch → gh-pages → /(root)**，展示的是快照。要发布精修版并随 `main` 自动更新，请选 **GitHub Actions**。仓库根目录和 `docs/` 都是源码目录，不包含组装好的站点。
@@ -41,7 +45,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 
 打开[本机预览](http://127.0.0.1:8000/optimize-anything/)，完成后按 Ctrl+C 停止。如需额外核对首次求解和证书复验，先按[项目说明](../README.zh-CN.md)构建 `oa`，再运行 `python3 tests/public_docs_smoke.py`。
 
-- **首页。** 06 节直接读取[英文计划](plan.md)和[中文计划](plan.zh-CN.md)中 `product-milestones` 和 `solver-milestones` 标记的两张纯文本表格。01A 节的选择示例对应[背包模型](../examples/knapsack.json)，在浏览器内计算。[站点生成器](../tools/project_page.py)和[共用组件](../tools/project/)生成其余正文。在 [docs/project/](project/) 中修改 CSS 和 JavaScript。重新生成时会覆盖 `index.html` 和 `index.zh-CN.html`。
+- **项目页面。** 计划页的 06 节直接读取[英文计划](plan.md)和[中文计划](plan.zh-CN.md)中 `product-milestones` 和 `solver-milestones` 标记的两张纯文本表格。01A 节的选择示例对应[背包模型](../examples/knapsack.json)，在浏览器内计算。[站点生成器](../tools/project_page.py)和[共用组件](../tools/project/)生成其余正文。在 [docs/project/](project/) 中修改 CSS 和 JavaScript。重新生成时会覆盖 `index`、`evaluation`、`rsi-log`、`solvers` 和 `roadmap` 五个页面的 `.html` 与 `.zh-CN.html` 文件。旧的单页锚点由首页的脚本转到对应页面。
 - **RSI 报告。** 维护[英文模板](../tools/rsi/reports/report_template.en.html)、[中文模板](../tools/rsi/reports/report_template.html)和[报告组件](../tools/rsi/reports/)。本地英文报告 `docs/rsi.en.html` 发布为 `docs/rsi.html`，本地中文报告 `docs/rsi.html` 发布为 `docs/rsi.zh.html`。
 - 用以下命令重新生成仓库中的 HTML，推送前检查差异并预览两种语言的页面。工作流会校验生成结果，再按站点生成器的文件清单打包发布。
 

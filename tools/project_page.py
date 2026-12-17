@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Refresh both project pages and optionally build a standalone GitHub Pages tree."""
+"""Refresh the project pages in both languages and optionally build a standalone GitHub Pages tree."""
 import argparse
+import json
 from pathlib import Path
 import posixpath
 import re
@@ -16,14 +17,24 @@ from project import scorecard as project_scorecard
 from project import validation as project_validation
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = {
-    'en': ('docs/project/index.html', 'docs/plan.md'),
-    'zh': ('docs/project/index.zh-CN.html', 'docs/plan.zh-CN.md'),
-}
+PLANS = {'en': 'docs/plan.md', 'zh': 'docs/plan.zh-CN.md'}
 REPORTS = {'en': 'docs/rsi.en.html', 'zh': 'docs/rsi.html'}
+
+
+def page_path(key, lang):
+    return 'docs/project/' + intro.filename(key, lang)
+
+
+def public(key, lang):
+    """Pages sit at the site root. The Chinese home page keeps its original address."""
+    stem = intro.filename(key, 'en').removesuffix('.html')
+    if lang == 'en':
+        return stem + '.html'
+    return 'zh.html' if key == 'home' else stem + '.zh.html'
+
+
 PUBLISHED = {
-    PAGES['en'][0]: 'index.html',
-    PAGES['zh'][0]: 'zh.html',
+    **{page_path(key, lang): public(key, lang) for key, *_ in intro.SITE for lang in PLANS},
     REPORTS['en']: 'docs/rsi.html',
     REPORTS['zh']: 'docs/rsi.zh.html',
 }
@@ -47,9 +58,39 @@ def check_tasks():
             raise ValueError('Missing plan sections')
         return phases
 
-    en, zh = (groups((ROOT / plan).read_text()) for _, plan in PAGES.values())
+    en, zh = (groups((ROOT / plan).read_text()) for plan in PLANS.values())
     if en != zh:
         raise ValueError('Plan translations have different task states or phase sizes')
+
+
+def crosslink(pages, lang):
+    """Sections link to each other by fragment. Point those that moved to their page."""
+    ids = {key: set(re.findall(r'\bid="([^"]+)"', page)) for key, page in pages.items()}
+    owner = {}
+    for key, found in ids.items():
+        for name in found:
+            owner.setdefault(name, key)
+
+    def resolve(key):
+        def rewrite(match):
+            name = match['id']
+            if name in ids[key] or name not in owner:
+                return match[0]
+            # An arrow that pointed up or down the page now leads to another page.
+            text = re.sub(r'[↓↑](?=(?:</span>)?\s*$)', '→', match['text'])
+            return f'{match["head"]}{intro.filename(owner[name], lang)}#{name}{match["tail"]}{text}</a>'
+        return re.sub(r'(?P<head><a\b[^>]*\bhref=")#(?P<id>[^"]+)(?P<tail>"[^>]*>)(?P<text>.*?)</a>',
+                      rewrite, pages[key], flags=re.S)
+
+    linked = {key: resolve(key) for key in pages}
+    # Bookmarks to the former single page keep working. plan.js reads this map on the home page.
+    moved = {name: key for name, key in sorted(owner.items()) if key != 'home' and name not in ids['home']}
+    script = '<script src="plan.js"></script>'
+    if linked['home'].count(script) != 1:
+        raise ValueError('Missing the page script')
+    data = json.dumps(moved, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    linked['home'] = linked['home'].replace(script, f'<script id="moved" type="application/json">{data}</script>\n{script}')
+    return linked
 
 
 def published_links(markup, source):
@@ -116,19 +157,20 @@ def publish_tree(dest, pages):
         path = Path('docs') / asset
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         (dest / path).write_bytes((ROOT / path).read_bytes())
-    for lang, page in pages.items():
+    for lang, site in pages.items():
         english = lang == 'en'
-        homepage = PAGES[lang][0]
-        (dest / PUBLISHED[homepage]).write_text(published_links(page, homepage))
+        for key, page in site.items():
+            (dest / public(key, lang)).write_text(published_links(page, page_path(key, lang)))
         report = published_links((ROOT / REPORTS[lang]).read_text(), REPORTS[lang])
         # Preserve the interactive report and replace its source download panel
         # with public navigation. Experiment patches and raw logs stay private.
-        back = '../' + PUBLISHED[homepage]
         title = 'Optimize Anything · Project' if english else 'Optimize Anything · 项目主页'
+        log = 'RSI log' if english else 'RSI 日志'
         switch = posixpath.basename(PUBLISHED[REPORTS['zh' if english else 'en']])
         switch_label = '中文' if english else 'English'
         report = re.sub(r'<a [^>]*href="rsi(?:\.zh)?\.html"[^>]*>[^<]*</a>', '', report)
-        links = (f'<a href="{back}#progress">{title}</a>'
+        links = (f'<a href="../{public("home", lang)}">{title}</a>'
+                 f'<a href="../{public("rounds", lang)}#progress">{log}</a>'
                  f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
         report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}'
                                 + ('<a href="rsi-search-v4.csv">Round 4 data</a><a href="rsi-defaults-v4.csv">v4 defaults</a>'
@@ -184,8 +226,7 @@ def main():
         project_scorecard.OUTPUT.write_text(feedback)
     dashboard, cases = comparison.build(check=args.check)
     pages = {}
-    for lang, (filename, _) in PAGES.items():
-        old = (ROOT / filename).read_text()
+    for lang in PLANS:
         for sheet, chart in (
                 (project_validation.DATA / project_validation.SHEETS[lang], project_validation.render(lang)),
                 *((proof_rounds.DATA[v] / proof_rounds.SHEETS[lang], proof_rounds.render(v, lang, svg=True))
@@ -197,15 +238,14 @@ def main():
                 if args.check:
                     raise SystemExit(f'Stale {sheet.name}. Run python3 tools/project_page.py')
                 sheet.write_text(chart)
-        story = progress.render(lang, homepage=True, roadmap=project_roadmap.render,
-                                preview=comparison.inline_dashboard(lang, dashboard, cases))
-        pages[lang] = intro.render(lang, story, dashboard)
-        if args.check and old != pages[lang]:
-            raise SystemExit(f'Stale {filename}. Run python3 tools/project_page.py')
-    if not args.check:
-        for lang, data in pages.items():
-            path = ROOT / PAGES[lang][0]
-            if path.read_text() != data:
+        story = progress.parts(lang, homepage=True, roadmap=project_roadmap.render,
+                               preview=comparison.inline_dashboard(lang, dashboard, cases))
+        pages[lang] = crosslink(intro.render(lang, *story, dashboard), lang)
+        for key, data in pages[lang].items():
+            path = ROOT / page_path(key, lang)
+            if not path.exists() or path.read_text() != data:
+                if args.check:
+                    raise SystemExit(f'Stale {path.name}. Run python3 tools/project_page.py')
                 path.write_text(data)
     if args.site:
         publish_tree(args.site, pages)

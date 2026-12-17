@@ -1,6 +1,6 @@
 # RSI v55 · 证明十资源背包的最优性
 
-[English](README.md) · [12 道新题](external.zh-CN.md) · [时限复测](reserve.zh-CN.md) · [250 变量压力测试](stress.zh-CN.md) · [逐题交互图](https://smu-diga.github.io/optimize-anything/zh.html#batch-study)
+[English](README.md) · [12 道新题](external.zh-CN.md) · [时限复测](reserve.zh-CN.md) · [250 变量压力测试](stress.zh-CN.md) · [逐题交互图](https://smu-diga.github.io/optimize-anything/solvers.zh.html#batch-study)
 
 **在 12 道新的 100 变量、10 资源背包题上，v55 两次都精确证明最优，v54 一道也没证明。两版找到的方案收益逐题相同。** 例如 mknapcb4-10 的收益为 22,702。v54 只能保证收益最多 22,887，v55 排除了所有收益至少 22,703 的方案。HiGHS 报告 1 道数值最优。v55 和 HiGHS 相比，方案收益 7 胜 5 平，收益上界 11 胜 1 平。
 
