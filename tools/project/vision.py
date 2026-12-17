@@ -1,60 +1,79 @@
-"""What the project is building: three goals and the improvement loop, each with today's standing."""
+"""Show the solver journey with a real knapsack and the proposed contribution workflow."""
+import json
+from pathlib import Path
 
 
-def render(lang, card, dashboard):
+def render(lang, resource):
     def t(en, zh):
         return en if lang == 'en' else zh
 
-    metrics = dashboard['comparisons']['copt']['metrics']
-    lp, quality = metrics['lp_opt'], metrics['quality']
-    measured = sum(any(c['state'] == 'full' for c in family['cells'].values()) for family in card['families'].values())
+    plan = resource(t('plan.md#from-a-spoken-request-to-a-proof', 'plan.zh-CN.md#从一句话到一份证明'))
+    voice = resource(t('guide.md#dictation', 'guide.zh-CN.md#口述需求'))
+    proof = resource(t('formal-verification.en.md', 'formal-verification.md'))
+    rsi = resource(t('rsi.en.md#run-a-small-experiment', 'rsi.md#内部研发运行一次小规模实验'))
+    example = Path(__file__).resolve().parents[2] / 'examples/knapsack.json'
+    model = json.loads(example.read_text())['model']
+    items = [(v['name'], int(v['weight']), int(v['value'])) for v in model['items']]
+    if (model['type'] != 'knapsack' or model['capacity'] != '5'
+            or items != [('A', 2, 6), ('B', 3, 10), ('C', 4, 12)]):
+        raise ValueError('Update the project choice and its proof to match knapsack.json')
+    choices = ''.join(f'''<label><input type="checkbox" value="{cost}" data-return="{value}"{' checked' if name in ('A', 'B') else ''}>
+          <strong>{name}</strong> {t(f'Cost {cost} · Return {value}', f'花费 {cost} · 收益 {value}')}</label>'''
+                      for name, cost, value in items)
+
     goals = [
-        (t('AI improves the solver', '由 AI 改进求解器'),
-         t('AI proposes each change to the algorithms. People set the rules: which problems to test, what counts as evidence and who checks it.',
-           '算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。'),
-         t(f'After {card["latest_round"]} rounds, the CLI supports sparse MPS models with Python and HiGHS. Integer search in HiGHS requires <code>--hybrid</code>.',
-           f'已完成 {card["latest_round"]} 轮。命令行可借助 Python 和 HiGHS 处理稀疏 MPS 模型。HiGHS 整数搜索需显式启用 <code>--hybrid</code>。')),
-        (t('Every classic optimization problem', '覆盖各类经典优化问题'),
-         t('Linear, mixed-integer, convex, nonconvex, combinatorial and black-box optimization, described and solved through one entry point.',
-           '线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。'),
-         t(f'Only {measured} of the 6 families have at least one fully measured dimension.', f'6 类中有 {measured} 类至少测全了一个维度。')),
-        (t('Better than expert-built solvers, and checkable', '超越专家开发的求解器，结果人人可验'),
-         t('We compare solution quality and time with COPT, HiGHS and others on the same machine and limits. Every answer carries a certificate that a separate program checks without repeating the search.',
-           '与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。'),
-         t(f'On the COPT panel the default CLI proved {lp["oa"]}/{lp["total"]} LPs optimal. On MILPs with known optima, OA reached the 1% target on {quality["oa"]}/{quality["total"]} and COPT on {quality["peer"]}/{quality["total"]}. <a href="#gap">Compare results →</a>',
-           f'在 COPT 可运行的题上，默认 CLI 证明 {lp["oa"]}/{lp["total"]} 道线性规划题最优。已知最优值的混合整数题中，OA 达到 1% 目标的有 {quality["oa"]}/{quality["total"]} 道，COPT 有 {quality["peer"]}/{quality["total"]} 道。<a href="#gap">查看对照 →</a>')),
+        (t('Describe the decision', '说出你的需求'),
+         t('“I have a budget of 5. A, B and C cost 2, 3 and 4. They return 6, 10 and 12. Which projects should I fund?”',
+           '“我有 5 万元。A、B、C 三个项目要花 2、3、4 万元，预计收益分别是 6、10、12 万元。怎么选收益最高？”'),
+         t(f'<a href="{voice}">Dictate</a> with Codex or type. Review the draft before sending it for modeling.',
+           f'可打字或用 Codex <a href="{voice}">转写语音</a>。先核对草稿，再提交建模。')),
+        (t('Confirm the model', '核对数学模型'),
+         t('Can a project be partially funded? You confirm each is all or nothing, at most once. Maximize total return while spending at most 5.',
+           '“能只投一部分吗？”你确认每项只能全投或不投，最多一次。助手把目标写成总收益最大，约束是花费不超过 5 万元。'),
+         t('A modeling service can ask follow-up questions. You check the numbers, units and rules.',
+           '对话建模需接入模型服务。数字、单位和规则由你确认。')),
+        (t('Check the answer', '拿到方案和证明'),
+         t('Fund A and B. They cost 5 and return 16. Every project returns three times its cost, plus one extra unit for B. No selection within budget can beat 3 × 5 + 1 = 16.',
+           '选 A 和 B，花 5 万元，预计收益 16 万元。收益是总花费的 3 倍，选 B 再多 1 万元。方案达到上界 3 × 5 + 1 = 16，已证明最优。'),
+         t(f'The CLI picks the algorithm. <a href="{plan}">Verify this certificate offline</a> without repeating the search.',
+           f'命令行自动选算法。可<a href="{plan}">离线复验证书</a>，无需重跑搜索。')),
     ]
-    cards = ''.join(f'''<article><b aria-hidden="true">{i}</b><h3>{title}</h3><p>{body}</p>
+    cards = ''.join(f'''<article><b aria-hidden="true">0{i}</b><h3>{title}</h3><p>{body}</p>
           <p class="oa-now"><span>{t('Today', '现状')}</span>{today}</p></article>''' for i, (title, body, today) in enumerate(goals, 1))
     steps = [
-        ('propose', t('Propose', '提出改动'),
-         t('Set a target for quality, coverage or speed and a minimum number of cases that must improve.',
-           '先定质量、覆盖率或速度目标，写明至少要改善多少道题。')),
-        ('evaluate', t('Evaluate', '全面评测'),
-         t('Test on familiar and held-out public problems. Compare with leading solvers for that application.',
-           '分别测试公开题库中的回归题和留出题，与同领域的领先求解器比较。')),
-        ('verify', t('Verify', '独立核验'),
-         t('Prove the rules for all admissible inputs. A separate, fixed checker verifies individual results.',
-           '对所有满足前提的输入证明算法规则，再用独立且固定的检查器复验逐题结果。')),
-        ('decide', t('Keep or reject', '保留或淘汰'),
-         t('A candidate must meet its target and preserve earlier guarantees. We also publish rejected proposals.',
-           '候选算法须达到预定目标，并保住已有的保证。落选的改动同样公开。')),
+        ('experiment', t('Try a new algorithm', '用自己的模型改算法'),
+         t('Connect your own GPT or RM. Authorize the inputs and budget. Compare each candidate with the original on the same problem and feed checked results into the next round.',
+           '接入自己的 GPT 或 RM，确认可发送的数据和预算。每轮与原版同题对照，用核验结果指导下一轮。')),
+        ('consent', t('Choose whether to share', '由你决定是否分享'),
+         t('If the gain holds up, would you like to contribute the algorithm? Preview the patch and evidence. Decline to keep it private.',
+           '改进可复现后，系统会问“愿意把算法贡献给社区吗？”你可以先看补丁和证据，也可以只留给自己用。')),
+        ('dev', t('Test in development', '在开发版试用'),
+         t('Only approved materials enter dev. Leave out private data and credentials. Others can reproduce the gain and check for regressions.',
+           '只有你确认的内容才进入开发版。排除业务数据、录音和密钥。社区可以复现实验，查找退步。')),
+        ('stable', t('Review for stable', '维护者决定是否合入'),
+         t('Review proofs and rerun every affected benchmark in full. Maintainers decide whether to ship the change in the next stable release.',
+           '独立复核证明，跑完受影响的全量基准。即使评测通过，也由维护者决定是否合入稳定版。')),
     ]
     loop = ''.join(f'''<div class="oa-step oa-{key}" role="listitem"><small>{i}</small><h3>{title}</h3><p>{body}</p></div>'''
                    for i, (key, title, body) in enumerate(steps, 1))
     return f'''<section id="vision" aria-labelledby="vision-title">
       <span class="oa-index">{t('01 / Goal', '01 / 目标')}</span>
-      <h2 id="vision-title">{t('What are we building?', '我们想做什么？')}</h2>
-      <p>{t('We use recursive self-improvement (RSI) to develop an optimization solver. Each round, AI designs a set of changes for one measurable goal. We test them together and use the results to choose the next goal.',
-            '我们用递归自我改进（RSI）开发优化求解器。每轮由 AI 围绕一个可量化的目标设计一组算法改动，统一评测，再根据结果选择下一轮的目标。')}</p>
+      <h2 id="vision-title">{t('Which projects should I fund?', '预算有限，选哪些项目？')}</h2>
+      <p>{t('We plan to release the solver and recursive self-improvement (RSI) tools together. For everyday decisions, describe the problem and confirm the formulation. The solver handles the search.',
+            '我们计划一起发布求解器和递归自我改进工具（RSI）。日常使用只需把问题讲清楚，确认模型。怎么求解，交给系统。')}</p>
       <div class="oa-goals">{cards}</div>
-      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/{t('formal-verification.en.md', 'formal-verification.md')}">{t('Algorithm proofs in Lean', '算法正确性证明')} ↗</a>
-        {t('The finite-domain solver returns a global minimum whenever one exists. Lean checks selected v35–v38 rules and functions extracted from Rust and Python. Linear certificate checks now promote overflowing arithmetic to arbitrary precision. Full CLI verification remains open.',
-           '有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则及从 Rust 和 Python 提取的函数。线性证书核验遇到运算溢出时自动提升精度，完整程序仍待验证。')}</p>
+      <fieldset id="project-choices" disabled>
+        <legend>{t('Try a different selection · Budget 5', '试选其他组合 · 预算 5 万元')}</legend>
+        <div>{choices}</div>
+        <output id="choice-result" aria-live="polite">{t('Cost 5 · Return 16 · Proven optimal', '花费 5 万元 · 收益 16 万元 · 已证明最优')}</output>
+      </fieldset>
+      <p class="oa-foot">{t('For combinatorial problems, we aim to prove optimality or give a theoretical bound on how much you could still save. Feasibility alone leaves the gap unknown. Proofs apply to the model you confirmed.',
+           '组合问题的目标是证明最优，或至少给出理论保证，说明最多还能改善多少。只证明可行时，差距仍未知。证明适用于你确认的模型。')}
+        <a href="{proof}">{t('Which algorithms have Lean proofs?', '哪些算法已有 Lean 证明？')} ↗</a></p>
       <div class="oa-loop-frame">
-        <h3 id="loop-title">{t('How one round of RSI should run', '一轮 RSI 应该怎么走')}</h3>
+        <h3 id="loop-title">{t('Planned · How a hard case could improve the solver for everyone', '产品计划 · 遇到难题，如何让更多人受益？')}</h3>
         <div class="oa-loop" role="list" aria-labelledby="loop-title">{loop}</div>
-        <p class="oa-return"><span aria-hidden="true">↺</span>{t('The evaluation goes back to step 1 as feedback. It decides what the next round works on, so it has to be complete. The next section shows how much it covers today.',
-            '评测结果作为反馈回到第 1 步，决定下一轮改什么，所以评测必须全面。下一节是它目前的覆盖情况。')}</p>
+        <p class="oa-return">{t(f'Today, <a href="{rsi}">RSI runs from source</a>. Private experiments from a session and community submissions are planned. <a href="#next">See the release plan →</a>',
+            f'目前 <a href="{rsi}">RSI 需要从源码运行</a>。从会话发起私人实验和向社区投稿仍在规划中。<a href="#next">查看发布计划 →</a>')}</p>
       </div>
     </section>'''

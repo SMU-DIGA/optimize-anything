@@ -7,7 +7,7 @@ The project develops algorithms for classic optimization problems and ways to ve
 | File | Purpose |
 | --- | --- |
 | [Project overview](../README.md) | Try the solver and verify a first result |
-| [Development plan](plan.md) | Review progress and update tasks and acceptance criteria |
+| [Product and development plan](plan.md) | Follow a spoken request through to a proof, then see how users could [contribute algorithms](plan.md#how-a-hard-problem-can-improve-the-shared-solver) and how maintainers would review them |
 | [Homepage generator](../tools/project_page.py) | Edit the [page components](../tools/project/) and [rebuild both language editions](deployment.md) |
 
 ## Use the solver

@@ -41,7 +41,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 
 Open [the local preview](http://127.0.0.1:8000/optimize-anything/) and press Ctrl+C to stop. To run the additional quickstart replay, first build `oa` using the [README](../README.md) and then run `python3 tests/public_docs_smoke.py`.
 
-- **Homepage.** The [site builder](../tools/project_page.py) and [shared components](../tools/project/) generate both pages in full. Make content changes there. Edit CSS and JavaScript in [docs/project/](project/). Rebuilding overwrites `index.html` and `index.zh-CN.html`. Keep the detailed roadmap in the [English](plan.md) and [Chinese](plan.zh-CN.md) plans.
+- **Homepage.** Section 06 reads the plain-text table between the `product-milestones` markers in the [English](plan.md) and [Chinese](plan.zh-CN.md) plans. Section 01 uses the [knapsack model](../examples/knapsack.json) for a browser-only example. The [site builder](../tools/project_page.py) and [shared components](../tools/project/) generate the remaining content. Edit CSS and JavaScript in [docs/project/](project/). Rebuilding overwrites `index.html` and `index.zh-CN.html`.
 - **RSI report.** Update the [English](../tools/rsi/reports/report_template.en.html) and [Chinese](../tools/rsi/reports/report_template.html) templates and the [report components](../tools/rsi/reports/). The local files `docs/rsi.en.html` and `docs/rsi.html` become `docs/rsi.html` and `docs/rsi.zh.html` on Pages, respectively.
 - Rebuild the checked-in HTML with the commands below. Review the changes and preview both languages before pushing. The workflow verifies the outputs and publishes only the files listed in the site builder.
 

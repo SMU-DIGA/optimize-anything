@@ -10,6 +10,7 @@ on:
       - 'docs/**'
       - 'crates/**/README*.md'
       - 'examples/production.json'
+      - 'examples/knapsack.json'
       - 'tools/project_page.py'
       - 'tools/project/**'
       - 'tools/scaling/**'

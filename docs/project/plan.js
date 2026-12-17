@@ -29,6 +29,28 @@
     const restored = deadlines.find(input => input.value === params.get('deadline'));
     if (restored) restored.checked = true;
 
+    // Try selections in examples/knapsack.json without sending anything to a server.
+    const projects = byId('project-choices');
+    const result = byId('choice-result');
+    function showSelection() {
+      const picked = [...projects.querySelectorAll('input:checked')];
+      const spent = picked.reduce((sum, item) => sum + Number(item.value), 0);
+      const gain = picked.reduce((sum, item) => sum + Number(item.dataset.return), 0);
+      const over = spent - 5;
+      const gap = 16 - gain;
+      result.dataset.state = over > 0 ? 'over' : gap ? 'feasible' : 'optimal';
+      if (english) {
+        const status = over > 0 ? `Over budget by ${over}` : gap ? `${gap} below optimum` : 'Proven optimal';
+        result.textContent = `Cost ${spent} · Return ${gain} · ${status}`;
+      } else {
+        const status = over > 0 ? `超预算 ${over} 万元` : gap ? `比最优少 ${gap} 万元` : '已证明最优';
+        result.textContent = `花费 ${spent} 万元 · 收益 ${gain} 万元 · ${status}`;
+      }
+    }
+    projects.addEventListener('change', showSelection);
+    projects.disabled = false;
+    showSelection();
+
     const hours = byId('hours');
     const model = JSON.parse(byId('example-model').textContent);
     const download = byId('save-example');

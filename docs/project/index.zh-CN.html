@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Optimize Anything · AI 能设计出更好的优化算法吗？</title>
-  <meta name="description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、57 轮实验结果和研究计划。">
-  <meta property="og:title" content="Optimize Anything · AI 能设计出更好的优化算法吗？">
-  <meta property="og:description" content="了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、57 轮实验结果和研究计划。">
+  <title>Optimize Anything · 说出问题，核验答案</title>
+  <meta name="description" content="从口述需求到数学模型、方案和证明。试选项目组合，了解 57 轮 RSI 实验和社区贡献计划。">
+  <meta property="og:title" content="Optimize Anything · 说出问题，核验答案">
+  <meta property="og:description" content="从口述需求到数学模型、方案和证明。试选项目组合，了解 57 轮 RSI 实验和社区贡献计划。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -34,14 +34,14 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">开源求解器研究 · RSI v57</p>
-        <h1>AI 能设计出<br><em>更好的优化算法吗？</em></h1>
-        <p class="deck">Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。</p>
+        <p class="kicker">研究原型 · RSI v57</p>
+        <h1>说出问题，<br><em>核验答案。</em></h1>
+        <p class="deck">用语音或文字描述需求，确认数学模型。系统自动选择求解器，给出方案并解释能证明什么。遇到难题，我们计划让你接入自己的模型改进算法，再由你决定是否分享给社区。</p>
         <div class="actions">
           <a class="button primary" href="#gap">与 HiGHS 和 COPT 的差距 <span aria-hidden="true">↓</span></a>
           <div class="manuals">
             <a class="manual" href="#progress">查看 57 轮进展 <span aria-hidden="true">↓</span></a>
-            <a class="manual" href="#scorecard">评测记分卡 <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#next">产品发布计划 <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>
@@ -86,18 +86,26 @@
     <div class="progress-story oa-lead">
     <section id="vision" aria-labelledby="vision-title">
       <span class="oa-index">01 / 目标</span>
-      <h2 id="vision-title">我们想做什么？</h2>
-      <p>我们用递归自我改进（RSI）开发优化求解器。每轮由 AI 围绕一个可量化的目标设计一组算法改动，统一评测，再根据结果选择下一轮的目标。</p>
-      <div class="oa-goals"><article><b aria-hidden="true">1</b><h3>由 AI 改进求解器</h3><p>算法改动由 AI 提出。人只负责定规则：用哪些题来测，什么证据才算数，由谁来核验。</p>
-          <p class="oa-now"><span>现状</span>已完成 57 轮。命令行可借助 Python 和 HiGHS 处理稀疏 MPS 模型。HiGHS 整数搜索需显式启用 <code>--hybrid</code>。</p></article><article><b aria-hidden="true">2</b><h3>覆盖各类经典优化问题</h3><p>线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化，都从同一个入口描述和求解。</p>
-          <p class="oa-now"><span>现状</span>6 类中有 2 类至少测全了一个维度。</p></article><article><b aria-hidden="true">3</b><h3>超越专家开发的求解器，结果人人可验</h3><p>与 COPT、HiGHS 等求解器同机、同时限比较解的质量和耗时。每个结果都带证书，独立程序无需重新搜索就能核验。</p>
-          <p class="oa-now"><span>现状</span>在 COPT 可运行的题上，默认 CLI 证明 89/93 道线性规划题最优。已知最优值的混合整数题中，OA 达到 1% 目标的有 14/36 道，COPT 有 14/36 道。<a href="#gap">查看对照 →</a></p></article></div>
-      <p class="oa-foot"><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.md">算法正确性证明 ↗</a>
-        有限域求解器有解时必定返回全局最优解。Lean 还验证了 v35–v38 的部分规则及从 Rust 和 Python 提取的函数。线性证书核验遇到运算溢出时自动提升精度，完整程序仍待验证。</p>
+      <h2 id="vision-title">预算有限，选哪些项目？</h2>
+      <p>我们计划一起发布求解器和递归自我改进工具（RSI）。日常使用只需把问题讲清楚，确认模型。怎么求解，交给系统。</p>
+      <div class="oa-goals"><article><b aria-hidden="true">01</b><h3>说出你的需求</h3><p>“我有 5 万元。A、B、C 三个项目要花 2、3、4 万元，预计收益分别是 6、10、12 万元。怎么选收益最高？”</p>
+          <p class="oa-now"><span>现状</span>可打字或用 Codex <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#口述需求">转写语音</a>。先核对草稿，再提交建模。</p></article><article><b aria-hidden="true">02</b><h3>核对数学模型</h3><p>“能只投一部分吗？”你确认每项只能全投或不投，最多一次。助手把目标写成总收益最大，约束是花费不超过 5 万元。</p>
+          <p class="oa-now"><span>现状</span>对话建模需接入模型服务。数字、单位和规则由你确认。</p></article><article><b aria-hidden="true">03</b><h3>拿到方案和证明</h3><p>选 A 和 B，花 5 万元，预计收益 16 万元。收益是总花费的 3 倍，选 B 再多 1 万元。方案达到上界 3 × 5 + 1 = 16，已证明最优。</p>
+          <p class="oa-now"><span>现状</span>命令行自动选算法。可<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#从一句话到一份证明">离线复验证书</a>，无需重跑搜索。</p></article></div>
+      <fieldset id="project-choices" disabled>
+        <legend>试选其他组合 · 预算 5 万元</legend>
+        <div><label><input type="checkbox" value="2" data-return="6" checked>
+          <strong>A</strong> 花费 2 · 收益 6</label><label><input type="checkbox" value="3" data-return="10" checked>
+          <strong>B</strong> 花费 3 · 收益 10</label><label><input type="checkbox" value="4" data-return="12">
+          <strong>C</strong> 花费 4 · 收益 12</label></div>
+        <output id="choice-result" aria-live="polite">花费 5 万元 · 收益 16 万元 · 已证明最优</output>
+      </fieldset>
+      <p class="oa-foot">组合问题的目标是证明最优，或至少给出理论保证，说明最多还能改善多少。只证明可行时，差距仍未知。证明适用于你确认的模型。
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.md">哪些算法已有 Lean 证明？ ↗</a></p>
       <div class="oa-loop-frame">
-        <h3 id="loop-title">一轮 RSI 应该怎么走</h3>
-        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-propose" role="listitem"><small>1</small><h3>提出改动</h3><p>先定质量、覆盖率或速度目标，写明至少要改善多少道题。</p></div><div class="oa-step oa-evaluate" role="listitem"><small>2</small><h3>全面评测</h3><p>分别测试公开题库中的回归题和留出题，与同领域的领先求解器比较。</p></div><div class="oa-step oa-verify" role="listitem"><small>3</small><h3>独立核验</h3><p>对所有满足前提的输入证明算法规则，再用独立且固定的检查器复验逐题结果。</p></div><div class="oa-step oa-decide" role="listitem"><small>4</small><h3>保留或淘汰</h3><p>候选算法须达到预定目标，并保住已有的保证。落选的改动同样公开。</p></div></div>
-        <p class="oa-return"><span aria-hidden="true">↺</span>评测结果作为反馈回到第 1 步，决定下一轮改什么，所以评测必须全面。下一节是它目前的覆盖情况。</p>
+        <h3 id="loop-title">产品计划 · 遇到难题，如何让更多人受益？</h3>
+        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-experiment" role="listitem"><small>1</small><h3>用自己的模型改算法</h3><p>接入自己的 GPT 或 RM，确认可发送的数据和预算。每轮与原版同题对照，用核验结果指导下一轮。</p></div><div class="oa-step oa-consent" role="listitem"><small>2</small><h3>由你决定是否分享</h3><p>改进可复现后，系统会问“愿意把算法贡献给社区吗？”你可以先看补丁和证据，也可以只留给自己用。</p></div><div class="oa-step oa-dev" role="listitem"><small>3</small><h3>在开发版试用</h3><p>只有你确认的内容才进入开发版。排除业务数据、录音和密钥。社区可以复现实验，查找退步。</p></div><div class="oa-step oa-stable" role="listitem"><small>4</small><h3>维护者决定是否合入</h3><p>独立复核证明，跑完受影响的全量基准。即使评测通过，也由维护者决定是否合入稳定版。</p></div></div>
+        <p class="oa-return">目前 <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi.md#内部研发运行一次小规模实验">RSI 需要从源码运行</a>。从会话发起私人实验和向社区投稿仍在规划中。<a href="#next">查看发布计划 →</a></p>
       </div>
     </section>
     <section id="scorecard" aria-labelledby="scorecard-title">
@@ -1636,25 +1644,26 @@
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">06 / 计划</span>
       <h2 id="next-title">接下来做什么？</h2>
-      <p>我们跟踪五项里程碑。箭头从实测值指向目标，打勾表示这项数字已达标。</p>
-      <ol class="oa-plan" aria-label="五项里程碑"><li id="milestone-1">
-          <div><h3>把评测做全</h3><p>162 道计时的线性规划和整数规划题都有了 HiGHS 的同限制结果，COPT 未授权版受规模限制跑了 131 道。旅行商和车辆路径实验分别计分。还要扩大公开题库，补测未见的线性规划题、更大的整数规划题、第二档时限，以及求解器内部首次得到解和差距缩到 1% 的时刻。</p></div>
-          <div class="oa-goal"><b>12 → 28 / 59</b><small>记分卡中数据完整的格数</small></div>
+      <p>先让第一次使用的人能纠正口述需求、确认模型、拿到方案并独立复验，全程无需选择求解器。再测试从私人实验、自愿投稿到维护者批准发布的全过程。</p>
+      <ol class="oa-plan" aria-label="五项产品里程碑"><li id="milestone-1">
+          <div><h3>用语音或文字建模</h3><p>让初次使用者口述需求，纠正数字或把“至少”改成“恰好”，逐条确认模型。澄清期间不得沿用旧答案。</p></div>
+          <div class="oa-goal"><b>现状</b><small>已有原型。语音依赖 Codex，实机测试待补。</small></div>
         </li><li id="milestone-2">
-          <div><h3>改善整数规划解</h3><p>在原来 28 道 MIPLIB 题上，v19 得到 22 个核验过的解，证明了 2 题最优，目标是 5 题。下一次全组评测还要核验不可行证明，并保住全部 28 个下界。</p></div>
-          <div class="oa-goal"><b>10 → 14 / 28</b><small>距参考最优值 1% 以内（目标 14 题）</small></div>
+          <div><h3>自动求解并解释保证</h3><p>用户无需选择求解器。用组合问题检查系统能否说清已证最优、已证差距上限、仅可行、已证不可行和无结论。另一台机器能复验证书，篡改证据必须被拒绝。</p></div>
+          <div class="oa-goal"><b>现状</b><small>已有自动分派和证书。面向普通用户的解释待完善。</small></div>
         </li><li id="milestone-3">
-          <div><h3>扩大线性规划证明覆盖 · 覆盖目标已达标</h3><p>借助 HiGHS 单纯形法与精确还原，v16 在 10 秒内证明了 86 道 Netlib 题最优，1 秒内证明了 81 题。原定目标分别是 80 和 60 题。每题须两次都达标。在 COPT 也解出的 83 题上，第 90 百分位耗时 v16 为 0.46 秒，COPT 为 0.15 秒，目标是不超过 COPT 的两倍。未见题仍未测试。</p></div>
-          <div class="oa-goal"><b>86 / 98 ✓</b><small>Netlib 题 10 秒内证明最优</small></div>
+          <div><h3>同时发布求解器和 RSI</h3><p>在干净环境安装配套版本。普通求解可单独运行。遇到难题，用户可接入自己的 GPT 或 RM，限定预算并复现实验，取消后仍能用原版。</p></div>
+          <div class="oa-goal"><b>现状</b><small>目前安装包只有 CLI，RSI 需从源码运行。</small></div>
         </li><li id="milestone-4">
-          <div><h3>把成果交付到产品</h3><p>Rust 求解器已支持线性规划证书恢复、整数界核验、旅行商和车辆路径求解。可选的 MPS 模式借助 Python 和 HiGHS 处理更大模型。接下来要跨平台测试两条路径，并提高原生求解器的规模上限。</p></div>
-          <div class="oa-goal"><b>64 → 1,024</b><small>原生求解器可接受的整数规划变量数</small></div>
+          <div><h3>自愿贡献到开发版</h3><p>核验改进后询问分享意愿。用户拒绝或退出时，不向社区上传任何内容。确认后只提交预览过的代码、证明和公开测试材料。</p></div>
+          <div class="oa-goal"><b>现状</b><small>规划中。还没有从会话投稿的入口。</small></div>
         </li><li id="milestone-5">
-          <div><h3>让 RSI 自动闭环</h3><p>线性规划、混合整数规划、旅行商和车辆路径各有一套评测，仍需人工衔接。统一候选算法的接口、题库和核验入口后，目标是用一条命令读取记分卡、提出改动、在冻结的题库上测试，再由固定的核验器决定去留。落选的方案同样公开。</p></div>
-          <div class="oa-goal"><b>0 → 3</b><small>不改实验框架、自动连续完成的轮次</small></div>
+          <div><h3>维护者决定是否合入稳定版</h3><p>对开发版候选独立复验，跑完受影响的全量基准，记录退步和审核决定。即使评测通过，未获批准也不能改变稳定版。</p></div>
+          <div class="oa-goal"><b>现状</b><small>已有部分实验验收工具。社区审核和发布流程待建。</small></div>
         </li></ol>
-      <p class="oa-foot">后续各轮须保住 Netlib 的 86 份最优证明和 MIPLIB 的 63 个下界。旧题达标之后，还要用新题验证泛化能力。</p>
-      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看里程碑、依据和全部任务 ↗</a>
+      <p class="oa-foot">私人难题上的改进可以成为社区候选。判断它能否惠及更多人，要跑完受影响的全部赛道，还要另测未见题。
+        <a href="#final-eval">查看全量终评进度 ↑</a></p>
+      <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md">在 GitHub 查看产品计划、证明范围和技术任务 ↗</a>
     </section>
   </div>
     <section class="section" id="quickstart">

@@ -1,10 +1,72 @@
 # Optimize Anything development plan
 
-**English** · [简体中文](plan.zh-CN.md) &nbsp; | &nbsp; [Overview](../README.md) · [Capabilities](#1-what-works-today) · [Measurements](#2-what-the-measurements-show) · [Next steps](#3-next-steps) · [Proof scope](#4-what-the-proof-establishes)
+**English** · [简体中文](plan.zh-CN.md) &nbsp; | &nbsp; [Overview](../README.md) · [Product milestones](#five-milestones-for-the-next-rounds) · [Community](#how-a-hard-problem-can-improve-the-shared-solver) · [Capabilities](#1-what-works-today) · [Measurements](#2-what-the-measurements-show) · [Next steps](#3-next-steps) · [Proof scope](#4-what-the-proof-establishes)
 
-> **Discover new algorithms. Prove their correctness. Let anyone verify the results. Make the product usable by everyone.**
+> **Describe a decision in your own words. Get a plan and a reason to trust it. When a problem proves difficult, improve the algorithm and choose whether to share it.**
 
-We want to bring the classic families of optimization to anyone making a decision. A factory choosing production quantities may need a linear program. Add a fixed cost to open each production line and the decision can become a mixed-integer program. A user should be able to describe either problem, confirm the model and see what the solution guarantees. Anyone should be able to check that guarantee without repeating the search.
+We plan to ship **the solver and the recursive self-improvement (RSI) tools together**. For everyday use, describe the problem, confirm the model and inspect the answer and its proof. The software chooses the algorithm. You only need to open RSI and connect your own model if you want to improve the result.
+
+**What can I use today?** The [CLI prototype](guide.md) supports dictation, conversational modeling, automatic solver selection and certificate checks. [RSI](rsi.en.md) runs separately from source. A joint release, private experiments launched from a session, community submissions and review for the stable release are planned.
+
+## From a spoken request to a proof
+
+> “I have a budget of five. Projects A, B and C cost two, three and four, and their expected returns are six, ten and twelve. Which should I fund to get the highest return?”
+
+1. **Describe the decision.** Dictate an editable draft or type your request. The assistant asks whether you can fund a fraction of a project or fund the same project twice. You confirm each project is an all-or-nothing choice that can be made once.
+2. **Confirm the formulation.** The assistant links your words to the variables, objective and constraints. Each of `a, b, c` is either 0 or 1. The budget is `2a + 3b + 4c ≤ 5`. Maximize `6a + 10b + 12c`. You need only check the projects, amounts and rules. If you change a requirement, review the affected conditions again.
+3. **Get a decision.** The system recognizes a knapsack problem and selects a solver automatically. **Fund A and B. They cost 5 and have an expected return of 16.**
+4. **Check why this is optimal.** Each project returns three times its cost, with one extra unit for B. For every choice, `return = 3 × spending + b ≤ 3 × 5 + 1 = 16`. The plan reaches this ceiling. That proves global optimality for the confirmed model. The proof cannot guarantee that the forecasts will come true.
+
+You can verify [this combinatorial example](../examples/knapsack.json) today. Follow the [first run instructions](guide.md#first-run) to build the CLI, then run these commands from the repository root.
+
+```sh
+./target/debug/optimize-anything solve examples/knapsack.json --output choice.cert.json
+./target/debug/optimize-anything verify choice.cert.json --json
+```
+
+Expect `exact_integer_optimal`, a solution of `[1, 1, 0]` and an objective and global upper bound of 16. Anyone with the model and certificate can repeat the check offline. The [general proof](#4-what-the-proof-establishes) shows why this upper bound holds for all 0–1 knapsacks.
+
+**For combinatorial problems we aim to prove optimality or at least give a verifiable quality guarantee.** For example, if a feasible delivery route is 105 km long and a verified lower bound is 100 km, at most 5 km can be saved. For an approximation guarantee, name the theorem, state its assumptions and check that the input and execution satisfy them. If only feasibility has been established, label solution quality unknown and record the guarantee as unmet. Without evidence, report no conclusion. A timeout cannot establish infeasibility. See [proof scope](#4-what-the-proof-establishes).
+
+## How a hard problem can improve the shared solver
+
+If the route is still too long, the search times out or the proof is too weak, the user can keep the current result or start a private RSI experiment. Suppose a new algorithm cuts the example route from 105 km to 102 km in the same time budget. The checker confirms that the route serves every customer, respects vehicle capacity and retains the 100 km lower bound. Here is the invitation we want the user to see.
+
+> **You save 3 km per trip. At most 2 km of further savings remain.** We reproduced this improvement on your problem. We don't yet know how well it works for other routes. Would you like to contribute this algorithm to the community?
+>
+> **Keep private** · **Preview contribution**
+
+1. **Experiment with your own model.** Connect your own GPT or RM, choose a goal and set time and model-call budgets. Review and authorize what goes to the model provider. Freeze the confirmed problem, baseline and checker. Each round proposes algorithm changes, compares solutions, bounds, runtime and regressions under equal budgets, then uses the checks to guide the next round. Keep the original version if a run fails or is canceled.
+2. **Choose whether to share.** Show the comparison and invitation only after checking and reproducing the improvement. The default is private use. Declining, leaving the question unanswered or viewing the preview sends nothing to the community. Calling a model and sharing a contribution require separate decisions.
+3. **Submit to the development version (dev) with consent.** Preview the patch, assumptions, theoretical justification, known limitations, public reproduction example and tests. Exclude private problem data, audio, conversations, credentials and private logs. Only the material the user confirms for this submission becomes a development candidate for others to try and reproduce.
+4. **Maintainers decide what enters the stable release.** Independently review algorithm proofs and individual certificates, run the frozen build on [every affected benchmark track](benchmarks/final/README.md) in full and check regressions, performance on unseen data and compatibility. Maintainers can request changes, decline or approve the merge. Other users receive the change by default only after approval and a stable release. Keep the previous version available for rollback.
+
+## Five milestones for the next rounds
+
+<!-- product-milestones -->
+
+| Deliverable | Acceptance test | Today |
+| --- | --- | --- |
+| Model by voice or text | A first-time user can dictate a request, correct a number or change “at least” to “exactly,” then confirm each condition. Pending questions block stale answers. | Prototype available. Dictation requires Codex. Real-device tests are pending. |
+| Solve automatically and explain the guarantee | Users need no solver settings. Test explanations of optimality, certified gaps, feasibility alone, proven infeasibility and unknown outcomes on combinatorial problems. A second machine must verify the certificate and reject tampering. | Automatic selection and certificates work. Plain-language explanations need work. |
+| Release the solver and RSI together | Install compatible versions on a clean machine. Solve independently or connect a GPT or RM to a hard case, set a budget and reproduce an experiment. Cancel and keep using the original solver. | The package contains only the CLI. RSI runs from source. |
+| Offer an opt-in contribution to dev | Ask after verifying the improvement. Declining or exiting sends nothing to the community. Submit only the code, proofs and public tests the user previewed and approved. | Planned. There is no submission flow in the session yet. |
+| Require maintainer approval for stable | Recheck the development candidate independently, run every affected benchmark in full and record regressions and the review decision. Passing tests alone cannot change the stable release. | Some research checks exist. Community review and release procedures are pending. |
+
+<!-- /product-milestones -->
+
+## 1. What works today
+
+| Area | Available now | Current limits |
+| --- | --- | --- |
+| [Terminal and sessions](guide.md#describe-your-decision) | Full-screen, scrolling and batch modes. Users can review the model, revise requirements, undo changes, retry, save sessions and resume them. | Sessions retain the last 20 model versions. Users need to solve again after restoring a session. Pending edits block the use of an older model. |
+| [Clarifying requirements and building models](../crates/prototype-server/src/planning.rs) | Codex, Claude CLI or a compatible API can ask follow-up questions about objectives, hard constraints, preferences and missing data. | Offline users can record requirements and use the production planning template, examples and JSON. General natural language modeling still requires a provider. Users need to review what the model means. |
+| [Voice input](guide.md#dictation) | Press F8 or enter `/voice` to record. Confirm before sending audio to Codex for transcription, then edit the draft before submitting it. | Requires a signed-in Codex account with audio support. Automated tests use synthetic audio and simulated transcription. |
+| [Solving and verification](optimization-guarantees.en.md) | Rust selects an algorithm for linear, mixed-integer linear, convex quadratic and bounded polynomial problems, as well as knapsack, assignment, traveling salesperson and capacitated vehicle routing problems. Users can export certificates and check them again with `oa verify`. | Variables need finite lower and upper bounds. Results distinguish proven optimality, a certified gap, proven infeasibility, feasibility alone and no conclusion. The checker verifies the mathematics. Users still need to confirm that the model captures their requirements. |
+| [RSI tools](rsi.en.md) | Developers can run saved candidates, explicitly enable Codex or supply a proposal program via `--proposer`. A fixed checker evaluates results. | Experiments use registered problems. The CLI cannot send a private conversation to RSI or publish improvements to the community. |
+| [Installation and releases](releasing.en.md) | Scripts build, package, verify and install binaries for two architectures each on macOS and Linux. | The macOS arm64 archive passed a local checksum, installation and solver test. The [first public release](releasing.en.md) is pending. |
+
+### Research scope
 
 | Problem family | Example decisions | Research goal |
 | --- | --- | --- |
@@ -15,21 +77,21 @@ We want to bring the classic families of optimization to anyone making a decisio
 | Combinatorial optimization | Which items, assignments, schedules or tours should we choose? | Compare exact and heuristic methods by application, with separate measures of quality and proof strength. |
 | Black-box optimization | Which settings work best when every experiment or simulation is expensive? | Measure the best observed result and how often we reach a target within a fixed number of evaluations. |
 
-| Component | What we want it to do |
-| --- | --- |
-| **Optimize Anything** | Help people clarify objectives, constraints and assumptions. Once they confirm the model, explain the plan, the remaining gap and the limits of the proof in plain language. |
-| **Solver Core** | Solve the confirmed model and return a solution, any proven bounds and an exportable certificate. When the evidence establishes feasibility alone, say that optimality remains unknown. |
-| **Recursive Self-Improvement (RSI)** | Discover algorithms for Solver Core together with their conditions of use, correctness theorems, proofs and methods for generating certificates. Test proposals against counterexamples and independent benchmarks. |
+**Who checks the mathematical claim?** An independent checker tests the claim against the original model and certificate. RSI can propose new verification rules for separate review and testing. A candidate cannot change the checker evaluating it or lower its own acceptance threshold.
 
-**Who decides what passes?** An independent checker tests the claim against the original model and certificate. RSI can propose new verification rules for separate review and testing. A candidate cannot change the checker evaluating it or lower its own acceptance threshold.
-
-Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share the algorithms, proofs, verification tools and reproducible experiments publicly. A substantial [coverage gap](project/index.html#gap) remains. Work on [algorithm correctness](formal-verification.en.md) continues alongside exact arithmetic, import failures and preserving user intent as requirements change.
+Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share algorithms, proofs, verification tools and reproducible experiments cleared for publication. A substantial [coverage gap](project/index.html#gap) remains. Work on [algorithm correctness](formal-verification.en.md) continues alongside exact arithmetic, import failures and preserving user intent as requirements change.
 
 Updated 2026-12-17. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 
+## 2. What the measurements show
+
 **[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
 
-**[RSI v57 · Matching inside a larger MIP](rsi-v57/README.md)** · On all 240 MIPLIB models, verified feasible solutions rose from 95 to 104 and proved optima from 13 to 14 relative to the packaged v56 rerun. Paired HiGHS reported 124 feasible and 19 optimal.
+Under the current 30-second protocol, the v57 CLI proved optimality on [91 of 98 Netlib LPs](benchmarks/final/netlib-v57-30s.json). On [all 240 MIPLIB models](benchmarks/final/miplib-v57-30s.json), it returned verified feasible solutions on 112, proved 14 optimal and certified 2 infeasible. The remaining ten tracks await full evaluation.
+
+### Earlier experiments and their original budgets
+
+**[RSI v57 · Matching inside a larger MIP](rsi-v57/README.md)** · With 10 seconds per run on all 240 MIPLIB models, verified feasible solutions rose from 95 to 104 and proved optima from 13 to 14 relative to the packaged v56 rerun. Paired HiGHS reported 124 feasible and 19 optimal.
 
 **[RSI v56 · All 240 MIPLIB benchmarks](rsi-v56/README.md)** · With 10 seconds per attempt, the default CLI found verified feasible solutions twice on 96 models, up from 72. Exact optima rose from 8 to 13. Standalone HiGHS reported 124 feasible solutions and 18 numerical optima. Four new optima required exact-cover exclusion.
 
@@ -49,22 +111,9 @@ Updated 2026-12-17. Commit `325ac2b` is the baseline from before the LP expansio
 
 **[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · New integer bounds and infeasibility certificates are tested on the 38 models COPT ran. A separate test covers 31 larger MIPLIB models selected by size outside the previous 64-model panel.
 
-## 1. What works today
-
-| Area | Available now | Current limits |
-| --- | --- | --- |
-| [Terminal and sessions](guide.md#describe-your-decision) | Full-screen, scrolling and batch modes. Users can review the model, revise requirements, undo changes, retry, save sessions and resume them. | Sessions retain the last 20 model versions. Users need to solve again after restoring a session. Pending edits block the use of an older model. |
-| [Clarifying requirements and building models](../crates/prototype-server/src/planning.rs) | Codex, Claude CLI or a compatible API can ask follow-up questions about objectives, hard constraints, preferences and missing data. | Offline users can record requirements and use the production planning template, examples and JSON. General natural language modeling still requires a provider. Users need to review what the model means. |
-| [Voice input](guide.md#dictation) | Press F8 or enter `/voice` to record. Confirm before sending audio to Codex for transcription, then edit the draft before submitting it. | Requires a signed-in Codex account with audio support. Automated tests use synthetic audio and simulated transcription. |
-| [Solving and verification](optimization-guarantees.en.md) | Rust selects an algorithm for linear, mixed-integer linear, convex quadratic and bounded polynomial problems, as well as knapsack, assignment, traveling salesperson and capacitated vehicle routing problems. Users can export certificates and check them again with `oa verify`. | Variables need finite lower and upper bounds. Results distinguish proven optimality, a certified gap, proven infeasibility, feasibility alone and no conclusion. The checker verifies the mathematics. Users still need to confirm that the model captures their requirements. |
-| [Recursive self-improvement (RSI)](rsi.en.md) | The development tools propose, build and test candidates. A fixed checker evaluates the results. Developers can explicitly enable Codex or reproduce an experiment from saved code. | The Release build runs [selected Rust methods from RSI v1–v23](rsi.en.md#cli-integration). Research benchmarks have their own input limits and budgets. |
-| [Installation and releases](releasing.en.md) | Scripts build, package, verify and install binaries for two architectures each on macOS and Linux. | The macOS arm64 archive passed a local checksum, installation and solver test. The [first public release](releasing.en.md) is pending. |
-
-## 2. What the measurements show
-
 ### How large a problem can the product solve?
 
-The CLI accepts files up to 8 MiB. Continuous LPs allow 1,024 variables and 2,048 explicit constraints, MILPs 64 variables and 128 explicit constraints, and convex quadratic and bounded polynomial models eight variables. The current combinatorial formats accept up to 64 knapsack items, an 8 × 8 assignment, a directed tour of up to 7 cities, a symmetric tour of up to 150 cities or vehicle routes for up to 256 customers. These are input limits. Problem structure and the search budget affect whether the solver can prove optimality.
+The native JSON path accepts files up to 8 MiB. Continuous LPs allow 1,024 variables and 2,048 explicit constraints, MILPs 64 variables and 128 explicit constraints, and convex quadratic and bounded polynomial models eight variables. The current combinatorial formats accept up to 64 knapsack items, an 8 × 8 assignment, a directed tour of up to 7 cities, a symmetric tour of up to 150 cities or vehicle routes for up to 256 customers. These are input limits. Problem structure and the search budget affect whether the solver can prove optimality.
 
 The [expanded benchmarks and charts](scaling/expanded/README.en.md) cover 1,170 end-to-end calls. Across two holdout sets, the number of cases that returned within two seconds and passed exact verification on all five runs rose from 22/78 to 56/78. All 34 additional cases exceeded the old input limits. Timings were similar on the 22 cases both versions solved. The new version passed all 48 structured cases and 8 of 24 random LPs with resource constraints. The denominator includes all 6 cases that probed the input limits.
 
@@ -174,11 +223,9 @@ The lab tests larger discrete models and specialized heuristics separately from 
 | [Project scheduling](rsi-validation/README.md) | On 432 schedules, large neighborhood search matched 282 published optima and proved 264 with independent bounds. |
 | [Vehicle routing](rsi-v23/README.md) | 81 of 154 plans came within 1% of the reference, and 2 met a certified 1% gap. [Previous X baseline](benchmarks/cvrp/README.md). |
 
-## 3. Next steps
+### Earlier research targets
 
-### Five milestones for the next rounds
-
-Each round so far improved one kind of problem. The five milestones below address what limits the project as a whole. Each lists today's measured baseline and a proposed target. Freeze a target before the round that tests it. The [homepage](project/index.html#next) reads the same baselines from the archived results.
+These research targets retain their original panels and budgets for reproducibility. Use the [product milestones](#five-milestones-for-the-next-rounds) for delivery decisions and [full tracks](benchmarks/final/README.md) for final comparisons.
 
 | Milestone | What the evidence shows | Baseline | Proposed target |
 | --- | --- | --- | --- |
@@ -186,9 +233,7 @@ Each round so far improved one kind of problem. The five milestones below addres
 | 2 · Better MILP solutions, then proofs | On the original 28 models, v19 retained all bounds and returned 22 solutions. The number within 1% of the [v38 optimum](rsi-v19/results.csv) rose from nine at v14 to ten. Six models lack solutions, including two listed as infeasible. | 10/28 within 1% of the reference. 2/28 proved optimal. | 14/28 within 1%, five proved optima and a first infeasibility certificate. Keep all 28 original bounds. |
 | 3 · Wider LP coverage | v16 uses HiGHS to select a basis and [sparse rational elimination](../tools/rsi/lp16/recover.py) to reconstruct points and prices. Seven models failed during factorization, three lacked an optimal basis and two hit the internal deadline. | 86/98 proved in 10 s. 81/98 in one second. | Both targets of 80 in 10 s and 60 in one second are met. A matched run is still needed to see if the 90th percentile is within twice COPT’s. |
 | 4 · Ship the gains in the product | The [packaged CLI](rsi.en.md#cli-integration) recovered LP certificates, checked integer bounds and replayed routes on 94 public problems. It proved all 30 bounded sparse LPs and 80 MILPs in two generated sets. The [first binary release](releasing.en.md) is pending. | Selected methods through v23. 64 MILP variables. | Accept 1,024 MILP variables and improve routing bounds. Publish the four-platform release with English prompts, then rerun milestone 1 with the released binary. |
-| 5 · Make RSI a closed loop | Rounds 6–12 each brought their own panel, worker, experiment script and checker, about 6,600 lines across [six directories](../tools/rsi/). Rounds 13 and 14 shared a [candidate interface](../tools/rsi/milp/improve.py). Screening and replay still require panel-specific work. | 0 rounds run without harness changes. | Share one candidate interface, one benchmark registry and one checker entry point. Run three consecutive rounds with one command each. Publish rejected proposals with the reasons. |
-
-**Order.** Milestone 1 comes first because milestones 2 and 3 are scored on it. Milestones 4 and 5 proceed in parallel. All 86 Netlib proofs and all 63 MIPLIB bounds must hold throughout. Convex QP, nonconvex optimization and formal proofs follow. All 126 additional Maros–Mészáros QPs and all 102 QPLIB models exceed the eight-variable limit, and the v11–v12 bound rule has no Lean theorem yet.
+| 5 · Make RSI a closed loop | Rounds 6–12 each brought their own panel, worker, experiment script and checker, about 6,600 lines across [six directories](../tools/rsi/). Rounds 13 and 14 shared a [candidate interface](../tools/rsi/milp/improve.py). Screening and replay still require panel-specific work. | 0 rounds run without harness changes. | Share one candidate interface, one benchmark registry and one checker entry point. Run three consecutive rounds with one command each. Record why a proposal failed. |
 
 ### Evaluation scorecard
 
@@ -268,7 +313,7 @@ Peer answers are reported floating-point values with no exact replay. A reported
 | More than 100% away | 2 |
 | No solution | 17 |
 
-**What is still missing.**
+**Limitations of the early scorecard.** The following gaps applied at the time. The [final protocol](benchmarks/final/README.md) lists the current tracks and budgets.
 
 - **Target times.** Inside v12 and v16 the first solution and the 1% gap are invisible. Only stage ends are timed.
 - **Time limits and memory.** Every result uses one thread and one 10-second limit. No 1-second or 60-second comparison exists, and memory is not recorded.
@@ -282,13 +327,9 @@ Peer answers are reported floating-point values with no exact replay. A reported
 
 Show the proposer only aggregate results for held-out models. Test the target separately on regressions and a fresh public panel. After evaluation, move the held-out cases into regression. Keep answers and the independent checker outside the candidate’s reach.
 
-### How will we judge a faster method?
-
-For each problem family, fix the public test set, hardware, threads, seeds, deadlines, quality targets and acceptable performance variation before selection. Compare **quality at equal time** and **time to equal quality**. Retain a speed improvement only if it preserves the required evidence and coverage. If stronger guarantees cost more time, publish both results and judge the trade-off against the agreed budget. Keep timeouts and failures in the totals.
-
 ### Which problems need attention first?
 
-**Prioritize better integer solutions and tighter bounds within the same time, while expanding LP coverage.** An LP failure can block a whole branch-and-bound tree. We rank work by failures on public models, missing proofs and how many solver paths could benefit. Each benchmark has its own budget and success criterion.
+The following priorities describe the early research panels. **Prioritize better integer solutions and tighter bounds within the same time, while expanding LP coverage.** An LP failure can block a whole branch-and-bound tree. We rank work by failures on public models, missing proofs and how many solver paths could benefit. Each benchmark has its own budget and success criterion.
 
 | Priority | Evidence behind the decision | Next test |
 | --- | --- | --- |
@@ -299,6 +340,14 @@ For each problem family, fix the public test set, hardware, threads, seeds, dead
 | 5 · Convex QP | Both methods proved the [11 earlier cases](rsi-tracks/README.md). All 126 additional Maros–Mészáros QPs exceed current limits. | Expand sparse matrix and bound handling. Verify KKT certificates on the original variables and report numerical failures. |
 | 6 · Black-box search | [Diagonal CMA-ES](rsi-validation/README.md) beat differential evolution in 1,464 of 1,800 trials but lost more often on F11 and F23. | Retest those functions with new seeds and equal evaluation budgets. Report target attainment separately from optimality proofs. |
 
+## 3. Next steps
+
+Work toward the [five product milestones](#five-milestones-for-the-next-rounds) above. First, let a new user correct the budget by voice, confirm a revised formulation, obtain a plan without selecting a solver and verify it offline. Next, use a harder case to test private RSI, consent, development review and rollback. The phases below group technical tasks and evidence for those releases.
+
+### How will we judge a faster method?
+
+For each problem family, fix the public test set, hardware, threads, seeds, deadlines, quality targets and acceptable performance variation before selection. Compare **quality at equal time** and **time to equal quality**. Retain a speed improvement only if it preserves the required evidence and coverage. If stronger guarantees cost more time, record both results and judge the trade-off against the agreed budget. Keep timeouts and failures in the totals.
+
 ### Phase 1 · Have RSI develop algorithms and proofs together
 
 - [ ] **State a testable mathematical claim for each candidate.** Publish the input assumptions, algorithm, correctness theorem, proof or outstanding proof obligations, certificate generation method and known counterexamples. Heuristics can propose feasible points. Pruning decisions, bounds and optimality claims each need supporting evidence.
@@ -306,9 +355,9 @@ For each problem family, fix the public test set, hardware, threads, seeds, dead
 - [x] **Compare selected production algorithms.** [Equivalence theorems](formal-verification.en.md#production-equivalence) cover extracted Rust and Python arithmetic, certificate checks, splits, inventory relaxation and candidate updates. Lean checks promotion and restricted expression translation. CI replays the previous overflow witness.
 - [ ] **Verify the path from input to the shipped program.** Verify source extraction into restricted syntax trees, parsing, complete search and certificate traversal under explicit machine, resource and runtime assumptions. Distinguish guarantees over the rationals from those over the reals.
 - [ ] **Start with a reusable theorem.** Use the bilinear model `st_e01` to test automatic recognition of the theorem's assumptions, certificate generation and proof replay. Attempts to reuse the proof after tampering with the point, variable bounds or objective direction must fail. Document which code still needs to be trusted at each step.
-- [ ] **Run every round through one harness.** Give candidates one interface that takes a model and returns a witness. Share one benchmark registry and one checker entry point across rounds. A round then needs a candidate and a frozen configuration. Run three consecutive rounds with one command each and publish rejected proposals with the reasons.
+- [ ] **Run every round through one harness.** Give candidates one interface that takes a model and returns a witness. Share one benchmark registry and one checker entry point across rounds. A round then needs a candidate and a frozen configuration. Run three consecutive rounds with one command each and record rejection reasons privately unless the user opts to share them.
 - [x] **Hand the scorecard to the proposer.** The [proposer](../tools/rsi/agent_propose.py) reads the [scorecard data](scorecard/scorecard.json) every round: the state and result of each family and dimension, failures counted by cause, results by size, the gap to COPT and HiGHS and a model-by-model list for development models. Held-out models appear as totals only, which a [test](../tests/rsi/rsi_agent_smoke.py) checks.
-- [ ] **Review algorithm changes and verification rules separately.** Freeze the checker version for each round. Require a mathematical proof, positive tests and tests with invalid certificates for each proposed verification rule. Review the rule independently before using it in subsequent experiments. Publish rejection reasons.
+- [ ] **Review algorithm changes and verification rules separately.** Freeze the checker version for each round. Require a mathematical proof, positive tests and tests with invalid certificates for each proposed verification rule. Review the rule independently before using it in subsequent experiments. Explain rejections to the contributor.
 
 ### Phase 2 · Check modeling accuracy and measure product gains
 
@@ -324,13 +373,10 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 ### Phase 3 · Solve larger problems within the same budget
 
 - [x] **Establish public benchmarks.** [Four public catalogs](benchmarks/README.md) include prior use, input hashes, all exclusions and 444 archived trials. Generated benchmarks serve as separate diagnostics and scaling tests.
-- [ ] **Fill one scorecard every round.** Run all 98 Netlib LPs and 64 MIPLIB models for each new version, alternating with COPT and HiGHS under one protocol. The [peer run](peers/README.md) covered them once, in a separate session from the latest versions. Record the time to a first feasible point, a 1% gap, a proof and independent acceptance, and a reason for every failure. Complete all ten dimensions of the LP and MILP rows first.
-- [x] **Run the peer solvers on every timed LP and MILP.** The [peer run](peers/README.md) ran HiGHS and COPT under the v16 and v19 limits in 776 cold processes. HiGHS attempted all 162 models and COPT ran 131 in its size-limited mode. It records the first solution, a reported 1% gap and a reported optimum, and feeds the [scorecard](#evaluation-scorecard).
-- [ ] **Add several time limits and memory.** Repeat the runs at 1, 10 and 60 seconds and record peak memory. Publish each limit by size group to show how results fall as models grow.
-- [ ] **Add unseen LPs and widen the integer panel.** All 98 Netlib models have been used, so register a fresh public LP library as the held-out set. Bring the other 176 MIPLIB models into timing in batches by size, and log a reason for each model beyond the limits.
-- [ ] **Sharpen the failure diagnosis.** None of the 17 integer programs without a solution ever produced a candidate point. Record why each stage produced nothing and group models by constraint structure, so every failure maps to one part of the algorithm.
-- [ ] **Freeze a public test set for the other four families.** Use Maros–Mészáros for convex, QPLIB for nonconvex, application libraries such as PSPLIB for combinatorial and COCO BBOB for black-box optimization. Record sources, hashes and reference values, split development from held-out models and measure solution quality with the latest version. Log models beyond the size limits and never truncate one.
-- [ ] **Use application families for the next holdout.** [Rounds 17–19](rsi-v19/protocol.json) grouped named series with possible source overlaps. Group models by application and provenance before development. Retain the 98 timed LPs and all 64 timed MIPLIB models as separate regressions.
+- [x] **Freeze the full evaluation and run both linear tracks.** The [protocol](benchmarks/final/README.md) covers 12 tracks. The 30-second runs cover [98 Netlib LPs](benchmarks/final/netlib-v57-30s.csv) and [240 MIPLIB models](benchmarks/final/miplib-v57-30s.csv). The [earlier peer study](peers/README.md) had a smaller panel.
+- [ ] **Evaluate every affected track in full.** Freeze the binary, budgets and independent checker. Report unsupported inputs, timeouts, errors and regressions. To claim an overall gain, complete the ten remaining tracks too. Record time to feasibility, a certified 1% gap, proof and independent acceptance.
+- [ ] **Measure scaling and diagnose failures.** Compare peak memory and quality at multiple time limits by model size. Trace missing points and weak bounds to the stage and structure involved.
+- [ ] **Test generalization independently.** Reserve fresh problems by application and source before tuning. Keep previously used models as regressions. Report holdout results separately from full-track comparisons.
 
 - [x] **Certify integer solution quality.** [Round 7](rsi-v7/README.md) checks LP prices and integrality-based rounding. On 60 generated models it added 28 certified intervals, including 14 new optima.
 - [x] **Prove more public LP optima.** In [round 6](rsi-v6/summary.json), the experimental solver retained all four earlier proofs and added 14 on 27 Netlib LPs. Eight came from 17 additional models, exceeding the target of four. The CLI now uses its basis selection method for recovery.
@@ -371,7 +417,22 @@ For native Rust patches, continue using the [existing acceptance rules](rsi.en.m
 - [ ] **Complete the release checks for candidates.** Use independent CI to run tests for seven Rust packages and the protocol regression suite. Retain test provenance, logs and binary hashes. Generate attestations and a release manifest with [registry.py](../tools/rsi/registry.py), verify the code and policies actually merged, and keep a baseline for rollback. Continue using the original solver if the candidate fails the checks.
 - [ ] **Validate the first binary release.** Manually trigger the [four-platform build](../.github/workflows/release.yml). Install the actual archives in clean environments without Rust. Check command name conflicts, protection against failed upgrades, example solves and certificate replay. Follow the [release guide](releasing.en.md) and verify download paths after publication. Preparation for the original solver's first release can proceed alongside the RSI experiments.
 
+### Phase 5 · Private RSI and community contributions
+
+- [ ] **Test user-controlled experiments.** Start from a confirmed model and a stable baseline. Show what each provider receives. Limit time and calls, isolate candidate code from credentials and the checker, then replay the result. Changing the problem or checker invalidates the comparison.
+- [ ] **Check consent on each submission.** Test accepting, declining, canceling and leaving the question unanswered. Verify the development submission matches the approved preview. A changed patch requires a new preview. Keep a rejected or unshared algorithm available locally.
+- [ ] **Test the release decision.** Reproduce a contribution on a clean machine. Demonstrate a failed check, a passing candidate that maintainers decline and an approved change. Confirm only the approved revision ships and test rollback.
+
 ## 4. What the proof establishes
+
+**An algorithm guarantee applies to a class of inputs.** For any 0–1 knapsack with weights `wᵢ`, values `vᵢ`, capacity `W` and any price `p ≥ 0`, every feasible selection satisfies
+
+```text
+Σ vᵢxᵢ = p Σ wᵢxᵢ + Σ (vᵢ − p wᵢ)xᵢ
+       ≤ p W + Σ max(0, vᵢ − p wᵢ).
+```
+
+The budget bounds the first term. Each binary choice contributes at most the positive part of its surplus to the second. This proves the upper-bound rule for every such problem. **An instance certificate** supplies the data for one check. In the [example above](#from-a-spoken-request-to-a-proof), `p = 3` leaves a surplus of 1 only on B. The bound proves optimality because a verified selection reaches it. A loose bound alone cannot prove that the search found the best solution.
 
 Suppose a feasible plan costs `U` and we can prove that every feasible plan costs at least `L`. Then `L ≤ minimum cost ≤ U`. The greatest possible saving is at most `U − L`. Equal bounds prove global optimality. A feasible point alone leaves this gap unknown. Black-box trials without further structural assumptions can report only the sampled outcomes.
 

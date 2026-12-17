@@ -587,7 +587,7 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(sum(g['proved'] for g in lp['by_size']), lp['fresh'])
         self.assertEqual(lp['cells']['scale']['done'], lp['by_size'][-1]['proved'])
         self.assertEqual({r['name'] for r in lp['worklist']}, {r['name'] for r in linear if r['fresh'] == '0'})
-        self.assertIn(f'{lp["fresh"]} / 98 ✓', content)
+        self.assertIn(f'<span>{lp["fresh"]} / 98</span>', grid)
         self.assertIn(f'{lp["cells"]["time"]["done"]} / 98<small>≤ 1 s</small>', grid)
         mip = card['families']['mip']
         self.assertEqual(mip['version'], 'v19')
@@ -633,8 +633,30 @@ class PublicDocs(unittest.TestCase):
         old = [r for r in latest if r['name'] in previous]
         self.assertEqual(len(old), 28)
         close = sum(int(r['within_1pct']) for r in old)
-        target = f'{close} / 28 ✓' if close >= 14 else f'{close} → 14 / 28'
-        self.assertIn(target, content.split('id="milestone-2"', 1)[1].split('</li>', 1)[0])
+        # The v19 target belongs to the historical panel in the plan.
+        # The public roadmap shows the current product acceptance tests instead.
+        english = name == 'index.html'
+        plan = (ROOT / PLANS[0 if english else 1]).read_text()
+        lp_history = next(line for line in plan.splitlines() if line.startswith('| 3 · ') and 'v16' in line)
+        self.assertIn(f'{lp["fresh"]}/98', lp_history)
+        history = next(line for line in plan.splitlines() if line.startswith('| 2 · ') and 'v19' in line)
+        self.assertIn(f'{close}/28', history)
+        self.assertIn('14/28', history)
+        table = plan.split('<!-- product-milestones -->')[1].split('<!-- /product-milestones -->')[0]
+        expected = [[cell.strip() for cell in row.strip('|').split('|')]
+                    for row in table.strip().splitlines()[2:]]
+        upcoming = content.split('id="next"', 1)[1].split('</section>', 1)[0]
+        rows = re.findall(r'<li id="milestone-(\d+)">(.*?)</li>', upcoming, re.S)
+        self.assertEqual([number for number, _ in rows], list('12345'))
+        self.assertEqual([[unescape(s) for s in re.findall(r'<(?:h3|p|small)>([^<]+)<', body)]
+                          for _, body in rows], expected)
+        vision = content.split('id="vision"', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(re.findall(r'class="oa-step oa-(\w+)"', vision),
+                         ['experiment', 'consent', 'dev', 'stable'])
+        self.assertIn('GPT', vision)
+        self.assertIn('RM', vision)
+        self.assertIn('3 × 5 + 1 = 16', vision)
+        self.assertIn('#next', Page(vision).links)
         overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
         groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
         self.assertEqual([key for key, _ in groups],
@@ -1530,6 +1552,38 @@ class PublicDocs(unittest.TestCase):
             ceiling = int(report['global_bound']) * 1000
             self.assertIn(f'id="ceiling">¥{ceiling:,}</strong>', html)
             self.assertIn(f'for="hours">¥{ceiling:,}</output>', html)
+
+    def test_project_selection_proof(self):
+        binary = ROOT / 'target/debug/oa'
+        model = 'examples/knapsack.json'
+        for plan in PLANS:
+            text = (ROOT / plan).read_text()
+            self.assertIn(f'./target/debug/optimize-anything solve {model} --output choice.cert.json\n'
+                          './target/debug/optimize-anything verify choice.cert.json --json', text)
+        with TemporaryDirectory() as tmp:
+            proof = Path(tmp) / 'choice.cert.json'
+            subprocess.run([binary, 'solve', model, '--output', proof], cwd=ROOT,
+                           check=True, capture_output=True, timeout=15)
+            verify = [binary, 'verify', proof, '--json']
+            report = json.loads(subprocess.check_output(verify, timeout=15))
+            self.assertTrue(report['accepted'])
+            self.assertEqual(report['claim'], 'exact_integer_optimal')
+            self.assertEqual(report['solution'], ['1', '1', '0'])
+            self.assertEqual([report[key] for key in ('objective', 'global_bound', 'absolute_gap')],
+                             ['16', '16', '0'])
+            # A changed budget must invalidate the old proof.
+            bundle = json.loads(proof.read_text())
+            bundle['problem']['model']['capacity'] = '4'
+            proof.write_text(json.dumps(bundle))
+            rejected = subprocess.run(verify, capture_output=True, timeout=15)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn('原始组合问题', rejected.stderr.decode())
+            bundle['problem']['model']['capacity'] = '5'
+            bundle['evidence']['certificate']['mip_certificate']['incumbent'] = ['1', '1', '1']
+            proof.write_text(json.dumps(bundle))
+            rejected = subprocess.run(verify, capture_output=True, timeout=15)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertFalse(json.loads(rejected.stdout)['accepted'])
 
 
 if __name__ == '__main__':

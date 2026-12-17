@@ -2,11 +2,11 @@
 
 **English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [Project site](https://smu-diga.github.io/optimize-anything/) · [COPT comparison](https://smu-diga.github.io/optimize-anything/docs/comparison/index.html) · [User guide](docs/guide.md) · [Roadmap](docs/plan.md) · [Documentation](docs/README.md)
 
-**Can AI solve classic optimization problems faster and prove how good the answers are?** A factory has to plan production, a team has to assign work and a business has to choose projects within a budget. We want anyone to be able to describe such decisions, get a feasible plan and verify how much room for improvement remains.
+**Describe a decision and get a plan with a proof you can check.** Which projects should you fund on a fixed budget? Speak or type your request. The assistant asks about missing constraints and writes a mathematical formulation. Once you confirm the model, the software chooses a solver and explains the return and any room for improvement. [Check a combinatorial example](docs/plan.md#from-a-spoken-request-to-a-proof).
 
-We aim to cover [the classic optimization problems](https://smu-diga.github.io/optimize-anything/#problems) across linear and mixed-integer programming, convex and nonconvex optimization, combinatorial optimization and black-box search. We use recursive self-improvement (RSI) to develop algorithms and test their guarantees. We aim to outperform leading open-source and commercial solvers under matched conditions. See the [research plan](docs/plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together), [progress by round](https://smu-diga.github.io/optimize-anything/#progress) and [comparison with HiGHS and COPT](https://smu-diga.github.io/optimize-anything/#gap).
+**We plan to release the solver and recursive self-improvement (RSI) tools together.** For a difficult problem you could connect your own GPT or RM to improve the algorithm. Experiments would be private by default. After a reproducible improvement, you would choose whether to contribute it to the development version. Maintainers would review proofs, full benchmark results and regressions before deciding whether to merge it into stable. [Product and community plan](docs/plan.md#how-a-hard-problem-can-improve-the-shared-solver).
 
-Our current prototype is a Rust command-line tool for turning a decision into a mathematical model, solving it locally and checking what the result proves. You can bring a JSON model or use a modeling assistant to clarify requirements. Review the variables, constraints, units and assumptions before you solve.
+**Today's prototype** is a Rust CLI with [dictation](docs/guide.md#dictation), conversational modeling, JSON import, local solving and certificate replay. [RSI experiments](docs/rsi.en.md) run from source. In-session algorithm development and community submission are planned.
 
 **Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
 
@@ -146,7 +146,7 @@ The rounds below include generated tests, scored separately from public benchmar
 
 </details>
 
-The [roadmap](docs/plan.md#five-milestones-for-the-next-rounds) sets five milestones: a complete evaluation that feeds back into RSI, better MILP solutions, wider LP coverage, the research methods shipped in the CLI and a closed RSI loop. Larger convex and nonconvex models remain open work.
+The [five product milestones](docs/plan.md#five-milestones-for-the-next-rounds) define the acceptance tests. Our [algorithm and proof research](docs/plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) aims to cover [six classic optimization families](https://smu-diga.github.io/optimize-anything/#problems) and outperform leading open-source and commercial solvers under matched conditions. See [progress by round](https://smu-diga.github.io/optimize-anything/#progress) and [comparisons with HiGHS and COPT](https://smu-diga.github.io/optimize-anything/#gap).
 
 ## Documentation and development
 

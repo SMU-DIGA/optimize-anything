@@ -2,11 +2,11 @@
 
 [English](README.md) · **简体中文** &nbsp; | &nbsp; [项目主页](https://smu-diga.github.io/optimize-anything/zh.html) · [与 COPT 的差距](https://smu-diga.github.io/optimize-anything/docs/comparison/index.zh-CN.html) · [使用指南](docs/guide.zh-CN.md) · [开发计划](docs/plan.zh-CN.md) · [文档导航](docs/README.zh-CN.md)
 
-**AI 能更快地解决经典优化问题，并证明解的质量吗？** 工厂每天生产多少，团队如何分配任务，预算有限时哪些项目值得做？我们希望任何人都能说清自己的决策需求，拿到可执行的方案，并独立核验还有多少改进空间。
+**说出你要做的决定，拿到方案和可以核验的证明。** 比如“我有 5 万元预算，该选哪些项目？”你可以口述或打字，让助手追问缺失的条件，把需求写成数学模型。你确认金额、目标和约束后，系统自动选择求解方法，解释方案能带来多少收益、还有多少改进空间。[看一个可复验的组合优化例子](docs/plan.zh-CN.md#从一句话到一份证明)。
 
-我们希望覆盖[各类经典优化场景](https://smu-diga.github.io/optimize-anything/zh.html#problems)，包括线性规划、混合整数规划、凸优化、非凸优化、组合优化和黑盒优化。我们用递归自我改进（RSI）探索算法、检验数学保证，长期目标是在相同条件下超越领先的开源和商业求解器。查看[研究计划](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)、[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 HiGHS、COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
+**我们计划一起发布求解器和递归自我改进工具（RSI）。** 遇到难题，你可以选择接入自己的 GPT 或 RM，针对这类问题改进算法。实验默认私有。算法有可复现的改进时，系统会问你是否愿意贡献给社区。你同意后，候选才进入开发版。维护者复核证明、全量评测和退步情况，决定是否合入稳定版。[产品计划与社区流程](docs/plan.zh-CN.md#难题如何推动社区改进)。
 
-目前的原型是用 Rust 编写的终端优化助手。你可以导入 JSON 模型，也可以和建模助手一起澄清需求。确认变量、单位、约束和假设后，在本地求解，并单独核验结果能证明什么。
+**当前原型**是 Rust 命令行工具，支持[语音草稿](docs/guide.zh-CN.md#口述需求)、对话建模、导入 JSON、本地求解和证书复验。[RSI 实验](docs/rsi.md)需要从源码运行。会话内改进算法和社区投稿尚未开放。
 
 **项目仍处于研究阶段。** 终端目前使用中文提示，命令、JSON 字段和证书类型使用英文。本地求解、内置示例和证书复验都不需要 AI 账号。通用自然语言建模需要另行配置服务。
 
@@ -146,7 +146,7 @@ cargo build --locked -p optimize-cli --bin oa
 
 </details>
 
-[下一步](docs/plan.zh-CN.md#接下来的五项里程碑)有五项里程碑：把评测做全并作为 RSI 的反馈，改善整数规划的解，扩大线性规划覆盖，把实验方法移植进命令行，让 RSI 自动闭环。更大规模的凸与非凸模型仍是待办。
+[五项产品里程碑](docs/plan.zh-CN.md#接下来的五项里程碑)列出每一步的验收条件。我们的[算法与证明研究](docs/plan.zh-CN.md#第一阶段--让-rsi-同时研究算法和证明)希望覆盖[六类经典优化问题](https://smu-diga.github.io/optimize-anything/zh.html#problems)，长期目标是在相同条件下超越领先的开源与商业求解器。查看[逐轮进展](https://smu-diga.github.io/optimize-anything/zh.html#progress)和[与 HiGHS、COPT 的实测差距](https://smu-diga.github.io/optimize-anything/zh.html#gap)。
 
 ## 文档与开发
 

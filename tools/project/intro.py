@@ -29,7 +29,7 @@ def render(lang, progress, dashboard):
     card = scorecard.measure()
     latest = card['latest_round']
     lead = f'''<div class="progress-story oa-lead">
-    {vision.render(lang, card, dashboard)}
+    {vision.render(lang, resource)}
     {scorecard.render(lang, plan, card)}
   </div>'''
     nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('benchmarks', 'Time', '时限'),
@@ -48,9 +48,9 @@ def render(lang, progress, dashboard):
                     f'<text x="22" y="{219-48*i}">{i}</text>' for i in range(1, 5))
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
-    title = t('Can AI design a better solver?', 'AI 能设计出更好的优化算法吗？')
-    description = t(f'See how AI improves an optimization solver through recursive self-improvement. Explore the evaluation scorecard, {latest} rounds of results and the research plan.',
-                    f'了解 AI 如何通过递归自我改进优化求解器。查看评测记分卡、{latest} 轮实验结果和研究计划。')
+    title = t('Describe a problem. Check the answer.', '说出问题，核验答案')
+    description = t(f'From a spoken request to a mathematical model, solution and proof. Try an example, see {latest} RSI rounds and explore the plan for community contributions.',
+                    f'从口述需求到数学模型、方案和证明。试选项目组合，了解 {latest} 轮 RSI 实验和社区贡献计划。')
     locale = t('en', 'zh-CN')
     return f'''<!doctype html>
 <html lang="{locale}">
@@ -88,15 +88,15 @@ def render(lang, progress, dashboard):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Open solver research', '开源求解器研究')} · RSI v{latest}</p>
-        <h1>{t('Can AI design', 'AI 能设计出')}<br><em>{t('a better solver?', '更好的优化算法吗？')}</em></h1>
-        <p class="deck">{t('Optimize Anything lets AI design, evaluate and improve optimization solvers through recursive self-improvement (RSI). The goal is to cover every classic problem family and outperform expert-built solvers, with proofs anyone can check.',
-          'Optimize Anything 让 AI 通过递归自我改进（RSI）设计、评测并改进优化求解器。目标是覆盖各类经典优化问题，超越专家手工开发的求解器，每个结果都附带任何人可以核验的证明。')}</p>
+        <p class="kicker">{t('Research prototype', '研究原型')} · RSI v{latest}</p>
+        <h1>{t('Describe a problem.', '说出问题，')}<br><em>{t('Check the answer.', '核验答案。')}</em></h1>
+        <p class="deck">{t('Speak or type your request. Confirm the model, let the software choose a solver and see what the answer guarantees. We plan to let you improve the algorithm with your own AI and choose whether to share it.',
+          '用语音或文字描述需求，确认数学模型。系统自动选择求解器，给出方案并解释能证明什么。遇到难题，我们计划让你接入自己的模型改进算法，再由你决定是否分享给社区。')}</p>
         <div class="actions">
           <a class="button primary" href="#gap">{t('Compare with HiGHS and COPT', '与 HiGHS 和 COPT 的差距')} <span aria-hidden="true">↓</span></a>
           <div class="manuals">
             <a class="manual" href="#progress">{t(f'All {latest} rounds', f'查看 {latest} 轮进展')} <span aria-hidden="true">↓</span></a>
-            <a class="manual" href="#scorecard">{t('Evaluation scorecard', '评测记分卡')} <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#next">{t('Release plan', '产品发布计划')} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>

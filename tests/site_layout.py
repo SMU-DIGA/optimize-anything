@@ -24,6 +24,7 @@ MEASURE = """() => {
     const range = document.createRange();
     for (const el of document.querySelectorAll(
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
+        '.oa-goals h3, .oa-goals p, .oa-step h3, .oa-plan h3, #project-choices label, #choice-result, ' +
         '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
     )) {
         if (!el.offsetWidth) continue;
@@ -70,6 +71,23 @@ MEASURE = """() => {
 }"""
 
 
+def check_project_choices(page):
+    english = page.locator('html').get_attribute('lang') == 'en'
+    choices = page.locator('#project-choices input')
+    result = page.locator('#choice-result')
+    assert choices.count() == 3 and result.get_attribute('data-state') == 'optimal'
+    # All eight selections, ending with the documented optimum A+B.
+    for mask in (0, 1, 2, 4, 5, 6, 7, 3):
+        for i in range(3):
+            choices.nth(i).set_checked(bool(mask & (1 << i)))
+        cost = sum(w for i, w in enumerate([2, 3, 4]) if mask & (1 << i))
+        value = 3 * cost + int(bool(mask & 2))
+        state = 'over' if cost > 5 else 'optimal' if value == 16 else 'feasible'
+        assert result.get_attribute('data-state') == state
+        expected = f'Cost {cost} · Return {value}' if english else f'花费 {cost} 万元 · 收益 {value} 万元'
+        assert result.text_content().startswith(expected)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
@@ -85,6 +103,8 @@ def main():
             page = browser.new_page()
             page.goto(SITE + deployed if args.live else (ROOT/'docs'/local).as_uri())
             page.evaluate("document.fonts.ready.then(() => document.querySelectorAll('details').forEach(d => d.open = true))")
+            if local.startswith('project/'):
+                check_project_choices(page)
             if page.locator('#mip-picker').count():
                 page.wait_for_selector('#mip-picker', state='visible')
                 assert page.locator('#mip-model option').count() == 240

@@ -33,7 +33,7 @@ REPLAY = COMMERCIAL / 'round4.jsonl'
 
 
 def check_tasks():
-    """Check bilingual milestones in their source plans without duplicating them on the site."""
+    """Keep the task states and phase sizes in sync across the two plans."""
     def groups(plan):
         phases = []
         for line in plan.splitlines():
