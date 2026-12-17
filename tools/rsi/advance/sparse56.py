@@ -8,6 +8,7 @@ from fractions import Fraction as F
 from math import ceil, floor, isfinite, lcm
 from time import monotonic
 
+from advance import clock
 from advance.exact56 import bound, objective
 from milp import dual, primal
 
@@ -221,14 +222,26 @@ def _prefix(p, values, end):
     return None if best is None else [int(i <= size) for i in position]
 
 
-def _dive(p, model, end, stats, offer, recover, free=None):
+def _dive(p, model, end, stats, offer, recover, free=None, restarts=False, root=None, incumbent=None):
     """Fix the most confident fractional variables, shrinking failed batches.
 
     Only a continuous relaxation is reoptimized. Neither duals nor a failure
     of a restricted LP can be used to draw conclusions on the original model.
+
+    With restarts, keep diving from the root until the deadline. Each restart
+    rounds every fractional value up with a probability equal to its fraction,
+    and a cost row admits only points cheaper than the incumbent.
     """
     import highspy as h
     import numpy as np
+
+    def random_modes():
+        rng = np.random.default_rng(58)
+        while True:
+            stats['restarts'] = stats.get('restarts', 0) + 1
+            yield lambda x: np.floor(x) + (rng.random(len(x)) < x - np.floor(x))
+
+    limit = float('inf') if restarts else clock.work(MAX_LP_CALLS)
 
     idx = (np.flatnonzero(p['integer']).astype(np.int32) if free is None
            else np.asarray(free, dtype=np.int32))
@@ -236,29 +249,59 @@ def _dive(p, model, end, stats, offer, recover, free=None):
     hi = np.array([np.inf if p['upper'][j] is None else float(p['upper'][j]) for j in idx])
     if (np.ceil(lo) > np.floor(hi)).any():
         return
-    seed, basis = model.getSolution().col_value, model.getBasis()
+    seed, basis = root or (model.getSolution().col_value, model.getBasis())
     if not basis.valid:
         return
-    for mode in (np.rint, np.ceil, np.floor):
-        if monotonic() >= end or stats['lp_calls'] >= MAX_LP_CALLS:
+    cut = None
+    if restarts:
+        # Append the cost row at the root, so the stored basis keeps its shape.
+        priced = np.flatnonzero([bool(c) for c in p['cost']]).astype(np.int32)
+        if (model.changeColsBounds(len(idx), idx, lo, hi) != h.HighsStatus.kOk
+                or model.setBasis(basis) != h.HighsStatus.kOk):
+            return
+        if len(priced) and incumbent is not None:
+            weights = np.array([float(p['cost'][j]) for j in priced])
+            remaining = end - monotonic()
+            if (remaining <= 0 or model.addRow(-h.kHighsInf, h.kHighsInf, len(priced), priced, weights)
+                    != h.HighsStatus.kOk or model.setOptionValue(
+                        'time_limit', remaining + model.getRunTime()) != h.HighsStatus.kOk):
+                return
+            stats['lp_calls'] += 1
+            if (model.run() == h.HighsStatus.kError
+                    or model.getModelStatus() != h.HighsModelStatus.kOptimal):
+                return
+            seed, basis, cut = model.getSolution().col_value, model.getBasis(), model.getNumRow() - 1
+            if not basis.valid or not all(map(isfinite, seed)):
+                return
+    for mode in random_modes() if restarts else (np.rint, np.ceil, np.floor):
+        if monotonic() >= end or stats['lp_calls'] >= limit:
             return
         if (model.changeColsBounds(len(idx), idx, lo, hi) != h.HighsStatus.kOk
                 or model.setBasis(basis) != h.HighsStatus.kOk):
             return
+        if cut is not None and (value := incumbent()) is not None:
+            # Ask for a relative gain of at least 1e-4. Exact acceptance decides.
+            value = float(value - p['offset'])
+            if model.changeRowBounds(cut, -h.kHighsInf, value - 1e-4 * max(1.0, abs(value))) != h.HighsStatus.kOk:
+                return
         fixed = np.zeros(len(idx), dtype=bool)
         values = seed
         while monotonic() < end:
             x = np.asarray(values)[idx]
             fractional = np.flatnonzero(~fixed & (abs(x - np.rint(x)) > 1e-7))
             if not len(fractional):
-                if not offer(_round(p, values)) and recover and monotonic() < end:
-                    offer(primal._recover(p, model, end))
-                return
+                found = offer(_round(p, values))
+                if not found and recover and monotonic() < end:
+                    found = offer(primal._recover(p, model, end))
+                if not restarts:
+                    return
+                stats['restart_points'] = stats.get('restart_points', 0) + bool(found)
+                break
             target = np.clip(mode(x), np.ceil(lo), np.floor(hi))
             order = fractional[np.argsort(abs(x[fractional] - target[fractional]), kind='stable')]
             size = len(order)
             while size >= 0 and monotonic() < end:
-                if stats['lp_calls'] >= MAX_LP_CALLS:
+                if stats['lp_calls'] >= limit:
                     return
                 batch = order[:max(1, size)]
                 goal = target[batch]
@@ -288,6 +331,31 @@ def _dive(p, model, end, stats, offer, recover, free=None):
                 size = size // 2 if size else -1
             if size < 0:
                 break
+
+
+def restart(p, end, stats, offer, value=None):
+    """v58. Random rounding dives from the root relaxation until the deadline."""
+    import highspy as h
+
+    best = [value]
+
+    def accept(x):
+        if not offer(x):
+            return False
+        best[0] = objective(p, x)
+        return True
+
+    stats.update(ran=True, lp_calls=0)
+    model = _relax(p, end, stats)
+    if model is None or monotonic() >= end or model.getModelStatus() != h.HighsModelStatus.kOptimal:
+        return
+    values = model.getSolution().col_value
+    n = len(p['cost'])
+    if len(values) != n or not all(map(isfinite, values)):
+        return
+    nz = sum(len(row) for _, row, _ in p['rows'])
+    recover = nz <= 120000 and 0 < n - sum(p['integer']) <= 1024
+    _dive(p, model, end, stats, accept, recover, restarts=True, incumbent=lambda: best[0])
 
 
 def solve(p, end, stats):
@@ -331,6 +399,7 @@ def solve(p, end, stats):
             model = _relax(p, min(monotonic() + 4.0, end - reserve), stats)
             if model is not None and monotonic() < end:
                 sol = model.getSolution()
+                root = (sol.col_value, model.getBasis()) if clock.SCALE > 1 else None
                 prices = _prices(p, sol.row_dual, end)
                 if prices is not None and monotonic() < end:
                     value = bound(p, prices)
@@ -355,4 +424,10 @@ def solve(p, end, stats):
                             and all(v == 1 for v in p['upper'])):
                         if offer(_prefix(p, sol.col_value, end)):
                             stats['prefix'] = True
+                    # v58. A longer limit keeps searching from the same root.
+                    if (clock.SCALE > 1 and sol.value_valid and any(p['integer'])
+                            and (cost is None or cost != lower) and monotonic() + 0.05 < end):
+                        recover = nz <= 120000 and 0 < n - sum(p['integer']) <= 1024
+                        _dive(p, model, end, stats, offer, recover, restarts=True, root=root,
+                              incumbent=lambda: cost)
     return result if cost is not None or lower is not None else None

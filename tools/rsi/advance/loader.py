@@ -16,6 +16,7 @@ def stretch(scale):
     """Run the unchanged schedule on a slower clock, so every stage grows alike.
 
     Only search effort depends on the clock. Each claim still passes exact replay.
+    Checkers keep their fixed limits.
     """
     import time
     import highspy
@@ -25,6 +26,9 @@ def stretch(scale):
     highspy.Highs.getRunTime = lambda self: used(self) / scale
     highspy.Highs.setOptionValue = lambda self, key, value: option(
         self, key, value * scale if key == 'time_limit' else value)
+    # Helper processes and count limits read the same ratio.
+    from advance import clock
+    clock.SCALE = scale
 
 
 class Embedded:

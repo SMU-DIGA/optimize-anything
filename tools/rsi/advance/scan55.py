@@ -4,7 +4,7 @@ from fractions import Fraction
 from math import isfinite
 from time import monotonic
 
-from advance import batch55, core54, coreprimal54, prices55, scan54
+from advance import batch55, clock, core54, coreprimal54, prices55, scan54
 from milp import dual
 from milp.verify import objective, require
 
@@ -40,7 +40,7 @@ def propose(p, end, stats):
         with suppress(ValueError, ArithmeticError, RuntimeError):
             prices = prices55.propose(p, weights, end, limit=24, target=target, width=width, stats=stats)
     require(monotonic() < end, 'No time for batch search')
-    result = batch55._run(p,weights,prices,width,target,timeout=max(0.01,end-monotonic()))
+    result = batch55._run(p,weights,prices,width,target,timeout=clock.real(max(0.01,end-monotonic())))
     match = result.pop('point')
     if match is not None:
         profit = int(p['offset']-objective(p,match))

@@ -13,7 +13,7 @@ import json
 import subprocess
 from time import monotonic
 
-from advance import batch55
+from advance import batch55, clock
 from milp import dual, primal
 
 
@@ -83,9 +83,9 @@ def _project(request, costs, end, stats):
     left = min(0.35, end - monotonic())
     if left < 0.015:
         return
-    message = dict(request, costs=costs, millis=int(left * 1000))
+    message = dict(request, costs=costs, millis=int(clock.real(left) * 1000))
     proc = subprocess.run([path, '__oa_project57'], input=json.dumps(message).encode(),
-                          capture_output=True, timeout=left + 0.12)
+                          capture_output=True, timeout=clock.real(left) + 0.12)
     if proc.returncode:
         return
     reply = json.loads(proc.stdout)

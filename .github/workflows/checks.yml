@@ -40,6 +40,7 @@ jobs:
           python3 -S tests/cli/sparse56.py
           python3 -S tests/cli/project57.py
           python3 -S tests/cli/support57.py
+          python3 -S tests/cli/restart58.py
           python3 -S tools/rsi/advance/audit.py
           python3 -S tools/rsi/advance/audit34.py
           python3 -S tools/rsi/advance/audit38.py

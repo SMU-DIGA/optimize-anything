@@ -5,7 +5,7 @@ from hashlib import sha256
 import json
 import sys
 from time import monotonic
-from advance import check
+from advance import check, clock
 
 
 def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adaptive=False):
@@ -18,6 +18,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     early, adaptive_result = None, dict(ran=False)
     core, core_stats = None, dict(ran=False)
     joint_result = dict(ran=False, before=None, improved_objective=None)
+    restart_result = dict(ran=False)
     def record(stage, proof):
         if trace:
             stages[str(stage)] = (round(monotonic() - start, 6), proof)
@@ -290,6 +291,15 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
                 point = list(map(Fraction,proof['point'])) if proof and proof.get('point') else None
                 closed = adaptive53.closed(p, proof)
                 record('merged', proof)
+        # v58. A longer limit spends what the schedule left on random rounding dives.
+        if (clock.SCALE > 1 and not hybrid and not closed and not (proof and 'contradiction' in proof)
+                and monotonic() + 0.3 < until):
+            from advance import sparse56
+            with suppress(ValueError, ArithmeticError, RuntimeError):
+                upper, lower = check.canonical(p, proof) if proof else (None, None)
+                if upper is None or upper != lower:
+                    sparse56.restart(p, until, restart_result, lambda x: offer(x) is not None, upper)
+            record(58, proof)
         if hybrid:
             from advance import hybrid as extra
             if not closed and not (proof and 'contradiction' in proof):
@@ -334,6 +344,8 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
         answer['adaptive'] = adaptive_result
     if tree:
         answer['tree'] = tree_result
+    if restart_result['ran']:
+        answer['restart'] = restart_result
     if joint:
         answer['joint'] = joint_result
     if trace:

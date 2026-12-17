@@ -37,6 +37,7 @@ SOURCES = (
     'tools/rsi/advance/cuts.py',
     'tools/rsi/advance/worker.py',
     'tools/rsi/advance/loader.py',
+    'tools/rsi/advance/clock.py',
     'tools/rsi/advance/large.py',
     'tools/rsi/advance/stockbound.py',
     'tools/rsi/advance/cover42.py',

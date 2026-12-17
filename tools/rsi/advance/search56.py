@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 from time import monotonic
 
-from advance import batch55, check, cover56, exact56
+from advance import batch55, check, clock, cover56, exact56
 
 
 def expanded(p):
@@ -62,9 +62,9 @@ def _search(data, end):
     if left <= 0:
         return
     request = dict(rows=data.m, supports=data.supports, charges=data.charge, costs=data.cost,
-                   base=data.base, millis=int(left * 1000))
+                   base=data.base, millis=int(clock.real(left) * 1000))
     proc = subprocess.run([executable, '__oa_cover56'], input=json.dumps(request).encode(),
-                          capture_output=True, timeout=left+0.3)
+                          capture_output=True, timeout=clock.real(left)+0.3)
     if proc.returncode == 0:
         return json.loads(proc.stdout)
 

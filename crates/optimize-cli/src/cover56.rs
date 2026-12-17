@@ -102,7 +102,7 @@ fn propose(data: Input) -> Option<Report> {
         || data.charges.len() != n
         || data.supports.len() != n
         || data.charges.iter().any(|&v| v < 0)
-        || data.millis > 8_000
+        || data.millis > 480_000
     {
         return None;
     }

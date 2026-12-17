@@ -26,6 +26,7 @@ struct Report {
 struct Budget {
     end: Instant,
     work: usize,
+    limit: usize,
     nodes: usize,
 }
 
@@ -33,7 +34,7 @@ impl Budget {
     fn spend(&mut self, units: usize) -> Option<()> {
         let old = self.work;
         self.work += units;
-        if self.work > 50_000_000 || (self.work / 1024 != old / 1024 && Instant::now() >= self.end)
+        if self.work > self.limit || (self.work / 1024 != old / 1024 && Instant::now() >= self.end)
         {
             return None;
         }
@@ -282,13 +283,15 @@ fn propose(data: Input) -> Option<Report> {
     if !(1..=100_000).contains(&n)
         || data.rows.is_empty()
         || data.rows.len() + data.conflicts.len() > 65_536
-        || data.millis > 8_000
+        || data.millis > 480_000
     {
         return None;
     }
     let mut budget = Budget {
         end: Instant::now() + Duration::from_millis(data.millis),
         work: 0,
+        // 50 million units at the 350 ms of a 10-second solve, more for a longer limit.
+        limit: 50_000_000.max(data.millis as usize * 142_857),
         nodes: 0,
     };
     let mut cols = vec![Vec::new(); n];
