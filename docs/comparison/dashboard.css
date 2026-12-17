@@ -363,6 +363,9 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
 /* Full MIPLIB scores and model-level two-run outcomes. */
 #oa-dashboard #miplib-study p+p {margin-top:10px}
 #oa-dashboard #miplib-study {border-block:1px solid var(--line); margin-top:18px; padding:20px 0}
+#oa-dashboard .mip-change {display:flex; flex-wrap:wrap; gap:6px 24px; align-items:baseline; background:var(--pale); border-radius:8px; padding:10px 14px; font-size:14px}
+#oa-dashboard .mip-change span {white-space:nowrap}
+#oa-dashboard .mip-change b {font-size:18px; margin-left:4px}
 #oa-dashboard #mip-totals {margin:15px 0; table-layout:fixed}
 #oa-dashboard #mip-totals th:first-child {width:34%; overflow-wrap:anywhere; white-space:normal}
 #oa-dashboard #mip-totals :is(td,th:not(:first-child)) {text-align:right; width:22%}
@@ -371,7 +374,7 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
 #oa-dashboard #mip-totals td.peer {color:var(--copper)}
 #oa-dashboard #mip-totals td i {display:block; background:currentColor; height:4px; border-radius:2px; margin:4px 0 0 auto}
 #oa-dashboard #mip-picker {background:var(--paper); border-radius:10px; padding:14px; margin-top:16px; font-size:14px}
-#oa-dashboard .mip-select {display:grid; grid-template-columns:minmax(0,3fr) minmax(0,5fr) auto; gap:10px; align-items:center}
+#oa-dashboard .mip-select {display:grid; grid-template-columns:minmax(225px,3fr) minmax(0,5fr) auto; gap:10px; align-items:center}
 #oa-dashboard .mip-select div {display:grid; grid-template-columns:40px minmax(0,1fr) 40px; gap:5px}
 #oa-dashboard .mip-select :is(button,select) {border:1px solid #91afa3; border-radius:6px; padding:5px; width:100%; height:40px; min-width:0; background:white}
 #oa-dashboard .mip-select button {font-size:19px; line-height:1; color:var(--green)}
@@ -379,12 +382,24 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
 #oa-dashboard .mip-select button:disabled {opacity:.5; cursor:default}
 #oa-dashboard #mip-count {font-variant-numeric:tabular-nums; text-align:right; color:var(--muted)}
 #oa-dashboard #mip-outcomes {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:15px; text-align:center}
+#oa-dashboard #mip-outcomes span:first-child {color:var(--muted)}
 #oa-dashboard #mip-outcomes b {display:block; overflow-wrap:anywhere}
-@media (max-width:700px) {
+@media (max-width:840px) {
+  #oa-dashboard .mip-change strong {width:100%}
+  #oa-dashboard .mip-change {gap:4px 14px}
   #oa-dashboard .mip-select {grid-template-columns:minmax(0,1fr) auto}
   #oa-dashboard .mip-select div {grid-area:2/1/3/3}
   #oa-dashboard #mip-picker {padding:10px}
   #oa-dashboard #mip-outcomes {grid-template-columns:minmax(0,1fr); text-align:left}
   #oa-dashboard #mip-outcomes span {display:flex; justify-content:space-between; gap:6px}
   #oa-dashboard #mip-outcomes b {text-align:right}
+}
+@media (max-width:480px) {
+  #oa-dashboard .mip-change {display:grid; grid-template-columns:1fr}
+  #oa-dashboard .mip-change span {display:flex; align-items:baseline; justify-content:space-between}
+  #oa-dashboard .mip-select {grid-template-columns:40px minmax(0,1fr) 40px}
+  #oa-dashboard .mip-select div {display:contents}
+  #oa-dashboard .mip-select select {grid-column:1/-1}
+  #oa-dashboard #mip-model {grid-row:2; font-size:13px}
+  #oa-dashboard #mip-count {grid-area:3/2; text-align:center}
 }

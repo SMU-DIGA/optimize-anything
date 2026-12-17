@@ -1,4 +1,5 @@
 """Full-track RSI standard and full runs, shared by both public dashboards."""
+from collections import Counter
 import csv
 from fractions import Fraction
 from html import escape
@@ -12,7 +13,7 @@ else:
 
 ASSETS = tuple('final/' + name for name in (
     *(k + '.csv' for k in final_catalog.PINS), 'protocol.json', 'netlib.csv', 'netlib.json',
-    *(f'miplib-v{v}.{ext}' for v in ('55', '56', '56-package') for ext in ('csv','json'))))
+    *(f'miplib-v{v}.{ext}' for v in ('55', '56', '56-package', '57') for ext in ('csv','json'))))
 BASE = '../benchmarks/final/'  # Both project and comparison pages live one level below docs.
 REPORT = final_catalog.PUBLIC / 'netlib.json'
 
@@ -49,7 +50,7 @@ def roster(t, protocol):
         rows = []
         for key, count in tracks:
             state = f'<b>{t("Pilot","试跑")}</b>' if key == 'lp' else (
-                '<b>v56</b>' if key == 'milp' else t('Untested','未测'))
+                '<b>v57</b>' if key == 'milp' else t('Untested','未测'))
             rows.append(f'''<tr>{cells}<th scope="row">{labels[key]}</th>
               <td>{count:,}</td><td>{state}</td></tr>''')
             cells = ''
@@ -86,14 +87,20 @@ def outcome(row, engine, t):
 
 
 def explorer(t):
+    """Use the same rows and paired outcomes for the filters and change counts."""
     choices = []
+    counts = Counter()
     tables = []
-    for key in ('v55', 'v56'):
+    for key in ('v56-package', 'v57'):
         with (final_catalog.PUBLIC/f'miplib-{key}.csv').open(newline='') as f:
             tables.append(list(csv.DictReader(f)))
-    labels = [('', t('All models','全部题目')), ('gain', t('New feasible points','新增可行解')),
-              ('higher', t('Higher cost than v55','成本高于 v55')), ('lower', t('Lower cost than v55','成本低于 v55')),
-              ('wider', t('Wider gap than v55','差距大于 v55')), ('bound', t('v56 bound only','v56 仅有下界')),
+    labels = [('', t('All models','全部题目')), ('gain', t('New solutions','新增可行解')),
+              ('loss', t('Lost solutions','失去可行解')),
+              ('higher', t('Higher cost','成本上升')), ('lower', t('Lower cost','成本下降')),
+              ('wider', t('Wider gap','差距扩大')), ('narrower', t('Narrower gap','差距缩小')),
+              ('bound', t('v57 bound only','v57 仅有下界')),
+              ('oa-point', t('Only OA feasible','仅 OA 有解')),
+              ('peer-point', t('Only HiGHS feasible','仅 HiGHS 有解')),
               ('oa', t('Only OA finished','仅 OA 终结')),
               ('peer', t('Only HiGHS finished','仅 HiGHS 终结')),
               ('open', t('Both unresolved','双方均未终结'))]
@@ -101,24 +108,31 @@ def explorer(t):
         if not all(item[k] == old[k] == new[k] for k in ('name','sha256')):
             raise ValueError('MIPLIB order or input changed')
         groups = []
-        if old['oa_feasible'] == 'False' and new['oa_feasible'] == 'True':
-            groups.append('gain')
+        if old['oa_feasible'] != new['oa_feasible']:
+            groups.append('gain' if new['oa_feasible'] == 'True' else 'loss')
+        if new['oa_feasible'] != new['highs_feasible']:
+            groups.append('oa-point' if new['oa_feasible'] == 'True' else 'peer-point')
         if old['oa_objective'] and new['oa_objective']:
+            counts['paired'] += 1
             delta = Fraction(new['oa_objective']) - Fraction(old['oa_objective'])
             if delta:
                 groups.append('higher' if delta > 0 else 'lower')
-        if old['oa_gap'] and new['oa_gap'] and Fraction(new['oa_gap']) > Fraction(old['oa_gap']):
-            groups.append('wider')
+        if old['oa_gap'] and new['oa_gap']:
+            delta = Fraction(new['oa_gap']) - Fraction(old['oa_gap'])
+            if delta:
+                groups.append('wider' if delta > 0 else 'narrower')
         if new['oa_bound'] and not new['oa_objective']:
             groups.append('bound')
         a, b = (any(new[e+'_'+k]=='True' for k in ('optimal','infeasible')) for e in ('oa','highs'))
         if not (a and b):
             groups.append('oa' if a else 'peer' if b else 'open')
+        counts.update(groups)
         states = [outcome(old,'oa',t), outcome(new,'oa',t), outcome(new,'highs',t)]
         attrs = ' '.join(f'data-{k}="{escape(v)}"' for k,v in zip(('old','new','peer'),states))
         choices.append(f'<option data-groups="{" ".join(groups)}" {attrs}>{escape(item["name"])}</option>')
-    options = ''.join(f'<option value="{k}">{v}</option>' for k,v in labels)
-    return f'''<div id="mip-picker" hidden>
+    counts[''] = len(choices)
+    options = ''.join(f'<option value="{k}">{v} ({counts[k]})</option>' for k,v in labels)
+    return counts, f'''<div id="mip-picker" hidden>
       <div class="mip-select">
         <select id="mip-subset" aria-label="{t('Filter MIPLIB models','筛选 MIPLIB 题目')}">{options}</select>
         <div><button type="button" aria-label="{t('Previous model','上一题')}">←</button>
@@ -127,69 +141,87 @@ def explorer(t):
         <span id="mip-count"></span>
       </div>
       <output id="mip-outcomes" for="mip-model mip-subset" aria-live="polite">
-        <span>v55 <b></b></span><span class="oa">v56 <b></b></span><span class="peer">HiGHS <b></b></span>
+        <span>v56 <b></b></span><span class="oa">v57 <b></b></span><span class="peer">HiGHS <b></b></span>
       </output>
     </div>'''
 
 
-def package_repeat(t):
-    data = json.loads((final_catalog.PUBLIC/'miplib-v56-package.json').read_bytes())
-    n = data['models']
-    oa, peer = (data['results'][k] for k in ('oa', 'highs'))
-    return f'''<p>{t(f'The packaged v56 rerun covered all {n} models. OA found {oa["feasible"]} feasible solutions and proved {oa["optimal"]} optima. HiGHS reported {peer["feasible"]} feasible solutions and {peer["optimal"]} numerical optima.',
-                    f'打包后另行复测全部 {n} 题。OA 有 {oa["feasible"]} 题找到可行解，{oa["optimal"]} 题证明最优。HiGHS 有 {peer["feasible"]} 题找到可行解，{peer["optimal"]} 题报告数值最优。')}
-      <a href="{BASE}miplib-v56-package.csv" download>{t('Rerun CSV','复测 CSV')} ↓</a></p>'''
+def projection_diagnostic(t):
+    """Keep the post-freeze diagnostic separate from full-track CLI totals."""
+    families = json.loads((final_catalog.ROOT/'docs/rsi-v57/transfer.json').read_bytes())['families']
+    if (set(families) != {'resource','matching','network','recourse'}
+            or any(d['models'] != 6 for d in families.values())):
+        raise ValueError('Unexpected projection diagnostics')
+    solved = families['matching']['feasible']
+    other = sum(d['feasible'] for k,d in families.items() if k != 'matching')
+    return f'''<p><b>{t('How well does it transfer?', '换一批题还有效吗？')}</b> {t(
+        f'We tested the new projection alone. On 6 of the 9 gains it found solutions under all three random reorderings. On 24 fresh synthetic models it succeeded on {solved}/6 matching models and {other}/18 across resource allocation, network flows and continuous recourse. These diagnostics are outside the CLI scores.',
+        f'单独运行新增模块，9 道新增可行题中有 6 道在三次随机重排后都找到了解。另测 24 道新生成的题，匹配题成功 {solved}/6，资源分配、网络流和连续补全合计 {other}/18。这两组诊断不计入 CLI 成绩。')}
+      <a href="../rsi-v57/transfer.json">{t('Diagnostic data','诊断数据')} ↗</a></p>'''
 
 
 def miplib(t, src):
     from rsi.reports import release
-    d = release.miplib()
+    d = release.miplib('v56-package', 'v57')
     n = d['models']
-    results = json.loads((final_catalog.ROOT/'docs/rsi-v56/summary.json').read_bytes())
-    if results['models'] != n or results['protocol'] != final_catalog.VERSION:
-        raise ValueError('Stale v56 diagnosis')
+    old, new, peer = (d[k] for k in ('v56-package', 'v57', 'highs'))
+    counts, selector = explorer(t)
+    if (counts[''] != n or counts['paired'] + counts['gain'] != new['feasible']
+            or counts['paired'] + counts['loss'] != old['feasible']
+            or counts['oa-point'] - counts['peer-point'] != new['feasible'] - peer['feasible']
+            or counts['open'] + counts['peer'] != new['unresolved']
+            or counts['open'] + counts['oa'] != peer['unresolved']):
+        raise ValueError('MIPLIB model outcomes disagree with the summary')
     rows = []
     for key, label in [('feasible',t('Feasible','可行解')), ('bounded',t('Lower bound','有限下界')),
                        ('within_1pct',t('Gap ≤ 1%','差距 ≤ 1%')), ('optimal',t('Optimal','最优')),
                        ('infeasible',t('Infeasible','不可行')), ('unresolved',t('Unresolved','未终结'))]:
         cells = []
-        for k, color in [('v55','old'), ('v56','oa'), ('highs','peer')]:
-            count = d[k][key]
+        for result, color in [(old,'old'), (new,'oa'), (peer,'peer')]:
+            count = result[key]
             cells.append(f'<td class="{color}"><b>{count}</b><i aria-hidden="true" style="width:{100*count/n:.3f}%"></i></td>')
         rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
-    change = results['changes']['feasible']
-    won, retained = len(change['right_only']), change['both']
-    expanded = results['groups']['expanded']
-    if expanded['v56']['bounded'] != expanded['models'] or expanded['v56']['feasible'] != won:
-        raise ValueError('Review new MIPLIB coverage')
-    worse = len(results['common']['objective']['worse'])
-    bound_only = expanded['models'] - expanded['v56']['feasible']
-    peer = results['peer']['optimal']
-    same, only_oa, only_peer = peer['both'], len(peer['left_only']), len(peer['right_only'])
-    late = d['highs']['trial_status'].get('wall_limit',0)
-    review = t('Some results require review.', '部分结果需要复查。') if d['review_required'] else ''
+    gaps = []
+    for key, label in [('feasible', t('Feasible','有可行解')), ('optimal', t('Optimal','最优')),
+                       ('within_1pct', t('Gap ≤ 1%','差距 ≤ 1%'))]:
+        delta = new[key] - peer[key]
+        value = f'{delta:+}' if delta else '0'
+        gaps.append(f'<span>{label} <b>{value}</b></span>')
+    late = peer['trial_status'].get('wall_limit',0)
+    readme = t('README.md', 'README.zh-CN.md')
+    first = release.miplib()['v56']
     return f'''<div id="miplib-study">
-      <h4>RSI v56 · MIPLIB 2017 · {t(f'All {n} models',f'全量 {n} 题')}</h4>
-      <p>{t(f'Both solvers reached optimality on {same} models. OA alone did so on {only_oa}, HiGHS alone on {only_peer}. v56 retained {retained} feasible results from v55 and added {won}.',
-            f'双方都达到最优的有 {same} 题，仅 OA 达到最优的有 {only_oa} 题，仅 HiGHS 达到最优的有 {only_peer} 题。v56 保住了 v55 有可行解的 {retained} 题，另有 {won} 题首次交回可行解。')} {review}</p>
+      <h4>RSI v57 · MIPLIB 2017 · {t(f'All {n} models',f'全量 {n} 题')}</h4>
+      <div class="mip-change">
+        <strong>{t('v57 − HiGHS · models', 'v57 − HiGHS · 题数')}</strong>
+        {''.join(gaps)}
+      </div>
       <table id="mip-totals" aria-label="{t('MIPLIB results','MIPLIB 评测结果')}">
-        <thead><tr><th scope="col">{t('Models','题数')} / {n}</th><th scope="col">v55</th>
-          <th scope="col">v56</th><th scope="col">HiGHS</th></tr></thead>
+        <thead><tr><th scope="col">{t('Models','题数')} / {n}</th><th scope="col">v56</th>
+          <th scope="col">v57</th><th scope="col">HiGHS</th></tr></thead>
         <tbody>{''.join(rows)}</tbody>
       </table>
-      <p>{t('Both 10 s runs must qualify. The gap uses the weaker bound and worse feasible objective. Optimal and infeasible results both count as finished. OA replayed exact certificates. HiGHS 1.10.0 reported numerical results in the v56 campaign. COPT was untested.',
-          '单线程每次限时 10 秒，两次都达标才计入。差距按较弱下界和较差可行目标计算。最优和不可行都算终结。OA 的证书已精确复验，HiGHS 1.10.0 取 v56 同轮的数值报告。COPT 未测。')}</p>
-      <p>{t(f'All {won} gains came from newly readable models. Of the {expanded["models"]} new inputs, {bound_only} still have a bound without a feasible point. On {worse} previously readable models the cost rose. Use the filter to inspect them.',
-            f'新增的 {won} 题可行解都来自读取范围扩展。新增可读的 {expanded["models"]} 题里，仍有 {bound_only} 题只有下界。在原来能读的题里，{worse} 题的成本上升了。可用下方筛选器逐题查看。')}</p>
-      <p>{t(f'HiGHS missed the process deadline on {late} of {2*n} attempts. The selector shows rounded costs or bounds. The CSV retains exact OA values.',
-            f'HiGHS 在 {2*n} 次运行中有 {late} 次未按时退出。下方逐题显示的目标值或下界经过舍入，CSV 保留 OA 精确值。')}</p>
-      {package_repeat(t)}
-      {explorer(t)}
+      <p>{t(f'Compared with the packaged v56 rerun, v57 gained feasible solutions on <b>{counts["gain"]}</b> models and lost them on <b>{counts["loss"]}</b>. Of the {counts["paired"]} models with solutions in both versions, {counts["lower"]} cost less and {counts["higher"]} cost more.',
+            f'对比 v56 打包复测，仅 v57 找到可行解的有 <b>{counts["gain"]}</b> 题，仅 v56 找到的有 <b>{counts["loss"]}</b> 题。两版均有解的 {counts["paired"]} 题中，成本下降 {counts["lower"]} 题，上升 {counts["higher"]} 题。')}</p>
+      <p>{t(f'Only OA found a feasible solution on {counts["oa-point"]} models, only HiGHS on {counts["peer-point"]}. Both left {counts["open"]} models unresolved. An optimum or an infeasibility result counts as finished.',
+            f'仅 OA 找到可行解的有 {counts["oa-point"]} 题，仅 HiGHS 找到的有 {counts["peer-point"]} 题。判定最优或不可行就算终结，双方均未终结的有 {counts["open"]} 题。')}</p>
+      <p>{t(f'Both single-threaded 10 s runs must qualify. We used the worse feasible cost and weaker lower bound. OA used the default CLI and its certificates passed exact replay. Standalone HiGHS 1.10.0 reported numerical results in the v57 run and missed the process deadline on {late} of {2*n} attempts. COPT was untested.',
+            f'单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，{2*n} 次运行中有 {late} 次未按时退出。COPT 未测。')}</p>
+      <p>{t('To select one option per group, v57 can penalize choices that violate other constraints, solve a minimum-cost bipartite matching or local exact cover, then use a continuous LP to fill in missing variables. Every candidate must pass the original constraints. We used some public models during development, so performance on unseen models remains open.',
+            '为在每组中恰选一项，v57 可对违反其他约束的选项加罚，用最小费用二分图匹配或局部精确覆盖生成候选，再按需用连续线性规划补全变量。局部结果仍须通过原模型的全部约束。开发中用过部分公开题，无法据此判定对新题的表现。')}
+        <a href="{src}docs/rsi-v57/{readme}">{t('Method, proofs and trial records','算法、证明与运行记录')} ↗</a></p>
+      {selector}
+      {projection_diagnostic(t)}
       <div class="downloads">
-        <a href="{BASE}miplib-v56.csv" download>{t('All 240 models','全 240 题')} CSV ↓</a>
-        <a href="{BASE}miplib-v55.csv" download>{t('Baseline','基线')} CSV ↓</a>
-        <a href="{BASE}miplib-v56.json" download>{t('Summary','汇总')} JSON ↓</a>
-        <a href="{src}docs/rsi-v56/{t('README.md','README.zh-CN.md')}">{t('Proofs and trial archives','证明与运行记录')} ↗</a>
+        <a href="{BASE}miplib-v57.csv" download>{t('Exact OA values','OA 精确值')} · v57 CSV ↓</a>
+        <a href="{BASE}miplib-v57.json" download>{t('Summary','汇总')} JSON ↓</a>
+        <a href="{BASE}miplib-v56-package.csv" download>{t('Baseline','基线')} · v56 CSV ↓</a>
+      </div>
+      <div class="downloads">
+        <a href="{src}docs/rsi-v56/{readme}">{t('Earlier comparison','历史对照')} ↗</a>
+        <a href="{BASE}miplib-v55.csv" download>v55 CSV ↓</a>
+        <a href="{BASE}miplib-v56.csv" download>{t(f'First v56 run · {first["feasible"]}/{n} feasible',
+            f'v56 首测 · {first["feasible"]}/{n} 题有解')} CSV ↓</a>
       </div>
     </div>'''
 

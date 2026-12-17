@@ -8,6 +8,8 @@
 
 **[RSI 全量终评标准](benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。早期抽样结果只用于开发诊断。
 
+**[RSI v57 · 在混合整数规划中识别匹配结构](rsi-v57/README.zh-CN.md)** · MIPLIB 全量 240 题中，两次都有可行解的题数从 v56 打包复测的 95 增至 104，证明最优从 13 增至 14。同轮 HiGHS 分别为 124 和 19 题。
+
 **[RSI v56 · MIPLIB 全量 240 题](rsi-v56/README.zh-CN.md)** · 默认 CLI 两次均有可行解的题数从 72 增至 96，证明最优从 8 增至 13。独立运行的 HiGHS 同轮为 124 和 18。每次限时 10 秒。新增的 5 个最优证明中有 4 个依赖精确覆盖排除。
 
 **[RSI v55 · 多维背包分组剪枝](rsi-v55/README.zh-CN.md)** · 在 12 道新的十资源背包题上，开启 `--adaptive` 后，v55 与 v54 收益相同，证明最优从 0 道增至 12 道，中位耗时从 7.84 秒降至 0.78 秒。HiGHS 在相同墙钟限制下报告 1 道数值最优，给足 10 秒内部求解时间后为 3 道。另测 6 道 250 变量题，三者均未证明最优。默认仍为 v43。
@@ -303,6 +305,13 @@ target/release/optimize-anything verify proof56.json --model docs/rsi-v56/cover.
 ```
 
 示例的最优值和可证下界均为 3。默认求解器会自动识别不超过 128 行的纯二元精确覆盖。MPS 最多 64 MiB、100,000 列、65,536 条约束、1,200,000 个约束非零元。证书最多 24 MiB。详见[算法与全量结果](rsi-v56/README.zh-CN.md)。
+
+也可以试一份带相容性要求的匹配模型。每件物品和每个位置都必须恰好选一次。最优值和独立复验的下界均为 4，运行记录中的 `supported_matching` 表示启用了匹配支持传播。
+
+```sh
+target/release/optimize-anything solve docs/rsi-v57/ring.mps --rsi-trace --json --output artifacts/proof57.json
+target/release/optimize-anything verify artifacts/proof57.json --model docs/rsi-v57/ring.mps --json
+```
 
 ## 常见问题
 

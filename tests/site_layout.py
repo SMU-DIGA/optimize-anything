@@ -10,7 +10,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://smu-diga.github.io/optimize-anything/'
-WIDTHS = (320, 360, 390, 490, 560, 680, 740, 761, 768, 851, 900, 921, 1024, 1101, 1258, 1260, 1440, 1920)
+WIDTHS = (320, 360, 390, 480, 481, 490, 560, 680, 740, 761, 768, 840, 841, 851, 900, 921,
+          1024, 1101, 1258, 1260, 1440, 1920)
 
 # Measure the typeset content as well as each box. A grid cell may overflow
 # into its neighbour without making the document itself scroll.
@@ -23,7 +24,7 @@ MEASURE = """() => {
     const range = document.createRange();
     for (const el of document.querySelectorAll(
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
-        '#mip-outcomes span, #mip-count, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
+        '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
     )) {
         if (!el.offsetWidth) continue;
         const box = el.getBoundingClientRect();
@@ -36,7 +37,7 @@ MEASURE = """() => {
         }
     }
     for (const el of document.querySelectorAll(
-        '.progress-story > section > p, .oa-plan p, .v5-result .lede, #tracks .track-lede, #oa-dashboard .box > p'
+        '.progress-story > section > p, .oa-plan p, .v5-result .lede, #tracks .track-lede, #oa-dashboard .box > p, #miplib-study > p'
     )) {
         if (!el.offsetWidth) continue;
         const parent = el.parentElement, style = getComputedStyle(parent);
@@ -45,6 +46,15 @@ MEASURE = """() => {
     }
     for (const el of document.querySelectorAll('.oa-grid-scroll, #oa-dashboard .scroll:not(.ledger)')) {
         check(el.scrollWidth <= el.clientWidth + 1, el);
+    }
+    // A select can silently truncate a model name without creating horizontal scroll.
+    for (const el of document.querySelectorAll('.mip-select select')) {
+        if (!el.offsetWidth) continue;
+        const style = getComputedStyle(el);
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+        const text = Math.max(...Array.from(el.options, o => ctx.measureText(o.textContent).width));
+        check(text + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight) + 20 <= el.clientWidth, el);
     }
     const score = document.querySelector('.oa-scorecard');
     if (score) {
@@ -78,14 +88,24 @@ def main():
             if page.locator('#mip-picker').count():
                 page.wait_for_selector('#mip-picker', state='visible')
                 assert page.locator('#mip-model option').count() == 240
+                assert page.locator('#mip-totals thead th').all_text_contents()[1:] == ['v56', 'v57', 'HiGHS']
+                totals = page.locator('#mip-totals tbody tr').evaluate_all(
+                    'rows => rows.map(r => [...r.querySelectorAll("b")].map(b => Number(b.textContent)))')
+                assert list(map(int, page.locator('.mip-change b').all_text_contents())) == [
+                    totals[i][1] - totals[i][2] for i in (0, 3, 2)]
                 initial = page.locator('#mip-model').input_value()
                 arrows = page.locator('#mip-picker button')
                 arrows.last.click()
                 assert page.locator('#mip-model').input_value() != initial
                 arrows.first.click()
                 assert page.locator('#mip-model').input_value() == initial
-                for key in ('peer', 'oa', 'gain', 'higher', 'lower', 'wider', 'bound', 'open', ''):
+                for key in ('peer', 'oa', 'gain', 'loss', 'higher', 'lower', 'wider', 'narrower',
+                            'bound', 'oa-point', 'peer-point', 'open', ''):
                     page.locator('#mip-subset').select_option(value=key)
+                    label = page.locator('#mip-subset option:checked').text_content()
+                    count = int(label.rsplit('(', 1)[1].removesuffix(')'))
+                    assert page.locator('#mip-model option').count() == count, (key, label)
+                    assert page.locator('#mip-model').is_disabled() == (count == 0)
                     assert page.locator('#mip-model option').evaluate_all(
                         '(rows,k) => rows.every(o => !k || o.dataset.groups.split(" ").includes(k))', key)
                 assert page.locator('#mip-model option').count() == 240

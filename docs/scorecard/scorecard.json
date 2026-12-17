@@ -71,47 +71,47 @@
         "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
         "results": {
           "highs": {
-            "bounded": 172,
-            "capped_ns": 4571092835876,
+            "bounded": 175,
+            "capped_ns": 4561696537793,
             "feasible": 124,
             "infeasible": 1,
             "models": 240,
-            "optimal": 18,
+            "optimal": 19,
             "references": {
-              "close": 18,
-              "uncompared": 222
+              "close": 19,
+              "uncompared": 221
             },
             "trial_status": {
               "infeasible": 2,
-              "optimal": 37,
-              "time_limit": 323,
-              "wall_limit": 118
+              "optimal": 38,
+              "time_limit": 331,
+              "wall_limit": 109
             },
-            "unresolved": 221,
-            "within_1pct": 28
+            "unresolved": 220,
+            "within_1pct": 29
           },
           "oa": {
             "bounded": 172,
-            "capped_ns": 4558772725542,
-            "feasible": 96,
+            "capped_ns": 4539489107667,
+            "feasible": 104,
             "infeasible": 2,
             "models": 240,
-            "optimal": 13,
+            "optimal": 14,
             "references": {
-              "close": 13,
-              "uncompared": 227
+              "close": 14,
+              "uncompared": 226
             },
             "trial_status": {
-              "certified_global_gap": 163,
-              "certified_lower_bound": 155,
+              "certified_global_gap": 177,
+              "certified_lower_bound": 139,
               "exact_feasible": 4,
               "exact_infeasible": 4,
-              "exact_integer_optimal": 26,
+              "exact_integer_optimal": 28,
               "rejected": 10,
               "unsupported_size": 118
             },
-            "unresolved": 225,
-            "within_1pct": 16
+            "unresolved": 224,
+            "within_1pct": 17
           }
         }
       },
@@ -223,7 +223,7 @@
       "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
     },
     "milp_trial": {
-      "binary_sha256": "b4c89b2df12dfb31a7f9ec19c3d2366dd96ea9c2a8e0963b1867f4af054627b6",
+      "binary_sha256": "34b013c47e7f9a881d0899f265ff8e92c86ee521242cc9154bf8b1c5af4faf98",
       "cli_flags": [],
       "collector_sha256": "abef73404d0eb55ae7fbbe7c11438acb73ecd9db972a49c9240edf970bc6b1ae",
       "highs": "1.10.0",
@@ -240,6 +240,7 @@
       "wall_seconds": 10,
       "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
     },
+    "milp_baseline": "v56-package",
     "milp_retest": {
       "archive_sha256": "1debe8abe3aa841d29a34636039b09b599df9ef0539224151b80da6c78194fbe",
       "comparison": {
@@ -6345,6 +6346,77 @@
     "version": "v55"
   },
   "miplib": {
+    "version": "v57",
+    "models": 240,
+    "review_required": false,
+    "v56-package": {
+      "bounded": 172,
+      "capped_ns": 4559881152045,
+      "feasible": 95,
+      "infeasible": 2,
+      "models": 240,
+      "optimal": 13,
+      "references": {
+        "close": 13,
+        "uncompared": 227
+      },
+      "trial_status": {
+        "certified_global_gap": 161,
+        "certified_lower_bound": 157,
+        "exact_feasible": 4,
+        "exact_infeasible": 4,
+        "exact_integer_optimal": 26,
+        "rejected": 10,
+        "unsupported_size": 118
+      },
+      "unresolved": 225,
+      "within_1pct": 16
+    },
+    "v57": {
+      "bounded": 172,
+      "capped_ns": 4539489107667,
+      "feasible": 104,
+      "infeasible": 2,
+      "models": 240,
+      "optimal": 14,
+      "references": {
+        "close": 14,
+        "uncompared": 226
+      },
+      "trial_status": {
+        "certified_global_gap": 177,
+        "certified_lower_bound": 139,
+        "exact_feasible": 4,
+        "exact_infeasible": 4,
+        "exact_integer_optimal": 28,
+        "rejected": 10,
+        "unsupported_size": 118
+      },
+      "unresolved": 224,
+      "within_1pct": 17
+    },
+    "highs": {
+      "bounded": 175,
+      "capped_ns": 4561696537793,
+      "feasible": 124,
+      "infeasible": 1,
+      "models": 240,
+      "optimal": 19,
+      "references": {
+        "close": 19,
+        "uncompared": 221
+      },
+      "trial_status": {
+        "infeasible": 2,
+        "optimal": 38,
+        "time_limit": 331,
+        "wall_limit": 109
+      },
+      "unresolved": 220,
+      "within_1pct": 29
+    }
+  },
+  "miplib_v56": {
     "version": "v56",
     "models": 240,
     "review_required": false,
@@ -6415,7 +6487,7 @@
       "within_1pct": 28
     }
   },
-  "latest_round": 56,
+  "latest_round": 57,
   "full": 12,
   "part": 31,
   "none": 16,

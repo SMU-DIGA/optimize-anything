@@ -1,6 +1,6 @@
 # Reproduce the solver comparison
 
-The commercial comparison below uses earlier limits. See [v56 on all 240 MIPLIB models](../rsi-v56/README.md) for the current CLI and HiGHS results. COPT was not rerun.
+The commercial comparison below uses earlier limits. See [v57 on all 240 MIPLIB models](../rsi-v57/README.md) for the current CLI and HiGHS results. COPT was not rerun.
 
 [Comparison](index.html) · [简体中文](README.zh-CN.md) · [Summary](summary.json) · [One row per model](models.csv)
 

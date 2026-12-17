@@ -1,0 +1,604 @@
+{
+  "archives": {
+    "v56": "3ffc8ab008e503295cbddcc6762d9e4fbe817c3d616e2085c43aaf2595fa5194",
+    "v56-package": "1debe8abe3aa841d29a34636039b09b599df9ef0539224151b80da6c78194fbe",
+    "v57": "a211a8914b62d9ef2d2c9d8c1825a9e0d0fdb007e32f533672698f3151399c88"
+  },
+  "baseline": "v56-package",
+  "binary_sha256": {
+    "v56": "b4c89b2df12dfb31a7f9ec19c3d2366dd96ea9c2a8e0963b1867f4af054627b6",
+    "v56-package": "ce03692260b616f90a0b0b5b0a48d01ca06bf82fc2fce3c20d22fdd29ae53d62",
+    "v57": "34b013c47e7f9a881d0899f265ff8e92c86ee521242cc9154bf8b1c5af4faf98"
+  },
+  "bound_only": [
+    "30n20b8",
+    "CMS750_4",
+    "academictimetablesmall",
+    "app1-2",
+    "atlanta-ip",
+    "blp-ar98",
+    "blp-ic98",
+    "bnatt400",
+    "bnatt500",
+    "brazil3",
+    "cbs-cta",
+    "chromaticindex512-7",
+    "cmflsp50-24-8-8",
+    "comp07-2idx",
+    "comp21-2idx",
+    "csched007",
+    "dano3_3",
+    "dano3_5",
+    "dws008-01",
+    "fhnw-binpack4-48",
+    "germanrr",
+    "istanbul-no-cutoff",
+    "lectsched-5-obj",
+    "leo2",
+    "milo-v12-6-r2-40-1",
+    "momentum1",
+    "neos-1122047",
+    "neos-1354092",
+    "neos-1456979",
+    "neos-1582420",
+    "neos-2657525-crna",
+    "neos-2746589-doon",
+    "neos-3004026-krka",
+    "neos-3083819-nubu",
+    "neos-3216931-puriri",
+    "neos-3381206-awhea",
+    "neos-3656078-kumeu",
+    "neos-3988577-wolgan",
+    "neos-5093327-huahum",
+    "neos-5107597-kakapo",
+    "neos-5188808-nattai",
+    "neos-5195221-niemur",
+    "neos-662469",
+    "neos-933966",
+    "neos-950242",
+    "net12",
+    "ns1208400",
+    "ns1830653",
+    "ns1952667",
+    "peg-solitaire-a3",
+    "piperout-08",
+    "piperout-27",
+    "radiationm18-12-05",
+    "rmatr200-p5",
+    "rocI-4-11",
+    "rocII-5-11",
+    "roi2alpha3n4",
+    "roll3000",
+    "satellites2-40",
+    "satellites2-60-fs",
+    "sing326",
+    "sing44",
+    "supportcase42",
+    "tbfp-network",
+    "traininstance2",
+    "traininstance6",
+    "trento1",
+    "triptim1",
+    "uccase9",
+    "unitcal_7"
+  ],
+  "certificates": {
+    "v56": 352,
+    "v56-package": 352,
+    "v57": 352
+  },
+  "changes": {
+    "bounded": {
+      "both": 172,
+      "left_only": [],
+      "neither": 68,
+      "right_only": []
+    },
+    "feasible": {
+      "both": 95,
+      "left_only": [],
+      "neither": 136,
+      "right_only": [
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "ex9",
+        "fiball",
+        "h80x6320d",
+        "icir97_tension",
+        "supportcase18",
+        "supportcase33"
+      ]
+    },
+    "infeasible": {
+      "both": 2,
+      "left_only": [],
+      "neither": 238,
+      "right_only": []
+    },
+    "optimal": {
+      "both": 13,
+      "left_only": [],
+      "neither": 226,
+      "right_only": [
+        "ex9"
+      ]
+    },
+    "within_1pct": {
+      "both": 16,
+      "left_only": [],
+      "neither": 223,
+      "right_only": [
+        "ex9"
+      ]
+    }
+  },
+  "common": {
+    "bound": {
+      "improved": [
+        "atlanta-ip",
+        "mzzv11",
+        "neos-5093327-huahum",
+        "sing326",
+        "sing44",
+        "tbfp-network",
+        "timtab1",
+        "triptim1",
+        "uccase9"
+      ],
+      "tied": 161,
+      "worse": [
+        "neos-933966",
+        "rmatr200-p5"
+      ]
+    },
+    "gap": {
+      "improved": [
+        "b1c1s1",
+        "cost266-UUE",
+        "lotsize",
+        "mzzv11",
+        "neos-1171448",
+        "reblock115",
+        "rmatr100-p10",
+        "rococoC10-001000",
+        "seymour1",
+        "timtab1",
+        "uct-subprob"
+      ],
+      "tied": 78,
+      "worse": [
+        "50v-10",
+        "beasleyC3",
+        "neos-4738912-atrato",
+        "rococoB10-011000"
+      ]
+    },
+    "objective": {
+      "improved": [
+        "b1c1s1",
+        "cost266-UUE",
+        "lotsize",
+        "markshare2",
+        "neos-1171448",
+        "qap10",
+        "reblock115",
+        "rmatr100-p10",
+        "rococoC10-001000",
+        "seymour1",
+        "uct-subprob"
+      ],
+      "tied": 80,
+      "worse": [
+        "50v-10",
+        "beasleyC3",
+        "neos-4738912-atrato",
+        "rococoB10-011000"
+      ]
+    }
+  },
+  "finished": {
+    "both": 5,
+    "highs_only": [
+      "decomp2",
+      "drayage-100-23",
+      "drayage-25-23",
+      "fiball",
+      "hypothyroid-k1",
+      "neos-2987310-joes",
+      "neos-3381206-awhea",
+      "neos-860300",
+      "neos-960392",
+      "neos17",
+      "neos8",
+      "nu25-pr12",
+      "nursesched-sprint02",
+      "p200x1188c",
+      "pg"
+    ],
+    "neither": 209,
+    "oa_only": [
+      "cod105",
+      "eil33-2",
+      "eilA101-2",
+      "enlight_hard",
+      "fhnw-binpack4-4",
+      "irp",
+      "markshare_4_0",
+      "mik-250-20-75-4",
+      "neos-3627168-kasai",
+      "neos-911970",
+      "nw04"
+    ]
+  },
+  "groups": {
+    "expanded": {
+      "highs": {
+        "bounded": 69,
+        "feasible": 42,
+        "infeasible": 0,
+        "optimal": 11,
+        "within_1pct": 13
+      },
+      "models": 86,
+      "v56-package": {
+        "bounded": 86,
+        "feasible": 24,
+        "infeasible": 0,
+        "optimal": 4,
+        "within_1pct": 5
+      },
+      "v57": {
+        "bounded": 86,
+        "feasible": 32,
+        "infeasible": 0,
+        "optimal": 5,
+        "within_1pct": 6
+      }
+    },
+    "previous": {
+      "highs": {
+        "bounded": 85,
+        "feasible": 73,
+        "infeasible": 1,
+        "optimal": 8,
+        "within_1pct": 16
+      },
+      "models": 90,
+      "v56-package": {
+        "bounded": 86,
+        "feasible": 71,
+        "infeasible": 2,
+        "optimal": 9,
+        "within_1pct": 11
+      },
+      "v57": {
+        "bounded": 86,
+        "feasible": 72,
+        "infeasible": 2,
+        "optimal": 9,
+        "within_1pct": 11
+      }
+    },
+    "unsupported": {
+      "highs": {
+        "bounded": 21,
+        "feasible": 9,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      },
+      "models": 64,
+      "v56-package": {
+        "bounded": 0,
+        "feasible": 0,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      },
+      "v57": {
+        "bounded": 0,
+        "feasible": 0,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      }
+    }
+  },
+  "models": 240,
+  "peer": {
+    "bounded": {
+      "both": 151,
+      "left_only": [
+        "app1-2",
+        "atlanta-ip",
+        "blp-ar98",
+        "blp-ic98",
+        "cod105",
+        "cvs16r128-89",
+        "dws008-01",
+        "eil33-2",
+        "eilA101-2",
+        "germanrr",
+        "mzzv11",
+        "nw04",
+        "piperout-08",
+        "piperout-27",
+        "qap10",
+        "rail507",
+        "rmatr200-p5",
+        "roi2alpha3n4",
+        "sing326",
+        "sing44",
+        "supportcase40"
+      ],
+      "neither": 44,
+      "right_only": [
+        "binkar10_1",
+        "fhnw-binpack4-4",
+        "highschool1-aigio",
+        "irish-electricity",
+        "map10",
+        "map16715-04",
+        "neos-3402294-bobin",
+        "neos-4300652-rahue",
+        "neos-5052403-cygnet",
+        "neos-5104907-jarama",
+        "neos-873061",
+        "ns1116954",
+        "nursesched-medium-hint03",
+        "opm2-z10-s4",
+        "physiciansched3-3",
+        "physiciansched6-2",
+        "radiationm40-10-02",
+        "rail02",
+        "rd-rplusc-21",
+        "sct2",
+        "sorrell3",
+        "supportcase10",
+        "supportcase12",
+        "supportcase22"
+      ]
+    },
+    "feasible": {
+      "both": 90,
+      "left_only": [
+        "cod105",
+        "cvs16r128-89",
+        "eil33-2",
+        "eilA101-2",
+        "enlight_hard",
+        "mzzv11",
+        "mzzv42z",
+        "neos-3024952-loue",
+        "nexp-150-20-8-5",
+        "nw04",
+        "qap10",
+        "rail507",
+        "supportcase33",
+        "supportcase40"
+      ],
+      "neither": 102,
+      "right_only": [
+        "CMS750_4",
+        "cbs-cta",
+        "cmflsp50-24-8-8",
+        "comp07-2idx",
+        "comp21-2idx",
+        "istanbul-no-cutoff",
+        "leo2",
+        "map10",
+        "map16715-04",
+        "milo-v12-6-r2-40-1",
+        "neos-1456979",
+        "neos-1582420",
+        "neos-3083819-nubu",
+        "neos-3381206-awhea",
+        "neos-3402294-bobin",
+        "neos-5188808-nattai",
+        "neos-662469",
+        "neos-873061",
+        "neos-933966",
+        "neos-950242",
+        "net12",
+        "ns1830653",
+        "opm2-z10-s4",
+        "rd-rplusc-21",
+        "rocI-4-11",
+        "roll3000",
+        "sorrell3",
+        "supportcase10",
+        "supportcase12",
+        "traininstance2",
+        "traininstance6",
+        "trento1",
+        "uccase9",
+        "unitcal_7"
+      ]
+    },
+    "infeasible": {
+      "both": 1,
+      "left_only": [
+        "fhnw-binpack4-4"
+      ],
+      "neither": 238,
+      "right_only": []
+    },
+    "optimal": {
+      "both": 4,
+      "left_only": [
+        "cod105",
+        "eil33-2",
+        "eilA101-2",
+        "enlight_hard",
+        "irp",
+        "markshare_4_0",
+        "mik-250-20-75-4",
+        "neos-3627168-kasai",
+        "neos-911970",
+        "nw04"
+      ],
+      "neither": 211,
+      "right_only": [
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "fiball",
+        "hypothyroid-k1",
+        "neos-2987310-joes",
+        "neos-3381206-awhea",
+        "neos-860300",
+        "neos-960392",
+        "neos17",
+        "neos8",
+        "nu25-pr12",
+        "nursesched-sprint02",
+        "p200x1188c",
+        "pg"
+      ]
+    },
+    "within_1pct": {
+      "both": 8,
+      "left_only": [
+        "cod105",
+        "eil33-2",
+        "eilA101-2",
+        "enlight_hard",
+        "irp",
+        "markshare_4_0",
+        "mik-250-20-75-4",
+        "neos-3627168-kasai",
+        "nw04"
+      ],
+      "neither": 202,
+      "right_only": [
+        "binkar10_1",
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "fiball",
+        "h80x6320d",
+        "hypothyroid-k1",
+        "icir97_tension",
+        "neos-3083819-nubu",
+        "neos-3381206-awhea",
+        "neos-860300",
+        "neos-960392",
+        "neos17",
+        "neos8",
+        "nu25-pr12",
+        "nursesched-sprint02",
+        "p200x1188c",
+        "pg",
+        "pg5_34",
+        "sct2",
+        "tr12-30"
+      ]
+    }
+  },
+  "prior_peer_only": {
+    "models": 37,
+    "recovered": [
+      "decomp2",
+      "drayage-100-23",
+      "drayage-25-23",
+      "ex9",
+      "fiball",
+      "h80x6320d",
+      "supportcase18"
+    ],
+    "still_missing": [
+      "CMS750_4",
+      "cbs-cta",
+      "comp07-2idx",
+      "istanbul-no-cutoff",
+      "leo2",
+      "map10",
+      "milo-v12-6-r2-40-1",
+      "neos-1456979",
+      "neos-1582420",
+      "neos-3083819-nubu",
+      "neos-3381206-awhea",
+      "neos-3402294-bobin",
+      "neos-5188808-nattai",
+      "neos-662469",
+      "neos-873061",
+      "neos-933966",
+      "neos-950242",
+      "net12",
+      "ns1830653",
+      "opm2-z10-s4",
+      "rd-rplusc-21",
+      "rocI-4-11",
+      "roll3000",
+      "supportcase10",
+      "supportcase12",
+      "supportcase7",
+      "traininstance2",
+      "traininstance6",
+      "trento1",
+      "unitcal_7"
+    ]
+  },
+  "protocol": "rsi-final-1",
+  "reader": {
+    "v55": {
+      "byte_limit": 78,
+      "dimension_limit": 70,
+      "format": 2,
+      "read": 90
+    },
+    "v56": {
+      "byte_limit": 27,
+      "dimension_limit": 37,
+      "read": 176
+    }
+  },
+  "reader_sha256": "a019f26a4648fd61f8a69da912ed23c43974eb1afebe338a764933b9e132052b",
+  "version": "v57",
+  "vs_first": {
+    "bounded": {
+      "both": 172,
+      "left_only": [],
+      "neither": 68,
+      "right_only": []
+    },
+    "feasible": {
+      "both": 96,
+      "left_only": [],
+      "neither": 136,
+      "right_only": [
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "ex9",
+        "fiball",
+        "h80x6320d",
+        "supportcase18",
+        "supportcase33"
+      ]
+    },
+    "infeasible": {
+      "both": 2,
+      "left_only": [],
+      "neither": 238,
+      "right_only": []
+    },
+    "optimal": {
+      "both": 13,
+      "left_only": [],
+      "neither": 226,
+      "right_only": [
+        "ex9"
+      ]
+    },
+    "within_1pct": {
+      "both": 16,
+      "left_only": [],
+      "neither": 223,
+      "right_only": [
+        "ex9"
+      ]
+    }
+  }
+}

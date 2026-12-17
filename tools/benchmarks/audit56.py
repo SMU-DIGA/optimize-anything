@@ -80,16 +80,17 @@ def exclusion(rows, archive, checker):
     return groups
 
 
-def compare(rows, results, reader):
+def compare(rows, results, reader, versions=RUNS):
     """Keep every timeout, rejection and no-claim model in its original group."""
+    baseline, candidate = versions
     pairs = []
     common = {key:dict(improved=[], worse=[], tied=0) for key in ('objective', 'bound', 'gap')}
-    for row, old, new, diagnostic in zip(rows, results['v55'], results['v56'], reader, strict=True):
+    for row, old, new, diagnostic in zip(rows, results[baseline], results[candidate], reader, strict=True):
         entry = dict(name=row['name'], sha256=row['sha256'])
         group = ('previous' if diagnostic['v55'] == 'read' else
                  'expanded' if diagnostic['v56'] == 'read' else 'unsupported')
         entry['reader'] = group
-        for key, source, prefix in [('v55', old, 'oa'), ('v56', new, 'oa'), ('highs', new, 'highs')]:
+        for key, source, prefix in [(baseline, old, 'oa'), (candidate, new, 'oa'), ('highs', new, 'highs')]:
             for metric in METRICS:
                 value = source[prefix+'_'+metric]
                 require(value in ('True', 'False'), 'Invalid outcome flag')
@@ -107,10 +108,10 @@ def compare(rows, results, reader):
     for group in ('previous', 'expanded', 'unsupported'):
         subset = [r for r in pairs if r['reader'] == group]
         groups[group] = dict(models=len(subset))
-        for key in ('v55', 'v56', 'highs'):
+        for key in (baseline, candidate, 'highs'):
             groups[group][key] = {m:sum(r[key+'_'+m] == 'True' for r in subset) for m in METRICS}
     return dict(models=len(pairs), groups=groups, common=common, reader={k:dict(Counter(r[k] for r in reader)) for k in RUNS},
-                changes=transition(pairs, 'v55', 'v56'), peer=transition(pairs, 'v56', 'highs'))
+                changes=transition(pairs, baseline, candidate), peer=transition(pairs, candidate, 'highs'))
 
 
 def analyze(binary):

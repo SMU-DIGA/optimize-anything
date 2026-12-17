@@ -37,6 +37,12 @@
 
 ## MIPLIB 全量对照
 
+**[v57 · 在混合整数规划中识别匹配结构](../../rsi-v57/README.zh-CN.md)** · MIPLIB 2017 Benchmark v2 全量 240 题中，默认 CLI 两次都找到可行解的有 104 题，两次都证明最优的有 14 题。v56 打包复测为 95 和 13 题。与 v57 同轮独立运行的 HiGHS 为 124 和 19 题。
+
+v57 · [CSV](miplib-v57.csv) · [JSON](miplib-v57.json) · [960 次运行记录](miplib-v57.jsonl.xz)
+
+### 历史评测
+
 默认 CLI 在 240 题中两次都给出可行解的题数从 v55 的 72 增至 v56 的 96，精确最优从 8 增至 13。v56 同轮的独立 HiGHS 分别有 124 和 18。共 1,920 次启动，OA 两轮合计 532 份证书从原件复验通过。[方法、退步与复现](../../rsi-v56/README.zh-CN.md)。
 
 v55 · [CSV](miplib-v55.csv) · [JSON](miplib-v55.json) · [960 次运行记录](miplib-v55.jsonl.xz)

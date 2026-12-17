@@ -37,6 +37,12 @@ The [linear importer](../../../tools/benchmarks/final_linear.py) checks the Netl
 
 ## Full MIPLIB comparison
 
+**[v57 · Matching inside a larger MIP](../../rsi-v57/README.md)** · On all 240 MIPLIB 2017 Benchmark v2 models the default CLI found feasible points twice on 104 models and proved 14 optima. The packaged v56 rerun reached 95 and 13. Standalone HiGHS reached 124 and 19 alongside v57.
+
+v57 · [CSV](miplib-v57.csv) · [JSON](miplib-v57.json) · [960 launches](miplib-v57.jsonl.xz)
+
+### Earlier runs
+
 On all 240 models the default CLI found feasible solutions twice on 72 models in v55 and 96 in v56. Exact optima rose from 8 to 13. Standalone HiGHS reported 124 feasible solutions and 18 numerical optima alongside v56. Across 1,920 launches, all 532 OA certificates passed replay on the originals. [Methods, regressions and reproduction](../../rsi-v56/README.md).
 
 v55 · [CSV](miplib-v55.csv) · [JSON](miplib-v55.json) · [960 launches](miplib-v55.jsonl.xz)

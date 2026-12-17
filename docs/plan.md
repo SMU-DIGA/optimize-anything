@@ -25,9 +25,11 @@ We want to bring the classic families of optimization to anyone making a decisio
 
 Our long-term goal is to outperform leading open-source and commercial solvers under matched conditions and share the algorithms, proofs, verification tools and reproducible experiments publicly. A substantial [coverage gap](project/index.html#gap) remains. Work on [algorithm correctness](formal-verification.en.md) continues alongside exact arithmetic, import failures and preserving user intent as requirements change.
 
-Updated 2026-12-16. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
+Updated 2026-12-17. Commit `325ac2b` is the baseline from before the LP expansion. We track experimental results separately from features available in the product.
 
 **[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
+
+**[RSI v57 · Matching inside a larger MIP](rsi-v57/README.md)** · On all 240 MIPLIB models, verified feasible solutions rose from 95 to 104 and proved optima from 13 to 14 relative to the packaged v56 rerun. Paired HiGHS reported 124 feasible and 19 optimal.
 
 **[RSI v56 · All 240 MIPLIB benchmarks](rsi-v56/README.md)** · With 10 seconds per attempt, the default CLI found verified feasible solutions twice on 96 models, up from 72. Exact optima rose from 8 to 13. Standalone HiGHS reported 124 feasible solutions and 18 numerical optima. Four new optima required exact-cover exclusion.
 

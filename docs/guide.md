@@ -8,6 +8,8 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 **[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
 
+**[RSI v57 · Matching inside a larger MIP](rsi-v57/README.md)** · On all 240 MIPLIB models, verified feasible solutions rose from 95 to 104 and proved optima from 13 to 14 relative to the packaged v56 rerun. Paired HiGHS reported 124 feasible and 19 optimal.
+
 **[RSI v56 · All 240 MIPLIB benchmarks](rsi-v56/README.md)** · With 10 seconds per attempt, the default CLI found verified feasible solutions twice on 96 models, up from 72. Exact optima rose from 8 to 13. Standalone HiGHS reported 124 feasible solutions and 18 numerical optima. Four new optima required exact-cover exclusion.
 
 **[RSI v55 · Batch pruning for multidimensional knapsack](rsi-v55/README.md)** · On 12 new ten-resource knapsacks, v55 `--adaptive` earned the same profits as v54 and proved 12 optima, up from zero. Median time fell from 7.84 s to 0.78 s. HiGHS reported one numerical optimum under the same wall limit and three with ten full seconds of solver time. All three left six larger 250-item cases open. v43 remains the default.
@@ -303,6 +305,13 @@ target/release/optimize-anything verify proof56.json --model docs/rsi-v56/cover.
 ```
 
 The example has a verified optimum and lower bound of 3. Default search detects pure binary exact covers with up to 128 rows. MPS limits are 64 MiB, 100,000 columns, 65,536 constraint rows and 1,200,000 constraint nonzeros. Certificates may use up to 24 MiB. See [algorithm and full results](rsi-v56/README.md).
+
+Try a matching problem with extra compatibility rules. Each item and each slot must appear once. The optimum and the independently checked lower bound are both 4. The trace identifies the new search as `supported_matching`.
+
+```sh
+target/release/optimize-anything solve docs/rsi-v57/ring.mps --rsi-trace --json --output artifacts/proof57.json
+target/release/optimize-anything verify artifacts/proof57.json --model docs/rsi-v57/ring.mps --json
+```
 
 ## Troubleshooting
 

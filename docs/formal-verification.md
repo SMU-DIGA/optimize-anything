@@ -25,6 +25,7 @@
 | [v54 二元装箱](../proofs/OptimizeProofs/ReducedCore.lean) | 对 Lean 表示的所有整数装箱模型，`certify_iff` 给出成功排除收益目标的充要条件。`bound` 恢复有理数目标常数项，`optimal` 证明有可行方案达到该界时即为最优。 | 整数精确运算、二元变量和上界约束行。另有 [Python 差分测试](../tests/proofs/reduced_core_smoke.py)。解码、内存限制、超时处理和完整实现等价仍在证明范围外。 |
 | [v55 核心分组剪枝](../proofs/OptimizeProofs/BatchBound.lean) | 对任意完整的核心分组树，`query_iff` 证明排除结果与 v54 掩码一致。`verify_iff` 刻画辅助定价和分组核验成功排除目标的充要条件，`interrupted` 证明任一访问额度不足都会拒绝。 | 固定收益目标、整数精确运算、非负价格、按主价格损失排序的尾部。Lean 单独构造完整树，Rust 树的内存布局、定宽运算和动态搜索仅做[差分测试](../tests/proofs/batch_bound_smoke.py)。 |
 | [v56 精确覆盖](../proofs/OptimizeProofs/Cover56.lean) | 对于各列非空的二元精确覆盖及任意有理成本和价格，`certify_iff` 证明有界深度搜索通过，当且仅当不存在更便宜的覆盖。每一步可任选未覆盖行分支。 | 见[证明范围](rsi-v56/lean.md)与[四方差分测试](../tests/proofs/cover56_smoke.py)。整数缩放、实现资源限制、位运算、Rust 搜索和通用 LP 价格启发式仍在定理之外。 |
+| [v57 局部匹配与补全](../proofs/OptimizeProofs/Project57.lean) | 涵盖投影与匹配、互斥条件下的违反数增量、支持传播、端点半价下界和树流守恒。补全后仍须核验原模型全部约束。 | 见[证明范围](rsi-v57/lean.md)和[四方差分测试](../tests/proofs/project57_smoke.py)。限时搜索可能中途停止，生产实现的端到端等价性仍待证明。 |
 
 **哪些二元选择必须复查？** 设收益向量为 `c`，容量为 `b`，资源消耗矩阵为 `A`，正整数缩放因子为 `D`，非负整数价格为 `y`。计算 `r = D c − Aᵀy`，以所有 `rⱼ > 0` 的物品为初始选择。缩放后的收益上界为 `U = yᵀb + Σ max(0,rⱼ)`。`gap_identity` 对任意二元方案 `x` 证明，`U − D cᵀx` 等于 `yᵀ(b − Ax)` 加上所有改变选择的物品对应的 `rⱼ` 绝对值之和。对可行方案，各项皆非负。若收益至少为 `t`，改变核心以外的选择所需的代价就不超过 `U − D t`。恰好等于预算的情形以及零代价的改动都要检查。
 

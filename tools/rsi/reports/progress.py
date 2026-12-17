@@ -297,8 +297,8 @@ def rounds(lang, homepage, panels, generated, measurements):
         detail = time_details(lang, homepage, measurements, peers=False)
     tree = release.tree()
     n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
-    track = release.miplib()
-    before, after, highs = (track[k]['feasible'] for k in ('v55', 'v56', 'highs'))
+    track = release.miplib('v56-package', 'v57')
+    before, after, highs = (track[k]['feasible'] for k in ('v56-package', 'v57', 'highs'))
     batch = release.batch_core()
     core = release.binary_core()
     panel = release.adaptive()
@@ -315,11 +315,11 @@ def rounds(lang, homepage, panels, generated, measurements):
           '各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。')}
         <a href="{benchmark}">{t('Final evaluation criteria', '终评标准')} →</a></p>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v56 develop sparse MPS solving in the Release CLI.', 'RSI v24–v56 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>{t('RSI v24–v57 develop sparse MPS solving in the Release CLI.', 'RSI v24–v57 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
       <p><b>{release.miplib_status(t, track)} · MIPLIB 2017</b> · {t(
-          f'With default settings, v55 found verified feasible solutions in both runs on {before} of {track["models"]} models and v56 on {after}. HiGHS reported numerical solutions in both runs on {highs} models in the v56 comparison. Each run had a 10-second limit.',
-          f'两版 CLI 都用默认参数跑完 {track["models"]} 题，每次限时 10 秒。两次都找到可行解且通过精确复验的题数，v55 为 {before} 题，v56 为 {after} 题。与 v56 同轮的 HiGHS 在 {highs} 题上两次都报告了数值可行解。')}
-        <a href="{report}#round-56">{t('v56 results and bounds', 'v56 完整结果与下界')} →</a></p>
+          f'With default settings, the packaged v56 rerun found verified feasible solutions twice on {before} of {track["models"]} models and v57 on {after}. HiGHS reported numerical solutions in both runs on {highs} models in the v57 comparison. Each run had a 10-second limit.',
+          f'两版 CLI 都用默认参数跑完 {track["models"]} 题，每次限时 10 秒。两次都找到可行解且通过精确复验的题数，v56 打包复测为 {before} 题，v57 为 {after} 题。与 v57 同轮的 HiGHS 在 {highs} 题上两次都报告了数值可行解。')}
+        <a href="{report}#round-57">{t('v57 results and bounds', 'v57 完整结果与下界')} →</a></p>
       <p><b>{t('Earlier diagnostic · v55', '此前开发诊断 · v55')}</b> ·
         {t(f'On {batch["models"]} new ten-resource knapsacks, v55 proved {batch["v55"]["optimal"]} optimal. v54 proved {batch["v54"]["optimal"]} and HiGHS reported {batch["highs"]["optimal"]} numerical optimum. Both CLI versions found the same profits.',
            f'在 {batch["models"]} 道新增十资源背包题上，v55 证明 {batch["v55"]["optimal"]} 道最优，v54 证明 {batch["v54"]["optimal"]} 道，HiGHS 报告 {batch["highs"]["optimal"]} 道数值最优。两版 CLI 的方案收益逐题一致。')}
@@ -551,13 +551,13 @@ def render(lang, homepage=False, roadmap=None, preview=''):
         index = t('06 / Plan', '06 / 计划')
         question = t('What comes next?', '接下来做什么？')
     else:
-        track = release.miplib()
+        track = release.miplib('v56-package', 'v57')
         steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
       <ol>
         <li><b>{t('Integer programs', '整数规划')}</b><span>{t(
-              f'Investigate the {track["v56"]["unresolved"]} unresolved MIPLIB 2017 cases in v56. Separate input limits, missing solutions and weak bounds. Repeat the comparison with HiGHS on all {track["models"]} models and add COPT under the same limits.',
-              f'逐题分析 v56 在 MIPLIB 2017 上未判定的 {track["v56"]["unresolved"]} 题，区分输入规模受限、缺少可行解和下界过弱。在全部 {track["models"]} 题上与 HiGHS 复测，并在相同时限下加入 COPT 对照。')}</span></li>
+              f'Investigate the {track["v57"]["unresolved"]} unresolved MIPLIB 2017 cases in v57. Separate input limits, missing solutions and weak bounds. Repeat the comparison with HiGHS on all {track["models"]} models and add COPT under the same limits.',
+              f'逐题分析 v57 在 MIPLIB 2017 上未判定的 {track["v57"]["unresolved"]} 题，区分输入规模受限、缺少可行解和下界过弱。在全部 {track["models"]} 题上与 HiGHS 复测，并在相同时限下加入 COPT 对照。')}</span></li>
         <li><b>{t('Linear programs', '线性规划')}</b><span>{t(f'Test larger public LPs under the same time limit and keep all {retained} Netlib proofs. Report solve time and proof verification time separately.',
               f'在相同时限下测试更大的公开 LP，保住现有 {retained} 份 Netlib 最优证明，分别报告求解和复验耗时。')}</span></li>
         <li><b>{t('Nonconvex problems', '非凸优化')}</b><span>{t('We matched all 168 polynomial reference values but proved only 91 optima. Tighten global bounds on the 42 coupled cases.',
