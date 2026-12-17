@@ -41,7 +41,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory "$preview"
 
 打开[本机预览](http://127.0.0.1:8000/optimize-anything/)，完成后按 Ctrl+C 停止。如需额外核对首次求解和证书复验，先按[项目说明](../README.zh-CN.md)构建 `oa`，再运行 `python3 tests/public_docs_smoke.py`。
 
-- **首页。** 06 节直接读取[英文计划](plan.md)和[中文计划](plan.zh-CN.md)中 `product-milestones` 标记之间的纯文本表格。01 节的选择示例对应[背包模型](../examples/knapsack.json)，在浏览器内计算。[站点生成器](../tools/project_page.py)和[共用组件](../tools/project/)生成其余正文。在 [docs/project/](project/) 中修改 CSS 和 JavaScript。重新生成时会覆盖 `index.html` 和 `index.zh-CN.html`。
+- **首页。** 06 节直接读取[英文计划](plan.md)和[中文计划](plan.zh-CN.md)中 `product-milestones` 和 `solver-milestones` 标记的两张纯文本表格。01A 节的选择示例对应[背包模型](../examples/knapsack.json)，在浏览器内计算。[站点生成器](../tools/project_page.py)和[共用组件](../tools/project/)生成其余正文。在 [docs/project/](project/) 中修改 CSS 和 JavaScript。重新生成时会覆盖 `index.html` 和 `index.zh-CN.html`。
 - **RSI 报告。** 维护[英文模板](../tools/rsi/reports/report_template.en.html)、[中文模板](../tools/rsi/reports/report_template.html)和[报告组件](../tools/rsi/reports/)。本地英文报告 `docs/rsi.en.html` 发布为 `docs/rsi.html`，本地中文报告 `docs/rsi.html` 发布为 `docs/rsi.zh.html`。
 - 用以下命令重新生成仓库中的 HTML，推送前检查差异并预览两种语言的页面。工作流会校验生成结果，再按站点生成器的文件清单打包发布。
 

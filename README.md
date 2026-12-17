@@ -2,13 +2,17 @@
 
 **English** · [简体中文](README.zh-CN.md) &nbsp; | &nbsp; [Project site](https://smu-diga.github.io/optimize-anything/) · [COPT comparison](https://smu-diga.github.io/optimize-anything/docs/comparison/index.html) · [User guide](docs/guide.md) · [Roadmap](docs/plan.md) · [Documentation](docs/README.md)
 
-**Describe a decision and get a plan with a proof you can check.** Which projects should you fund on a fixed budget? Speak or type your request. The assistant asks about missing constraints and writes a mathematical formulation. Once you confirm the model, the software chooses a solver and explains the return and any room for improvement. [Check a combinatorial example](docs/plan.md#from-a-spoken-request-to-a-proof).
+## Using the assistant
 
-**We plan to release the solver and recursive self-improvement (RSI) tools together.** For a difficult problem you could connect your own GPT or RM to improve the algorithm. Experiments would be private by default. After a reproducible improvement, you would choose whether to contribute it to the development version. Maintainers would review proofs, full benchmark results and regressions before deciding whether to merge it into stable. [Product and community plan](docs/plan.md#how-a-hard-problem-can-improve-the-shared-solver).
+Speak or type a decision, check the proposed model and get a plan with a guarantee you can verify. You can change the budget and solve again without choosing a solver or starting an experiment. [Try the project selection example](https://smu-diga.github.io/optimize-anything/#vision).
 
-**Today's prototype** is a Rust CLI with [dictation](docs/guide.md#dictation), conversational modeling, JSON import, local solving and certificate replay. [RSI experiments](docs/rsi.en.md) run from source. In-session algorithm development and community submission are planned.
+The Rust CLI supports [dictation](docs/guide.md#dictation) with Codex and conversational modeling with a configured provider. JSON import, local solving and certificate checks work offline. The terminal currently uses Chinese prompts and English commands, JSON keys and certificate names.
 
-**Research software.** The terminal currently displays Chinese prompts. Commands, JSON keys and verification claims are in English. Local JSON solving, demos and certificate checks need no AI account. General natural-language modeling uses an optional external provider.
+## How the solver changes
+
+The team runs [recursive self-improvement (RSI)](docs/rsi.en.md) separately from source. Maintainers review candidates, proofs, full benchmark results and regressions before integrating changes. Your installed CLI changes when you rebuild or upgrade it.
+
+We plan to ship RSI alongside the solver. Volunteers could connect a GPT or RM in a private experiment and choose whether to contribute the algorithm to development. Maintainers decide what reaches stable. [See the planned update process](docs/plan.md#how-the-solver-changes).
 
 **[RSI final evaluation](docs/benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
 

@@ -30,10 +30,12 @@ def render(lang, progress, dashboard):
     latest = card['latest_round']
     lead = f'''<div class="progress-story oa-lead">
     {vision.render(lang, resource)}
+    {vision.solver_updates(lang, resource)}
     {scorecard.render(lang, plan, card)}
   </div>'''
-    nav = [('vision', 'Goal', '目标'), ('scorecard', 'Evaluation', '评测'), ('benchmarks', 'Time', '时限'),
-           ('progress', 'Rounds', '逐轮进展'), ('gap', 'Solvers', '求解器对照'),
+    nav = [('vision', 'Use', '使用'), ('solver-updates', 'Updates', '更新'),
+           ('scorecard', 'Scores', '评测'), ('benchmarks', 'Time', '时限'),
+           ('progress', 'Rounds', '进展'), ('gap', 'Solvers', '对照'),
            ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
     report = t('../rsi.en.html', '../rsi.html')
     public = benchmarks.render(lang, resource('benchmarks/' + readme), report, card['families'], dashboard)
@@ -88,15 +90,15 @@ def render(lang, progress, dashboard):
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">{t('Research prototype', '研究原型')} · RSI v{latest}</p>
+        <p class="kicker">{t('Research prototype', '优化助手 · 研究原型')}</p>
         <h1>{t('Describe a problem.', '说出问题，')}<br><em>{t('Check the answer.', '核验答案。')}</em></h1>
-        <p class="deck">{t('Speak or type your request. Confirm the model, let the software choose a solver and see what the answer guarantees. We plan to let you improve the algorithm with your own AI and choose whether to share it.',
-          '用语音或文字描述需求，确认数学模型。系统自动选择求解器，给出方案并解释能证明什么。遇到难题，我们计划让你接入自己的模型改进算法，再由你决定是否分享给社区。')}</p>
+        <p class="deck">{t('Speak or type your request. Check the objective and constraints with the assistant. It selects a solver and explains the plan, what the evidence proves and what remains uncertain.',
+          '用语音或文字描述需求，和助手核对目标与约束。系统自动选择求解方法，告诉你怎么做、证据能保证什么、哪些地方还不确定。')}</p>
         <div class="actions">
-          <a class="button primary" href="#gap">{t('Compare with HiGHS and COPT', '与 HiGHS 和 COPT 的差距')} <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#vision">{t('Try an example', '试算一个问题')} <span aria-hidden="true">↓</span></a>
           <div class="manuals">
-            <a class="manual" href="#progress">{t(f'All {latest} rounds', f'查看 {latest} 轮进展')} <span aria-hidden="true">↓</span></a>
-            <a class="manual" href="#next">{t('Release plan', '产品发布计划')} <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#solver-updates">{t('How the solver changes', '求解器如何更新')} <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#gap">{t('HiGHS and COPT comparison', 'HiGHS 与 COPT 对照')} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>

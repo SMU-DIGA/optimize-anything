@@ -24,7 +24,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#vision">Goal</a><a href="#scorecard">Evaluation</a><a href="#benchmarks">Time</a><a href="#progress">Rounds</a><a href="#gap">Solvers</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#vision">Use</a><a href="#solver-updates">Updates</a><a href="#scorecard">Scores</a><a href="#benchmarks">Time</a><a href="#progress">Rounds</a><a href="#gap">Solvers</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="index.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html">中文</a></div>
     <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
@@ -34,14 +34,14 @@
   <div class="cover">
     <div class="opening">
       <div class="pitch">
-        <p class="kicker">Research prototype · RSI v57</p>
+        <p class="kicker">Research prototype</p>
         <h1>Describe a problem.<br><em>Check the answer.</em></h1>
-        <p class="deck">Speak or type your request. Confirm the model, let the software choose a solver and see what the answer guarantees. We plan to let you improve the algorithm with your own AI and choose whether to share it.</p>
+        <p class="deck">Speak or type your request. Check the objective and constraints with the assistant. It selects a solver and explains the plan, what the evidence proves and what remains uncertain.</p>
         <div class="actions">
-          <a class="button primary" href="#gap">Compare with HiGHS and COPT <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#vision">Try an example <span aria-hidden="true">↓</span></a>
           <div class="manuals">
-            <a class="manual" href="#progress">All 57 rounds <span aria-hidden="true">↓</span></a>
-            <a class="manual" href="#next">Release plan <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#solver-updates">How the solver changes <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#gap">HiGHS and COPT comparison <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>
@@ -85,11 +85,11 @@
   <div class="content">
     <div class="progress-story oa-lead">
     <section id="vision" aria-labelledby="vision-title">
-      <span class="oa-index">01 / Goal</span>
+      <span class="oa-index">01A / Using the assistant</span>
       <h2 id="vision-title">Which projects should I fund?</h2>
-      <p>We plan to release the solver and recursive self-improvement (RSI) tools together. For everyday decisions, describe the problem and confirm the formulation. The solver handles the search.</p>
+      <p>You work with the assistant. Review the requirements and check the result. You can change a constraint and solve again without choosing an algorithm or changing the installed solver.</p>
       <div class="oa-goals"><article><b aria-hidden="true">01</b><h3>Describe the decision</h3><p>“I have a budget of 5. A, B and C cost 2, 3 and 4. They return 6, 10 and 12. Which projects should I fund?”</p>
-          <p class="oa-now"><span>Today</span><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#dictation">Dictate</a> with Codex or type. Review the draft before sending it for modeling.</p></article><article><b aria-hidden="true">02</b><h3>Confirm the model</h3><p>Can a project be partially funded? You confirm each is all or nothing, at most once. Maximize total return while spending at most 5.</p>
+          <p class="oa-now"><span>Today</span><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#dictation">Dictate</a> with Codex or type. Review the draft before sending it for modeling.</p></article><article><b aria-hidden="true">02</b><h3>Confirm the model</h3><p>Can a project be partially funded? You confirm each is all or nothing, at most once. The assistant shows the goal of maximizing return and the spending cap of 5.</p>
           <p class="oa-now"><span>Today</span>A modeling service can ask follow-up questions. You check the numbers, units and rules.</p></article><article><b aria-hidden="true">03</b><h3>Check the answer</h3><p>Fund A and B. They cost 5 and return 16. Every project returns three times its cost, plus one extra unit for B. No selection within budget can beat 3 × 5 + 1 = 16.</p>
           <p class="oa-now"><span>Today</span>The CLI picks the algorithm. <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#from-a-spoken-request-to-a-proof">Verify this certificate offline</a> without repeating the search.</p></article></div>
       <fieldset id="project-choices" disabled>
@@ -100,12 +100,29 @@
           <strong>C</strong> Cost 4 · Return 12</label></div>
         <output id="choice-result" aria-live="polite">Cost 5 · Return 16 · Proven optimal</output>
       </fieldset>
-      <p class="oa-foot">For combinatorial problems, we aim to prove optimality or give a theoretical bound on how much you could still save. Feasibility alone leaves the gap unknown. Proofs apply to the model you confirmed.
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.en.md">Which algorithms have Lean proofs? ↗</a></p>
+      <p class="oa-foot">A proof applies to the confirmed model. If an optimum is out of reach, the goal is to bound the remaining improvement. A feasible solution alone leaves the gap unknown.
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.en.md">What do the proofs cover? ↗</a></p>
+    </section>
+    <section id="solver-updates" aria-labelledby="solver-updates-title">
+      <span class="oa-index">01B / Solver development</span>
+      <h2 id="solver-updates-title">How does the solver change?</h2>
+      <p>Recursive self-improvement (RSI) runs separately. Its experiments produce candidate algorithms. Solving a problem never starts an experiment or submits it to the community.</p>
+      <div class="oa-sources">
+        <article id="team-research">
+          <h3>Project research</h3>
+          <p>The team studies timeouts, missing solutions and weak proofs in public benchmarks. It proposes improvements, tests them and uses the failures to guide the next round.</p>
+          <a href="#progress">See the research rounds ↓</a>
+        </article>
+        <article id="private-experiments">
+          <h3>Optional community contributions · Planned</h3>
+          <p>Volunteers could connect a GPT or RM for a private experiment. After a reproducible gain, they could keep it private or preview a contribution. Only explicitly approved code and evidence would be shared.</p>
+          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#how-a-hard-problem-can-improve-the-shared-solver">See a sample invitation ↗</a>
+        </article>
+      </div>
       <div class="oa-loop-frame">
-        <h3 id="loop-title">Planned · How a hard case could improve the solver for everyone</h3>
-        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-experiment" role="listitem"><small>1</small><h3>Try a new algorithm</h3><p>Connect your own GPT or RM. Authorize the inputs and budget. Compare each candidate with the original on the same problem and feed checked results into the next round.</p></div><div class="oa-step oa-consent" role="listitem"><small>2</small><h3>Choose whether to share</h3><p>If the gain holds up, would you like to contribute the algorithm? Preview the patch and evidence. Decline to keep it private.</p></div><div class="oa-step oa-dev" role="listitem"><small>3</small><h3>Test in development</h3><p>Only approved materials enter dev. Leave out private data and credentials. Others can reproduce the gain and check for regressions.</p></div><div class="oa-step oa-stable" role="listitem"><small>4</small><h3>Review for stable</h3><p>Review proofs and rerun every affected benchmark in full. Maintainers decide whether to ship the change in the next stable release.</p></div></div>
-        <p class="oa-return">Today, <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi.en.md#run-a-small-experiment">RSI runs from source</a>. Private experiments from a session and community submissions are planned. <a href="#next">See the release plan →</a></p>
+        <h3 id="loop-title">Planned path from candidate to installed version</h3>
+        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-dev" role="listitem"><small>1</small><h3>Development</h3><p>Freeze each candidate and the original solver. Compare both under the same limits. Only developers testing the candidate run it.</p></div><div class="oa-step oa-check" role="listitem"><small>2</small><h3>Independent checks</h3><p>Review the algorithm proof and replay individual certificates. Run each affected benchmark in full. Report regressions and test unseen cases separately.</p></div><div class="oa-step oa-stable" role="listitem"><small>3</small><h3>Maintainer decision</h3><p>Maintainers may decline, request changes or merge. They build and test the stable package before release.</p></div><div class="oa-step oa-install" role="listitem"><small>4</small><h3>User upgrade</h3><p>Install the new version to use the change. Existing installations keep working. Saved proofs still refer to the original problems.</p></div></div>
+        <p class="oa-return">Today, <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi.en.md#run-a-small-experiment">RSI runs from source</a>. Source users <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#installation">rebuild or reinstall</a> to upgrade. A joint release of the solver and optional RSI tools is planned. <a href="#next">Milestones ↓</a></p>
       </div>
     </section>
     <section id="scorecard" aria-labelledby="scorecard-title">
@@ -1644,24 +1661,27 @@
     <section id="next" aria-labelledby="next-title"><span id="decision"></span>
       <span class="oa-index">06 / Plan</span>
       <h2 id="next-title">What comes next?</h2>
-      <p>Our first test is whether a new user can correct a spoken request, confirm the model and check a solution without choosing a solver. Then we will test the optional path from a private experiment to a stable release.</p>
-      <ol class="oa-plan" aria-label="Five product milestones"><li id="milestone-1">
-          <div><h3>Model by voice or text</h3><p>A first-time user can dictate a request, correct a number or change “at least” to “exactly,” then confirm each condition. Pending questions block stale answers.</p></div>
+      <p>We test the assistant and the update process separately. Can a first-time user get a verified plan? Can maintainers trace an algorithm from experiment to release?</p>
+      <h3 class="oa-plan-heading" id="product-milestones">A · Using the assistant</h3>
+      <ol class="oa-plan" aria-labelledby="product-milestones"><li id="milestone-1">
+          <div><h4>Model by voice or text</h4><p>A first-time user can dictate a request, correct a number or change “at least” to “exactly,” then confirm each condition. Pending questions block stale answers.</p></div>
           <div class="oa-goal"><b>Today</b><small>Prototype available. Dictation requires Codex. Real-device tests are pending.</small></div>
         </li><li id="milestone-2">
-          <div><h3>Solve automatically and explain the guarantee</h3><p>Users need no solver settings. Test explanations of optimality, certified gaps, feasibility alone, proven infeasibility and unknown outcomes on combinatorial problems. A second machine must verify the certificate and reject tampering.</p></div>
+          <div><h4>Solve automatically and explain the guarantee</h4><p>Users need no solver settings. Test explanations of optimality, certified gaps, feasibility alone, proven infeasibility and unknown outcomes on combinatorial problems. A second machine must verify the certificate and reject tampering.</p></div>
           <div class="oa-goal"><b>Today</b><small>Automatic selection and certificates work. Plain-language explanations need work.</small></div>
-        </li><li id="milestone-3">
-          <div><h3>Release the solver and RSI together</h3><p>Install compatible versions on a clean machine. Solve independently or connect a GPT or RM to a hard case, set a budget and reproduce an experiment. Cancel and keep using the original solver.</p></div>
-          <div class="oa-goal"><b>Today</b><small>The package contains only the CLI. RSI runs from source.</small></div>
+        </li></ol>
+      <h3 class="oa-plan-heading" id="solver-milestones">B · Updating the solver</h3>
+      <ol class="oa-plan" aria-labelledby="solver-milestones"><li id="milestone-3">
+          <div><h4>Test new algorithms separately</h4><p>Release the solver with optional RSI tools. Run team experiments on public inputs. Let volunteers connect their GPT or RM in a private experiment. Verify that neither path replaces the installed solver.</p></div>
+          <div class="oa-goal"><b>Today</b><small>The package contains the CLI. RSI runs from source.</small></div>
         </li><li id="milestone-4">
-          <div><h3>Offer an opt-in contribution to dev</h3><p>Ask after verifying the improvement. Declining or exiting sends nothing to the community. Submit only the code, proofs and public tests the user previewed and approved.</p></div>
+          <div><h4>Offer an opt-in contribution to dev</h4><p>Ask after verifying the improvement. Declining or exiting sends nothing to the community. Submit only the code, proofs and public tests the user previewed and approved.</p></div>
           <div class="oa-goal"><b>Today</b><small>Planned. There is no submission flow in the session yet.</small></div>
         </li><li id="milestone-5">
-          <div><h3>Require maintainer approval for stable</h3><p>Recheck the development candidate independently, run every affected benchmark in full and record regressions and the review decision. Passing tests alone cannot change the stable release.</p></div>
-          <div class="oa-goal"><b>Today</b><small>Some research checks exist. Community review and release procedures are pending.</small></div>
+          <div><h4>Review, release and upgrade</h4><p>Independently replay certificates, run all affected tracks and document regressions. Test a declined merge and an approved release. Check that the installed version changes only on upgrade and that users can restore the old version.</p></div>
+          <div class="oa-goal"><b>Today</b><small>Build and installation scripts exist. The community review process and first public release are pending.</small></div>
         </li></ol>
-      <p class="oa-foot">A gain on one private problem can motivate a contribution. To assess the broader benefit we check all affected tracks and test unseen problems separately.
+      <p class="oa-foot">To assess broader benefits, we evaluate every affected track in full and test unseen problems separately.
         <a href="#final-eval">Full benchmark coverage ↑</a></p>
       <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md">Product plan, proof scope and technical tasks on GitHub ↗</a>
     </section>

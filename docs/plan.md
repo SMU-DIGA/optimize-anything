@@ -1,14 +1,21 @@
 # Optimize Anything development plan
 
-**English** · [简体中文](plan.zh-CN.md) &nbsp; | &nbsp; [Overview](../README.md) · [Product milestones](#five-milestones-for-the-next-rounds) · [Community](#how-a-hard-problem-can-improve-the-shared-solver) · [Capabilities](#1-what-works-today) · [Measurements](#2-what-the-measurements-show) · [Next steps](#3-next-steps) · [Proof scope](#4-what-the-proof-establishes)
+**English** · [简体中文](plan.zh-CN.md) &nbsp; | &nbsp; [Overview](../README.md) · [Using the assistant](#what-users-see-and-do) · [Solver updates](#how-the-solver-changes) · [Milestones](#five-milestones-for-the-next-rounds) · [Capabilities](#1-what-works-today) · [Measurements](#2-what-the-measurements-show) · [Next steps](#3-next-steps) · [Proof scope](#4-what-the-proof-establishes)
 
-> **Describe a decision in your own words. Get a plan and a reason to trust it. When a problem proves difficult, improve the algorithm and choose whether to share it.**
+We plan to ship the optimization assistant and the recursive self-improvement (RSI) tools together. Each can be used independently.
 
-We plan to ship **the solver and the recursive self-improvement (RSI) tools together**. For everyday use, describe the problem, confirm the model and inspect the answer and its proof. The software chooses the algorithm. You only need to open RSI and connect your own model if you want to improve the result.
+| Goal | Where to start | What you get |
+| --- | --- | --- |
+| Make a decision today | The assistant uses the installed stable solver by default | A plan for the confirmed model, its guarantee and evidence to check |
+| Improve the way similar problems are solved | The project team or a volunteer starts a separate RSI experiment | A candidate algorithm, assumptions, proofs and comparative tests. Maintainers decide what to release. |
 
-**What can I use today?** The [CLI prototype](guide.md) supports dictation, conversational modeling, automatic solver selection and certificate checks. [RSI](rsi.en.md) runs separately from source. A joint release, private experiments launched from a session, community submissions and review for the stable release are planned.
+## What users see and do
 
-## From a spoken request to a proof
+You work with an assistant that clarifies your requirements and shows a plan. You can edit the requirements, solve again or export a certificate without choosing a solver. **The everyday task ends when you have a plan and understand its guarantee.** Solving again does not start RSI, submit anything to the community or update your installation.
+
+**Try the [CLI prototype](guide.md) today.** Dictation requires an audio-enabled Codex account. Conversational modeling needs a configured provider. Importing JSON, solving locally and checking certificates work offline. The conversation below illustrates the intended experience. The model and certificate can already be checked.
+
+### From a spoken request to a proof
 
 > “I have a budget of five. Projects A, B and C cost two, three and four, and their expected returns are six, ten and twelve. Which should I fund to get the highest return?”
 
@@ -28,20 +35,39 @@ Expect `exact_integer_optimal`, a solution of `[1, 1, 0]` and an objective and g
 
 **For combinatorial problems we aim to prove optimality or at least give a verifiable quality guarantee.** For example, if a feasible delivery route is 105 km long and a verified lower bound is 100 km, at most 5 km can be saved. For an approximation guarantee, name the theorem, state its assumptions and check that the input and execution satisfy them. If only feasibility has been established, label solution quality unknown and record the guarantee as unmet. Without evidence, report no conclusion. A timeout cannot establish infeasibility. See [proof scope](#4-what-the-proof-establishes).
 
-## How a hard problem can improve the shared solver
+## How the solver changes
 
-If the route is still too long, the search times out or the proof is too weak, the user can keep the current result or start a private RSI experiment. Suppose a new algorithm cuts the example route from 105 km to 102 km in the same time budget. The checker confirms that the route serves every customer, respects vehicle capacity and retains the 100 km lower bound. Here is the invitation we want the user to see.
+**A new budget can change today’s answer. A new algorithm may change a future solver release.** An RSI round produces experimental results. A change reaches everyday use after maintainers merge and release it and a user installs that version.
 
-> **You save 3 km per trip. At most 2 km of further savings remain.** We reproduced this improvement on your problem. We don't yet know how well it works for other routes. Would you like to contribute this algorithm to the community?
+### Where algorithms come from
+
+- **Project research.** The team targets timeouts, missing solutions or weak proofs in public benchmarks. It fixes a baseline, budget and checker. RSI proposes algorithms and proofs, tests them and uses failures to guide the next round. This work requires no private user data.
+- **Voluntary user experiments.** We plan a separate private workspace where a user can start with a hard case, connect a GPT or RM, set goals and call budgets, and authorize the data sent to the provider. Canceling, failing or keeping the experiment private leaves the stable installation intact.
+
+### How a hard problem can improve the shared solver
+
+Suppose a private experiment cuts the delivery route above from 105 km to 102 km on the same problem and budget. The checker confirms that every customer is served, vehicles stay within capacity and the 100 km lower bound holds. Once the improvement is reproducible, **only the experimenter** would see this invitation.
+
+> **You save 3 km per trip. At most 2 km of further savings remain.** We reproduced this improvement on your problem. We don't yet know how it works for other routes. Would you like to contribute this algorithm to the community?
 >
 > **Keep private** · **Preview contribution**
 
-1. **Experiment with your own model.** Connect your own GPT or RM, choose a goal and set time and model-call budgets. Review and authorize what goes to the model provider. Freeze the confirmed problem, baseline and checker. Each round proposes algorithm changes, compares solutions, bounds, runtime and regressions under equal budgets, then uses the checks to guide the next round. Keep the original version if a run fails or is canceled.
-2. **Choose whether to share.** Show the comparison and invitation only after checking and reproducing the improvement. The default is private use. Declining, leaving the question unanswered or viewing the preview sends nothing to the community. Calling a model and sharing a contribution require separate decisions.
-3. **Submit to the development version (dev) with consent.** Preview the patch, assumptions, theoretical justification, known limitations, public reproduction example and tests. Exclude private problem data, audio, conversations, credentials and private logs. Only the material the user confirms for this submission becomes a development candidate for others to try and reproduce.
-4. **Maintainers decide what enters the stable release.** Independently review algorithm proofs and individual certificates, run the frozen build on [every affected benchmark track](benchmarks/final/README.md) in full and check regressions, performance on unseen data and compatibility. Maintainers can request changes, decline or approve the merge. Other users receive the change by default only after approval and a stable release. Keep the previous version available for rollback.
+The default is private use. Declining, ignoring the invitation or previewing the submission sends nothing to the community. Calling a model and contributing require separate consent. Only the patch, assumptions, proofs, limitations and public reproduction materials that the user reviews and approves can enter development. Exclude private problem data, audio, conversations, credentials and private logs.
+
+### From development to an installed version
+
+| Stage | Who does what | Effect on stable installations |
+| --- | --- | --- |
+| Development (dev) | Developers freeze the code and baseline for a team proposal or authorized contribution so others can reproduce it. | Only people who choose to test the candidate run it. |
+| Independent evaluation | Check the assumptions and proofs for the algorithm. Replay individual certificates independently. Sample during development, run [every affected track](benchmarks/final/README.md) in full for final evaluation and report unseen tests and regressions separately. | Passing tests supplies evidence for review. |
+| Stable release | Maintainers request changes, decline or approve the merge. They compile approved code into a new version, test the packages and publish them, retaining a rollback option. | A new version becomes available. Existing installations stay unchanged. |
+| User upgrade | Users choose when to install the new version. They can keep describing decisions the same way or reinstall a previous version if available. | Subsequent solves use the installed version. Past results remain tied to their original models and certificates. |
+
+**Today.** [RSI research tools](rsi.en.md) run separately from source. The team has integrated selected algorithms into the CLI. Source users update the code and rebuild or reinstall. The [release workflow](releasing.en.md) can build binary packages. After the first public release, users can [rerun the installer](guide.md#from-a-binary-release) to upgrade. Pushing to the main branch leaves local installations unchanged. Joint distribution, session-based private experiments, community submission and the development review process are planned.
 
 ## Five milestones for the next rounds
+
+### Using the assistant
 
 <!-- product-milestones -->
 
@@ -49,11 +75,20 @@ If the route is still too long, the search times out or the proof is too weak, t
 | --- | --- | --- |
 | Model by voice or text | A first-time user can dictate a request, correct a number or change “at least” to “exactly,” then confirm each condition. Pending questions block stale answers. | Prototype available. Dictation requires Codex. Real-device tests are pending. |
 | Solve automatically and explain the guarantee | Users need no solver settings. Test explanations of optimality, certified gaps, feasibility alone, proven infeasibility and unknown outcomes on combinatorial problems. A second machine must verify the certificate and reject tampering. | Automatic selection and certificates work. Plain-language explanations need work. |
-| Release the solver and RSI together | Install compatible versions on a clean machine. Solve independently or connect a GPT or RM to a hard case, set a budget and reproduce an experiment. Cancel and keep using the original solver. | The package contains only the CLI. RSI runs from source. |
-| Offer an opt-in contribution to dev | Ask after verifying the improvement. Declining or exiting sends nothing to the community. Submit only the code, proofs and public tests the user previewed and approved. | Planned. There is no submission flow in the session yet. |
-| Require maintainer approval for stable | Recheck the development candidate independently, run every affected benchmark in full and record regressions and the review decision. Passing tests alone cannot change the stable release. | Some research checks exist. Community review and release procedures are pending. |
 
 <!-- /product-milestones -->
+
+### Updating the solver
+
+<!-- solver-milestones -->
+
+| Deliverable | Acceptance test | Today |
+| --- | --- | --- |
+| Test new algorithms separately | Release the solver with optional RSI tools. Run team experiments on public inputs. Let volunteers connect their GPT or RM in a private experiment. Verify that neither path replaces the installed solver. | The package contains the CLI. RSI runs from source. |
+| Offer an opt-in contribution to dev | Ask after verifying the improvement. Declining or exiting sends nothing to the community. Submit only the code, proofs and public tests the user previewed and approved. | Planned. There is no submission flow in the session yet. |
+| Review, release and upgrade | Independently replay certificates, run all affected tracks and document regressions. Test a declined merge and an approved release. Check that the installed version changes only on upgrade and that users can restore the old version. | Build and installation scripts exist. The community review process and first public release are pending. |
+
+<!-- /solver-milestones -->
 
 ## 1. What works today
 
@@ -342,7 +377,7 @@ The following priorities describe the early research panels. **Prioritize better
 
 ## 3. Next steps
 
-Work toward the [five product milestones](#five-milestones-for-the-next-rounds) above. First, let a new user correct the budget by voice, confirm a revised formulation, obtain a plan without selecting a solver and verify it offline. Next, use a harder case to test private RSI, consent, development review and rollback. The phases below group technical tasks and evidence for those releases.
+Test the [two groups of milestones](#five-milestones-for-the-next-rounds) independently. Can a first-time user obtain and verify a plan unaided? Can maintainers trace a candidate through consent, review, release and rollback? The phases below group technical tasks and evidence for those releases.
 
 ### How will we judge a faster method?
 

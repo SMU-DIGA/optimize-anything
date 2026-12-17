@@ -10,8 +10,8 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = 'https://smu-diga.github.io/optimize-anything/'
-WIDTHS = (320, 360, 390, 480, 481, 490, 560, 680, 740, 761, 768, 840, 841, 851, 900, 921,
-          1024, 1101, 1258, 1260, 1440, 1920)
+WIDTHS = (320, 360, 380, 381, 390, 480, 481, 490, 560, 680, 740, 761, 768, 840, 841, 851, 900, 921,
+          980, 981, 1024, 1101, 1258, 1260, 1440, 1920)
 
 # Measure the typeset content as well as each box. A grid cell may overflow
 # into its neighbour without making the document itself scroll.
@@ -21,10 +21,16 @@ MEASURE = """() => {
         if (!ok) failures.push([el.closest('[id]')?.id, el.tagName, el.textContent.trim().slice(0, 40)]);
     };
     check(document.documentElement.scrollWidth <= innerWidth, document.documentElement);
+    const nav = document.getElementById('sections');
+    if (nav) {
+        check(nav.getBoundingClientRect().right <= nav.parentElement.getBoundingClientRect().right + 1, nav);
+        check(nav.scrollWidth <= nav.clientWidth + 1, nav);
+    }
     const range = document.createRange();
     for (const el of document.querySelectorAll(
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
-        '.oa-goals h3, .oa-goals p, .oa-step h3, .oa-plan h3, #project-choices label, #choice-result, ' +
+        '.oa-goals h3, .oa-goals p, .oa-step h3, .oa-plan h4, #project-choices label, #choice-result, ' +
+        '.oa-sources h3, .oa-sources p, .oa-sources a, .oa-plan-heading, .oa-return, ' +
         '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
     )) {
         if (!el.offsetWidth) continue;
@@ -71,6 +77,16 @@ MEASURE = """() => {
 }"""
 
 
+def check_home_navigation(page):
+    page.evaluate("document.documentElement.style.scrollBehavior = 'auto'")
+    for section in ('vision', 'solver-updates'):
+        page.locator(f'.actions a[href="#{section}"]').click()
+        page.wait_for_selector(f'#sections a[href="#{section}"][aria-current="location"]', timeout=5000)
+        alternate = page.locator('.language a:not([aria-current])')
+        alternate.focus()
+        assert alternate.get_attribute('href').endswith('#' + section)
+
+
 def check_project_choices(page):
     english = page.locator('html').get_attribute('lang') == 'en'
     choices = page.locator('#project-choices input')
@@ -104,6 +120,9 @@ def main():
             page.goto(SITE + deployed if args.live else (ROOT/'docs'/local).as_uri())
             page.evaluate("document.fonts.ready.then(() => document.querySelectorAll('details').forEach(d => d.open = true))")
             if local.startswith('project/'):
+                for width in (320, 1280):
+                    page.set_viewport_size(dict(width=width, height=900))
+                    check_home_navigation(page)
                 check_project_choices(page)
             if page.locator('#mip-picker').count():
                 page.wait_for_selector('#mip-picker', state='visible')

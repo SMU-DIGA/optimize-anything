@@ -209,7 +209,10 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .hours-control {gap:6px;font-size:.85rem}
 }
 @media(max-width:380px) {
-  .mast nav a {font-size:.72rem}
+  .mast nav {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0 6px; text-align:center}
+  .mast nav a {font-size:.8rem}
+  html {scroll-padding-top:128px}
+  :lang(en) .pitch h1 {font-size:10vw}
   .mast-inner {column-gap:6px}
   .mast .language a {font-size:.74rem}
   .actions {font-size:.86rem;gap:14px}
@@ -226,9 +229,10 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .problem-list,.planner {margin-top:15px}
 }
 /* Each milestone pairs an acceptance test with what users can do today. */
-.progress-story .oa-plan {margin:26px 0 0; border-bottom:1px solid var(--rule)}
+.progress-story .oa-plan-heading {margin-top:30px; color:var(--accent); font-size:21px}
+.progress-story .oa-plan {margin:12px 0 0; border-bottom:1px solid var(--rule)}
 .progress-story .oa-plan li {grid-template-columns:36px minmax(0,1fr) minmax(210px,24%); gap:12px 28px; align-items:start; padding:22px 0}
-.progress-story .oa-plan h3 {font-size:19px}
+.progress-story .oa-plan h4 {font-size:19px; margin:0; letter-spacing:-.01em}
 .progress-story .oa-plan p {font-size:16px; margin-top:6px}
 .progress-story .oa-plan code {font:600 .92em var(--mono); color:var(--dark)}
 .progress-story .oa-goal b {display:block; font-size:15px; line-height:1.4; color:var(--accent)}
@@ -252,17 +256,21 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 #project-choices input {accent-color:var(--accent); width:18px; height:18px; margin:0}
 #choice-result {display:block; margin-top:6px; color:var(--accent); font-weight:600; text-wrap:balance}
 #choice-result[data-state="over"] {color:#994521}
-.progress-story .oa-loop-frame {margin-top:38px; padding:clamp(18px,2.2vw,30px); background:var(--light); border-radius:14px}
+.progress-story .oa-sources {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; margin-top:24px}
+.progress-story .oa-sources article {display:flex; flex-direction:column; border-top:2px solid var(--accent); padding-top:14px}
+.progress-story .oa-sources p {margin:8px 0 10px}
+.progress-story .oa-sources a {align-self:start; margin-top:auto; font-size:15px}
+.progress-story .oa-loop-frame {margin-top:24px; padding:clamp(18px,2.2vw,30px); background:var(--light); border-radius:14px}
 .progress-story .oa-loop {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:30px; margin-top:16px}
 .progress-story .oa-step {position:relative; background:#fff; border:1px solid var(--rule); border-radius:10px; padding:15px 18px 17px}
 .progress-story .oa-step:not(:last-child)::after {content:"→"; position:absolute; right:-24px; top:50%; transform:translateY(-50%); color:var(--accent); font-size:18px; font-weight:700}
 .progress-story .oa-step small {font:600 13px/1.5 var(--mono); color:var(--accent)}
 .progress-story .oa-step h3 {margin:2px 0 6px}
 .progress-story .oa-step p {font-size:14.5px}
-.progress-story .oa-consent {background:#103d36; border-color:#103d36; print-color-adjust:exact; -webkit-print-color-adjust:exact}
-.progress-story .oa-consent h3 {color:#fff}
-.progress-story .oa-consent p {color:#c9e2da}
-.progress-story .oa-consent small {color:#94e8c3}
+.progress-story .oa-stable {background:#103d36; border-color:#103d36; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+.progress-story .oa-stable h3 {color:#fff}
+.progress-story .oa-stable p {color:#c9e2da}
+.progress-story .oa-stable small {color:#94e8c3}
 .progress-story .oa-return {margin-top:16px; max-width:none; font-size:15px; color:var(--dark)}
 .progress-story .oa-grid-scroll {container:scorecard / inline-size; overflow-x:auto; margin-top:26px}
 .progress-story .oa-scorecard {width:100%; min-width:1120px; border-collapse:collapse; table-layout:fixed; font-size:14px}
@@ -311,6 +319,9 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .progress-story .oa-goals .oa-now {padding-top:10px}
   .progress-story .oa-feedback {grid-template-columns:1fr; gap:26px}
   .progress-story .oa-feedback-intro {grid-row:auto}
+}
+@media (max-width:680px) {
+  .progress-story .oa-sources {grid-template-columns:1fr; gap:22px}
 }
 @media (max-width:520px) {
   .progress-story .oa-loop {grid-template-columns:1fr; gap:26px}

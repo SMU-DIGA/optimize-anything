@@ -155,7 +155,9 @@ class PublicDocs(unittest.TestCase):
             self.assertNotIn(page, links)
             for asset in ('dashboard.css', 'dashboard.js', 'summary.json', 'models.csv'):
                 self.assertIn('docs/comparison/' + asset, links)
-            self.assertIn('class="button primary" href="#gap"', text)
+            self.assertIn('class="button primary" href="#vision"', text)
+            actions = text.split('class="actions"', 1)[1].split('id="problems"', 1)[0]
+            self.assertTrue({'#vision', '#solver-updates', '#gap'} <= Page(actions).links)
             self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
             radar, folds = gap.split('<div class="folds">', 1)
@@ -433,7 +435,8 @@ class PublicDocs(unittest.TestCase):
         self.assertIn(SOURCE + 'blob/main/docs/' + scope, Page(content).links)
         self.assertEqual(content.count('<h1>'), 1)
         self.assertEqual(re.findall(r'<section\b[^>]*\bid="([^"]+)"', content),
-                         ['problems', 'vision', 'scorecard', 'benchmarks', 'progress', 'gap', 'next', 'quickstart'])
+                         ['problems', 'vision', 'solver-updates', 'scorecard', 'benchmarks',
+                          'progress', 'gap', 'next', 'quickstart'])
         # The scorecard on the page and its published data come from the same archived results.
         card = json.loads((ROOT / 'docs/scorecard/scorecard.json').read_text())
         self.assertEqual((self.site / 'docs/scorecard/scorecard.json').read_bytes(),
@@ -642,21 +645,27 @@ class PublicDocs(unittest.TestCase):
         history = next(line for line in plan.splitlines() if line.startswith('| 2 · ') and 'v19' in line)
         self.assertIn(f'{close}/28', history)
         self.assertIn('14/28', history)
-        table = plan.split('<!-- product-milestones -->')[1].split('<!-- /product-milestones -->')[0]
-        expected = [[cell.strip() for cell in row.strip('|').split('|')]
-                    for row in table.strip().splitlines()[2:]]
         upcoming = content.split('id="next"', 1)[1].split('</section>', 1)[0]
-        rows = re.findall(r'<li id="milestone-(\d+)">(.*?)</li>', upcoming, re.S)
-        self.assertEqual([number for number, _ in rows], list('12345'))
-        self.assertEqual([[unescape(s) for s in re.findall(r'<(?:h3|p|small)>([^<]+)<', body)]
-                          for _, body in rows], expected)
+        for key, numbers in [('product', '12'), ('solver', '345')]:
+            table = plan.split(f'<!-- {key}-milestones -->')[1].split(f'<!-- /{key}-milestones -->')[0]
+            expected = [[cell.strip() for cell in row.strip('|').split('|')]
+                        for row in table.strip().splitlines()[2:]]
+            group = upcoming.split(f'aria-labelledby="{key}-milestones"', 1)[1].split('</ol>', 1)[0]
+            rows = re.findall(r'<li id="milestone-(\d+)">(.*?)</li>', group, re.S)
+            self.assertEqual([number for number, _ in rows], list(numbers))
+            self.assertEqual([[unescape(s) for s in re.findall(r'<(?:h4|p|small)>([^<]+)<', body)]
+                              for _, body in rows], expected)
         vision = content.split('id="vision"', 1)[1].split('</section>', 1)[0]
-        self.assertEqual(re.findall(r'class="oa-step oa-(\w+)"', vision),
-                         ['experiment', 'consent', 'dev', 'stable'])
-        self.assertIn('GPT', vision)
-        self.assertIn('RM', vision)
         self.assertIn('3 × 5 + 1 = 16', vision)
-        self.assertIn('#next', Page(vision).links)
+        self.assertIn('choice-result', Page(vision).ids)
+        updates = content.split('id="solver-updates"', 1)[1].split('</section>', 1)[0]
+        self.assertTrue({'team-research', 'private-experiments'} <= Page(updates).ids)
+        for token in ('GPT', 'RM', 'RSI'):
+            self.assertNotIn(token, vision)
+            self.assertIn(token, updates)
+        self.assertEqual(re.findall(r'class="oa-step oa-(\w+)"', updates),
+                         ['dev', 'check', 'stable', 'install'])
+        self.assertTrue({'#progress', '#next'} <= Page(updates).links)
         overview = content.split('id="problems"', 1)[1].split('</section>', 1)[0]
         groups = re.findall(r'<li id="family-(\w+)">(.*?)</li>', overview, re.S)
         self.assertEqual([key for key, _ in groups],
