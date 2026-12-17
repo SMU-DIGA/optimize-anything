@@ -188,6 +188,8 @@ pub(super) fn run(
             advance.mip,
             advance.large,
             advance.sparse56,
+            advance.project57,
+            advance.support57,
             advance.search56,
             advance.flip39,
             advance.dive39,

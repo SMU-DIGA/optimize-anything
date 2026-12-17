@@ -38,6 +38,8 @@ jobs:
           python3 -S tests/cli/exact56.py
           python3 -S tests/cli/cover56.py
           python3 -S tests/cli/sparse56.py
+          python3 -S tests/cli/project57.py
+          python3 -S tests/cli/support57.py
           python3 -S tools/rsi/advance/audit.py
           python3 -S tools/rsi/advance/audit34.py
           python3 -S tools/rsi/advance/audit38.py

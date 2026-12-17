@@ -1,0 +1,30 @@
+diff --git a/crates/optimize-cli/src/bin/oa.rs b/crates/optimize-cli/src/bin/oa.rs
+index ce844a9..4de84bc 100644
+--- a/crates/optimize-cli/src/bin/oa.rs
++++ b/crates/optimize-cli/src/bin/oa.rs
+@@ -2,8 +2,11 @@
+ mod batch55;
+ #[path = "../cover56.rs"]
+ mod cover56;
++#[path = "../project57.rs"]
++mod project57;
+
+ fn main() {
++    project57::run();
+     cover56::entry();
+     batch55::entry();
+ }
+diff --git a/crates/optimize-cli/src/main.rs b/crates/optimize-cli/src/main.rs
+index 0cf4b2f..078ee6e 100644
+--- a/crates/optimize-cli/src/main.rs
++++ b/crates/optimize-cli/src/main.rs
+@@ -1,7 +1,9 @@
+ mod batch55;
+ mod cover56;
++mod project57;
+
+ fn main() {
++    project57::run();
+     cover56::entry();
+     batch55::entry();
+ }

@@ -80,7 +80,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     checked = None
     if special is not None:
         proof, checked = special
-        record(56, proof)
+        record(57 if 'projection' in sparse_stats else 56, proof)
     elif early and (early is core or adaptive53.closed(p, early)):
         proof = early
         if early is not core:
@@ -189,6 +189,13 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
         until = end - (0.25 if expanded else 0.12)
         if hybrid:
             until -= 3.8
+        if (point is None and not (proof and 'contradiction' in proof)
+                and monotonic() + 0.08 < until):
+            from advance import project57
+            project57.attempt(p, min(until, monotonic()+0.8), sparse_stats,
+                              lambda candidate: offer(candidate) is not None)
+            if 'projection' in sparse_stats:
+                record(57, proof)
         if (not closed and not (proof and 'contradiction' in proof)
                 and monotonic() + 0.08 < until):
             from advance import flip39, dive39
@@ -308,12 +315,14 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     else:
         status = dict(accepted=False, claim='no_claim', kernel_formally_verified=False)
         bundle = None
+    proposal = ('highs_mip' if hybrid_result['ran'] else 'supported_matching'
+                if sparse_stats.get('method') == 'supported_matching' else 'continuous_lp')
     answer = dict(result=dict(status=status['claim'], algorithm='sparse_mps',
-                              proposal='highs_mip' if hybrid_result['ran'] else 'continuous_lp',
+                              proposal=proposal,
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),
                   verification={k:status[k] for k in ('accepted','claim','kernel_formally_verified')},
                   bundle=bundle)
-    if special is not None:
+    if special is not None or 'projection' in sparse_stats:
         answer['sparse'] = sparse_stats
     if adaptive:
         adaptive_result.setdefault('early_exit', False)

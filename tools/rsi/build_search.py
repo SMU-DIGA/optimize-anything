@@ -58,6 +58,7 @@ BEFORE_EXACT = {
 # historical counterpart, so leave them out of the isolated source copy.
 BATCH_ENTRY = PATCH.with_name('batch-entry.patch')
 COVER_ENTRY = PATCH.with_name('cover-entry.patch')
+PROJECT_ENTRY = PATCH.with_name('project-entry.patch')
 MPS = PATCH.with_name('mps-cli.patch')
 RELEASE = PATCH.with_name('native-release.patch')
 RELEASE_FILES = {
@@ -95,6 +96,7 @@ RELEASE_ADDITIONS = {
     'examples/tour.json',
 }
 PATCH_HASHES = {
+    PROJECT_ENTRY: 'aa8d89a911812fa35d77c48ba20d527d41556376614a64a33e5481ed644f3147',
     COVER_ENTRY: '0aac96cba9defdf4110b7b475d5ae7aee772d88232bfa5ebde48621111532406',
     BATCH_ENTRY: '7e85ec5d4305f2808bc38aa0a241f4280dbee64a810ccb993739cffa33a7b707',
     EXACT: 'f53fca76f631746ac8fd536caddccec1d29ea2e0d0904636c3f8947d74f23d00',
@@ -154,7 +156,8 @@ def original_sources(work, with_defaults):
             raise ValueError(f'cannot reproduce the pre-promotion baseline: {path}')
     # Remove newer entry points in reverse order only in the isolated
     # build copy. Keep the original source and v1–v5 manifest pins intact.
-    for module, patch in (('cover56.rs', COVER_ENTRY), ('batch55.rs', BATCH_ENTRY)):
+    for module, patch in (('project57.rs', PROJECT_ENTRY), ('cover56.rs', COVER_ENTRY),
+                          ('batch55.rs', BATCH_ENTRY)):
         (work / 'crates/optimize-cli/src' / module).unlink()
         apply_stage(work, inventory(work), patch,
                     {'crates/optimize-cli/src/main.rs', 'crates/optimize-cli/src/bin/oa.rs'}, reverse=True)

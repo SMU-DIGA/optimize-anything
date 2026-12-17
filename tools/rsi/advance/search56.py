@@ -111,6 +111,9 @@ def solve(p, end, stats, hybrid, hybrid_result):
     if any(p['integer']) and monotonic() < end:
         with suppress(ValueError, RuntimeError, ArithmeticError, OSError, subprocess.TimeoutExpired):
             result = _cover(p, end, stats)
+            if result is None and monotonic() + 0.15 < end:
+                from advance import project57
+                result = project57.supported(p, end, stats)
             if result is not None:
                 if not hybrid or result[1]['absolute_gap'] == '0':
                     return result

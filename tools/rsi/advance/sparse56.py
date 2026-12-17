@@ -221,7 +221,7 @@ def _prefix(p, values, end):
     return None if best is None else [int(i <= size) for i in position]
 
 
-def _dive(p, model, end, stats, offer, recover):
+def _dive(p, model, end, stats, offer, recover, free=None):
     """Fix the most confident fractional variables, shrinking failed batches.
 
     Only a continuous relaxation is reoptimized. Neither duals nor a failure
@@ -230,7 +230,8 @@ def _dive(p, model, end, stats, offer, recover):
     import highspy as h
     import numpy as np
 
-    idx = np.flatnonzero(p['integer']).astype(np.int32)
+    idx = (np.flatnonzero(p['integer']).astype(np.int32) if free is None
+           else np.asarray(free, dtype=np.int32))
     lo = np.array([-np.inf if p['lower'][j] is None else float(p['lower'][j]) for j in idx])
     hi = np.array([np.inf if p['upper'][j] is None else float(p['upper'][j]) for j in idx])
     if (np.ceil(lo) > np.floor(hi)).any():
@@ -341,6 +342,10 @@ def solve(p, end, stats):
                 if (monotonic() < end and len(sol.col_value) == n
                         and all(map(isfinite, sol.col_value))):
                     offer(_round(p, sol.col_value))
+                    if cost is None and any(p['integer']) and monotonic() + 0.08 < end:
+                        from advance import project57
+                        project57.attempt(p, min(end, monotonic() + 1.6), stats, offer,
+                                          sol.col_value if sol.value_valid else None)
                     if sol.value_valid and (cost is None or cost != lower):
                         recover = nz <= 120000 and 0 < n - sum(p['integer']) <= 1024
                         _dive(p, model, min(end, monotonic() + 2.4), stats, offer, recover)

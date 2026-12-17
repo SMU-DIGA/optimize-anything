@@ -24,10 +24,13 @@ on:
       - 'tools/rsi/advance/core54.py'
       - 'tools/rsi/advance/batch55.py'
       - 'crates/optimize-cli/src/cover56.rs'
+      - 'crates/optimize-cli/src/project57.rs'
       - 'tools/rsi/milp/model.py'
       - 'tools/rsi/advance/model56.py'
       - 'tools/rsi/advance/check.py'
       - 'tools/rsi/advance/cover56.py'
+      - 'tools/rsi/advance/project57.py'
+      - 'tools/rsi/advance/support57.py'
       - 'tools/rsi/advance/search56.py'
       - 'tools/rsi/advance/sparse56.py'
       - 'tools/rsi/advance/exact56.py'
@@ -66,10 +69,13 @@ on:
       - 'tools/rsi/advance/core54.py'
       - 'tools/rsi/advance/batch55.py'
       - 'crates/optimize-cli/src/cover56.rs'
+      - 'crates/optimize-cli/src/project57.rs'
       - 'tools/rsi/milp/model.py'
       - 'tools/rsi/advance/model56.py'
       - 'tools/rsi/advance/check.py'
       - 'tools/rsi/advance/cover56.py'
+      - 'tools/rsi/advance/project57.py'
+      - 'tools/rsi/advance/support57.py'
       - 'tools/rsi/advance/search56.py'
       - 'tools/rsi/advance/sparse56.py'
       - 'tools/rsi/advance/exact56.py'
@@ -133,6 +139,10 @@ jobs:
         env:
           OA_BIN: target/debug/optimize-anything
         run: python3 -S tests/proofs/cover56_smoke.py
+      - name: Check local projections, matching and side penalties against enumeration
+        env:
+          OA_BIN: target/debug/optimize-anything
+        run: python3 -S tests/proofs/project57_smoke.py
       - name: Check JSON reductions, rejection cases and altered input
         run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs

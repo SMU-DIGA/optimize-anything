@@ -35,7 +35,7 @@ impl Search<'_> {
     // permits a cheap cutoff when a better incumbent shrinks the budget.
     fn visit(&mut self, uncovered: u128, paid: i128, cost: i128, path: &mut Vec<usize>) -> bool {
         self.report.nodes += 1;
-        if self.report.nodes % 128 == 0 && Instant::now() >= self.end {
+        if self.report.nodes.is_multiple_of(128) && Instant::now() >= self.end {
             return false;
         }
         if uncovered == 0 {
