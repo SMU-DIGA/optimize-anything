@@ -20,16 +20,17 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard :is(header .wrap,.bar) {justify-content:space-between}
 #oa-dashboard header .wrap {padding:17px 0; font-size:15px}
 #oa-dashboard header a {text-decoration:none; font-weight:600}
-#oa-dashboard nav a {color:var(--muted); font-weight:500}
+#oa-dashboard nav a {color:var(--muted); font-weight:500; white-space:nowrap}
 #oa-dashboard .brand {font-size:18px; letter-spacing:-.4px}
 #oa-dashboard .hero {padding:clamp(25px,3.4vw,52px) 0 26px}
 #oa-dashboard .kicker {color:var(--green); font-size:14px; font-weight:690; letter-spacing:.03em}
-#oa-dashboard :is(h1,h2) {line-height:1.2; text-wrap:balance}
+#oa-dashboard :is(h1,h2) {line-height:1.2}
+#oa-dashboard :is(h1,h2,h3,h4) {text-wrap:balance}
 #oa-dashboard h1 {margin:10px 0 14px; font-size:clamp(31px,3.6vw,52px); letter-spacing:-.04em}
 #oa-dashboard h2 {font-size:clamp(25px,2.4vw,34px); margin:9px 0 16px; letter-spacing:-.025em}
 #oa-dashboard h3 {font-size:20px; margin:23px 0 8px}
-#oa-dashboard p {color:#38574e; max-width:78em; line-height:1.75}
-#oa-dashboard .hero p {font-size:clamp(16px,1.4vw,19px); max-width:62em}
+#oa-dashboard p {color:#38574e; max-width:none; line-height:1.75; text-wrap:pretty}
+#oa-dashboard .hero p {font-size:clamp(16px,1.4vw,19px)}
 #oa-dashboard section {scroll-margin-top:16px}
 #oa-dashboard section+section {margin-top:64px}
 #oa-dashboard .box, #oa-dashboard .cards article {background:white; border:1px solid var(--line); border-radius:16px; padding:clamp(16px,2.45vw,32px)}
@@ -70,7 +71,6 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard aside p {margin-top:5px}
 #oa-dashboard .costs {display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:6px}
 #oa-dashboard .scroll {overflow-x:auto; overscroll-behavior-inline:contain}
-#oa-dashboard .scroll table {min-width:730px}
 #oa-dashboard :is(.scale td,.scale th) {vertical-align:middle}
 #oa-dashboard .scale th {width:20%}
 #oa-dashboard .scale span {display:block; font-weight:630; position:relative; line-height:1.4; font-size:14px}
@@ -91,13 +91,17 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard summary {cursor:pointer}
 #oa-dashboard summary b {color:var(--green); margin-right:10px}
 #oa-dashboard details ul {padding:0; margin:12px 0}
-#oa-dashboard details li {display:flex; justify-content:space-between; gap:15px; max-width:650px; padding:3px 0}
-#oa-dashboard details li b {white-space:nowrap}
+#oa-dashboard details li {display:flex; justify-content:space-between; gap:15px; padding:5px 0}
+#oa-dashboard #scope details li+li {border-top:1px solid var(--line)}
+#oa-dashboard details li b {flex-shrink:0; max-width:45%; text-align:right; text-wrap:balance}
+#oa-dashboard #scope details p+p {margin-top:6px}
+#oa-dashboard #scope details small {display:block; margin-top:6px}
 #oa-dashboard #features td {width:39%}
 #oa-dashboard .controls {font-size:15px; gap:10px}
 #oa-dashboard :is(.controls input,.controls select,.controls button) {padding:9px 13px; background:white; border:1px solid #bfcfc6; border-radius:7px; min-width:0; max-width:100%}
 #oa-dashboard .controls button {background:var(--pale)}
-#oa-dashboard output {margin-left:auto; color:var(--green); font-weight:700}
+#oa-dashboard output {color:var(--green); font-weight:700}
+#oa-dashboard .controls output {margin-left:auto}
 #oa-dashboard .ledger {max-height:525px; border-top:1px solid var(--line); margin-top:16px}
 #oa-dashboard .ledger table {font-size:14px; min-width:1000px}
 #oa-dashboard :is(.ledger td,.ledger th) {padding:12px 9px; overflow-wrap:anywhere}
@@ -107,6 +111,10 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard #method p+p {margin-top:12px}
 #oa-dashboard .downloads {margin:25px 0; gap:12px 23px}
 #oa-dashboard footer {text-align:center; padding:30px 0 60px; border-top:1px solid var(--line)}
+@media (max-width:1100px) {
+  #oa-dashboard header .wrap {gap:10px}
+  #oa-dashboard nav {order:3; width:100%; justify-content:space-between; gap:10px 15px; font-size:14px}
+}
 @media (max-width:1000px) {
   #oa-dashboard .grid {grid-template-columns:42% 1fr}
   #oa-dashboard .axes {font-size:14px}
@@ -116,8 +124,10 @@ body#oa-dashboard {background:var(--paper)}
   #oa-dashboard .grid {display:block}
   #oa-dashboard .chart {max-width:515px; margin:0 auto 18px}
   #oa-dashboard :is(.axes td,.axes th) {padding:9px 7px}
-  #oa-dashboard header .wrap {gap:10px}
-  #oa-dashboard nav {order:3; width:100%; gap:12px 18px; font-size:14px}
+  #oa-dashboard :where(.sizes,.scale,#features) :is(td,th) {padding:11px 7px; font-size:14px}
+}
+@media (max-width:770px) {
+  #oa-dashboard nav {display:grid; grid-template-columns:repeat(4,auto)}
 }
 @media (max-width:600px) {
   #oa-dashboard .wrap {width:93%}
@@ -130,7 +140,6 @@ body#oa-dashboard {background:var(--paper)}
   #oa-dashboard .kicker {font-size:12px}
   #oa-dashboard .hero {padding:24px 0 19px}
   #oa-dashboard .hero p, #oa-dashboard .sub {font-size:15px}
-  #oa-dashboard .chart {margin-inline:-10px}
   #oa-dashboard .chart svg text {font-size:18px}
   #oa-dashboard .axes {font-size:12px}
   #oa-dashboard :is(.axes th,.axes td,.axes th:first-child,.axes th:last-child,.axes td:last-child) {padding:8px 3px}
@@ -146,7 +155,29 @@ body#oa-dashboard {background:var(--paper)}
   #oa-dashboard .controls input {width:47%}
   #oa-dashboard .note {font-size:13px}
   #oa-dashboard details {font-size:14px}
-  #oa-dashboard #features .scroll table {min-width:630px}
+  #oa-dashboard .scale :is(td,th) {padding:9px 3px; font-size:12px}
+  #oa-dashboard .scale span {font-size:12px}
+
+  /* Keep the entire explanation visible without panning a narrow text column. */
+  #oa-dashboard :is(#scope,#features) tr {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 8px}
+  #oa-dashboard :is(#scope,#features) tr>* {width:auto; font-size:13px; border-bottom:0; padding:4px; overflow-wrap:anywhere}
+  #oa-dashboard :is(#scope,#features) tbody tr+tr {border-top:1px solid var(--line)}
+  #oa-dashboard :is(#scope,#features) th:first-child {font-size:14px}
+  #oa-dashboard #scope tr {grid-template-columns:minmax(0,1fr) 6em}
+  #oa-dashboard #scope tr>:nth-child(2) {width:auto; text-align:right}
+  #oa-dashboard #scope tr>:last-child, #oa-dashboard #features tr>:first-child {grid-column:1/-1}
+  #oa-dashboard :is(#scope,#features) tbody tr {padding:8px 0}
+  #oa-dashboard :is(#scope,#features) thead {background:#f4f7f3}
+}
+@media (max-width:490px) {
+  #oa-dashboard nav:lang(en) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #oa-dashboard nav:lang(zh-CN) {gap:9px 6px}
+  #oa-dashboard .scale tr {display:grid; grid-template-columns:repeat(4,1fr)}
+  #oa-dashboard .scale th {width:auto}
+  #oa-dashboard .scale thead th {text-wrap:balance}
+  #oa-dashboard .scale th:first-child {grid-column:1/-1; padding-bottom:0; font-size:13px}
+  #oa-dashboard .scale tbody th {border-bottom:none}
+  #oa-dashboard .scale :is(td,th) {padding-inline:2px}
 }
 @media print {
   #oa-dashboard .wrap {width:100%}
@@ -160,7 +191,6 @@ body#oa-dashboard {background:var(--paper)}
 @media (max-width:600px) {
   #oa-dashboard :is(.hero .kicker span,.hero h1 span) {display:block}
   #oa-dashboard .hero h1:lang(zh-CN) {font-size:clamp(26px,7.8vw,34px)}
-  #oa-dashboard nav {flex-wrap:nowrap; overflow:auto; white-space:nowrap; gap:16px}
 }
 
 /* On the homepage the comparison stays visible above native disclosures. */
@@ -193,7 +223,7 @@ body#oa-dashboard {background:var(--paper)}
 }
 @media(max-width:560px) {
   #oa-dashboard #final-eval :is(th,td) {padding:7px 3px; font-size:12px}
-  #oa-dashboard #final-eval th[scope="row"] {overflow-wrap:anywhere}
+  #oa-dashboard #final-eval th[scope="rowgroup"] a {display:inline-block; text-wrap:balance}
   #oa-dashboard #final-eval .kicker {letter-spacing:0; font-size:11px}
   #oa-dashboard #final-eval h3 {font-size:20px}
   #oa-dashboard .final-bar strong {font-size:19px}
@@ -202,7 +232,7 @@ body#oa-dashboard {background:var(--paper)}
 #oa-dashboard .overview {margin-bottom:20px}
 #oa-dashboard .overview b {color:var(--green); font-size:14px}
 #oa-dashboard .overview b span {white-space:nowrap}
-#oa-dashboard .overview p {margin-top:6px; max-width:64em; font-size:clamp(16px,1.3vw,18px)}
+#oa-dashboard .overview p {margin-top:6px; font-size:clamp(16px,1.3vw,18px)}
 #oa-dashboard .overview strong {color:var(--ink)}
 #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study,#core-study,#batch-study) {margin:0 0 24px; scroll-margin-top:90px}
 body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study,#core-study,#batch-study) {margin:30px 0}
@@ -224,6 +254,15 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
   #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study,#core-study,#batch-study) :is(th,td) {padding:6px 2px; font-size:13px}
   #oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study,#tree-study,#adaptive-study,#core-study,#batch-study) .kicker {font-size:12px}
 }
+/* Allow enough room for "Reference" while keeping the solver bars on equal scales. */
+@media (max-width:400px) {
+  #oa-dashboard :is(#joint-study,#cover-study):lang(en) th:first-child {width:24%}
+  #oa-dashboard :is(#joint-study,#cover-study):lang(en) :is(th,td) {font-size:12px; padding-inline:1px}
+}
+@media (min-width:851px) and (max-width:1000px) {
+  #oa-dashboard #cover-study:lang(en) th:first-child {width:26%}
+  #oa-dashboard #cover-study:lang(en) :is(th,td) {padding-inline:3px; font-size:14px}
+}
 #oa-dashboard .folds {margin-top:20px; border-bottom:1px solid var(--line)}
 #oa-dashboard .fold {margin:0; padding:0; border-top:1px solid var(--line)}
 #oa-dashboard .fold > summary {
@@ -240,7 +279,6 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
 #oa-dashboard .fold[open] > summary::after {transform:rotate(225deg); margin-top:4px}
 #oa-dashboard .fold-body {padding:20px 0 24px}
 #oa-dashboard .fold-body > a[download] {display:block; width:fit-content; margin:0 0 12px auto}
-#oa-dashboard .fold-body p {max-width:none}
 #oa-dashboard .fold-body li {counter-increment:none; border:0}
 #oa-dashboard .fold-body li::before {content:none}
 #oa-dashboard .fold-body summary {margin:0; color:var(--ink); font-weight:500}

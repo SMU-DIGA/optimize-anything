@@ -36,7 +36,8 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .pitch .deck {max-width:31em;font-size:clamp(1rem,1.4vw,1.16rem);line-height:1.57;text-wrap:pretty}
 .pitch .deck {color:#425e59}
 :lang(zh-CN) .pitch p:not(.kicker) {line-height:1.78}
-.actions {margin:28px 0 0;gap:26px;flex-wrap:wrap}
+.actions {margin:28px 0 0;gap:14px 24px;flex-wrap:wrap}
+.actions .manuals {display:flex;flex-wrap:wrap;gap:10px clamp(12px,1.5vw,22px)}
 .actions .button {border-radius:8px;gap:16px;font-size:1rem;line-height:1.5;font-weight:620;padding:13px 23px}
 .actions .button:hover {color:white;background:#054738}
 .actions .button span {font-size:1.18rem;line-height:1}
@@ -61,7 +62,8 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story a.oa-row:hover {text-decoration:none}
 .progress-story a.oa-row:hover>:nth-child(2) {color:var(--accent)}
 .progress-story #next>a {display:inline-block;margin-top:12px}
-.progress-story .oa-foot a {white-space:normal}
+.oa-benchmarks #benchmarks>p+h3 {margin-top:1.25em}
+.oa-benchmarks #benchmarks>h3+p {margin-top:.35em}
 /* Cutoffs from the same archived runs. The radio controls work offline. */
 .oa-deadlines {display:grid; grid-template-columns:minmax(0,4fr) minmax(0,5fr); gap:5%; align-items:center; padding:24px 0 4px}
 .oa-budgets {display:flex; flex-wrap:wrap; gap:5px; margin-top:14px}
@@ -227,12 +229,12 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-plan {margin:26px 0 0; border-bottom:1px solid var(--rule)}
 .progress-story .oa-plan li {grid-template-columns:36px minmax(0,1fr) minmax(210px,24%); gap:12px 28px; align-items:start; padding:22px 0}
 .progress-story .oa-plan h3 {font-size:19px}
-.progress-story .oa-plan p {font-size:15.5px; margin-top:6px; max-width:68ch}
+.progress-story .oa-plan p {font-size:16px; margin-top:6px}
 .progress-story .oa-plan code {font:600 .92em var(--mono); color:var(--dark)}
 .progress-story .oa-goal b {display:block; font-size:clamp(22px,2.2vw,28px); line-height:1.25; letter-spacing:-.02em; color:var(--accent); white-space:nowrap}
-.progress-story .oa-goal small {display:block; margin-top:4px; font-size:14px; line-height:1.45; color:var(--soft)}
+.progress-story .oa-goal small {display:block; margin-top:4px; font-size:14px; line-height:1.45; color:var(--soft); text-wrap:pretty}
 @media (max-width:760px) {
-  .progress-story .oa-plan li {grid-template-columns:26px minmax(0,1fr); row-gap:12px}
+  .progress-story .oa-plan li {grid-template-columns:26px minmax(0,1fr); gap:12px}
   .progress-story .oa-plan .oa-goal {grid-column:2}
 }
 /* Goals, the improvement loop and the evaluation scorecard. */
@@ -256,8 +258,9 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-evaluate small {color:#94e8c3}
 .progress-story .oa-return {margin-top:16px; max-width:none; font-size:15px; color:var(--dark)}
 .progress-story .oa-return span {margin-right:8px; color:var(--accent); font-size:19px; font-weight:700; line-height:1}
-.progress-story .oa-grid-scroll {overflow-x:auto; margin-top:26px}
+.progress-story .oa-grid-scroll {container:scorecard / inline-size; overflow-x:auto; margin-top:26px}
 .progress-story .oa-scorecard {width:100%; min-width:1120px; border-collapse:collapse; table-layout:fixed; font-size:14px}
+.progress-story .oa-dimension {display:none}
 .progress-story .oa-scorecard caption {text-align:left; padding-bottom:14px; font-size:14px; color:var(--soft)}
 .progress-story .oa-scorecard thead td {width:21%; border-bottom:1px solid #93ada7}
 .progress-story .oa-scorecard thead th:first-of-type {width:102px}
@@ -286,18 +289,20 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-feedback h3 {padding-bottom:10px}
 .progress-story .oa-feedback-intro {grid-row:span 3}
 .progress-story .oa-feedback>div+div h3 {font-size:15px; color:var(--soft); border-bottom:1px solid #93ada7}
-.progress-story .oa-finding {display:grid; grid-template-columns:38px minmax(0,1fr); gap:5px 12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--rule)}
+.progress-story .oa-finding {display:grid; grid-template-columns:2.875rem minmax(0,1fr); gap:5px 12px; align-items:center; padding:11px 0; border-bottom:1px solid var(--rule)}
 .progress-story .oa-finding b {grid-row:1/3; text-align:right; font-size:21px; color:#994521}
 .progress-story .oa-finding em {grid-area:1/2; font-style:normal; font-size:14.5px; line-height:1.45}
 .progress-story .oa-finding span {grid-area:2/2; display:block; height:6px; border-radius:2px; background:#e4ece9; overflow:hidden}
 .progress-story .oa-finding span i {display:block; height:100%; background:#994521}
 .progress-story .oa-good :is(b,span i) {color:var(--accent)}
 .progress-story .oa-good span i {background:var(--accent)}
+@media (max-width:1100px) {
+  .progress-story .oa-loop {grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px}
+  .progress-story .oa-step:nth-child(2)::after {display:none}
+}
 @media (max-width:920px) {
   .progress-story .oa-goals {grid-template-columns:1fr; gap:22px}
   .progress-story .oa-goals .oa-now {padding-top:10px}
-  .progress-story .oa-loop {grid-template-columns:1fr 1fr}
-  .progress-story .oa-step:nth-child(2)::after {display:none}
   .progress-story .oa-feedback {grid-template-columns:1fr; gap:26px}
   .progress-story .oa-feedback-intro {grid-row:auto}
 }
@@ -305,10 +310,21 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .progress-story .oa-loop {grid-template-columns:1fr; gap:26px}
   .progress-story .oa-step:not(:last-child)::after {content:"↓"; display:block; right:auto; left:50%; top:auto; bottom:-25px; transform:translateX(-50%)}
 }
-@media (max-width:760px) {
-  .progress-story .oa-scorecard {min-width:960px; font-size:13.5px}
-  .progress-story .oa-scorecard thead td {width:128px}
-  .progress-story .oa-scorecard :is(thead td,tbody th) {position:sticky; left:0; background:#fff}
-  .progress-story .oa-scorecard tbody th {font-size:14.5px; padding-right:8px}
-  .progress-story .oa-scorecard tbody th small {display:none}
+/* Keep the same six rows and ten measures. On narrow screens repeat the
+   column labels inside each row, so the labels travel with the values. */
+@container scorecard (width < 1120px) {
+  .progress-story .oa-scorecard {display:block; min-width:0}
+  .progress-story .oa-scorecard :is(caption,tbody) {display:block}
+  .progress-story .oa-scorecard thead {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  .progress-story .oa-scorecard tbody tr {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); column-gap:18px; margin-bottom:18px}
+  .progress-story .oa-scorecard tbody th {grid-column:1/-1; padding:10px 12px; background:var(--light); border:0}
+  .progress-story .oa-scorecard tbody td {padding:10px 0; min-width:0}
+  .progress-story .oa-scorecard .oa-dimension {display:block; font-weight:600; line-height:1.35; text-wrap:pretty}
+  .progress-story .oa-scorecard td i {margin-top:8px}
+  @supports (grid-template-rows:subgrid) {
+    .progress-story .oa-scorecard tbody td {display:grid; grid-row:span 4; grid-template-rows:subgrid}
+  }
+}
+@container scorecard (width < 680px) {
+  .progress-story .oa-scorecard tbody tr {grid-template-columns:repeat(2,minmax(0,1fr))}
 }

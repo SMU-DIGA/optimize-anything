@@ -432,6 +432,11 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual((self.site / 'docs/scorecard/scorecard.json').read_bytes(),
                          (ROOT / 'docs/scorecard/scorecard.json').read_bytes())
         grid = content.split('id="scorecard"', 1)[1].split('</table>', 1)[0]
+        # The compact layout repeats each header next to its measurement.
+        headers = re.findall(r'<th scope="col">(.*?)</th>', grid)
+        labels = re.findall(r'<div class="oa-dimension" aria-hidden="true">(.*?)</div>', grid)
+        self.assertEqual(len(headers), len(card['dimensions']))
+        self.assertEqual(labels, headers * len(card['families']))
         states = re.findall(r'<td class="oa-(full|part|none|na)"', grid)
         self.assertEqual(card['dimensions'], ['panel', 'quality', 'proof', 'time', 'peers', 'unseen', 'diagnosis',
                                               'stability', 'soundness', 'scale'])

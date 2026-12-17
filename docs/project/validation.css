@@ -1,5 +1,4 @@
 /* Matched scaling curves. Keep every series and table accessible without JS. */
-#validation .section-heading .lede {max-width:55em}
 .sweep-caps,.sweep-plots {display:grid;gap:16px}
 .sweep-caps {grid-template-columns:repeat(3,minmax(0,1fr));margin:22px 0 14px}
 .sweep-caps a {text-decoration:none;display:block;padding:15px 18px;border-left:3px solid #3e907c;background:#eff7f3;color:var(--muted);line-height:1.45}
@@ -16,7 +15,6 @@
 .sweep-plots svg {display:block;width:100%;height:auto;overflow:visible}
 .sweep-plots text {fill:#475e59;font-size:13px;font-variant-numeric:tabular-nums}
 .sweep-view {padding:4px 0;min-width:0}
-.sweep-view>p {max-width:64em}
 .sweep-view details {margin:12px 0;padding:8px 0;border-width:1px 0;border-radius:0}
 .sweep-view summary {font-weight:550;color:var(--green)}
 .sweep-view table {font-variant-numeric:tabular-nums}
@@ -52,7 +50,7 @@
 .v5-result {scroll-margin-top:28px}
 .v10-followup {border-top:2px solid var(--line); margin-top:24px; padding:18px 0 0}
 .v10-followup h3 {font-size:1.3rem; margin:0 0 8px; line-height:1.35}
-.v5-result .lede {max-width:55em}
+.v5-result .lede {font-size:16px; text-wrap:pretty}
 .v5-pair {display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin:22px 0 18px}
 .v5-pair h3 {font-size:1.16rem;line-height:1.37;margin:0 0 10px}
 .v5-pair ul {list-style:none;padding:0;margin:10px 0 15px}

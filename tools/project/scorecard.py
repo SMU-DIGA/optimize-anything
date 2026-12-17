@@ -508,7 +508,7 @@ def render(lang, plan, data):
         ('soundness', t('Soundness', '可靠性'), t('claims passing replay', '通过独立复验的声明')),
         ('scale', t('Scale', '规模'), t('result on largest models', '最大一档题的成绩')),
     ]
-    titles = {key: title for key, title, _ in columns}
+    headers = {key: (title, caption) for key, title, caption in columns}
     words = {'full': t('complete', '完整'), 'part': t('partial', '部分'), 'none': t('not measured', '未测'),
              'n/a': t('does not apply', '不适用')}
     notes = {('lp', 'time'): '≤ 1 s', ('mip', 'time'): t('1% gap', '1% 差距'),
@@ -525,7 +525,8 @@ def render(lang, plan, data):
         state = entry['state']
         text = f'{entry["done"]} / {entry["total"]}' if entry['total'] else words[state] if state != 'full' else ''
         note = notes.get((key, dimension), '')
-        label = f'{names[key]} · {titles[dimension]} · {words[state]}'
+        title, caption = headers[dimension]
+        label = f'{names[key]} · {title} · {words[state]}'
         if text != words[state]:
             label += f' · {text} {note}'.rstrip()
         if note:
@@ -534,6 +535,7 @@ def render(lang, plan, data):
         if entry['total'] and dimension not in COVERAGE:
             meter = f'<u aria-hidden="true"><u style="width:{100 * entry["done"] / entry["total"]:.1f}%"></u></u>'
         return (f'<td class="oa-{state.replace("/", "")}" aria-label="{label}">'
+                f'<div class="oa-dimension" aria-hidden="true">{title}<small>{caption}</small></div>'
                 f'<i aria-hidden="true"></i><span>{text}</span>{meter}</td>')
 
     head = ''.join(f'<th scope="col">{title}<small>{caption}</small></th>' for _, title, caption in columns)
@@ -619,9 +621,12 @@ def render(lang, plan, data):
             f'{data["applicable"]} 格中，表列版本有 <strong>{data["full"]} 格数据完整</strong>，{data["part"]} 格只有部分数据，{data["none"]} 格未测。')}</p>
       <p>{t('Rounds 24–37 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. We score the 31 additional v38 MILPs separately.',
           '第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。')}
-        <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a>
-        <a href="#progress">{t('v39 compared default search with HiGHS on 42 MIPLIB models. v40 and RSI v41 each tested 20 different synthetic applications. The v41 search is optional. v42 tested stronger bounds on another 20 models. v43 tested branch-and-cut on 16 public OR-Library models. v53 tested optional adaptive search on 25 additional models. v54 tested 12 new knapsacks and v55 tested 12 more with ten resources.',
-           'v39 在 42 道 MIPLIB 题上对照默认搜索与 HiGHS。v40 和 RSI v41 分别测试了 20 道合成应用题，两组题目不同。v41 采用可选模式。v42 在另外 20 道新题上测试下界。v43 在 16 道 OR-Library 公开题上对比分支切割。v53 在另 25 道公开题上测试可选的自适应搜索。v54 另测 12 道多维背包题。v55 在 12 道新的十资源背包题上检验了分组剪枝。')} →</a></p>
+        <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a></p>
+      <p>{t('v39 compared default search with HiGHS on 42 MIPLIB models. v40–v42 each tested 20 different applications. '
+            'v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks.',
+            'v39 在 42 道 MIPLIB 题上与 HiGHS 对照。v40–v42 每轮测试 20 道不同的应用题。'
+            'v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。')}
+        <a href="#progress">{t('Results by round', '查看逐轮结果')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',
             f'粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，'
