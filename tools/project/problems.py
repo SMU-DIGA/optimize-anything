@@ -41,6 +41,6 @@ def families(lang):
           <span><strong>{title}</strong><small>{example}</small></span>
         </li>''' for key, title, example in groups)
     return f'''<section class="problem-list" id="problems" aria-labelledby="problems-title">
-      <h2 id="problems-title">{t('Problems we aim to solve', '我们希望覆盖的经典场景')}</h2>
+      <h2 id="problems-title">{t('Research scope · problems we aim to solve', '研究范围 · 我们希望覆盖的经典场景')}</h2>
       <ul>{items}</ul>
     </section>'''

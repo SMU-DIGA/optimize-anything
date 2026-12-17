@@ -30,10 +30,10 @@ def render(lang, progress, dashboard):
     latest = card['latest_round']
     lead = f'''<div class="progress-story oa-lead">
     {vision.render(lang, resource)}
-    {vision.solver_updates(lang, resource)}
+    {vision.solver_updates(lang, resource, latest)}
     {scorecard.render(lang, plan, card)}
   </div>'''
-    nav = [('vision', 'Use', '使用'), ('solver-updates', 'Updates', '更新'),
+    nav = [('vision', 'Use', '使用'), ('solver-updates', 'Improve', '共建'),
            ('scorecard', 'Scores', '评测'), ('benchmarks', 'Time', '时限'),
            ('progress', 'Rounds', '进展'), ('gap', 'Solvers', '对照'),
            ('next', 'Plan', '计划'), ('quickstart', 'Try it', '试用')]
@@ -50,9 +50,9 @@ def render(lang, progress, dashboard):
                     f'<text x="22" y="{219-48*i}">{i}</text>' for i in range(1, 5))
     money = t('Profit per day', '每日利润')
     label = t('Production plan', '每日生产计划')
-    title = t('Describe a problem. Check the answer.', '说出问题，核验答案')
-    description = t(f'From a spoken request to a mathematical model, solution and proof. Try an example, see {latest} RSI rounds and explore the plan for community contributions.',
-                    f'从口述需求到数学模型、方案和证明。试选项目组合，了解 {latest} 轮 RSI 实验和社区贡献计划。')
+    title = t('Describe a problem. Get an answer with proof.', '说出问题，答案自带证明')
+    description = t(f'Speak or type an optimization problem. It is modeled and solved for you, and the answer comes with a proof you can verify. For hard problems, the plan is to connect your own model, improve the algorithm with RSI and contribute it to the community. See {latest} RSI rounds.',
+                    f'用语音或文字描述优化问题，自动建模和求解，答案附带可复验的证明。遇到难题，计划支持接入自己的模型，用 RSI 改进算法并自愿贡献给社区。了解 {latest} 轮 RSI 实验。')
     locale = t('en', 'zh-CN')
     return f'''<!doctype html>
 <html lang="{locale}">
@@ -91,19 +91,21 @@ def render(lang, progress, dashboard):
     <div class="opening">
       <div class="pitch">
         <p class="kicker">{t('Research prototype', '优化助手 · 研究原型')}</p>
-        <h1>{t('Describe a problem.', '说出问题，')}<br><em>{t('Check the answer.', '核验答案。')}</em></h1>
-        <p class="deck">{t('Speak or type your request. Check the objective and constraints with the assistant. It selects a solver and explains the plan, what the evidence proves and what remains uncertain.',
-          '用语音或文字描述需求，和助手核对目标与约束。系统自动选择求解方法，告诉你怎么做、证据能保证什么、哪些地方还不确定。')}</p>
+        <h1>{t('Describe a problem.', '说出问题，')}<br><em>{t('Get an answer<br>with proof.', '答案自带证明。')}</em></h1>
+        <p class="deck">{t('Speak or type your request. You need no modeling skills and no solver to choose. Each answer comes with evidence you can verify yourself and states plainly what remains unproven. For a hard problem, connect your own model to improve the algorithm, then share it if you wish.',
+          '用语音或文字描述需求，不用懂建模，也不用选求解器。答案附带可以独立复验的证明，证明不了的地方会如实标明。遇到难题，接入你自己的模型改进算法，好的改进可以贡献给所有人。')}</p>
         <div class="actions">
           <a class="button primary" href="#vision">{t('Try an example', '试算一个问题')} <span aria-hidden="true">↓</span></a>
           <div class="manuals">
-            <a class="manual" href="#solver-updates">{t('How the solver changes', '求解器如何更新')} <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#solver-updates">{t('When a problem is hard', '难题如何改进算法')} <span aria-hidden="true">↓</span></a>
             <a class="manual" href="#gap">{t('HiGHS and COPT comparison', 'HiGHS 与 COPT 对照')} <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>
-      {problems.families(lang)}
+      {vision.demo(lang)}
     </div>
+    {vision.pillars(lang, resource)}
+    {problems.families(lang)}
   </div>
   <div class="content">
     {lead}

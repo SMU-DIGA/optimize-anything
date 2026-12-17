@@ -30,7 +30,9 @@ MEASURE = """() => {
     for (const el of document.querySelectorAll(
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
         '.oa-goals h3, .oa-goals p, .oa-step h3, .oa-plan h4, #project-choices label, #choice-result, ' +
-        '.oa-sources h3, .oa-sources p, .oa-sources a, .oa-plan-heading, .oa-return, ' +
+        '.oa-plan-heading, .oa-return, .oa-feeds, .oa-demo li > *, .oa-math code, .oa-group h3, .oa-group p, ' +
+        '.oa-group-head > *, .oa-status, .oa-release, .problem-list li span, .oa-guarantees li > *, ' +
+        '.oa-path h3, .oa-path p, .oa-invite > :not(.oa-line), .oa-choices span, .oa-line span, ' +
         '#mip-outcomes span, #mip-count, .mip-change > *, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
     )) {
         if (!el.offsetWidth) continue;

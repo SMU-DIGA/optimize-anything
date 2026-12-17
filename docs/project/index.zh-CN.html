@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Optimize Anything · 说出问题，核验答案</title>
-  <meta name="description" content="从口述需求到数学模型、方案和证明。试选项目组合，了解 57 轮 RSI 实验和社区贡献计划。">
-  <meta property="og:title" content="Optimize Anything · 说出问题，核验答案">
-  <meta property="og:description" content="从口述需求到数学模型、方案和证明。试选项目组合，了解 57 轮 RSI 实验和社区贡献计划。">
+  <title>Optimize Anything · 说出问题，答案自带证明</title>
+  <meta name="description" content="用语音或文字描述优化问题，自动建模和求解，答案附带可复验的证明。遇到难题，计划支持接入自己的模型，用 RSI 改进算法并自愿贡献给社区。了解 57 轮 RSI 实验。">
+  <meta property="og:title" content="Optimize Anything · 说出问题，答案自带证明">
+  <meta property="og:description" content="用语音或文字描述优化问题，自动建模和求解，答案附带可复验的证明。遇到难题，计划支持接入自己的模型，用 RSI 改进算法并自愿贡献给社区。了解 57 轮 RSI 实验。">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -24,7 +24,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="章节导航"><a href="#vision">使用</a><a href="#solver-updates">更新</a><a href="#scorecard">评测</a><a href="#benchmarks">时限</a><a href="#progress">进展</a><a href="#gap">对照</a><a href="#next">计划</a><a href="#quickstart">试用</a></nav>
+    <nav id="sections" aria-label="章节导航"><a href="#vision">使用</a><a href="#solver-updates">共建</a><a href="#scorecard">评测</a><a href="#benchmarks">时限</a><a href="#progress">进展</a><a href="#gap">对照</a><a href="#next">计划</a><a href="#quickstart">试用</a></nav>
     <div class="language" role="group" aria-label="语言"><a lang="en" hreflang="en" href="index.html">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html" aria-current="page">中文</a></div>
     <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
@@ -35,18 +35,69 @@
     <div class="opening">
       <div class="pitch">
         <p class="kicker">优化助手 · 研究原型</p>
-        <h1>说出问题，<br><em>核验答案。</em></h1>
-        <p class="deck">用语音或文字描述需求，和助手核对目标与约束。系统自动选择求解方法，告诉你怎么做、证据能保证什么、哪些地方还不确定。</p>
+        <h1>说出问题，<br><em>答案自带证明。</em></h1>
+        <p class="deck">用语音或文字描述需求，不用懂建模，也不用选求解器。答案附带可以独立复验的证明，证明不了的地方会如实标明。遇到难题，接入你自己的模型改进算法，好的改进可以贡献给所有人。</p>
         <div class="actions">
           <a class="button primary" href="#vision">试算一个问题 <span aria-hidden="true">↓</span></a>
           <div class="manuals">
-            <a class="manual" href="#solver-updates">求解器如何更新 <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#solver-updates">难题如何改进算法 <span aria-hidden="true">↓</span></a>
             <a class="manual" href="#gap">HiGHS 与 COPT 对照 <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>
-      <section class="problem-list" id="problems" aria-labelledby="problems-title">
-      <h2 id="problems-title">我们希望覆盖的经典场景</h2>
+      <figure class="oa-demo" id="demo" aria-labelledby="demo-title">
+      <figcaption id="demo-title">示例 · 从一句话到一份证明</figcaption>
+      <ol>
+        <li class="oa-say">
+          <span class="oa-tag"><svg aria-hidden="true" viewBox="0 0 32 32" width="17" height="17"><rect x="12" y="3.5" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4.5M11 28.5h10"/></svg>你说
+            <svg class="oa-wave" aria-hidden="true" viewBox="0 0 42 14" width="42" height="14"><rect x="0" y="5" width="2" height="4" rx="1"/><rect x="4" y="2.5" width="2" height="9" rx="1"/><rect x="8" y="0.5" width="2" height="13" rx="1"/><rect x="12" y="3.5" width="2" height="7" rx="1"/><rect x="16" y="1.5" width="2" height="11" rx="1"/><rect x="20" y="4.5" width="2" height="5" rx="1"/><rect x="24" y="1" width="2" height="12" rx="1"/><rect x="28" y="3" width="2" height="8" rx="1"/><rect x="32" y="5.5" width="2" height="3" rx="1"/><rect x="36" y="2" width="2" height="10" rx="1"/><rect x="40" y="4" width="2" height="6" rx="1"/></svg></span>
+          <p>“我有 5 万元。A、B、C 三个项目要花 2、3、4 万元，收益 6、10、12 万元。怎么选收益最高？”</p>
+        </li>
+        <li class="oa-model">
+          <span class="oa-tag">助手整理成数学模型，由你确认</span>
+          <div class="oa-math">
+            <span>最大化</span><code>6a + 10b + 12c</code>
+            <span>满足</span><code>2a + 3b + 4c ≤ 5</code>
+            <span></span><code>a, b, c ∈ {0, 1}</code>
+          </div>
+          <small>识别为背包问题，自动选择算法，无需指定求解器</small>
+        </li>
+        <li class="oa-answer">
+          <span class="oa-tag">方案和证明</span>
+          <strong>选 A 和 B · 收益 16 万元</strong>
+          <p><b>已证明最优</b><code>任何组合 ≤ 3 × 5 + 1 = 16</code></p>
+          <small>证书可在另一台机器上离线复验，无需重跑搜索</small>
+        </li>
+      </ol>
+    </figure>
+    </div>
+    <div class="oa-pillars" id="features"><div class="oa-group oa-group-use">
+        <div class="oa-group-head"><h2>日常使用</h2><a href="#vision">看完整示例 <span aria-hidden="true">↓</span></a></div>
+        <ul><li id="feature-speak">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><rect x="12" y="3.5" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4.5M11 28.5h10"/></svg>
+          <h3>说出来就能建模</h3><p>语音或文字都可以。助手追问缺失的条件，把你的话整理成目标、变量和约束，由你确认。</p><span class="oa-status oa-draft">已有原型</span>
+        </li><li id="feature-route">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M7 16h21M12 16c6 0 5-9 11-9h5M12 16c6 0 5 9 11 9h5"/>
+        <circle cx="5" cy="16" r="2.5" class="dot"/></svg>
+          <h3>不用选求解器</h3><p>系统识别问题结构，自动选择算法。线性、整数和组合问题走同一个入口。</p><span class="oa-status oa-ready">已可用 · 规模有限</span>
+        </li><li id="feature-proof">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M16 3l11 4v8c0 7-4.5 11.5-11 14C9.5 26.5 5 22 5 15V7Z"/><path d="M11 15.5l4 4 6.5-8" class="mark"/></svg>
+          <h3>答案附带证明</h3><p>证明最优，或给出差距上限。组合优化的目标同样是至少给出有理论保证的质量界。证书可以独立复验。</p><span class="oa-status oa-ready">已可用 · 规模有限</span>
+        </li></ul>
+      </div><div class="oa-group oa-group-improve">
+        <div class="oa-group-head"><h2>遇到难题</h2><a href="#solver-updates">看改进流程 <span aria-hidden="true">↓</span></a></div>
+        <ul><li id="feature-loop">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M26.5 16a10.5 10.5 0 1 1-3.2-7.5M27 4v5.5h-5.5"/><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
+          <h3>接入自己的模型，改进算法</h3><p>接上你自己的模型，运行递归自我改进（RSI）。它为你的难题提出新算法和证明，由固定的检查器验收。</p><span class="oa-status oa-planned">规划中</span>
+        </li><li id="feature-merge">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M8 10v12M24 15c0 6-16 1-16 7"/>
+        <circle cx="8" cy="7" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="8" cy="25" r="3" class="dot"/></svg>
+          <h3>好算法，社区共享</h3><p>新算法确实更好时，系统会问你是否愿意贡献。同意后进入开发版，由维护者决定是否合入稳定版。</p><span class="oa-status oa-planned">规划中</span>
+        </li></ul>
+      </div></div>
+    <p class="oa-release">求解器和 RSI 工具计划配套发布，两者可以单独使用。今天可以试用<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#首次运行">命令行原型</a>。</p>
+    <section class="problem-list" id="problems" aria-labelledby="problems-title">
+      <h2 id="problems-title">研究范围 · 我们希望覆盖的经典场景</h2>
       <ul><li id="family-linear">
           <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
         <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
@@ -80,7 +131,6 @@
           <span><strong>黑盒优化</strong><small>仿真调参</small></span>
         </li></ul>
     </section>
-    </div>
   </div>
   <div class="content">
     <div class="progress-story oa-lead">
@@ -100,28 +150,39 @@
           <strong>C</strong> 花费 4 · 收益 12</label></div>
         <output id="choice-result" aria-live="polite">花费 5 万元 · 收益 16 万元 · 已证明最优</output>
       </fieldset>
-      <p class="oa-foot">证明适用于你确认的模型。无法证明最优时，目标是给出剩余改进空间的上限。只有可行解时，差距仍未知。
+      <div class="oa-guarantees" id="guarantees">
+        <h3>每个答案都写明证明到了哪一步</h3>
+        <p>组合优化也不例外。目标是证明最优，至少给出有理论保证、可以核验的质量界。</p>
+        <ul><li class="oa-g-optimal"><b>已证明最优</b><p>方案达到经过核验的界，不存在更好的方案。</p><small>项目组合 · 收益 16 = 上界 16</small></li><li class="oa-g-gap"><b>已证差距上限</b><p>还没证明最优，但知道最多还能改进多少。</p><small>路线长 105 公里 · 任何合法路线至少 100 公里 · 最多再省 5 公里</small></li><li class="oa-g-infeasible"><b>已证明无解</b><p>证据排除了所有可能，说明条件互相矛盾。</p><small>超时不能推出无解</small></li><li class="oa-g-open"><b>仅可行或无结论</b><p>只确认方案满足条件，或没有任何可靠结论。</p><small>如实标明，不当作最优</small></li></ul>
+      </div>
+      <p class="oa-foot">证明适用于你确认的模型，不保证实际收益符合预测。若使用有理论保证的近似算法，要列出定理和适用前提，并核实本题满足这些前提。
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.md">证明覆盖哪些范围？ ↗</a></p>
     </section>
     <section id="solver-updates" aria-labelledby="solver-updates-title">
-      <span class="oa-index">01B / 求解器研发</span>
-      <h2 id="solver-updates-title">求解器如何更新？</h2>
-      <p>团队通过独立的递归自我改进（RSI）实验开发候选算法。日常求解不会启动实验，也不会把你的问题发到社区。</p>
-      <div class="oa-sources">
-        <article id="team-research">
-          <h3>来源一 · 团队研发</h3>
-          <p>团队从公开基准中找出超时、缺解或证明薄弱的问题。每轮提出算法和证明，复现实验，再用失败案例指导下一轮。</p>
-          <a href="#progress">查看逐轮实验 ↓</a>
-        </article>
-        <article id="private-experiments">
-          <h3>来源二 · 自愿贡献（规划中）</h3>
-          <p>用户可选择接入自己的 GPT 或 RM 做私人实验。改进能复现后，系统才会询问是否贡献。默认仅自己使用，只有明确授权的代码和证据才会公开。</p>
-          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#难题如何推动社区改进">查看贡献邀请示例 ↗</a>
-        </article>
+      <span class="oa-index">01B / 难题与社区共建</span>
+      <h2 id="solver-updates-title">遇到难题？接入自己的模型，改进算法</h2>
+      <p>递归自我改进（RSI）让模型针对难题提出新算法和证明，再由固定的检查器验收。实验需要单独启动。日常求解不会启动实验，也不会把你的问题发到社区。</p>
+      <div class="oa-hard" id="private-experiments">
+        <div>
+          <ol class="oa-path"><li><h3>接入自己的 GPT 或 RM</h3><p>从一道难题开始，设定目标和调用预算。发给模型服务的数据由你逐项授权。</p></li><li><h3>RSI 提出并检验新算法</h3><p>候选算法和原版在相同预算下对照，独立检查器核验每个结果。实验失败或取消，原来的稳定版不受影响。</p></li><li><h3>确认更好，才问你是否贡献</h3><p>默认仅自己使用。同意后只提交你预览过的代码、适用条件和证明，不包含业务数据、录音和对话。</p></li></ol>
+          <p class="oa-now"><span>规划中</span>还不能从会话启动私人实验。
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#难题如何推动社区改进">查看完整示例 ↗</a></p>
+        </div>
+        <figure class="oa-invite" aria-labelledby="invite-caption">
+          <span class="oa-invite-tag">私人实验 · 改进已复现</span>
+          <strong>每趟少走 3 公里，最多还能缩短 2 公里。</strong>
+          <div class="oa-line" role="img" aria-label="已证下界 100 公里，新算法 102 公里，原算法 105 公里"><i></i><span class="oa-at-bound"><b>100</b><small>已证下界</small></span><span class="oa-at-new"><b>102</b><small>新算法</small></span><span class="oa-at-old"><b>105</b><small>原算法</small></span></div>
+          <p>效果已在你的问题上复现，对其他配送问题的效果还未知。</p>
+          <p class="oa-ask">愿意把这个算法贡献给社区吗？</p>
+          <div class="oa-choices"><span>仅自己使用</span><span>预览贡献内容</span></div>
+          <figcaption id="invite-caption">规划中的邀请示意。拒绝、不回答或只看预览，都不会提交任何内容。</figcaption>
+        </figure>
       </div>
       <div class="oa-loop-frame">
-        <h3 id="loop-title">发布计划 · 候选算法怎样到达用户手中</h3>
-        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-dev" role="listitem"><small>1</small><h3>开发版试验</h3><p>固定候选代码和原版，在相同预算下对照。只有主动试用的人才会运行开发版候选。</p></div><div class="oa-step oa-check" role="listitem"><small>2</small><h3>独立验收</h3><p>检查算法证明，独立复验逐题证书。跑完受影响的全量基准，列出退步，另测未见题。</p></div><div class="oa-step oa-stable" role="listitem"><small>3</small><h3>维护者决定是否发布</h3><p>维护者可以拒绝、要求修改或批准合入。获批算法编入新的稳定版，验证安装包后发布。</p></div><div class="oa-step oa-install" role="listitem"><small>4</small><h3>用户选择升级</h3><p>安装新版本后，后续求解才会用到新算法。未升级的用户继续使用原版，旧证书仍对应原题。</p></div></div>
+        <h3 id="loop-title">社区共建：贡献怎样进入所有人的稳定版</h3>
+        <p class="oa-feeds" id="team-research">开发版候选有两个来源。团队用同一套 RSI 在公开基准上持续研发，已进行到第 57 轮。用户自愿贡献的入口仍在规划中。
+          <a href="#progress">查看逐轮实验 ↓</a></p>
+        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-dev" role="listitem"><small>1</small><h3>进入开发版</h3><p>团队提出的算法和用户授权的贡献，都先成为开发版候选。固定候选代码和原版，在相同预算下对照。只有主动试用的人才会运行它。</p></div><div class="oa-step oa-check" role="listitem"><small>2</small><h3>独立验收</h3><p>检查算法证明，独立复验逐题证书。跑完受影响的全量基准，列出退步，另测未见题。</p></div><div class="oa-step oa-stable" role="listitem"><small>3</small><h3>维护者决定是否合入稳定版</h3><p>维护者可以拒绝、要求修改或批准合入。获批算法编入新的稳定版，验证安装包后发布。</p></div><div class="oa-step oa-install" role="listitem"><small>4</small><h3>用户选择升级</h3><p>安装新版本后，后续求解才会用到新算法。未升级的用户继续使用原版，旧证书仍对应原题。</p></div></div>
         <p class="oa-return">目前 <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi.md#内部研发运行一次小规模实验">RSI 从源码运行</a>，源码用户通过<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#安装">重新构建或安装</a>升级。求解器与可选 RSI 工具的配套发布仍在规划中。<a href="#next">查看里程碑 ↓</a></p>
       </div>
     </section>

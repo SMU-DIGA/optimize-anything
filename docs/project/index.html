@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Optimize Anything · Describe a problem. Check the answer.</title>
-  <meta name="description" content="From a spoken request to a mathematical model, solution and proof. Try an example, see 57 RSI rounds and explore the plan for community contributions.">
-  <meta property="og:title" content="Optimize Anything · Describe a problem. Check the answer.">
-  <meta property="og:description" content="From a spoken request to a mathematical model, solution and proof. Try an example, see 57 RSI rounds and explore the plan for community contributions.">
+  <title>Optimize Anything · Describe a problem. Get an answer with proof.</title>
+  <meta name="description" content="Speak or type an optimization problem. It is modeled and solved for you, and the answer comes with a proof you can verify. For hard problems, the plan is to connect your own model, improve the algorithm with RSI and contribute it to the community. See 57 RSI rounds.">
+  <meta property="og:title" content="Optimize Anything · Describe a problem. Get an answer with proof.">
+  <meta property="og:description" content="Speak or type an optimization problem. It is modeled and solved for you, and the answer comes with a proof you can verify. For hard problems, the plan is to connect your own model, improve the algorithm with RSI and contribute it to the community. See 57 RSI rounds.">
   <meta property="og:type" content="website">
   <meta name="theme-color" content="#103d36">
   <link rel="alternate" hreflang="en" href="index.html">
@@ -24,7 +24,7 @@
 <header class="mast">
   <div class="mast-inner">
     <a class="wordmark" href="#main"><img width="34" height="34" alt="" src="mark.svg">Optimize Anything</a>
-    <nav id="sections" aria-label="On this page"><a href="#vision">Use</a><a href="#solver-updates">Updates</a><a href="#scorecard">Scores</a><a href="#benchmarks">Time</a><a href="#progress">Rounds</a><a href="#gap">Solvers</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
+    <nav id="sections" aria-label="On this page"><a href="#vision">Use</a><a href="#solver-updates">Improve</a><a href="#scorecard">Scores</a><a href="#benchmarks">Time</a><a href="#progress">Rounds</a><a href="#gap">Solvers</a><a href="#next">Plan</a><a href="#quickstart">Try it</a></nav>
     <div class="language" role="group" aria-label="Language"><a lang="en" hreflang="en" href="index.html" aria-current="page">English</a><a lang="zh-CN" hreflang="zh-CN" href="index.zh-CN.html">中文</a></div>
     <a class="repo" href="https://github.com/SMU-DIGA/optimize-anything" aria-label="GitHub"><span>GitHub</span><span aria-hidden="true">↗</span></a>
   </div>
@@ -35,18 +35,69 @@
     <div class="opening">
       <div class="pitch">
         <p class="kicker">Research prototype</p>
-        <h1>Describe a problem.<br><em>Check the answer.</em></h1>
-        <p class="deck">Speak or type your request. Check the objective and constraints with the assistant. It selects a solver and explains the plan, what the evidence proves and what remains uncertain.</p>
+        <h1>Describe a problem.<br><em>Get an answer<br>with proof.</em></h1>
+        <p class="deck">Speak or type your request. You need no modeling skills and no solver to choose. Each answer comes with evidence you can verify yourself and states plainly what remains unproven. For a hard problem, connect your own model to improve the algorithm, then share it if you wish.</p>
         <div class="actions">
           <a class="button primary" href="#vision">Try an example <span aria-hidden="true">↓</span></a>
           <div class="manuals">
-            <a class="manual" href="#solver-updates">How the solver changes <span aria-hidden="true">↓</span></a>
+            <a class="manual" href="#solver-updates">When a problem is hard <span aria-hidden="true">↓</span></a>
             <a class="manual" href="#gap">HiGHS and COPT comparison <span aria-hidden="true">↓</span></a>
           </div>
         </div>
       </div>
-      <section class="problem-list" id="problems" aria-labelledby="problems-title">
-      <h2 id="problems-title">Problems we aim to solve</h2>
+      <figure class="oa-demo" id="demo" aria-labelledby="demo-title">
+      <figcaption id="demo-title">Example · from one sentence to a proof</figcaption>
+      <ol>
+        <li class="oa-say">
+          <span class="oa-tag"><svg aria-hidden="true" viewBox="0 0 32 32" width="17" height="17"><rect x="12" y="3.5" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4.5M11 28.5h10"/></svg>You say
+            <svg class="oa-wave" aria-hidden="true" viewBox="0 0 42 14" width="42" height="14"><rect x="0" y="5" width="2" height="4" rx="1"/><rect x="4" y="2.5" width="2" height="9" rx="1"/><rect x="8" y="0.5" width="2" height="13" rx="1"/><rect x="12" y="3.5" width="2" height="7" rx="1"/><rect x="16" y="1.5" width="2" height="11" rx="1"/><rect x="20" y="4.5" width="2" height="5" rx="1"/><rect x="24" y="1" width="2" height="12" rx="1"/><rect x="28" y="3" width="2" height="8" rx="1"/><rect x="32" y="5.5" width="2" height="3" rx="1"/><rect x="36" y="2" width="2" height="10" rx="1"/><rect x="40" y="4" width="2" height="6" rx="1"/></svg></span>
+          <p>“I have a budget of 5. A, B and C cost 2, 3 and 4. They return 6, 10 and 12. Which should I fund?”</p>
+        </li>
+        <li class="oa-model">
+          <span class="oa-tag">The assistant drafts the model. You confirm it.</span>
+          <div class="oa-math">
+            <span>maximize</span><code>6a + 10b + 12c</code>
+            <span>subject to</span><code>2a + 3b + 4c ≤ 5</code>
+            <span></span><code>a, b, c ∈ {0, 1}</code>
+          </div>
+          <small>Recognized as a knapsack problem. The algorithm is chosen for you.</small>
+        </li>
+        <li class="oa-answer">
+          <span class="oa-tag">Plan and proof</span>
+          <strong>Fund A and B · Return 16</strong>
+          <p><b>Proven optimal</b><code>any selection ≤ 3 × 5 + 1 = 16</code></p>
+          <small>Anyone can verify the certificate offline, without repeating the search.</small>
+        </li>
+      </ol>
+    </figure>
+    </div>
+    <div class="oa-pillars" id="features"><div class="oa-group oa-group-use">
+        <div class="oa-group-head"><h2>Everyday use</h2><a href="#vision">Walk through an example <span aria-hidden="true">↓</span></a></div>
+        <ul><li id="feature-speak">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><rect x="12" y="3.5" width="8" height="15" rx="4"/><path d="M7 15a9 9 0 0 0 18 0M16 24v4.5M11 28.5h10"/></svg>
+          <h3>Say it. Get a model.</h3><p>Speak or type. The assistant asks about missing conditions and turns your words into an objective, variables and constraints for you to confirm.</p><span class="oa-status oa-draft">Prototype</span>
+        </li><li id="feature-route">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M7 16h21M12 16c6 0 5-9 11-9h5M12 16c6 0 5 9 11 9h5"/>
+        <circle cx="5" cy="16" r="2.5" class="dot"/></svg>
+          <h3>No solver to choose</h3><p>The system recognizes the structure and picks the algorithm. Linear, integer and combinatorial problems share one entry point.</p><span class="oa-status oa-ready">Available · small scale</span>
+        </li><li id="feature-proof">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M16 3l11 4v8c0 7-4.5 11.5-11 14C9.5 26.5 5 22 5 15V7Z"/><path d="M11 15.5l4 4 6.5-8" class="mark"/></svg>
+          <h3>Answers come with proof</h3><p>A proof of optimality, or a bound on the remaining gap. Combinatorial problems aim for at least a guarantee backed by theory. Anyone can verify the certificate.</p><span class="oa-status oa-ready">Available · small scale</span>
+        </li></ul>
+      </div><div class="oa-group oa-group-improve">
+        <div class="oa-group-head"><h2>When a problem is hard</h2><a href="#solver-updates">See how it works <span aria-hidden="true">↓</span></a></div>
+        <ul><li id="feature-loop">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M26.5 16a10.5 10.5 0 1 1-3.2-7.5M27 4v5.5h-5.5"/><circle cx="16" cy="16" r="2.5" class="dot"/></svg>
+          <h3>Bring your own model</h3><p>Connect your own model and run recursive self-improvement (RSI). It proposes new algorithms and proofs for your problem. A fixed checker judges them.</p><span class="oa-status oa-planned">Planned</span>
+        </li><li id="feature-merge">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="30" height="30"><path d="M8 10v12M24 15c0 6-16 1-16 7"/>
+        <circle cx="8" cy="7" r="3"/><circle cx="24" cy="12" r="3"/><circle cx="8" cy="25" r="3" class="dot"/></svg>
+          <h3>Better algorithms are shared</h3><p>When a new algorithm is verifiably better, you are asked whether to contribute it. With your consent it enters the development version. Maintainers decide what reaches stable.</p><span class="oa-status oa-planned">Planned</span>
+        </li></ul>
+      </div></div>
+    <p class="oa-release">The solver and the RSI tools are planned to ship together. Each works on its own. Today you can try the <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#first-run">command-line prototype</a>.</p>
+    <section class="problem-list" id="problems" aria-labelledby="problems-title">
+      <h2 id="problems-title">Research scope · problems we aim to solve</h2>
       <ul><li id="family-linear">
           <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32"><path d="M4 4v24h25M2 14l25 13M9 3l16 26"/>
         <path d="M4 28V15l13 7 3 6Z" fill="currentColor" fill-opacity=".24" stroke="none"/>
@@ -80,7 +131,6 @@
           <span><strong>Black-box optimization</strong><small>Simulation tuning</small></span>
         </li></ul>
     </section>
-    </div>
   </div>
   <div class="content">
     <div class="progress-story oa-lead">
@@ -100,28 +150,39 @@
           <strong>C</strong> Cost 4 · Return 12</label></div>
         <output id="choice-result" aria-live="polite">Cost 5 · Return 16 · Proven optimal</output>
       </fieldset>
-      <p class="oa-foot">A proof applies to the confirmed model. If an optimum is out of reach, the goal is to bound the remaining improvement. A feasible solution alone leaves the gap unknown.
+      <div class="oa-guarantees" id="guarantees">
+        <h3>Every answer states how much has been proven</h3>
+        <p>Combinatorial problems are no exception. The goal is a proof of optimality, or at least a quality guarantee that is backed by theory and can be verified.</p>
+        <ul><li class="oa-g-optimal"><b>Proven optimal</b><p>The plan reaches a verified bound. Nothing better exists.</p><small>Project choice · return 16 = upper bound 16</small></li><li class="oa-g-gap"><b>Proven gap</b><p>Not yet proven optimal, but the remaining improvement is bounded.</p><small>A 105 km route · every valid route is at least 100 km · at most 5 km left to save</small></li><li class="oa-g-infeasible"><b>Proven infeasible</b><p>The evidence rules out every possibility. The requirements contradict each other.</p><small>A timeout never implies infeasibility</small></li><li class="oa-g-open"><b>Feasible only, or no claim</b><p>Only feasibility is confirmed, or nothing reliable is known.</p><small>Labeled as such and never presented as optimal</small></li></ul>
+      </div>
+      <p class="oa-foot">A proof applies to the confirmed model. It cannot promise that real returns match the forecast. An approximation algorithm must state its theorem and assumptions, and the problem must be shown to meet them.
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.en.md">What do the proofs cover? ↗</a></p>
     </section>
     <section id="solver-updates" aria-labelledby="solver-updates-title">
-      <span class="oa-index">01B / Solver development</span>
-      <h2 id="solver-updates-title">How does the solver change?</h2>
-      <p>Recursive self-improvement (RSI) runs separately. Its experiments produce candidate algorithms. Solving a problem never starts an experiment or submits it to the community.</p>
-      <div class="oa-sources">
-        <article id="team-research">
-          <h3>Project research</h3>
-          <p>The team studies timeouts, missing solutions and weak proofs in public benchmarks. It proposes improvements, tests them and uses the failures to guide the next round.</p>
-          <a href="#progress">See the research rounds ↓</a>
-        </article>
-        <article id="private-experiments">
-          <h3>Optional community contributions · Planned</h3>
-          <p>Volunteers could connect a GPT or RM for a private experiment. After a reproducible gain, they could keep it private or preview a contribution. Only explicitly approved code and evidence would be shared.</p>
-          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#how-a-hard-problem-can-improve-the-shared-solver">See a sample invitation ↗</a>
-        </article>
+      <span class="oa-index">01B / Hard problems and community</span>
+      <h2 id="solver-updates-title">Hard problem? Connect your own model and improve the algorithm.</h2>
+      <p>Recursive self-improvement (RSI) lets a model propose new algorithms and proofs for a hard problem. A fixed checker judges them. Experiments start separately. Solving a problem never starts one or submits anything to the community.</p>
+      <div class="oa-hard" id="private-experiments">
+        <div>
+          <ol class="oa-path"><li><h3>Connect your own GPT or RM</h3><p>Start from one hard problem. Set a goal and a spending limit. You approve each piece of data sent to the model service.</p></li><li><h3>RSI proposes and tests new algorithms</h3><p>Each candidate runs against the original solver under the same limits. An independent checker verifies every result. A failed or cancelled experiment leaves the stable solver untouched.</p></li><li><h3>A confirmed gain prompts one question</h3><p>Private use is the default. If you agree, only the code, conditions and proofs you previewed are submitted. Business data, recordings and conversations stay out.</p></li></ol>
+          <p class="oa-now"><span>Planned</span>Private experiments cannot be started from a session yet.
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#how-a-hard-problem-can-improve-the-shared-solver">Read the full example ↗</a></p>
+        </div>
+        <figure class="oa-invite" aria-labelledby="invite-caption">
+          <span class="oa-invite-tag">Private experiment · gain reproduced</span>
+          <strong>3 km shorter per trip. At most 2 km left to save.</strong>
+          <div class="oa-line" role="img" aria-label="Proven lower bound 100 km, new algorithm 102 km, original algorithm 105 km"><i></i><span class="oa-at-bound"><b>100</b><small>Proven bound</small></span><span class="oa-at-new"><b>102</b><small>New</small></span><span class="oa-at-old"><b>105</b><small>Before</small></span></div>
+          <p>Reproduced on your problem. The effect on other delivery problems is unknown.</p>
+          <p class="oa-ask">Would you like to contribute this algorithm to the community?</p>
+          <div class="oa-choices"><span>Keep it private</span><span>Preview the contribution</span></div>
+          <figcaption id="invite-caption">Mock-up of the planned invitation. Declining, not answering or only previewing submits nothing.</figcaption>
+        </figure>
       </div>
       <div class="oa-loop-frame">
-        <h3 id="loop-title">Planned path from candidate to installed version</h3>
-        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-dev" role="listitem"><small>1</small><h3>Development</h3><p>Freeze each candidate and the original solver. Compare both under the same limits. Only developers testing the candidate run it.</p></div><div class="oa-step oa-check" role="listitem"><small>2</small><h3>Independent checks</h3><p>Review the algorithm proof and replay individual certificates. Run each affected benchmark in full. Report regressions and test unseen cases separately.</p></div><div class="oa-step oa-stable" role="listitem"><small>3</small><h3>Maintainer decision</h3><p>Maintainers may decline, request changes or merge. They build and test the stable package before release.</p></div><div class="oa-step oa-install" role="listitem"><small>4</small><h3>User upgrade</h3><p>Install the new version to use the change. Existing installations keep working. Saved proofs still refer to the original problems.</p></div></div>
+        <h3 id="loop-title">Community pipeline: how a contribution reaches the stable version</h3>
+        <p class="oa-feeds" id="team-research">Candidates come from two sources. The team runs the same RSI process on public benchmarks and has reached round 57. Voluntary user contributions are planned.
+          <a href="#progress">See the research rounds ↓</a></p>
+        <div class="oa-loop" role="list" aria-labelledby="loop-title"><div class="oa-step oa-dev" role="listitem"><small>1</small><h3>Development version</h3><p>Team proposals and approved contributions first become development candidates. Each is frozen and compared with the original solver under the same limits. Only people who opt in run it.</p></div><div class="oa-step oa-check" role="listitem"><small>2</small><h3>Independent checks</h3><p>Review the algorithm proof and replay individual certificates. Run each affected benchmark in full. Report regressions and test unseen cases separately.</p></div><div class="oa-step oa-stable" role="listitem"><small>3</small><h3>Maintainers decide</h3><p>Maintainers may decline, request changes or merge. They build and test the stable package before release.</p></div><div class="oa-step oa-install" role="listitem"><small>4</small><h3>Users upgrade</h3><p>Install the new version to use the change. Existing installations keep working. Saved proofs still refer to the original problems.</p></div></div>
         <p class="oa-return">Today, <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi.en.md#run-a-small-experiment">RSI runs from source</a>. Source users <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#installation">rebuild or reinstall</a> to upgrade. A joint release of the solver and optional RSI tools is planned. <a href="#next">Milestones ↓</a></p>
       </div>
     </section>

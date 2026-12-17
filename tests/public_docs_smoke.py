@@ -658,8 +658,22 @@ class PublicDocs(unittest.TestCase):
         vision = content.split('id="vision"', 1)[1].split('</section>', 1)[0]
         self.assertIn('3 × 5 + 1 = 16', vision)
         self.assertIn('choice-result', Page(vision).ids)
+        self.assertEqual(re.findall(r'<li class="oa-g-(\w+)">', vision), ['optimal', 'gap', 'infeasible', 'open'])
+        # The opening shows the same knapsack and names what already works.
+        cover = content.split('class="cover"', 1)[1].split('id="vision"', 1)[0]
+        demo = cover.split('id="demo"', 1)[1].split('</figure>', 1)[0]
+        for token in ('6a + 10b + 12c', '2a + 3b + 4c ≤ 5', '3 × 5 + 1 = 16'):
+            self.assertIn(token, demo)
+        self.assertEqual(re.findall(r'<li id="feature-(\w+)">.*?class="oa-status oa-(\w+)"', cover, re.S),
+                         [('speak', 'draft'), ('route', 'ready'), ('proof', 'ready'),
+                          ('loop', 'planned'), ('merge', 'planned')])
+        self.assertLess(cover.index('id="features"'), cover.index('id="problems"'))
         updates = content.split('id="solver-updates"', 1)[1].split('</section>', 1)[0]
         self.assertTrue({'team-research', 'private-experiments'} <= Page(updates).ids)
+        # The mock invitation keeps private use first and submits nothing by itself.
+        invite = updates.split('class="oa-invite"', 1)[1].split('</figure>', 1)[0]
+        self.assertEqual(len(re.findall(r'<span>[^<]+</span>', invite.split('class="oa-choices"', 1)[1])), 2)
+        self.assertNotRegex(invite, r'<(?:button|a|input|form)\b')
         for token in ('GPT', 'RM', 'RSI'):
             self.assertNotIn(token, vision)
             self.assertIn(token, updates)
