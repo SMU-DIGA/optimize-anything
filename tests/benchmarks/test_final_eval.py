@@ -107,7 +107,8 @@ class FinalEval(unittest.TestCase):
             collect.side_effect = lambda *args: self.output.mkdir(parents=True)
             self.assertEqual(self.invoke(*args), summary)
             sources.assert_called_once_with('lp')
-            collect.assert_called_once_with('lp', c.catalog('lp'), [], self.output, binary, python, True)
+            collect.assert_called_once_with('lp', c.catalog('lp'), [], self.output, binary, python,
+                                            True, 'quick')
             report.assert_called_once_with('lp', archive, replay=True, checker=binary)
             self.assertEqual((self.output/'results.csv').read_bytes(), table)
             self.assertEqual((self.output/'summary.json').read_bytes(), c.formatted(summary))
@@ -119,13 +120,24 @@ class FinalEval(unittest.TestCase):
             self.assertEqual((self.output/'results.csv').read_bytes(), table)
             self.assertEqual((self.output/'summary.json').read_bytes(), c.formatted(summary))
 
+    def test_run_selects_a_frozen_time_tier(self):
+        with patch.object(final_runner, 'collect') as collect, \
+                patch.object(final_report, 'report', return_value=({}, b'')), \
+                patch.object(c, 'sources', return_value=[]):
+            collect.side_effect = lambda *args: self.output.mkdir(parents=True)
+            self.invoke('run', '--track', 'milp', '--binary', 'oa', '--python', 'python',
+                        '--output', self.output, '--tier', 'extended')
+            self.assertEqual(collect.call_args.args[-2:], (False, 'extended'))
+
     def test_no_partial_track_or_unchecked_report(self):
         for args in [('verify', '--track', 'or-mknap2'), ('prepare', '--limit', '2'),
                      ('export', '--track', 'all', '--peer', 'highs', '--output', self.output),
                      ('export', '--track', 'lp', '--peer', 'oa', '--output', self.output),
                      ('replay', '--track', 'lp', '--journal', 'archive'),
                      ('run', '--track', 'tsp', '--binary', 'oa', '--python', 'python',
-                      '--output', self.output)]:
+                      '--output', self.output),
+                     ('run', '--track', 'lp', '--binary', 'oa', '--python', 'python',
+                      '--output', self.output, '--tier', '7200')]:
             self.invoke(*args, error=True)
             self.assertFalse(self.output.exists())
 

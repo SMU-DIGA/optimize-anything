@@ -92,7 +92,7 @@ def main():
                 totals = page.locator('#mip-totals tbody tr').evaluate_all(
                     'rows => rows.map(r => [...r.querySelectorAll("b")].map(b => Number(b.textContent)))')
                 assert list(map(int, page.locator('.mip-change b').all_text_contents())) == [
-                    totals[i][1] - totals[i][2] for i in (0, 3, 2)]
+                    totals[i][1] - totals[i][2] for i in (0, 4, 1)]
                 initial = page.locator('#mip-model').input_value()
                 arrows = page.locator('#mip-picker button')
                 arrows.last.click()

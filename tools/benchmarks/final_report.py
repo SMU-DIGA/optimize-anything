@@ -1,4 +1,10 @@
-"""Rebuild a paired result only from a complete ordered journal and verified evidence."""
+"""Rebuild a paired result only from a complete ordered journal and verified evidence.
+
+Counts follow the frozen rules. Three post-run measures make a short limit
+comparable with public solver rankings: distance from the listed reference
+objective, the shifted geometric mean of charged time and the number of
+models finished by each deadline.
+"""
 from collections import Counter
 from contextlib import contextmanager
 import csv
@@ -6,6 +12,7 @@ from fractions import Fraction as F
 import gzip
 from io import StringIO
 import lzma
+from math import exp, fsum, log
 from pathlib import Path
 import re
 import sys
@@ -26,6 +33,11 @@ FIELDS = set('suite name sha256 engine repeat status objective bound proof elaps
 ENGINES = ('oa','highs')
 CAP = runner.WALL * 10**9
 TOL = F(1,10**6)
+# The shift and the charge for unfinished models follow the Mittelmann tables.
+SHIFT = 10 * 10**9
+DEADLINES = (10**8, 10**9, 10**10, 6 * 10**10)
+VALUES = {'optimal','rounded_optimum','numerical','feasible','upper_bound'}
+LATE = {'wall_limit','checkpoint'}
 OPT = {'exact_integer_optimal','exact_optimal','optimal'}
 INF = {'exact_infeasible','infeasible'}
 PROOFS = {'exact_integer_optimal':(True,True), 'exact_optimal':(True,True),
@@ -44,16 +56,26 @@ def record(fh):
 
 
 def header(meta, track, rows):
-    fixed = dict(schema=runner.SCHEMA,track=track,population_sha256=digest(encode(rows)),
-                 repeats=runner.REPEATS,threads=1,queues=runner.QUEUES,wall_seconds=runner.WALL,
-                 highs=runner.HIGHS,worker_sha256=runner.file_sha(runner.WORKER),
-                 collector_sha256=runner.file_sha(Path(runner.__file__)))
+    """Return the charged limit and whether stopped HiGHS runs kept incumbents."""
+    require(type(meta) is dict,'Missing journal header')
+    legacy = meta.get('schema')==runner.LEGACY
+    tier = 'quick' if legacy else meta.get('tier')
+    require(type(tier) is str and tier in runner.TIERS,'Unknown time tier')
+    fixed = dict(schema=runner.LEGACY if legacy else runner.SCHEMA,track=track,
+                 population_sha256=digest(encode(rows)),repeats=runner.REPEATS,threads=1,
+                 queues=runner.QUEUES,wall_seconds=runner.TIERS[tier],highs=runner.HIGHS,
+                 worker_sha256=runner.file_sha(runner.LEGACY_WORKER if legacy else runner.WORKER),
+                 collector_sha256=runner.LEGACY_COLLECTOR if legacy else
+                 runner.file_sha(Path(runner.__file__)))
+    if not legacy:
+        fixed['tier'] = tier
     strings = {'python','numpy','system','machine','binary_sha256'}
     require(set(meta)==set(fixed)|strings|{'cli_flags'} and
             all(encode(meta[k])==encode(v) for k,v in fixed.items()) and
             all(isinstance(meta[k],str) and meta[k] for k in strings) and
             re.fullmatch('[a-f0-9]{64}',meta['binary_sha256']) and
             meta['cli_flags'] in ([],['--adaptive']),'Incorrect solver, budget or population')
+    return runner.TIERS[tier]*10**9, not legacy
 
 
 def value(token, engine):
@@ -68,13 +90,13 @@ def value(token, engine):
     return F(str(token))
 
 
-def trial(t, row, rep, engine, verify):
+def trial(t, row, rep, engine, verify, cap=CAP, kept=False):
     require(set(t)==FIELDS and all(t[k]==row[k] for k in ('suite','name','sha256'))
             and t['engine']==engine and type(t['repeat']) is int and t['repeat']==rep,
             'Missing, duplicate or misidentified trial for '+row['name'])
     s, proof, ns = t['status'],t['proof'],t['elapsed_ns']
     require(type(s) is str and type(ns) is int and ns>0 and
-            (ns>=CAP if s=='wall_limit' else ns<=CAP),'Invalid trial time or status')
+            (ns>=cap if s in LATE else ns<=cap),'Invalid trial time or status')
     u, l = (value(t[k],engine) for k in ('objective','bound'))
     if s in FAILURES[engine]:
         require(proof is u is l is None,'Failure with result')
@@ -90,13 +112,15 @@ def trial(t, row, rep, engine, verify):
                     and checked['objective']==t['objective'] and checked['global_bound']==t['bound'],
                     'Replayed certificate differs from claim')
     else:
-        require(s in ('optimal','infeasible','time_limit','other') and proof is None and
+        # A checkpoint is the last incumbent reported before a hard stop.
+        require(s in ('optimal','infeasible','time_limit','other')+(('checkpoint',) if kept else ())
+                and proof is None and (s!='checkpoint' or u is not None) and
                 (s!='optimal' or (u is not None and l is not None and abs(u-l)<=TOL*max(1,abs(u))))
                 and (s!='infeasible' or u is None),'Invalid HiGHS result')
     return s,u,l,ns
 
 
-def summarize_pair(row, engine, pair):
+def summarize_pair(row, engine, pair, cap=CAP):
     statuses, points, bounds, times = zip(*pair)
     u = max(points) if None not in points else None
     l = min(bounds) if None not in bounds else None
@@ -110,7 +134,7 @@ def summarize_pair(row, engine, pair):
     optimal = all(s in OPT for s in statuses)
     infeasible = all(s in INF for s in statuses)
     gap = None if l is None or u is None else max(0,u-l)/max(1,abs(u))
-    capped = sum(ns if s in OPT|INF else CAP for s,ns in zip(statuses,times))
+    capped = sum(ns if s in OPT|INF else cap for s,ns in zip(statuses,times))
     check = 'uncompared'
     if optimal and row['reference_kind'] in ('optimal','rounded_optimum','numerical'):
         ref = F(row['reference'])
@@ -118,10 +142,27 @@ def summarize_pair(row, engine, pair):
     if (row['reference_kind']=='infeasible' and any(x is not None for x in points) or
             row['reference_kind'] in ('optimal','feasible') and INF.intersection(statuses)):
         check = 'state_conflict'
+    # Signed distance of the worse objective from the listed value. The solver's
+    # own bound plays no part, so a plan without any bound is still measured.
+    away = None
+    if u is not None and row['reference_kind'] in VALUES:
+        ref = F(row['reference'])
+        away = (u-ref)/max(1,abs(ref))
     return dict(status_1=statuses[0], status_2=statuses[1], elapsed_ns_1=times[0], elapsed_ns_2=times[1],
                 capped_ns=capped, objective=u, bound=l, gap=gap, feasible=u is not None,
                 bounded=l is not None, within_1pct=gap is not None and gap<=F(1,100),
-                optimal=optimal, infeasible=infeasible, reference_check=check)
+                optimal=optimal, infeasible=infeasible, reference_check=check,
+                reference_gap=away, near_reference=away is not None and away<=F(1,100),
+                reference_10pct=away is not None and away<=F(1,10),
+                solved_ns=max(times) if optimal or infeasible else None)
+
+
+def better(a,b):
+    """Which engine has the lower worse-run objective, whatever either can prove."""
+    u,v = a['objective'],b['objective']
+    if u is None or v is None:
+        return 'neither' if u is v else 'highs_only' if u is None else 'oa_only'
+    return 'tie' if abs(u-v)<=TOL*max(1,abs(u),abs(v)) else 'oa' if u<v else 'highs'
 
 
 def compare(a,b):
@@ -133,15 +174,23 @@ def compare(a,b):
     return 'agree' if a['optimal'] and b['optimal'] or a['infeasible'] and b['infeasible'] else 'open'
 
 
-def totals(records):
+def totals(records, cap=CAP):
     result = {}
+    listed = sum(r['reference_kind'] in VALUES for r in records)
     for engine in ENGINES:
         pairs = [r[engine] for r in records]
-        counts = {k:sum(p[k] for p in pairs) for k in ('feasible','bounded','within_1pct','optimal','infeasible')}
+        counts = {k:sum(p[k] for p in pairs) for k in ('feasible','bounded','within_1pct','optimal',
+                                                      'infeasible','near_reference','reference_10pct')}
         status = Counter(p[key] for p in pairs for key in ('status_1','status_2'))
+        # Each model is charged the mean of its runs. Unfinished runs cost the limit.
+        mean = fsum(log((p['capped_ns']/runner.REPEATS+SHIFT)/1e9) for p in pairs)/len(pairs)
         result[engine] = dict(models=len(pairs),**counts,trial_status=dict(status),
             unresolved=len(pairs)-counts['optimal']-counts['infeasible'],
             capped_ns=sum(p['capped_ns'] for p in pairs),
+            shifted_geomean_ms=round((exp(mean)*1e9-SHIFT)/1e6),
+            solved_within_ms={str(d//10**6):sum(p['solved_ns'] is not None and p['solved_ns']<=d
+                                               for p in pairs) for d in DEADLINES if d<=cap},
+            reference_values=listed,
             references=dict(Counter(p['reference_check'] for p in pairs)))
     return result
 
@@ -184,7 +233,7 @@ def report(track, archive, *, replay=True, checker=None):
     entries = []
     with (lzma.open if archive.suffix=='.xz' else gzip.open)(archive,'rb') as fh, verifier(checker) as verify:
         meta = record(fh)
-        header(meta,track,rows)
+        cap, kept = header(meta,track,rows)
         for i,row in enumerate(rows):
             if replay:
                 item = next(sources,None)
@@ -199,23 +248,24 @@ def report(track, archive, *, replay=True, checker=None):
 
             pair = {e:[] for e in ENGINES}
             for rep,e in runner.order(i):
-                pair[e].append(trial(record(fh),row,rep,e,verify_proof if replay else None))
-            a,b = (summarize_pair(row,e,pair[e]) for e in ENGINES)
+                pair[e].append(trial(record(fh),row,rep,e,verify_proof if replay else None,cap,kept))
+            a,b = (summarize_pair(row,e,pair[e],cap) for e in ENGINES)
             entries.append(dict(suite=row['suite'],name=row['name'],sha256=row['sha256'],
                                 reference_kind=row['reference_kind'],reference=row['reference'],
-                                comparison=compare(a,b),oa=a,highs=b))
+                                comparison=compare(a,b),better_objective=better(a,b),oa=a,highs=b))
         require(not fh.read(1) and (not replay or next(sources,None) is None),'Trailing inputs or trials')
     require(runner.file_sha(archive)==sha,'Changed trial archive')
-    suites = {s:totals([r for r in entries if r['suite']==s]) for s in c.TRACKS[track][1]}
+    suites = {s:totals([r for r in entries if r['suite']==s],cap) for s in c.TRACKS[track][1]}
     overview = dict(Counter(r['comparison'] for r in entries))
-    results = totals(entries)
+    results = totals(entries,cap)
     review = ('conflict' in overview or 'invalid_proof' in results['oa']['trial_status'] or
               any(r[e]['reference_check']=='state_conflict' or
                   (r['reference_kind']=='optimal' and r[e]['reference_check']=='differs')
                   for r in entries for e in ENGINES))
     summary = dict(protocol=c.VERSION,meta=meta,archive_sha256=sha,models=len(rows),
                    trials=len(rows)*runner.REPEATS*len(ENGINES),results=results,suites=suites,
-                   comparison=overview,review_required=review)
+                   comparison=overview,objectives=dict(Counter(r['better_objective'] for r in entries)),
+                   review_required=review)
     output = StringIO()
     for i,r in enumerate(entries):
         flat = {k:v for k,v in r.items() if k not in ENGINES}

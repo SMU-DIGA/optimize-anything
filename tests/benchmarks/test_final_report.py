@@ -13,6 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from tools.benchmarks import final_catalog as c, final_report as r, final_runner as runner
+from tools.benchmarks import final_worker as worker
 from tools.benchmarks.peers import encode
 
 
@@ -25,6 +26,14 @@ class FinalReport(unittest.TestCase):
         self.assertEqual(spec['tracks']['milp']['references'],dict(optimal=232,infeasible=7,feasible=1))
         self.assertEqual(spec['tracks']['lp']['references'],dict(rounded_optimum=97,unknown=1))
         self.assertEqual(spec['tracks']['bbob']['models'],2160)
+        # Every track names its public ranking or states that none exists.
+        self.assertEqual(spec['tracks']['milp']['leaderboard']['instances'],'same')
+        self.assertEqual(spec['tracks']['lp']['leaderboard']['instances'],'none')
+        self.assertIsNone(spec['tracks']['knapsack']['leaderboard'])
+        self.assertEqual(spec['tracks']['qplib']['classes'],dict(qp=25,qcqp=109,miqp=144,miqcqp=175))
+        self.assertEqual(sum('classes' in entry for entry in spec['tracks'].values()),1)
+        self.assertEqual(spec['mps']['tiers'],dict(quick=10,extended=60))
+        self.assertEqual(spec['mps']['schema'],runner.SCHEMA)
         for name,entry in spec['tracks'].items():
             self.assertEqual(entry['population_sha256'],c.digest(encode(c.catalog(name))))
         with TemporaryDirectory() as directory:
@@ -42,6 +51,17 @@ class FinalReport(unittest.TestCase):
         self.assertEqual(oa['trial_status'],dict(exact_optimal=182,no_claim=10,rejected=4))
         self.assertEqual(peer['trial_status'],dict(optimal=192,time_limit=4))
         self.assertEqual((oa['references']['differs'],peer['references']['differs']),(8,11))
+        self.assertEqual(stats['objectives'],dict(tie=91,highs_only=5,neither=2))
+        self.assertEqual((oa['near_reference'],peer['near_reference'],oa['reference_values']),(89,94,97))
+        self.assertEqual(oa['solved_within_ms'],{'100':12,'1000':80,'10000':91})
+        self.assertEqual((oa['shifted_geomean_ms'],peer['shifted_geomean_ms']),(915,341))
+        # Distance from the reference optimum separates plans that a count of plans merges.
+        milp = json.loads((c.PUBLIC/'miplib-v57.json').read_bytes())
+        oa,peer = milp['results']['oa'],milp['results']['highs']
+        self.assertEqual([(e['feasible'],e['near_reference'],e['reference_10pct']) for e in (oa,peer)],
+                         [(104,31,55),(124,47,81)])
+        self.assertEqual(milp['objectives'],dict(oa=17,highs=58,tie=15,oa_only=14,highs_only=34,neither=102))
+        self.assertEqual(sum(milp['objectives'].values()),240)
 
     def test_coverage_failures(self):
         # 98 real identifiers with deliberately unsuccessful attempts, no witnesses.
@@ -68,6 +88,37 @@ class FinalReport(unittest.TestCase):
                 read(dict(meta,**change),trials)
         with self.assertRaisesRegex(ValueError,'Unverified journal'):
             read(meta,trials,replay=False)
+        # Nothing finished, so every model is charged exactly the limit.
+        self.assertEqual(stats['results']['oa']['shifted_geomean_ms'],10000)
+        self.assertEqual(stats['results']['oa']['solved_within_ms'],{'100':0,'1000':0,'10000':0})
+        self.assertEqual(stats['objectives'],dict(neither=98))
+
+        # Current journals bind the live collector and may keep incumbents of stopped HiGHS runs.
+        def header(tier):
+            return dict(meta,schema=runner.SCHEMA,tier=tier,wall_seconds=runner.TIERS[tier],
+                        worker_sha256=runner.file_sha(runner.WORKER),
+                        collector_sha256=runner.file_sha(Path(runner.__file__)))
+        kept = [dict(t,status='checkpoint',objective=7.5,bound=None if t['repeat'] else 1.0)
+                if t['engine']=='highs' else t for t in trials]
+        stats, data = read(header('quick'),kept)
+        peer = stats['results']['highs']
+        self.assertEqual((peer['feasible'],peer['bounded'],peer['unresolved']),(98,0,98))
+        self.assertEqual((peer['capped_ns'],peer['trial_status']),(196*r.CAP,dict(checkpoint=196)))
+        self.assertEqual(stats['objectives'],dict(highs_only=98))
+        with self.assertRaisesRegex(ValueError,'Invalid HiGHS result'):
+            read(meta,kept)
+        with self.assertRaisesRegex(ValueError,'Invalid HiGHS result'):
+            read(header('quick'),[dict(t,objective=None) if t['engine']=='highs' else t for t in kept])
+        # The longer step charges and validates against its own limit.
+        slow = [dict(t,elapsed_ns=60*10**9) for t in trials]
+        stats, data = read(header('extended'),slow)
+        self.assertEqual(stats['results']['oa']['capped_ns'],196*60*10**9)
+        self.assertEqual(set(stats['results']['oa']['solved_within_ms']),{'100','1000','10000','60000'})
+        for bad in [(header('extended'),trials),(dict(header('quick'),tier='long'),trials),
+                    (dict(header('quick'),wall_seconds=60),trials),(dict(meta,tier='quick'),trials),
+                    (dict(header('quick'),collector_sha256=runner.LEGACY_COLLECTOR),trials)]:
+            with self.assertRaises(ValueError):
+                read(*bad)
 
     def test_replay_and_strict_records(self):
         row = c.catalog('lp')[0]
@@ -97,6 +148,56 @@ class FinalReport(unittest.TestCase):
         self.assertEqual(r.compare(a,dict(a,bound=F(103))),'conflict')
         with self.assertRaisesRegex(ValueError,'Contradictory'):
             r.summarize_pair(row,'oa',[one,('exact_infeasible',None,None,1)])
+
+    def test_reference_distance_and_head_to_head(self):
+        row = dict(c.catalog('lp')[0],reference_kind='optimal',reference='200')
+        def pair(*costs):
+            return r.summarize_pair(row,'oa',[('exact_feasible',F(x),None,5) for x in costs])
+        near, far = pair(201,202), pair(202,221)
+        # The worse run decides, and no bound is needed.
+        self.assertEqual((near['reference_gap'],near['near_reference'],near['within_1pct']),(F(1,100),True,False))
+        self.assertEqual((far['reference_gap'],far['near_reference'],far['reference_10pct']),(F(21,200),False,False))
+        self.assertTrue(pair(210,220)['reference_10pct'])
+        self.assertIsNone(far['solved_ns'])
+        # A plan below a best-known value still counts as near it.
+        self.assertTrue(r.summarize_pair(dict(row,reference_kind='feasible'),'oa',
+                                         [('exact_feasible',F(150),None,5)]*2)['near_reference'])
+        for kind in ('unknown','infeasible'):
+            blank = r.summarize_pair(dict(row,reference_kind=kind,reference=''),'oa',
+                                     [('exact_feasible',F(201),None,5)]*2)
+            self.assertEqual((blank['reference_gap'],blank['near_reference']),(None,False))
+        none = r.summarize_pair(row,'oa',[('no_claim',None,None,1)]*2)
+        self.assertEqual((none['reference_gap'],none['near_reference'],none['reference_10pct']),(None,False,False))
+        done = r.summarize_pair(row,'oa',[('exact_optimal',F(200),F(200),3),('exact_optimal',F(200),F(200),9)])
+        self.assertEqual((done['solved_ns'],done['reference_gap']),(9,0))
+        self.assertEqual([r.better(a,b) for a,b in [(near,far),(far,near),(near,near),(near,none),
+                                                     (none,far),(none,none)]],
+                         ['oa','highs','tie','oa_only','highs_only','neither'])
+        self.assertEqual(r.better(dict(objective=F(10**9)),dict(objective=F(10**9+500))),'tie')
+
+    def test_stopped_highs_keeps_only_timely_incumbents(self):
+        with TemporaryDirectory() as td:
+            path = Path(td)/'input.peer.partial'
+            best = worker.Incumbent(path,start=worker.monotonic(),deadline=worker.monotonic()+30)
+            best.see(None,3.0)
+            self.assertFalse(path.exists())
+            best.see(9.0,float('-inf'),True)
+            best.see(12.0,4.0,True)
+            best.see(8.0,5.0)
+            kept = json.loads(path.read_text())
+            self.assertEqual((kept['status'],kept['objective'],kept['bound']),('checkpoint',8.0,5.0))
+            self.assertEqual(runner.checkpoint(path,10),dict(objective=8.0,bound=5.0))
+            # Reports after the deadline are ignored by the worker and by the collector.
+            best.deadline = 0
+            best.see(1.0,1.0,True)
+            self.assertEqual(json.loads(path.read_text())['objective'],8.0)
+            for change in (dict(at_s=9.8),dict(at_s=-1.0),dict(status='optimal'),dict(objective=None),
+                           dict(objective=8),dict(bound='5')):
+                path.write_text(json.dumps(dict(kept,**change)))
+                self.assertIsNone(runner.checkpoint(path,10))
+            path.write_text('{"status":"checkpoint"')
+            self.assertIsNone(runner.checkpoint(path,10))
+            self.assertIsNone(runner.checkpoint(Path(td)/'missing',10))
 
 
 if __name__=='__main__':

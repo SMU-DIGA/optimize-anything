@@ -2,11 +2,12 @@
 
 Each model gets both engines twice in alternating order. The CLI must also
 reproduce its claims in a separate verify invocation. Never discard a trial.
+A stopped HiGHS run keeps the last incumbent it reported before its deadline.
 """
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 from hashlib import sha256
-import json
+from math import isfinite
 import os
 from pathlib import Path
 import platform
@@ -19,13 +20,20 @@ from .peers import decode, digest, encode, require
 
 HERE = Path(__file__).resolve().parent
 WALL = 10
+# One short limit for every routine report and one longer step for scaling checks.
+TIERS = {'quick': WALL, 'extended': 60}
+RESERVE = 0.25
 REPEATS = 2
 QUEUES = 2
 HIGHS = '1.10.0'
-WORKER = HERE/'peers_worker.py'
+WORKER = HERE/'final_worker.py'
+# Journals collected before incumbents were kept. Their collector is pinned by digest.
+LEGACY = 'oa-final-mps-1'
+LEGACY_WORKER = HERE/'peers_worker.py'
+LEGACY_COLLECTOR = 'abef73404d0eb55ae7fbbe7c11438acb73ecd9db972a49c9240edf970bc6b1ae'
 THREADS = ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','VECLIB_MAXIMUM_THREADS')
 LIMIT = 16 * 1024**2
-SCHEMA = 'oa-final-mps-1'
+SCHEMA = 'oa-final-mps-2'
 
 
 def file_sha(path):
@@ -36,7 +44,7 @@ def file_sha(path):
     return h.hexdigest()
 
 
-def identity(binary, python, adaptive):
+def identity(binary, python, adaptive, tier='quick'):
     packages = subprocess.check_output([str(python),'-I','-c',
         "import highspy,numpy,sys,json; print(json.dumps([sys.version.split()[0],"
         "highspy.Highs().version(),numpy.__version__]))"],timeout=30)
@@ -45,7 +53,7 @@ def identity(binary, python, adaptive):
     return dict(schema=SCHEMA, binary_sha256=file_sha(binary), python=py, highs=version, numpy=numpy,
                 cli_flags=['--adaptive'] if adaptive else [], machine=platform.machine(),
                 system=platform.system(), queues=QUEUES, repeats=REPEATS, threads=1,
-                wall_seconds=WALL, worker_sha256=file_sha(WORKER),
+                tier=tier, wall_seconds=TIERS[tier], worker_sha256=file_sha(WORKER),
                 collector_sha256=file_sha(Path(__file__)))
 
 
@@ -55,10 +63,24 @@ def order(index):
             yield repeat,engine
 
 
-def attempt(engine, path, binary, python, flags, env):
+def checkpoint(path, wall):
+    """The last incumbent a stopped HiGHS run reported before its own deadline."""
+    try:
+        kept = decode(path.read_bytes())
+        objective, bound, at = kept['objective'], kept['bound'], kept['at_s']
+        ok = (kept['status']=='checkpoint' and type(objective) is float and isfinite(objective)
+              and (bound is None or type(bound) is float and isfinite(bound))
+              and type(at) is float and 0 <= at <= wall-RESERVE)
+    except (ValueError,TypeError,KeyError,OSError):
+        return None
+    return dict(objective=objective,bound=bound) if ok else None
+
+
+def attempt(engine, path, binary, python, flags, env, wall=WALL):
     proof = path.with_suffix('.json')
     output = path.with_suffix('.peer')
-    for file in (proof,output):
+    partial = output.with_name(output.name+'.partial')
+    for file in (proof,output,partial):
         file.unlink(missing_ok=True)
     start = monotonic_ns()
     if engine=='oa':
@@ -66,15 +88,16 @@ def attempt(engine, path, binary, python, flags, env):
     else:
         # Same interpreter, LP library, thread count and solver wall as OA.
         # Allow a short shutdown margin inside the common external deadline.
-        cmd = [python,'-I',WORKER,'highs',path,repr(start/1e9),repr(start/1e9+WALL-0.25),output]
+        cmd = [python,'-I',WORKER,path,repr(start/1e9),repr(start/1e9+wall-RESERVE),output]
     answer = dict(status='error',objective=None,bound=None,proof=None,elapsed_ns=None)
     try:
-        proc = subprocess.run(cmd,capture_output=True,cwd=path.parent,env=env,timeout=WALL)
+        proc = subprocess.run(cmd,capture_output=True,cwd=path.parent,env=env,timeout=wall)
     except subprocess.TimeoutExpired:
         proc = None
     answer['elapsed_ns'] = elapsed = monotonic_ns()-start
-    if proc is None or elapsed > WALL*10**9:
-        return dict(answer,status='wall_limit')
+    if proc is None or elapsed > wall*10**9:
+        kept = checkpoint(partial,wall) if engine=='highs' else None
+        return dict(answer,status='checkpoint',**kept) if kept else dict(answer,status='wall_limit')
     if engine=='highs':
         if proc.returncode or not output.is_file():
             return answer
@@ -108,12 +131,14 @@ def attempt(engine, path, binary, python, flags, env):
         return dict(answer,status='invalid_proof')
 
 
-def collect(track, rows, sources, directory, binary, python, adaptive):
+def collect(track, rows, sources, directory, binary, python, adaptive, tier='quick'):
     """Input staging and independent verification are outside the timed processes."""
+    require(tier in TIERS, 'Unknown time tier')
     require(rows and all(r['format']=='mps' and r['sense']=='min' for r in rows),
             'This collector only implements minimization MPS')
     binary, python = binary.resolve(strict=True),python.absolute()
-    meta = dict(identity(binary,python,adaptive),track=track,population_sha256=digest(encode(rows)))
+    meta = dict(identity(binary,python,adaptive,tier),track=track,population_sha256=digest(encode(rows)))
+    wall = TIERS[tier]
     env = dict(os.environ,OA_MPS_PYTHON=str(python),**{k:'1' for k in THREADS})
     directory.mkdir(parents=True,exist_ok=False)
     parts = directory/'parts'
@@ -130,7 +155,7 @@ def collect(track, rows, sources, directory, binary, python, adaptive):
                 path.write_bytes(source)
             records = []
             for repeat,engine in order(i):
-                run = attempt(engine,path,binary,python,meta['cli_flags'],env)
+                run = attempt(engine,path,binary,python,meta['cli_flags'],env,wall)
                 require(file_sha(path)==row['sha256'],'Solver changed model')
                 records.append(dict(run,suite=row['suite'],name=row['name'],sha256=row['sha256'],
                                     engine=engine,repeat=repeat))
@@ -152,7 +177,7 @@ def collect(track, rows, sources, directory, binary, python, adaptive):
         for job in pending:
             job.result()
     require(len(seen)==len(rows),'Missing inputs')
-    require(all(meta[k]==v for k,v in identity(binary,python,adaptive).items()),'Changed environment')
+    require(all(meta[k]==v for k,v in identity(binary,python,adaptive,tier).items()),'Changed environment')
     # Concatenated gzip streams avoid holding all models or all witnesses in memory.
     with (directory/'trials.jsonl.gz').open('xb') as archive:
         archive.write(gzip.compress(encode(meta)+b'\n',mtime=0))

@@ -1,7 +1,7 @@
 {
   "purpose": "Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.",
   "final_evaluation": {
-    "version": "rsi-final-1",
+    "version": "rsi-final-2",
     "models": 15885,
     "rules": {
       "development": "Sampled results are diagnostic only.",
@@ -28,11 +28,20 @@
             "feasible": 96,
             "infeasible": 0,
             "models": 98,
+            "near_reference": 94,
             "optimal": 96,
+            "reference_10pct": 94,
+            "reference_values": 97,
             "references": {
               "close": 84,
               "differs": 11,
               "uncompared": 3
+            },
+            "shifted_geomean_ms": 341,
+            "solved_within_ms": {
+              "100": 65,
+              "1000": 93,
+              "10000": 96
             },
             "trial_status": {
               "optimal": 192,
@@ -47,11 +56,20 @@
             "feasible": 91,
             "infeasible": 0,
             "models": 98,
+            "near_reference": 89,
             "optimal": 91,
+            "reference_10pct": 89,
+            "reference_values": 97,
             "references": {
               "close": 82,
               "differs": 8,
               "uncompared": 8
+            },
+            "shifted_geomean_ms": 915,
+            "solved_within_ms": {
+              "100": 12,
+              "1000": 80,
+              "10000": 91
             },
             "trial_status": {
               "exact_optimal": 182,
@@ -76,10 +94,19 @@
             "feasible": 124,
             "infeasible": 1,
             "models": 240,
+            "near_reference": 47,
             "optimal": 19,
+            "reference_10pct": 81,
+            "reference_values": 233,
             "references": {
               "close": 19,
               "uncompared": 221
+            },
+            "shifted_geomean_ms": 9380,
+            "solved_within_ms": {
+              "100": 0,
+              "1000": 3,
+              "10000": 20
             },
             "trial_status": {
               "infeasible": 2,
@@ -96,10 +123,19 @@
             "feasible": 104,
             "infeasible": 2,
             "models": 240,
+            "near_reference": 31,
             "optimal": 14,
+            "reference_10pct": 55,
+            "reference_values": 233,
             "references": {
               "close": 14,
               "uncompared": 226
+            },
+            "shifted_geomean_ms": 9306,
+            "solved_within_ms": {
+              "100": 0,
+              "1000": 5,
+              "10000": 16
             },
             "trial_status": {
               "certified_global_gap": 177,
@@ -266,7 +302,15 @@
         "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
       },
       "models": 240,
-      "protocol": "rsi-final-1",
+      "objectives": {
+        "highs": 50,
+        "highs_only": 41,
+        "neither": 104,
+        "oa": 16,
+        "oa_only": 15,
+        "tie": 14
+      },
+      "protocol": "rsi-final-2",
       "results": {
         "highs": {
           "bounded": 166,
@@ -274,10 +318,19 @@
           "feasible": 121,
           "infeasible": 1,
           "models": 240,
+          "near_reference": 44,
           "optimal": 17,
+          "reference_10pct": 79,
+          "reference_values": 233,
           "references": {
             "close": 17,
             "uncompared": 223
+          },
+          "shifted_geomean_ms": 9401,
+          "solved_within_ms": {
+            "100": 0,
+            "1000": 3,
+            "10000": 18
           },
           "trial_status": {
             "infeasible": 2,
@@ -294,10 +347,19 @@
           "feasible": 95,
           "infeasible": 2,
           "models": 240,
+          "near_reference": 29,
           "optimal": 13,
+          "reference_10pct": 53,
+          "reference_values": 233,
           "references": {
             "close": 13,
             "uncompared": 227
+          },
+          "shifted_geomean_ms": 9361,
+          "solved_within_ms": {
+            "100": 0,
+            "1000": 5,
+            "10000": 15
           },
           "trial_status": {
             "certified_global_gap": 161,
@@ -321,10 +383,19 @@
             "feasible": 121,
             "infeasible": 1,
             "models": 240,
+            "near_reference": 44,
             "optimal": 17,
+            "reference_10pct": 79,
+            "reference_values": 233,
             "references": {
               "close": 17,
               "uncompared": 223
+            },
+            "shifted_geomean_ms": 9401,
+            "solved_within_ms": {
+              "100": 0,
+              "1000": 3,
+              "10000": 18
             },
             "trial_status": {
               "infeasible": 2,
@@ -341,10 +412,19 @@
             "feasible": 95,
             "infeasible": 2,
             "models": 240,
+            "near_reference": 29,
             "optimal": 13,
+            "reference_10pct": 53,
+            "reference_values": 233,
             "references": {
               "close": 13,
               "uncompared": 227
+            },
+            "shifted_geomean_ms": 9361,
+            "solved_within_ms": {
+              "100": 0,
+              "1000": 5,
+              "10000": 15
             },
             "trial_status": {
               "certified_global_gap": 161,
@@ -6355,10 +6435,19 @@
       "feasible": 95,
       "infeasible": 2,
       "models": 240,
+      "near_reference": 29,
       "optimal": 13,
+      "reference_10pct": 53,
+      "reference_values": 233,
       "references": {
         "close": 13,
         "uncompared": 227
+      },
+      "shifted_geomean_ms": 9361,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 5,
+        "10000": 15
       },
       "trial_status": {
         "certified_global_gap": 161,
@@ -6378,10 +6467,19 @@
       "feasible": 104,
       "infeasible": 2,
       "models": 240,
+      "near_reference": 31,
       "optimal": 14,
+      "reference_10pct": 55,
+      "reference_values": 233,
       "references": {
         "close": 14,
         "uncompared": 226
+      },
+      "shifted_geomean_ms": 9306,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 5,
+        "10000": 16
       },
       "trial_status": {
         "certified_global_gap": 177,
@@ -6401,10 +6499,19 @@
       "feasible": 124,
       "infeasible": 1,
       "models": 240,
+      "near_reference": 47,
       "optimal": 19,
+      "reference_10pct": 81,
+      "reference_values": 233,
       "references": {
         "close": 19,
         "uncompared": 221
+      },
+      "shifted_geomean_ms": 9380,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 3,
+        "10000": 20
       },
       "trial_status": {
         "infeasible": 2,
@@ -6426,10 +6533,19 @@
       "feasible": 72,
       "infeasible": 2,
       "models": 240,
+      "near_reference": 24,
       "optimal": 8,
+      "reference_10pct": 43,
+      "reference_values": 233,
       "references": {
         "close": 8,
         "uncompared": 232
+      },
+      "shifted_geomean_ms": 9558,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 3,
+        "10000": 10
       },
       "trial_status": {
         "certified_global_gap": 124,
@@ -6449,10 +6565,19 @@
       "feasible": 96,
       "infeasible": 2,
       "models": 240,
+      "near_reference": 30,
       "optimal": 13,
+      "reference_10pct": 53,
+      "reference_values": 233,
       "references": {
         "close": 13,
         "uncompared": 227
+      },
+      "shifted_geomean_ms": 9357,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 5,
+        "10000": 15
       },
       "trial_status": {
         "certified_global_gap": 163,
@@ -6472,10 +6597,19 @@
       "feasible": 124,
       "infeasible": 1,
       "models": 240,
+      "near_reference": 46,
       "optimal": 18,
+      "reference_10pct": 79,
+      "reference_values": 233,
       "references": {
         "close": 18,
         "uncompared": 222
+      },
+      "shifted_geomean_ms": 9405,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 3,
+        "10000": 19
       },
       "trial_status": {
         "infeasible": 2,

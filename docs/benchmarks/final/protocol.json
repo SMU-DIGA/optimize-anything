@@ -1,7 +1,15 @@
 {
   "frozen": "2026-12-17",
+  "metrics": {
+    "deadlines": "Models finished in both runs within 0.1, 1, 10, 60 s, up to the limit. Read the growth per step as the trend beyond the limit.",
+    "limits": "A short limit ranks solvers by early progress. Counts are not comparable with any published table.",
+    "objectives": "Lower worse-run objective per model, ties within 1e-6 relative. One-sided and missing plans are counted apart.",
+    "reference": "Signed (U-R)/max(1,|R|) from the worse objective U to the listed value R, with or without a bound. Count models within 1% and 10% of all listed values.",
+    "time": "Shifted geometric mean of charged time, shift 10 s. Charge each model the mean of its runs. Every run without an optimum or infeasibility claim costs the limit."
+  },
   "models": 15885,
   "mps": {
+    "checkpoint": "A stopped HiGHS run keeps the last incumbent it reported before its deadline. The run stays unfinished and is charged the limit.",
     "clock": "Cold process through exit, including reading and export. Separate replay outside the clock.",
     "engines": [
       "oa",
@@ -12,7 +20,12 @@
     "proof": "Require fresh verification against the exact model. HiGHS reports numerical results.",
     "queues": 2,
     "repeats": 2,
+    "schema": "oa-final-mps-2",
     "threads": 1,
+    "tiers": {
+      "extended": 60,
+      "quick": 10
+    },
     "wall_seconds": 10
   },
   "other": {
@@ -49,6 +62,7 @@
         "mps"
       ],
       "input_bytes": 9035674,
+      "leaderboard": null,
       "manifest": "or.csv",
       "models": 84,
       "population_sha256": "8ff1b48433c9b27eaf256da3f29dd9506d6b7f7ce458a646be9ff0697adced03",
@@ -67,6 +81,12 @@
         "coco"
       ],
       "input_bytes": 237150,
+      "leaderboard": {
+        "differs": "COCO measures evaluations until each target is hit and sets no budget. A final-target count alone cannot enter the archive.",
+        "instances": "partial",
+        "name": "COCO data archive",
+        "url": "https://coco-platform.org/"
+      },
       "manifest": "bbob.csv",
       "models": 2160,
       "population_sha256": "211c68577b486b75227c31bd3aad7f6903c05a9ffa7e8812aaa7ddb765c80663",
@@ -83,6 +103,12 @@
         "qps"
       ],
       "input_bytes": 230608940,
+      "leaderboard": {
+        "differs": "Instance overlap with the board is unchecked.",
+        "instances": "partial",
+        "name": "Mittelmann convex QP",
+        "url": "https://plato.asu.edu/bench.html"
+      },
       "manifest": "qp.csv",
       "models": 138,
       "population_sha256": "bec1573127e80773bf32879fe46425432c47ca0ac7969bea42d2aff061ca586c",
@@ -99,6 +125,12 @@
         "vrp"
       ],
       "input_bytes": 28237869,
+      "leaderboard": {
+        "differs": "Report the distance from each best known cost. Larger sets and the Mittelmann CVRP table are outside this track.",
+        "instances": "partial",
+        "name": "CVRPLIB best known solutions",
+        "url": "https://galgos.inf.puc-rio.br/cvrplib/en/instances"
+      },
       "manifest": "routes.csv",
       "models": 10100,
       "population_sha256": "a437bea64c5b74dd5866ebe53cd01714d0233f1b6436f4637049704c08d529e5",
@@ -117,6 +149,7 @@
         "mps"
       ],
       "input_bytes": 186802852,
+      "leaderboard": null,
       "manifest": "or.csv",
       "models": 49,
       "population_sha256": "68cf447551384df53c718f2d7c82bfe0176a2012418c61b8d8f84fe9f089d166",
@@ -133,6 +166,7 @@
         "mps"
       ],
       "input_bytes": 49189097,
+      "leaderboard": null,
       "manifest": "or.csv",
       "models": 325,
       "population_sha256": "3f534ba39e6d7afb33d18ab808f69a8535b66cb0f6496cb0262fde00727be466",
@@ -152,6 +186,12 @@
         "mps"
       ],
       "input_bytes": 52906346,
+      "leaderboard": {
+        "differs": "The board uses 65 larger models, a 15,000 s limit and shifted geometric means. Netlib only checks correctness.",
+        "instances": "none",
+        "name": "Mittelmann LPopt",
+        "url": "https://plato.asu.edu/ftp/lpopt.html"
+      },
       "manifest": "linear.csv",
       "models": 98,
       "population_sha256": "9d62c5f7f79655c4440c0c3a12c591e74118cee7b7b26334bb8865269280977d",
@@ -169,6 +209,12 @@
         "mps"
       ],
       "input_bytes": 7334086696,
+      "leaderboard": {
+        "differs": "The board allows 2 hours on 12 threads and ranks by shifted geometric mean time and solved counts.",
+        "instances": "same",
+        "name": "Mittelmann MILP on MIPLIB 2017",
+        "url": "https://plato.asu.edu/ftp/milp.html"
+      },
       "manifest": "linear.csv",
       "models": 240,
       "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
@@ -183,10 +229,22 @@
     },
     "qplib": {
       "adapter": "external",
+      "classes": {
+        "miqcqp": 175,
+        "miqp": 144,
+        "qcqp": 109,
+        "qp": 25
+      },
       "formats": [
         "qplib"
       ],
       "input_bytes": 969557689,
+      "leaderboard": {
+        "differs": "The board ranks QUBO, binary, discrete, continuous non-convex and convex models in separate tables.",
+        "instances": "partial",
+        "name": "Mittelmann QPLIB tables",
+        "url": "https://plato.asu.edu/bench.html"
+      },
       "manifest": "qp.csv",
       "models": 453,
       "population_sha256": "ccdcef94473b75f8fc24b0d21aa6d868314219627be4f39b1ca063535273673e",
@@ -204,6 +262,12 @@
         "sm"
       ],
       "input_bytes": 15511766,
+      "leaderboard": {
+        "differs": "Published heuristic comparisons stop after 1,000, 5,000 or 50,000 schedules, without a time limit.",
+        "instances": "partial",
+        "name": "PSPLIB best known makespans",
+        "url": "https://www.om-db.wi.tum.de/psplib/"
+      },
       "manifest": "schedule.csv",
       "models": 2040,
       "population_sha256": "92197a7e2729dbabb2f0f7f03d19ffa0eae2c844771fe903b98f80bab722f31b",
@@ -224,6 +288,7 @@
         "mps"
       ],
       "input_bytes": 1158188100,
+      "leaderboard": null,
       "manifest": "or.csv",
       "models": 87,
       "population_sha256": "76e193eef321c4932ab6c4dbde841d7d17219bb5cad3d3d7ebaf592e356abba2",
@@ -243,6 +308,12 @@
         "tsp"
       ],
       "input_bytes": 9518296,
+      "leaderboard": {
+        "differs": "The board compares Concorde, Hexaly and LKH. Report the distance from each published optimum.",
+        "instances": "partial",
+        "name": "Mittelmann TSPLIB",
+        "url": "https://plato.asu.edu/bench.html"
+      },
       "manifest": "routes.csv",
       "models": 111,
       "population_sha256": "8d53e7739c7241bfd490bc0d25c3a1e2c012b75a65582d180a46ad60f7b0e277",
@@ -254,5 +325,14 @@
       }
     }
   },
-  "version": "rsi-final-1"
+  "uncovered": [
+    "Mittelmann LPfeas and network LP",
+    "MILP feasibility, infeasibility detection and pathological cases",
+    "SOCP, SDP and MISOCP",
+    "AMPL-NLP",
+    "MINLP",
+    "MPEC",
+    "ATSP"
+  ],
+  "version": "rsi-final-2"
 }

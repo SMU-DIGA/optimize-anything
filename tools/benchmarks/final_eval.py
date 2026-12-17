@@ -68,7 +68,7 @@ def dispatch(args):
     from .final_runner import collect
     with redirect_stdout(sys.stderr):
         collect(args.track, c.catalog(args.track), c.sources(args.track), args.output,
-                args.binary, args.python, args.adaptive)
+                args.binary, args.python, args.adaptive, args.tier)
     summary, results = report(args.track, args.output/'trials.jsonl.gz',
                               replay=True, checker=args.binary)
     for name, data in [('results.csv', results), ('summary.json', c.formatted(summary))]:
@@ -99,6 +99,10 @@ def main(argv=None):
     run.add_argument('--python', type=Path, required=True, help='Python executable with highspy')
     run.add_argument('--output', type=Path, required=True, help='New directory for this run')
     run.add_argument('--adaptive', action='store_true')
+    from .final_runner import TIERS
+    run.add_argument('--tier', choices=tuple(TIERS), default='quick',
+                     help='Wall limit per attempt in seconds: ' +
+                          ', '.join(f'{k} {v}' for k, v in TIERS.items()))
     replay.add_argument('--journal', type=Path, required=True)
     replay.add_argument('--checker', type=Path, required=True, help='Trusted local OA CLI executable')
     args = parser.parse_args(argv)

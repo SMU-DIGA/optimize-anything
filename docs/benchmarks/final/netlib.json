@@ -23,7 +23,12 @@
     "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
   },
   "models": 98,
-  "protocol": "rsi-final-1",
+  "objectives": {
+    "highs_only": 5,
+    "neither": 2,
+    "tie": 91
+  },
+  "protocol": "rsi-final-2",
   "results": {
     "highs": {
       "bounded": 96,
@@ -31,11 +36,20 @@
       "feasible": 96,
       "infeasible": 0,
       "models": 98,
+      "near_reference": 94,
       "optimal": 96,
+      "reference_10pct": 94,
+      "reference_values": 97,
       "references": {
         "close": 84,
         "differs": 11,
         "uncompared": 3
+      },
+      "shifted_geomean_ms": 341,
+      "solved_within_ms": {
+        "100": 65,
+        "1000": 93,
+        "10000": 96
       },
       "trial_status": {
         "optimal": 192,
@@ -50,11 +64,20 @@
       "feasible": 91,
       "infeasible": 0,
       "models": 98,
+      "near_reference": 89,
       "optimal": 91,
+      "reference_10pct": 89,
+      "reference_values": 97,
       "references": {
         "close": 82,
         "differs": 8,
         "uncompared": 8
+      },
+      "shifted_geomean_ms": 915,
+      "solved_within_ms": {
+        "100": 12,
+        "1000": 80,
+        "10000": 91
       },
       "trial_status": {
         "exact_optimal": 182,
@@ -74,11 +97,20 @@
         "feasible": 96,
         "infeasible": 0,
         "models": 98,
+        "near_reference": 94,
         "optimal": 96,
+        "reference_10pct": 94,
+        "reference_values": 97,
         "references": {
           "close": 84,
           "differs": 11,
           "uncompared": 3
+        },
+        "shifted_geomean_ms": 341,
+        "solved_within_ms": {
+          "100": 65,
+          "1000": 93,
+          "10000": 96
         },
         "trial_status": {
           "optimal": 192,
@@ -93,11 +125,20 @@
         "feasible": 91,
         "infeasible": 0,
         "models": 98,
+        "near_reference": 89,
         "optimal": 91,
+        "reference_10pct": 89,
+        "reference_values": 97,
         "references": {
           "close": 82,
           "differs": 8,
           "uncompared": 8
+        },
+        "shifted_geomean_ms": 915,
+        "solved_within_ms": {
+          "100": 12,
+          "1000": 80,
+          "10000": 91
         },
         "trial_status": {
           "exact_optimal": 182,

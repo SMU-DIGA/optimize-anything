@@ -13,7 +13,7 @@ from .peers import digest, encode, require
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT/'docs/benchmarks/final'
 FIELDS = 'family,suite,name,format,sense,reference_kind,reference,sha256,bytes,source'.split(',')
-VERSION = 'rsi-final-1'
+VERSION = 'rsi-final-2'
 PINS = {
     'linear': '056aa91e435a67c71bea1a5baa687de36e5e8a53434d131aa10fcdd577bc388b',
     'or': '21b53522ee68c6818a52d98bb6bc1aa58c8652f678ca7906f0f93af353c32cf1',
@@ -38,6 +38,31 @@ TRACKS = {
     'scheduling': ('schedule', {'psplib-j30':480,'psplib-j60':480,'psplib-j90':480,'psplib-j120':600}),
     'bbob': ('bbob', {'coco-bbob':2160}),
 }
+# The public ranking each track is read against, and how far the track is from it.
+# same: the ranking's own instances. partial: a shared library under other limits or
+# splits. none: no maintained ranking. A track never inherits a rank from its board.
+PLATO = 'https://plato.asu.edu/'
+BOARDS = {
+    'lp': ('Mittelmann LPopt', PLATO+'ftp/lpopt.html', 'none',
+           'The board uses 65 larger models, a 15,000 s limit and shifted geometric means. Netlib only checks correctness.'),
+    'milp': ('Mittelmann MILP on MIPLIB 2017', PLATO+'ftp/milp.html', 'same',
+             'The board allows 2 hours on 12 threads and ranks by shifted geometric mean time and solved counts.'),
+    'knapsack': None, 'assignment': None, 'facility': None, 'set-cover': None,
+    'convex-qp': ('Mittelmann convex QP', PLATO+'bench.html', 'partial',
+                  'Instance overlap with the board is unchecked.'),
+    'qplib': ('Mittelmann QPLIB tables', PLATO+'bench.html', 'partial',
+              'The board ranks QUBO, binary, discrete, continuous non-convex and convex models in separate tables.'),
+    'tsp': ('Mittelmann TSPLIB', PLATO+'bench.html', 'partial',
+            'The board compares Concorde, Hexaly and LKH. Report the distance from each published optimum.'),
+    'cvrp': ('CVRPLIB best known solutions', 'https://galgos.inf.puc-rio.br/cvrplib/en/instances', 'partial',
+             'Report the distance from each best known cost. Larger sets and the Mittelmann CVRP table are outside this track.'),
+    'scheduling': ('PSPLIB best known makespans', 'https://www.om-db.wi.tum.de/psplib/', 'partial',
+                   'Published heuristic comparisons stop after 1,000, 5,000 or 50,000 schedules, without a time limit.'),
+    'bbob': ('COCO data archive', 'https://coco-platform.org/', 'partial',
+             'COCO measures evaluations until each target is hit and sets no budget. A final-target count alone cannot enter the archive.'),
+}
+UNCOVERED = ['Mittelmann LPfeas and network LP', 'MILP feasibility, infeasibility detection and pathological cases',
+             'SOCP, SDP and MISOCP', 'AMPL-NLP', 'MINLP', 'MPEC', 'ATSP']
 MPS = tuple(t for t,(source,_) in TRACKS.items() if source in ('linear','or'))
 COUNTS = {s:n for _,suites in TRACKS.values() for s,n in suites.items()}
 SIZE = sum(COUNTS.values())
@@ -76,17 +101,31 @@ def catalog(track='all', root=PUBLIC):
 def protocol(rows):
     """The census counts named tasks. Never pool results across problem types."""
     validate(rows,COUNTS)
+    from . import final_report as report, final_runner as runner
     tracks = {}
     for name,(source,suites) in TRACKS.items():
         members = [r for r in rows if r['suite'] in suites]
+        board = BOARDS[name]
         tracks[name] = dict(manifest=source+'.csv',suites=suites, models=len(members),
                             population_sha256=digest(encode(members)),
                             formats=sorted({r['format'] for r in members}),
                             references=dict(Counter(r['reference_kind'] for r in members)),
                             input_bytes=sum(int(r['bytes']) for r in members),
-                            adapter='paired-mps' if name in MPS else 'external')
+                            adapter='paired-mps' if name in MPS else 'external',
+                            leaderboard=board and dict(zip(('name','url','instances','differs'),board)))
+        classes = Counter(r['family'] for r in members)
+        if len(classes) > 1:
+            # Mixed model classes inside one library are ranked separately in public tables.
+            tracks[name]['classes'] = dict(classes)
     return dict(version=VERSION, frozen='2026-12-17', models=len(rows), suites=len(COUNTS),
                 tracks=tracks, sha256={k+'.csv':v for k,v in PINS.items()},
+                uncovered=UNCOVERED,
+                metrics=dict(
+                    reference='Signed (U-R)/max(1,|R|) from the worse objective U to the listed value R, with or without a bound. Count models within 1% and 10% of all listed values.',
+                    time=f'Shifted geometric mean of charged time, shift {report.SHIFT//10**9} s. Charge each model the mean of its runs. Every run without an optimum or infeasibility claim costs the limit.',
+                    deadlines=f'Models finished in both runs within {", ".join(str(d/10**9).rstrip("0").rstrip(".") for d in report.DEADLINES)} s, up to the limit. Read the growth per step as the trend beyond the limit.',
+                    objectives='Lower worse-run objective per model, ties within 1e-6 relative. One-sided and missing plans are counted apart.',
+                    limits='A short limit ranks solvers by early progress. Counts are not comparable with any published table.'),
                 rules=dict(development='Sampled results are diagnostic only.',
                            population='Every listed identifier, including aliases. No filters by size, format, reference, exposure or outcome.',
                            unit='A named task, never a seed or a run. Report each suite separately. No pooled ranking.',
@@ -98,6 +137,8 @@ def protocol(rows):
                            common='No time comparison on successes alone. Charge failures the cap for capped time. Give the denominator for every conditional metric.'),
                 mps=dict(engines=['oa','highs'],highs='1.10.0',repeats=2,threads=1,queues=2,
                          wall_seconds=10,highs_exit_reserve_seconds=0.25,
+                         tiers=runner.TIERS,schema=runner.SCHEMA,
+                         checkpoint='A stopped HiGHS run keeps the last incumbent it reported before its deadline. The run stays unfinished and is charged the limit.',
                          clock='Cold process through exit, including reading and export. Separate replay outside the clock.',
                          proof='Require fresh verification against the exact model. HiGHS reports numerical results.'),
                 other=dict(repeats=2,wall_seconds=10,threads=1,
@@ -117,6 +158,7 @@ def check():
     limits = standard['mps']
     require((limits['highs'],limits['repeats'],limits['wall_seconds'],limits['queues'])==
             (runner.HIGHS,runner.REPEATS,runner.WALL,runner.QUEUES) and
+            limits['tiers']['quick']==runner.WALL and set(BOARDS)==set(TRACKS) and
             standard['other']['repeats']==runner.REPEATS and standard['other']['wall_seconds']==runner.WALL,
             'Execution budget differs from frozen protocol')
     from .final_bbob import descriptors

@@ -558,7 +558,7 @@
       ]
     }
   },
-  "protocol": "rsi-final-1",
+  "protocol": "rsi-final-2",
   "reader": {
     "v55": {
       "byte_limit": 78,

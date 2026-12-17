@@ -4,7 +4,9 @@
 
 **Use samples to develop a method. Run every problem in the relevant track to report its performance.** The 12 cases from v55 help explain knapsack pruning. A knapsack result requires all 325 instances. A general mixed-integer programming result requires the separate 240-model MIPLIB benchmark. Claims covering several tracks require all of them. A solver-wide assessment requires all 12 tracks, with results broken down by suite.
 
-The project froze `rsi-final-1` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Netlib LP and MIPLIB have complete results. The other 10 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
+The project froze `rsi-final-2` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Netlib LP and MIPLIB have complete results. The other 10 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
+
+The rosters are identical to `rsi-final-1`. The second version adds four things. Each track names the public ranking it relates to. Three ranking-style measures are reported. A 60-second extended tier is available. A stopped HiGHS run keeps the plans it reported before its deadline. Archived runs were rescored with the new measures from unchanged trial records.
 
 ## Tracks and fixed denominators
 
@@ -27,17 +29,41 @@ Completeness applies to the versions and sets listed here. [MIPLIB](https://mipl
 
 The [linear importer](../../../tools/benchmarks/final_linear.py) checks the Netlib roster against 91 COIN-OR and seven RAL originals from pinned mirrors. The [MIPLIB v38 solution file](https://miplib.zib.de/download.html) provides 232 optima, seven infeasibility labels and one feasible incumbent for this benchmark. Each roster records input length, SHA-256, provenance, objective sense and reference type. Fetch source data locally under the providers' terms. BBOB uses COCO 2.8.2, 24 functions, dimensions 2/3/5/10/20/40 and instances 1–5 and 71–80. Each digest identifies the generator descriptor. Verification instantiates the native objective and evaluates it at zero. Seeds and repeats never increase the problem count.
 
+## Relation to public rankings
+
+A problem library is not a ranking. A ranking also fixes the time limit, thread count, machine and scoring measure. OA currently stops at a fixed internal deadline of 8.7 seconds, so the evaluation keeps a short limit. The `leaderboard` field of each track in the [protocol](protocol.json) names the related ranking and the differences.
+
+| Track | Related ranking | Instances | Main difference |
+|---|---|---|---|
+| `lp` | [Mittelmann LPopt](https://plato.asu.edu/ftp/lpopt.html) | Different | The ranking uses 65 larger models with a 15,000 s limit. Netlib only checks correctness |
+| `milp` | [Mittelmann MILP](https://plato.asu.edu/ftp/milp.html) | Same | The ranking allows 2 hours on 12 threads and ranks by shifted geometric mean time and solved counts |
+| `knapsack`, `assignment`, `facility`, `set-cover` | None | — | OR-Library has no maintained ranking |
+| `convex-qp` | [Mittelmann convex QP](https://plato.asu.edu/bench.html) | Partial | Overlap with the ranking's instances is unchecked |
+| `qplib` | [Mittelmann QPLIB tables](https://plato.asu.edu/bench.html) | Partial | The ranking has separate tables for QUBO, binary, discrete, continuous non-convex and convex models. This track reports the four `classes` in the protocol separately |
+| `tsp` | [Mittelmann TSPLIB](https://plato.asu.edu/bench.html) | Partial | The ranking compares Concorde, Hexaly and LKH. Report the distance from each published optimum |
+| `cvrp` | [CVRPLIB best known solutions](https://galgos.inf.puc-rio.br/cvrplib/en/instances) | Partial | Report the distance from each best known cost. Larger sets are outside this track |
+| `scheduling` | [PSPLIB best known makespans](https://www.om-db.wi.tum.de/psplib/) | Partial | Published comparisons stop after 1,000, 5,000 or 50,000 schedules, without a time limit |
+| `bbob` | [COCO data archive](https://coco-platform.org/) | Partial | COCO measures evaluations until each target is hit and sets no budget |
+
+Rankings outside the standard include Mittelmann's LPfeas and network LP, MILP feasibility, infeasibility detection and pathological cases, SOCP, SDP and MISOCP, AMPL-NLP, MINLP, MPEC and ATSP.
+
+**Counts under a short limit show early progress only. They are not comparable with figures in any ranking.** In the Mittelmann MILP table of 20 November 2026, HiGHS 1.16.0 solved 185/240 within 2 hours. Under this protocol HiGHS 1.10.0 reported 19/240 optima within 10 seconds.
+
 ## Scoring
 
 1. Specify the tracks and measures before development. Freeze the candidate, baseline, configuration and budgets before evaluation. Changes to the algorithm, defaults or tuning require another complete run of each affected track. Version new rosters separately and rerun both sides on the same inventory.
 2. Each engine gets two cold starts per problem in alternating order, one thread and 10 seconds of wall time per attempt. A complete two-engine campaign has 63,540 launches. Keep timeouts, rejected inputs, format, size and license limits, missing claims and errors. Missing, duplicate or substituted tasks invalidate the run. Keep unmeasured results distinct from failures.
 3. MPS models minimize. Use the worse objective and the weaker lower bound only if available in both trials. Compute the relative gap as `max(0, U-L)/max(1, |U|)`. Report feasible points, bounds, gaps within 1%, optimality, infeasibility and unresolved cases separately. Both trials must establish a terminal result for it to count. In capped time, charge the actual duration for an optimal or infeasible attempt and 10 seconds for every other outcome. Show each suite's denominator. Never pool tracks into a ranking.
-4. The [collector](../../../tools/benchmarks/final_runner.py) uses two concurrent queues. Timing covers process launch through exit, including reading, internal checks and export. Standalone HiGHS 1.10.0 reserves 0.25 seconds inside the same deadline for exit. Neutral filenames preserve the original bytes, including any embedded names. The solvers receive no roster references. OA uses HiGHS for numerical proposals. A separate process verifies the exported certificates and the [reporter](../../../tools/benchmarks/final_report.py) replays them against the original models outside the clock. Standalone HiGHS reports numerical statuses. A reference match cannot prove optimality. Investigate conflicting conclusions.
+4. The [collector](../../../tools/benchmarks/final_runner.py) uses two concurrent queues. Timing covers process launch through exit, including reading, internal checks and export. Standalone HiGHS 1.10.0 reserves 0.25 seconds inside the same deadline for exit. Neutral filenames preserve the original bytes, including any embedded names. The solvers receive no roster references. OA uses HiGHS for numerical proposals. A separate process verifies the exported certificates and the [reporter](../../../tools/benchmarks/final_report.py) replays them against the original models outside the clock. Standalone HiGHS reports numerical statuses. A reference match cannot prove optimality. Investigate conflicting conclusions. HiGHS only tests its time limit between phases. When the collector stops an overdue run, it keeps the last plan and bound that HiGHS reported before its own deadline, with status `checkpoint`. The attempt stays unresolved and is charged the limit. Journals with schema `oa-final-mps-1` predate this change, so their stopped runs kept no plan.
 5. The first six tracks have this paired MPS runner. The remaining six support [task export and coverage checks](coverage.md) and require dedicated solver adapters and independent result validation before publication. BBOB permits 100 × dimension objective calls per attempt. Report final target hits separately. Task generation, parsing and coverage checks alone provide no solver scores. Comparisons with other engines including COPT require the same coverage and independent evidence.
+6. Three further measures are computed after the run from the same trial records. **Distance from the reference** is `(U-R)/max(1, |R|)`, where U is the worse objective of the two trials and R is the value in the roster. It does not use the solver's own bound. Count the models within 1% and within 10%, out of all models with a listed value. **Shifted geometric mean time** uses a 10-second shift as in the Mittelmann tables. Each model is charged the mean of its two attempts, and an unresolved attempt costs the limit. **Finished by deadline** counts the models resolved in both trials within 0.1, 1, 10 and 60 seconds. Read the growth per step as the trend beyond the limit. Also compare the worse objectives of both engines per model. A relative difference within `1e-6` is a tie. One-sided and missing plans are counted apart.
+7. There are two time tiers. The 10-second quick tier is the basis for routine reports. Select the 60-second extended tier with `--tier extended` to test whether conclusions from the short limit hold under a longer one, and report it apart from the quick tier. The OA CLI has no time-limit option yet, so the extended tier currently lengthens only the HiGHS runs.
 
 ## Full MIPLIB comparison
 
 **[v57 · Matching inside a larger MIP](../../rsi-v57/README.md)** · On all 240 MIPLIB 2017 Benchmark v2 models the default CLI found feasible points twice on 104 models and proved 14 optima. The packaged v56 rerun reached 95 and 13. Standalone HiGHS reached 124 and 19 alongside v57.
+
+A reference objective is listed for 233 models. Within 1% of it, v57 has 31 plans and HiGHS 47. Within 10%, they have 55 and 81. On the 90 models where both found a plan, HiGHS costs less on 58, OA on 17 and 15 tie. The shifted geometric mean time is 9.31 s for OA and 9.38 s for HiGHS, both close to the 10-second limit. In this run 109 HiGHS attempts on 58 models were stopped without keeping a plan. A rerun with the second collector may raise the HiGHS feasible count.
 
 v57 · [CSV](miplib-v57.csv) · [JSON](miplib-v57.json) · [960 launches](miplib-v57.jsonl.xz)
 
@@ -55,7 +81,7 @@ v56 packaged rerun on the same 240 models · [CSV](miplib-v56-package.csv) · [J
 
 [Per model](netlib.csv) · [Environment and counts](netlib.json) · [392 attempts with certificates](netlib.jsonl.xz)
 
-We used the v55 Release CLI with default settings. OA proved **91/98** optima on both attempts. All 182 certificates passed replay. Five models had no claim and two were rejected. Standalone HiGHS reported numerical optima on **96/98** twice, timing out twice on qap12 and qap15. Objectives agreed within relative tolerance `1e-6` on the 91 shared optima. We did not run COPT. This pilot tests the procedure on linear programs only.
+We used the v55 Release CLI with default settings. OA proved **91/98** optima on both attempts. All 182 certificates passed replay. Five models had no claim and two were rejected. Standalone HiGHS reported numerical optima on **96/98** twice, timing out twice on qap12 and qap15. Objectives agreed within relative tolerance `1e-6` on the 91 shared optima. We did not run COPT. This pilot tests the procedure on linear programs only. The shifted geometric mean time is 0.92 s for OA and 0.34 s for HiGHS. Within 1 second, 80 and 93 models were proved optimal in both attempts.
 
 Netlib's `rounded_optimum` uses the historical primary table. Discrepancies may exceed rounding error. STANDGUB has no reference. Both attempts met `|v-r|/max(1,|r|) ≤ 1e-6` for 82/90 comparable OA optima and 84/95 comparable HiGHS optima. Both differed from the historical values on 80bau3b, e226, ganges, greenbea, greenbeb, nesm, pilot.we and scrs8. HiGHS also differed on pilot, pilot87 and stocfor3. We retained the original values and flagged these rows as `differs`. The [Netlib notes](https://netlib.org/lp/data/readme) discuss alternative solver outputs and objective constants.
 
@@ -71,7 +97,7 @@ artifacts/final-env/bin/python -m tools.benchmarks.final_eval prepare
 artifacts/final-env/bin/python -m tools.benchmarks.final_eval verify
 ```
 
-To prepare and verify one track, add a selector such as `--track lp` to both commands. Replay the published proofs against the originals or start a new paired run as follows. Use a fresh output directory. Add `--adaptive` to run for the optional integer search. Preserve trials.jsonl.gz, results.csv and summary.json.
+To prepare and verify one track, add a selector such as `--track lp` to both commands. Replay the published proofs against the originals or start a new paired run as follows. Use a fresh output directory. Add `--adaptive` to run for the optional integer search. Add `--tier extended` for the 60-second tier. Preserve trials.jsonl.gz, results.csv and summary.json.
 
 ```sh
 cargo build --release --locked -p optimize-cli --bin optimize-anything

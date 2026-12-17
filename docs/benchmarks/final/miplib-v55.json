@@ -23,7 +23,15 @@
     "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
   },
   "models": 240,
-  "protocol": "rsi-final-1",
+  "objectives": {
+    "highs": 39,
+    "highs_only": 60,
+    "neither": 108,
+    "oa": 14,
+    "oa_only": 6,
+    "tie": 13
+  },
+  "protocol": "rsi-final-2",
   "results": {
     "highs": {
       "bounded": 175,
@@ -31,10 +39,19 @@
       "feasible": 126,
       "infeasible": 1,
       "models": 240,
+      "near_reference": 45,
       "optimal": 19,
+      "reference_10pct": 81,
+      "reference_values": 233,
       "references": {
         "close": 19,
         "uncompared": 221
+      },
+      "shifted_geomean_ms": 9383,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 3,
+        "10000": 20
       },
       "trial_status": {
         "infeasible": 2,
@@ -51,10 +68,19 @@
       "feasible": 72,
       "infeasible": 2,
       "models": 240,
+      "near_reference": 24,
       "optimal": 8,
+      "reference_10pct": 43,
+      "reference_values": 233,
       "references": {
         "close": 8,
         "uncompared": 232
+      },
+      "shifted_geomean_ms": 9558,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 3,
+        "10000": 10
       },
       "trial_status": {
         "certified_global_gap": 124,
@@ -78,10 +104,19 @@
         "feasible": 126,
         "infeasible": 1,
         "models": 240,
+        "near_reference": 45,
         "optimal": 19,
+        "reference_10pct": 81,
+        "reference_values": 233,
         "references": {
           "close": 19,
           "uncompared": 221
+        },
+        "shifted_geomean_ms": 9383,
+        "solved_within_ms": {
+          "100": 0,
+          "1000": 3,
+          "10000": 20
         },
         "trial_status": {
           "infeasible": 2,
@@ -98,10 +133,19 @@
         "feasible": 72,
         "infeasible": 2,
         "models": 240,
+        "near_reference": 24,
         "optimal": 8,
+        "reference_10pct": 43,
+        "reference_values": 233,
         "references": {
           "close": 8,
           "uncompared": 232
+        },
+        "shifted_geomean_ms": 9558,
+        "solved_within_ms": {
+          "100": 0,
+          "1000": 3,
+          "10000": 10
         },
         "trial_status": {
           "certified_global_gap": 124,

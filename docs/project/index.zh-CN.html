@@ -723,20 +723,22 @@
       <div class="kicker">RSI 全量终评 · 2026-12-17</div>
       <h3 id="final-title">12 个赛道 · 20 组基准 · 15,885 道题</h3>
       <p>终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。</p>
+      <p><b>这些赛道对应哪些公开榜单？</b> MIPLIB 赛道与 <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP 榜</a>是同一组题，但榜单每题给 2 小时、12 线程。Netlib 不在 <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt 榜</a>的题集内。OR-Library 的 4 个赛道没有在维护的榜单。其余 6 个赛道只与榜单共用题库，时限或分组不同。10 秒内的题数只反映早期进展，不等于榜单名次。</p>
       <div id="miplib-study">
       <h4>RSI v57 · MIPLIB 2017 · 全量 240 题</h4>
       <div class="mip-change">
         <strong>v57 − HiGHS · 题数</strong>
-        <span>有可行解 <b>-20</b></span><span>最优 <b>-5</b></span><span>差距 ≤ 1% <b>-12</b></span>
+        <span>有可行解 <b>-20</b></span><span>最优 <b>-5</b></span><span>接近参考值 <b>-16</b></span>
       </div>
       <table id="mip-totals" aria-label="MIPLIB 评测结果">
         <thead><tr><th scope="col">题数 / 240</th><th scope="col">v56</th>
           <th scope="col">v57</th><th scope="col">HiGHS</th></tr></thead>
-        <tbody><tr><th scope="row">可行解</th><td class="old"><b>95</b><i aria-hidden="true" style="width:39.583%"></i></td><td class="oa"><b>104</b><i aria-hidden="true" style="width:43.333%"></i></td><td class="peer"><b>124</b><i aria-hidden="true" style="width:51.667%"></i></td></tr><tr><th scope="row">有限下界</th><td class="old"><b>172</b><i aria-hidden="true" style="width:71.667%"></i></td><td class="oa"><b>172</b><i aria-hidden="true" style="width:71.667%"></i></td><td class="peer"><b>175</b><i aria-hidden="true" style="width:72.917%"></i></td></tr><tr><th scope="row">差距 ≤ 1%</th><td class="old"><b>16</b><i aria-hidden="true" style="width:6.667%"></i></td><td class="oa"><b>17</b><i aria-hidden="true" style="width:7.083%"></i></td><td class="peer"><b>29</b><i aria-hidden="true" style="width:12.083%"></i></td></tr><tr><th scope="row">最优</th><td class="old"><b>13</b><i aria-hidden="true" style="width:5.417%"></i></td><td class="oa"><b>14</b><i aria-hidden="true" style="width:5.833%"></i></td><td class="peer"><b>19</b><i aria-hidden="true" style="width:7.917%"></i></td></tr><tr><th scope="row">不可行</th><td class="old"><b>2</b><i aria-hidden="true" style="width:0.833%"></i></td><td class="oa"><b>2</b><i aria-hidden="true" style="width:0.833%"></i></td><td class="peer"><b>1</b><i aria-hidden="true" style="width:0.417%"></i></td></tr><tr><th scope="row">未终结</th><td class="old"><b>225</b><i aria-hidden="true" style="width:93.750%"></i></td><td class="oa"><b>224</b><i aria-hidden="true" style="width:93.333%"></i></td><td class="peer"><b>220</b><i aria-hidden="true" style="width:91.667%"></i></td></tr></tbody>
+        <tbody><tr><th scope="row">可行解</th><td class="old"><b>95</b><i aria-hidden="true" style="width:39.583%"></i></td><td class="oa"><b>104</b><i aria-hidden="true" style="width:43.333%"></i></td><td class="peer"><b>124</b><i aria-hidden="true" style="width:51.667%"></i></td></tr><tr><th scope="row">距参考值 ≤ 1%</th><td class="old"><b>29</b><i aria-hidden="true" style="width:12.083%"></i></td><td class="oa"><b>31</b><i aria-hidden="true" style="width:12.917%"></i></td><td class="peer"><b>47</b><i aria-hidden="true" style="width:19.583%"></i></td></tr><tr><th scope="row">有限下界</th><td class="old"><b>172</b><i aria-hidden="true" style="width:71.667%"></i></td><td class="oa"><b>172</b><i aria-hidden="true" style="width:71.667%"></i></td><td class="peer"><b>175</b><i aria-hidden="true" style="width:72.917%"></i></td></tr><tr><th scope="row">自证差距 ≤ 1%</th><td class="old"><b>16</b><i aria-hidden="true" style="width:6.667%"></i></td><td class="oa"><b>17</b><i aria-hidden="true" style="width:7.083%"></i></td><td class="peer"><b>29</b><i aria-hidden="true" style="width:12.083%"></i></td></tr><tr><th scope="row">最优</th><td class="old"><b>13</b><i aria-hidden="true" style="width:5.417%"></i></td><td class="oa"><b>14</b><i aria-hidden="true" style="width:5.833%"></i></td><td class="peer"><b>19</b><i aria-hidden="true" style="width:7.917%"></i></td></tr><tr><th scope="row">不可行</th><td class="old"><b>2</b><i aria-hidden="true" style="width:0.833%"></i></td><td class="oa"><b>2</b><i aria-hidden="true" style="width:0.833%"></i></td><td class="peer"><b>1</b><i aria-hidden="true" style="width:0.417%"></i></td></tr><tr><th scope="row">未终结</th><td class="old"><b>225</b><i aria-hidden="true" style="width:93.750%"></i></td><td class="oa"><b>224</b><i aria-hidden="true" style="width:93.333%"></i></td><td class="peer"><b>220</b><i aria-hidden="true" style="width:91.667%"></i></td></tr></tbody>
       </table>
       <p>对比 v56 打包复测，仅 v57 找到可行解的有 <b>9</b> 题，仅 v56 找到的有 <b>0</b> 题。两版均有解的 95 题中，成本下降 11 题，上升 4 题。</p>
       <p>仅 OA 找到可行解的有 14 题，仅 HiGHS 找到的有 34 题。判定最优或不可行就算终结，双方均未终结的有 209 题。</p>
-      <p>单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，480 次运行中有 109 次未按时退出。COPT 未测。</p>
+      <p>单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，480 次运行中有 109 次未按时退出。当时的采集器丢弃了这些运行已找到的方案，现已改为保留，尚待重跑。COPT 未测。</p>
+      <p><b>方案质量如何？</b> 233 题有参考目标值。成本与参考值相差不超过 1% 的，v57 有 31 题，HiGHS 有 47 题。放宽到 10%，分别为 55 题和 81 题。双方都有方案的 90 题中，HiGHS 成本更低 58 题，OA 更低 17 题，持平 15 题。偏移几何平均耗时 OA 为 9.31 秒，HiGHS 为 9.38 秒。终结的题很少，所以两者都接近时限。</p>
       <p>为在每组中恰选一项，v57 可对违反其他约束的选项加罚，用最小费用二分图匹配或局部精确覆盖生成候选，再按需用连续线性规划补全变量。局部结果仍须通过原模型的全部约束。开发中用过部分公开题，无法据此判定对新题的表现。
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v57/README.zh-CN.md">算法、证明与运行记录 ↗</a></p>
       <div id="mip-picker" hidden>
@@ -771,6 +773,7 @@
             <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · 自报数值最优</span><strong>96/98</strong>
             <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
           <p>两次都达标才计入。每个求解器每题单线程运行 2 次，每次限时 10 秒，合计 392 次冷启动。</p>
+          <p>偏移几何平均耗时 OA 为 0.92 秒，HiGHS 为 0.34 秒。</p>
           <p>OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 0.25 秒。COPT 未测。</p>
           <div class="downloads">
             <a href="../benchmarks/final/netlib.csv" download>逐题 CSV ↓</a>

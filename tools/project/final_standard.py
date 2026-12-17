@@ -61,6 +61,35 @@ def roster(t, protocol):
           {''.join(bodies)}</table>'''
 
 
+def boards(t, protocol):
+    """State how each track relates to a public ranking, from the frozen protocol."""
+    kinds = Counter(entry['leaderboard']['instances'] if entry['leaderboard'] else 'unranked'
+                    for entry in protocol['tracks'].values())
+    tracks = protocol['tracks']
+    milp, lp = tracks['milp']['leaderboard'], tracks['lp']['leaderboard']
+    if (milp['instances'], lp['instances']) != ('same', 'none') or kinds['same'] + kinds['none'] != 2:
+        raise ValueError('Review the leaderboard mapping text')
+    seconds = protocol['mps']['wall_seconds']
+    return f'''<p><b>{t('How do the tracks map to public rankings?', '这些赛道对应哪些公开榜单？')}</b> {t(
+        f'The MIPLIB track uses the same models as the <a href="{milp["url"]}">Mittelmann MILP table</a>, which allows 2 hours on 12 threads. Netlib is outside the <a href="{lp["url"]}">LPopt</a> set. {kinds["unranked"]} OR-Library tracks have no maintained ranking. The other {kinds["partial"]} share a library with a ranking under different limits or splits. Counts at {seconds} s show early progress and are not ranking positions.',
+        f'MIPLIB 赛道与 <a href="{milp["url"]}">Mittelmann MILP 榜</a>是同一组题，但榜单每题给 2 小时、12 线程。Netlib 不在 <a href="{lp["url"]}">LPopt 榜</a>的题集内。OR-Library 的 {kinds["unranked"]} 个赛道没有在维护的榜单。其余 {kinds["partial"]} 个赛道只与榜单共用题库，时限或分组不同。{seconds} 秒内的题数只反映早期进展，不等于榜单名次。')}</p>'''
+
+
+def quality(t, n, new, peer):
+    """Plan quality against listed values and the ranking-style time, from the same runs."""
+    with (final_catalog.PUBLIC/'miplib-v57.json').open() as f:
+        order = json.load(f)['objectives']
+    listed = new['reference_values']
+    both = order['oa'] + order['highs'] + order['tie']
+    if (sum(order.values()) != n or both + order['oa_only'] != new['feasible']
+            or both + order['highs_only'] != peer['feasible'] or peer['reference_values'] != listed):
+        raise ValueError('MIPLIB plan comparison disagrees with the summary')
+    a, b = (f'{r["shifted_geomean_ms"]/1000:.2f}' for r in (new, peer))
+    return f'''<p><b>{t('How good are the plans?', '方案质量如何？')}</b> {t(
+        f'{listed} models list a reference objective. Within 1% of it, v57 has {new["near_reference"]} plans and HiGHS {peer["near_reference"]}. Within 10%, they have {new["reference_10pct"]} and {peer["reference_10pct"]}. On the {both} models where both found a plan, HiGHS costs less on {order["highs"]}, OA on {order["oa"]} and {order["tie"]} tie. The shifted geometric mean time is {a} s for OA and {b} s for HiGHS. Both sit near the limit because few models finish.',
+        f'{listed} 题有参考目标值。成本与参考值相差不超过 1% 的，v57 有 {new["near_reference"]} 题，HiGHS 有 {peer["near_reference"]} 题。放宽到 10%，分别为 {new["reference_10pct"]} 题和 {peer["reference_10pct"]} 题。双方都有方案的 {both} 题中，HiGHS 成本更低 {order["highs"]} 题，OA 更低 {order["oa"]} 题，持平 {order["tie"]} 题。偏移几何平均耗时 OA 为 {a} 秒，HiGHS 为 {b} 秒。终结的题很少，所以两者都接近时限。')}</p>'''
+
+
 def outcome(row, engine, t):
     """Conservative two-run outcome, retaining timeouts and one-sided bounds."""
     def amount(key):
@@ -173,8 +202,10 @@ def miplib(t, src):
             or counts['open'] + counts['oa'] != peer['unresolved']):
         raise ValueError('MIPLIB model outcomes disagree with the summary')
     rows = []
-    for key, label in [('feasible',t('Feasible','可行解')), ('bounded',t('Lower bound','有限下界')),
-                       ('within_1pct',t('Gap ≤ 1%','差距 ≤ 1%')), ('optimal',t('Optimal','最优')),
+    for key, label in [('feasible',t('Feasible','可行解')),
+                       ('near_reference',t('Within 1% of reference','距参考值 ≤ 1%')),
+                       ('bounded',t('Lower bound','有限下界')),
+                       ('within_1pct',t('Proven gap ≤ 1%','自证差距 ≤ 1%')), ('optimal',t('Optimal','最优')),
                        ('infeasible',t('Infeasible','不可行')), ('unresolved',t('Unresolved','未终结'))]:
         cells = []
         for result, color in [(old,'old'), (new,'oa'), (peer,'peer')]:
@@ -183,7 +214,7 @@ def miplib(t, src):
         rows.append(f'<tr><th scope="row">{label}</th>{"".join(cells)}</tr>')
     gaps = []
     for key, label in [('feasible', t('Feasible','有可行解')), ('optimal', t('Optimal','最优')),
-                       ('within_1pct', t('Gap ≤ 1%','差距 ≤ 1%'))]:
+                       ('near_reference', t('Near reference','接近参考值'))]:
         delta = new[key] - peer[key]
         value = f'{delta:+}' if delta else '0'
         gaps.append(f'<span>{label} <b>{value}</b></span>')
@@ -205,8 +236,9 @@ def miplib(t, src):
             f'对比 v56 打包复测，仅 v57 找到可行解的有 <b>{counts["gain"]}</b> 题，仅 v56 找到的有 <b>{counts["loss"]}</b> 题。两版均有解的 {counts["paired"]} 题中，成本下降 {counts["lower"]} 题，上升 {counts["higher"]} 题。')}</p>
       <p>{t(f'Only OA found a feasible solution on {counts["oa-point"]} models, only HiGHS on {counts["peer-point"]}. Both left {counts["open"]} models unresolved. An optimum or an infeasibility result counts as finished.',
             f'仅 OA 找到可行解的有 {counts["oa-point"]} 题，仅 HiGHS 找到的有 {counts["peer-point"]} 题。判定最优或不可行就算终结，双方均未终结的有 {counts["open"]} 题。')}</p>
-      <p>{t(f'Both single-threaded 10 s runs must qualify. We used the worse feasible cost and weaker lower bound. OA used the default CLI and its certificates passed exact replay. Standalone HiGHS 1.10.0 reported numerical results in the v57 run and missed the process deadline on {late} of {2*n} attempts. COPT was untested.',
-            f'单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，{2*n} 次运行中有 {late} 次未按时退出。COPT 未测。')}</p>
+      <p>{t(f'Both single-threaded 10 s runs must qualify. We used the worse feasible cost and weaker lower bound. OA used the default CLI and its certificates passed exact replay. Standalone HiGHS 1.10.0 reported numerical results in the v57 run and missed the process deadline on {late} of {2*n} attempts. That collector discarded the plans those attempts had found. The current one keeps them, pending a rerun. COPT was untested.',
+            f'单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，{2*n} 次运行中有 {late} 次未按时退出。当时的采集器丢弃了这些运行已找到的方案，现已改为保留，尚待重跑。COPT 未测。')}</p>
+      {quality(t, n, new, peer)}
       <p>{t('To select one option per group, v57 can penalize choices that violate other constraints, solve a minimum-cost bipartite matching or local exact cover, then use a continuous LP to fill in missing variables. Every candidate must pass the original constraints. We used some public models during development, so performance on unseen models remains open.',
             '为在每组中恰选一项，v57 可对违反其他约束的选项加罚，用最小费用二分图匹配或局部精确覆盖生成候选，再按需用连续线性规划补全变量。局部结果仍须通过原模型的全部约束。开发中用过部分公开题，无法据此判定对新题的表现。')}
         <a href="{src}docs/rsi-v57/{readme}">{t('Method, proofs and trial records','算法、证明与运行记录')} ↗</a></p>
@@ -255,6 +287,7 @@ def render(lang, src):
                               f'{tracks} 个赛道 · {suites} 组基准 · {models:,} 道题')}</h3>
       <p>{t('Every final report must cover its entire track, including timeouts and unsupported inputs. Results stay separate by suite. There is no overall score.',
             '终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。')}</p>
+      {boards(t, protocol)}
       {miplib(t, src)}
       <div class="final-grid">
         <div>
@@ -262,6 +295,8 @@ def render(lang, src):
           {''.join(bars)}
           <p>{t(f'Both runs must qualify. Each solver ran each problem {repeats} times on one thread with a {seconds} s time limit per run. That gives {starts} cold starts in total.',
                 f'两次都达标才计入。每个求解器每题单线程运行 {repeats} 次，每次限时 {seconds} 秒，合计 {starts} 次冷启动。')}</p>
+          <p>{t(f'The shifted geometric mean time is {pilot["results"]["oa"]["shifted_geomean_ms"]/1000:.2f} s for OA and {pilot["results"]["highs"]["shifted_geomean_ms"]/1000:.2f} s for HiGHS.',
+                f'偏移几何平均耗时 OA 为 {pilot["results"]["oa"]["shifted_geomean_ms"]/1000:.2f} 秒，HiGHS 为 {pilot["results"]["highs"]["shifted_geomean_ms"]/1000:.2f} 秒。')}</p>
           <p>{t(f'OA used HiGHS to solve the LPs. We verified the exported proofs outside the timed runs. Standalone HiGHS reserved {limits["highs_exit_reserve_seconds"]} s for exit. COPT was untested.',
                 f'OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 {limits["highs_exit_reserve_seconds"]} 秒。COPT 未测。')}</p>
           <div class="downloads">
