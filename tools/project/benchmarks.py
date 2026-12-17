@@ -210,6 +210,7 @@ def render(lang, guide, report, families, dashboard):
       <p>{t(f'The default CLI proved <b>{new["optimal"]}/{n}</b> optima. v55 proved {old["optimal"]}/{n}. The two versions found {new["feasible"]} and {old["feasible"]} feasible solutions respectively. Standalone HiGHS reported {peer56["optimal"]} numerical optima and {peer56["feasible"]} feasible solutions. Both attempts must qualify.',
             f'默认 CLI 两次均证明最优的题数从 v55 的 {old["optimal"]}/{n} 变为 <b>{new["optimal"]}/{n}</b>，两次均有可行解的题数从 {old["feasible"]} 变为 {new["feasible"]}。独立运行的 HiGHS 两次均报告数值最优的有 {peer56["optimal"]} 题，有可行解的有 {peer56["feasible"]} 题。')}
         <a href="#miplib-study">{t('Compare each model', '逐题比较')} →</a></p>
+      {final_standard.package_repeat(t)}
       {final_standard.notice(lang)}
       <h3>RSI v55 · {t('12 new ten-resource knapsacks','12 道新增十资源背包题')} · 2 × 10 s</h3>
       <p>{t(f'Median time fell from {before:.2f} s to <b>{after:.2f} s</b> with <code>--adaptive</code>. The CLI proved {batch["v55"]["optimal"]}/12 optimal, up from {batch["v54"]["optimal"]}/12 at the same profits. HiGHS reported {batch["highs"]["optimal"]}/12 numerical optima in a median {rival55:.2f} s. Timings came from separate sessions.',

@@ -43,6 +43,8 @@ v55 · [CSV](miplib-v55.csv) · [JSON](miplib-v55.json) · [960 launches](miplib
 
 v56 · [CSV](miplib-v56.csv) · [JSON](miplib-v56.json) · [960 launches](miplib-v56.jsonl.xz)
 
+v56 packaged rerun on the same 240 models · [CSV](miplib-v56-package.csv) · [JSON](miplib-v56-package.json) · [960 launches](miplib-v56-package.jsonl.xz)
+
 ## Full Netlib pilot
 
 [Per model](netlib.csv) · [Environment and counts](netlib.json) · [392 attempts with certificates](netlib.jsonl.xz)

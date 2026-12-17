@@ -239,6 +239,127 @@
       "track": "milp",
       "wall_seconds": 10,
       "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
+    },
+    "milp_retest": {
+      "archive_sha256": "1debe8abe3aa841d29a34636039b09b599df9ef0539224151b80da6c78194fbe",
+      "comparison": {
+        "agree": 4,
+        "open": 236
+      },
+      "meta": {
+        "binary_sha256": "ce03692260b616f90a0b0b5b0a48d01ca06bf82fc2fce3c20d22fdd29ae53d62",
+        "cli_flags": [],
+        "collector_sha256": "abef73404d0eb55ae7fbbe7c11438acb73ecd9db972a49c9240edf970bc6b1ae",
+        "highs": "1.10.0",
+        "machine": "arm64",
+        "numpy": "2.2.6",
+        "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+        "python": "3.10.10",
+        "queues": 2,
+        "repeats": 2,
+        "schema": "oa-final-mps-1",
+        "system": "Darwin",
+        "threads": 1,
+        "track": "milp",
+        "wall_seconds": 10,
+        "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
+      },
+      "models": 240,
+      "protocol": "rsi-final-1",
+      "results": {
+        "highs": {
+          "bounded": 166,
+          "capped_ns": 4569605141081,
+          "feasible": 121,
+          "infeasible": 1,
+          "models": 240,
+          "optimal": 17,
+          "references": {
+            "close": 17,
+            "uncompared": 223
+          },
+          "trial_status": {
+            "infeasible": 2,
+            "optimal": 36,
+            "time_limit": 316,
+            "wall_limit": 126
+          },
+          "unresolved": 222,
+          "within_1pct": 25
+        },
+        "oa": {
+          "bounded": 172,
+          "capped_ns": 4559881152045,
+          "feasible": 95,
+          "infeasible": 2,
+          "models": 240,
+          "optimal": 13,
+          "references": {
+            "close": 13,
+            "uncompared": 227
+          },
+          "trial_status": {
+            "certified_global_gap": 161,
+            "certified_lower_bound": 157,
+            "exact_feasible": 4,
+            "exact_infeasible": 4,
+            "exact_integer_optimal": 26,
+            "rejected": 10,
+            "unsupported_size": 118
+          },
+          "unresolved": 225,
+          "within_1pct": 16
+        }
+      },
+      "review_required": false,
+      "suites": {
+        "miplib2017": {
+          "highs": {
+            "bounded": 166,
+            "capped_ns": 4569605141081,
+            "feasible": 121,
+            "infeasible": 1,
+            "models": 240,
+            "optimal": 17,
+            "references": {
+              "close": 17,
+              "uncompared": 223
+            },
+            "trial_status": {
+              "infeasible": 2,
+              "optimal": 36,
+              "time_limit": 316,
+              "wall_limit": 126
+            },
+            "unresolved": 222,
+            "within_1pct": 25
+          },
+          "oa": {
+            "bounded": 172,
+            "capped_ns": 4559881152045,
+            "feasible": 95,
+            "infeasible": 2,
+            "models": 240,
+            "optimal": 13,
+            "references": {
+              "close": 13,
+              "uncompared": 227
+            },
+            "trial_status": {
+              "certified_global_gap": 161,
+              "certified_lower_bound": 157,
+              "exact_feasible": 4,
+              "exact_infeasible": 4,
+              "exact_integer_optimal": 26,
+              "rejected": 10,
+              "unsupported_size": 118
+            },
+            "unresolved": 225,
+            "within_1pct": 16
+          }
+        }
+      },
+      "trials": 960
     }
   },
   "states": {

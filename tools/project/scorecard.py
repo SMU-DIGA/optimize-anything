@@ -464,7 +464,8 @@ def document():
                                   population_sha256=item['population_sha256'],
                                   results=runs[key]['results'] if key in runs else None)
                          for key,item in standard['tracks'].items()},
-                 lp_trial=lp['meta'], milp_trial=milp['meta'])
+                 lp_trial=lp['meta'], milp_trial=milp['meta'],
+                 milp_retest=load('benchmarks/final/miplib-v56-package.json'))
     return json.dumps({
         'purpose': 'Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.',
         'final_evaluation': final,

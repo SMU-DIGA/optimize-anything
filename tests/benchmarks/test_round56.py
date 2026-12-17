@@ -14,7 +14,7 @@ class Miplib56(unittest.TestCase):
         reader56.published()
         rows = c.catalog('milp')
         stats = json.loads((audit.OUT/'summary.json').read_bytes())
-        self.assertEqual(stats['archives'], report.MIPLIB_ARCHIVES)
+        self.assertEqual(stats['archives'], {k: report.MIPLIB_ARCHIVES[k] for k in audit.RUNS})
         self.assertEqual(stats['reader_sha256'], reader56.PIN)
         self.assertEqual(stats['protocol'], c.VERSION)
         results = {}
@@ -42,6 +42,17 @@ class Miplib56(unittest.TestCase):
             report.report('lp', c.PUBLIC/'miplib-v56.jsonl.xz', replay=False)
         with self.assertRaises(ValueError):
             report.report('milp', report.NETLIB, replay=False)
+
+    def test_package_repeat(self):
+        first, repeat = (json.loads((c.PUBLIC/f'miplib-{k}.json').read_bytes())
+                         for k in ('v56', 'v56-package'))
+        self.assertEqual(repeat['archive_sha256'], report.MIPLIB_ARCHIVES['v56-package'])
+        self.assertEqual(repeat['protocol'], c.VERSION)
+        self.assertEqual((repeat['models'], repeat['trials']), (240, 960))
+        self.assertFalse(repeat['review_required'])
+        self.assertNotIn('invalid_proof', repeat['results']['oa']['trial_status'])
+        self.assertNotEqual(first['meta'].pop('binary_sha256'), repeat['meta'].pop('binary_sha256'))
+        self.assertEqual(first['meta'], repeat['meta'])
 
     def test_replay_input_limit(self):
         def row(data):

@@ -43,6 +43,8 @@ v55 · [CSV](miplib-v55.csv) · [JSON](miplib-v55.json) · [960 次运行记录]
 
 v56 · [CSV](miplib-v56.csv) · [JSON](miplib-v56.json) · [960 次运行记录](miplib-v56.jsonl.xz)
 
+v56 打包后复测同一组 240 题 · [CSV](miplib-v56-package.csv) · [JSON](miplib-v56-package.json) · [960 次运行记录](miplib-v56-package.jsonl.xz)
+
 ## Netlib 全量试跑
 
 [逐题结果](netlib.csv) · [环境和汇总](netlib.json) · [392 次运行与证书](netlib.jsonl.xz)

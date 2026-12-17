@@ -174,6 +174,8 @@
       <h3>RSI v56 · MIPLIB 2017 · 全量 240 题 · 2 × 10 s</h3>
       <p>默认 CLI 两次均证明最优的题数从 v55 的 8/240 变为 <b>13/240</b>，两次均有可行解的题数从 72 变为 96。独立运行的 HiGHS 两次均报告数值最优的有 18 题，有可行解的有 124 题。
         <a href="#miplib-study">逐题比较 →</a></p>
+      <p>打包后另行复测全部 240 题。OA 有 95 题找到可行解，13 题证明最优。HiGHS 有 121 题找到可行解，17 题报告数值最优。
+      <a href="../benchmarks/final/miplib-v56-package.csv" download>复测 CSV ↓</a></p>
       <p class="final-notice">
       <a href="#final-eval">全量终评 · 查看 MIPLIB 和 Netlib 结果 ↓</a>
       终评必须覆盖对应赛道的全部题目。下方 v55 及历轮抽样结果仅用于开发诊断。</p>
@@ -721,6 +723,8 @@
       <p>单线程每次限时 10 秒，两次都达标才计入。差距按较弱下界和较差可行目标计算。最优和不可行都算终结。OA 的证书已精确复验，HiGHS 1.10.0 取 v56 同轮的数值报告。COPT 未测。</p>
       <p>新增的 24 题可行解都来自读取范围扩展。新增可读的 86 题里，仍有 62 题只有下界。在原来能读的题里，5 题的成本上升了。可用下方筛选器逐题查看。</p>
       <p>HiGHS 在 480 次运行中有 118 次未按时退出。下方逐题显示的目标值或下界经过舍入，CSV 保留 OA 精确值。</p>
+      <p>打包后另行复测全部 240 题。OA 有 95 题找到可行解，13 题证明最优。HiGHS 有 121 题找到可行解，17 题报告数值最优。
+      <a href="../benchmarks/final/miplib-v56-package.csv" download>复测 CSV ↓</a></p>
       <div id="mip-picker" hidden>
       <div class="mip-select">
         <select id="mip-subset" aria-label="筛选 MIPLIB 题目"><option value="">全部题目</option><option value="gain">新增可行解</option><option value="higher">成本高于 v55</option><option value="lower">成本低于 v55</option><option value="wider">差距大于 v55</option><option value="bound">v56 仅有下界</option><option value="oa">仅 OA 终结</option><option value="peer">仅 HiGHS 终结</option><option value="open">双方均未终结</option></select>

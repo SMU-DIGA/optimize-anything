@@ -163,7 +163,7 @@ class PublicDocs(unittest.TestCase):
                 standard = html.split('id="final-eval"',1)[1].split('id="batch-study"',1)[0]
                 self.assertEqual(standard.count('<option data-groups='), 240)
                 for token in ('15,885','91/98','96/98','392','netlib.csv','protocol.json',
-                              'miplib-v55.csv','miplib-v56.csv','id="miplib-study"','id="mip-picker"'):
+                              'miplib-v55.csv','miplib-v56.csv','miplib-v56-package.csv','id="miplib-study"','id="mip-picker"'):
                     self.assertIn(token,standard)
             self.assertIn('#final-eval',links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
@@ -648,7 +648,7 @@ class PublicDocs(unittest.TestCase):
         final = folder/'final'
         spec = json.loads((ROOT/final/'protocol.json').read_bytes())
         for f in [*spec['sha256'],'protocol.json','netlib.csv','netlib.json',
-                  *(f'miplib-v{num}.{ext}' for num in (55,56) for ext in ('csv','json'))]:
+                  *(f'miplib-v{num}.{ext}' for num in ('55','56','56-package') for ext in ('csv','json'))]:
             self.assertEqual((self.site/final/f).read_bytes(), (ROOT/final/f).read_bytes())
         card = json.loads((self.site/'docs/scorecard/scorecard.json').read_bytes())['final_evaluation']
         self.assertEqual(card['models'],spec['models'])
@@ -657,6 +657,7 @@ class PublicDocs(unittest.TestCase):
         milp = json.loads((ROOT/final/'miplib-v56.json').read_bytes())
         self.assertEqual(card['tracks']['milp']['results'],milp['results'])
         self.assertEqual(card['milp_trial'],milp['meta'])
+        self.assertEqual(card['milp_retest'],json.loads((ROOT/final/'miplib-v56-package.json').read_bytes()))
         for key in set(spec['tracks'])-{'lp','milp'}:
             self.assertIsNone(card['tracks'][key]['results'])
         population = {'lp': (98, 27, 71, 0), 'mip': (240, 6, 7, 227),

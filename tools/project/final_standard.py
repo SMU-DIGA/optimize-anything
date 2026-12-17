@@ -12,7 +12,7 @@ else:
 
 ASSETS = tuple('final/' + name for name in (
     *(k + '.csv' for k in final_catalog.PINS), 'protocol.json', 'netlib.csv', 'netlib.json',
-    *(f'miplib-v{v}.{ext}' for v in (55, 56) for ext in ('csv','json'))))
+    *(f'miplib-v{v}.{ext}' for v in ('55', '56', '56-package') for ext in ('csv','json'))))
 BASE = '../benchmarks/final/'  # Both project and comparison pages live one level below docs.
 REPORT = final_catalog.PUBLIC / 'netlib.json'
 
@@ -132,6 +132,15 @@ def explorer(t):
     </div>'''
 
 
+def package_repeat(t):
+    data = json.loads((final_catalog.PUBLIC/'miplib-v56-package.json').read_bytes())
+    n = data['models']
+    oa, peer = (data['results'][k] for k in ('oa', 'highs'))
+    return f'''<p>{t(f'The packaged v56 rerun covered all {n} models. OA found {oa["feasible"]} feasible solutions and proved {oa["optimal"]} optima. HiGHS reported {peer["feasible"]} feasible solutions and {peer["optimal"]} numerical optima.',
+                    f'打包后另行复测全部 {n} 题。OA 有 {oa["feasible"]} 题找到可行解，{oa["optimal"]} 题证明最优。HiGHS 有 {peer["feasible"]} 题找到可行解，{peer["optimal"]} 题报告数值最优。')}
+      <a href="{BASE}miplib-v56-package.csv" download>{t('Rerun CSV','复测 CSV')} ↓</a></p>'''
+
+
 def miplib(t, src):
     from rsi.reports import release
     d = release.miplib()
@@ -174,6 +183,7 @@ def miplib(t, src):
             f'新增的 {won} 题可行解都来自读取范围扩展。新增可读的 {expanded["models"]} 题里，仍有 {bound_only} 题只有下界。在原来能读的题里，{worse} 题的成本上升了。可用下方筛选器逐题查看。')}</p>
       <p>{t(f'HiGHS missed the process deadline on {late} of {2*n} attempts. The selector shows rounded costs or bounds. The CSV retains exact OA values.',
             f'HiGHS 在 {2*n} 次运行中有 {late} 次未按时退出。下方逐题显示的目标值或下界经过舍入，CSV 保留 OA 精确值。')}</p>
+      {package_repeat(t)}
       {explorer(t)}
       <div class="downloads">
         <a href="{BASE}miplib-v56.csv" download>{t('All 240 models','全 240 题')} CSV ↓</a>

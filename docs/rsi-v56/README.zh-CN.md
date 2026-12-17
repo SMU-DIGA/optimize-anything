@@ -23,6 +23,23 @@
 | v55 与 HiGHS | [CSV](../benchmarks/final/miplib-v55.csv) | [JSON](../benchmarks/final/miplib-v55.json) | [XZ](../benchmarks/final/miplib-v55.jsonl.xz) |
 | v56 与 HiGHS | [CSV](../benchmarks/final/miplib-v56.csv) | [JSON](../benchmarks/final/miplib-v56.json) | [XZ](../benchmarks/final/miplib-v56.jsonl.xz) |
 
+## 打包后复测
+
+首轮使用 `002451f`。为保留历史版本的验证环境，`9384986` 将 v56 读取器移入独立模块。我们重新构建默认 CLI，用同一协议另跑了全部 240 题，保留首轮结果供对照。下表只列复测，未跨轮择优。
+
+| 两次均达标，分母 240 | OA v56 打包版 | 同轮 HiGHS 1.10.0 |
+|---|---:|---:|
+| 有可行解 | 95 | 121 |
+| 有有限下界 | 172 | 166 |
+| 差距 ≤ 1% | 16 | 25 |
+| 最优 | 13 | 17 |
+| 不可行 | 2 | 1 |
+| 未终结 | 225 | 222 |
+
+OA 证明最优的仍是同样的 13 题。唯一改变可行解计数的是 `icir97_tension`，复测时一次只有下界，另一次有可行解，按规则不计入。HiGHS 有 126/480 次未按时退出。两次对照都显示 OA 在可行解和最优题数上落后于 HiGHS。
+
+复测的 352 份 OA 证书全部独立复验通过。可查阅[逐题 CSV](../benchmarks/final/miplib-v56-package.csv)、[汇总 JSON](../benchmarks/final/miplib-v56-package.json) 和 [960 次运行记录](../benchmarks/final/miplib-v56-package.jsonl.xz)。
+
 ## 提升来自哪里
 
 **读取范围。** 新增的 24 个可行解全部来自新读入的 86 题。OA 对这 86 题都给出了下界，其中 62 题仍缺可行解。旧版能读的 90 题中，原来有可行解的 72 题全部保留，最优从 8 增至 9。全量来看，有 78 题只有下界，还有 64 题超过读取限制。
@@ -108,7 +125,7 @@ python3 -S scripts/check-equivalence.py
 python3 -S -m tools.benchmarks.final_eval check
 python3 -S -m tools.benchmarks.final_eval prepare --track milp
 "$OA_MPS_PYTHON" -m tools.benchmarks.reader56 --verify
-for v in v55 v56
+for v in v55 v56 v56-package
 do
   python3 -S -m tools.benchmarks.final_eval replay --track milp \
     --checker "$OA_BIN" --journal "docs/benchmarks/final/miplib-$v.jsonl.xz"

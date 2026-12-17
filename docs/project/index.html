@@ -174,6 +174,8 @@
       <h3>RSI v56 · MIPLIB 2017 · All 240 models · 2 × 10 s</h3>
       <p>The default CLI proved <b>13/240</b> optima. v55 proved 8/240. The two versions found 96 and 72 feasible solutions respectively. Standalone HiGHS reported 18 numerical optima and 124 feasible solutions. Both attempts must qualify.
         <a href="#miplib-study">Compare each model →</a></p>
+      <p>The packaged v56 rerun covered all 240 models. OA found 95 feasible solutions and proved 13 optima. HiGHS reported 121 feasible solutions and 17 numerical optima.
+      <a href="../benchmarks/final/miplib-v56-package.csv" download>Rerun CSV ↓</a></p>
       <p class="final-notice">
       <a href="#final-eval">Full results · MIPLIB and Netlib ↓</a>
       Final reports must include every problem in the track. The v55 and earlier samples below are development diagnostics only.</p>
@@ -721,6 +723,8 @@
       <p>Both 10 s runs must qualify. The gap uses the weaker bound and worse feasible objective. Optimal and infeasible results both count as finished. OA replayed exact certificates. HiGHS 1.10.0 reported numerical results in the v56 campaign. COPT was untested.</p>
       <p>All 24 gains came from newly readable models. Of the 86 new inputs, 62 still have a bound without a feasible point. On 5 previously readable models the cost rose. Use the filter to inspect them.</p>
       <p>HiGHS missed the process deadline on 118 of 480 attempts. The selector shows rounded costs or bounds. The CSV retains exact OA values.</p>
+      <p>The packaged v56 rerun covered all 240 models. OA found 95 feasible solutions and proved 13 optima. HiGHS reported 121 feasible solutions and 17 numerical optima.
+      <a href="../benchmarks/final/miplib-v56-package.csv" download>Rerun CSV ↓</a></p>
       <div id="mip-picker" hidden>
       <div class="mip-select">
         <select id="mip-subset" aria-label="Filter MIPLIB models"><option value="">All models</option><option value="gain">New feasible points</option><option value="higher">Higher cost than v55</option><option value="lower">Lower cost than v55</option><option value="wider">Wider gap than v55</option><option value="bound">v56 bound only</option><option value="oa">Only OA finished</option><option value="peer">Only HiGHS finished</option><option value="open">Both unresolved</option></select>

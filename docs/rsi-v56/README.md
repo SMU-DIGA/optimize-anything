@@ -23,6 +23,23 @@ The 1,920 cold starts comprise two separate paired campaigns. In the baseline ca
 | v55 vs HiGHS | [CSV](../benchmarks/final/miplib-v55.csv) | [JSON](../benchmarks/final/miplib-v55.json) | [XZ](../benchmarks/final/miplib-v55.jsonl.xz) |
 | v56 vs HiGHS | [CSV](../benchmarks/final/miplib-v56.csv) | [JSON](../benchmarks/final/miplib-v56.json) | [XZ](../benchmarks/final/miplib-v56.jsonl.xz) |
 
+## Packaged CLI rerun
+
+The first comparison used `002451f`. Commit `9384986` isolated the v56 reader to preserve historical verification. We rebuilt the default CLI and repeated all 240 models under the same protocol. The first comparison stands. The table below uses only the rerun.
+
+| Both attempts qualify, out of 240 | Packaged OA v56 | Paired HiGHS 1.10.0 |
+|---|---:|---:|
+| Feasible | 95 | 121 |
+| Finite lower bound | 172 | 166 |
+| Gap ≤ 1% | 16 | 25 |
+| Optimal | 13 | 17 |
+| Infeasible | 2 | 1 |
+| Unresolved | 225 | 222 |
+
+OA proved the same 13 optima. Only `icir97_tension` changed its contribution to the OA feasible count. One attempt returned a lower bound alone, so the feasible point on the other attempt did not qualify. HiGHS missed the process deadline on 126 of 480 launches. OA trailed HiGHS in both feasible and optimal counts in both comparisons.
+
+All 352 OA certificates in the rerun passed independent replay. See the [per-model CSV](../benchmarks/final/miplib-v56-package.csv), [summary JSON](../benchmarks/final/miplib-v56-package.json) and [960 trial records](../benchmarks/final/miplib-v56-package.jsonl.xz).
+
 ## Where the gains came from
 
 **Coverage.** All 24 additional feasible results came from 86 newly readable inputs. OA produced lower bounds on all 86, but still lacked a feasible point on 62. Among the original 90 readable models, v56 retained the same 72 feasible results, and the number of optima rose from 8 to 9. Across the entire track, 78 models had only a bound and 64 remained outside the reader limits.
@@ -108,7 +125,7 @@ Use Python 3.10.10, highspy 1.10.0 and NumPy 2.2.6. Build from the repository ro
 python3 -S -m tools.benchmarks.final_eval check
 python3 -S -m tools.benchmarks.final_eval prepare --track milp
 "$OA_MPS_PYTHON" -m tools.benchmarks.reader56 --verify
-for v in v55 v56
+for v in v55 v56 v56-package
 do
   python3 -S -m tools.benchmarks.final_eval replay --track milp \
     --checker "$OA_BIN" --journal "docs/benchmarks/final/miplib-$v.jsonl.xz"
