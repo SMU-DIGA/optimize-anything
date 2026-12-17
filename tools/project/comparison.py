@@ -6,7 +6,7 @@ from html import escape
 import json
 from statistics import median
 
-from . import final_standard, gap_chart, gap_features, gap_scores
+from . import final_standard, gap_chart, gap_families, gap_features, gap_scores
 
 DATA = gap_scores.DATA
 SITE = 'https://smu-diga.github.io/optimize-anything/'
@@ -622,8 +622,8 @@ def size_table(lang, data, inline=False):
     title = t(f'From {n["oa"]["point"]}/{n["known"]} to {m["oa"]["point"]}/{m["known"]} with a feasible solution',
               f'扩大规模后，稳定有解从 {n["oa"]["point"]}/{n["known"]} 降至 {m["oa"]["point"]}/{m["known"]}')
     content = f'''
-      <p>{t(f'We selected all {a["total"]} MIPLIB models within the CLI row and column limits. The remaining {retained["total"] - retained["done"]} were outside those limits. The two groups contain different models, so the difference also reflects problem mix.',
-         f'在 MIPLIB 中，行列数符合 CLI 限制的 {a["total"]} 题全部纳入，其余 {retained["total"] - retained["done"]} 题超出限制。两组题型也有差异，不能把落差全部归因于规模。')}</p>
+      <p>{t(f'The earlier commercial comparison selected all {a["total"]} MIPLIB models within the CLI limits at that time. The remaining {retained["total"] - retained["done"]} were outside those limits. The two groups contain different models, so the difference also reflects problem mix.',
+         f'早期商业求解器对照纳入了当时 CLI 行列数限制内的全部 {a["total"]} 道 MIPLIB 题，其余 {retained["total"] - retained["done"]} 题超出限制。两组题型也有差异，不能把落差全部归因于规模。')}</p>
       <div class="box"><div class="key"><span class="oa">■ Optimize Anything</span><span class="peer">■ HiGHS</span></div>
       <div class="scroll"><table class="scale"><thead><tr>{''.join(f'<th>{label}</th>' for label in head)}</tr></thead>
       <tbody>{''.join(body)}</tbody></table></div>
@@ -648,8 +648,8 @@ def stages(lang):
                   t('Check exact dual recovery and integer rounding. Require matching bounds in every run.',
                     '检查对偶恢复和整数舍入，要求每次上下界精确相等。')),
         'input': (t('Read more models', '让更多题能读入'),
-                  t('Handle the BOUNDS syntax in leo1, stream large files and measure peak memory before lifting limits. Verify model hashes and dimensions.',
-                    '兼容 leo1 的 BOUNDS 写法，改用流式读入，先测峰值内存再调上限。核对模型摘要与行列数。')),
+                  t('v56 accepts the BOUNDS records in leo1 and leo2. Measure memory on the remaining 64 rejected inputs before lifting limits again.',
+                    'v56 已支持 leo1 和 leo2 的变量界写法。再调上限前，先测量剩余 64 道超限题的内存需求。')),
         'lp': (t('Recover more LP optima', '提高 LP 最优证书恢复率'),
                t('Separate timeouts from reconstruction failures. Profile basis recovery and check exact primal and dual equality.',
                  '分开追踪超时和重建失败。测量基恢复耗时，并复验原始、对偶目标精确相等。')),
@@ -677,11 +677,11 @@ def roadmap(lang, data, rows, inline=False):
     missed = ', '.join(metrics['quality']['behind'])
     priority = t(
         f'Target the {len(metrics["quality"]["behind"])} cases where only COPT reached 1% ({missed}). '
-        f'The next benchmark is to raise OA from {current["oa"]["quality"]} to the HiGHS count of '
-        f'{current["highs"]["quality"]}/{current["known"]} on the full set, including at least '
+        f'On this historical sample, aim to raise OA from {current["oa"]["quality"]} to the HiGHS count of '
+        f'{current["highs"]["quality"]}/{current["known"]} on the selected set, including at least '
         f'{target["highs"]["quality"]}/{target["known"]} on the larger set. Retain all {counts["closed"]} verified conclusions.',
         f'先复查仅 COPT 达到 1% 目标的 {len(metrics["quality"]["behind"])} 题（{missed}）。'
-        f'建议以本次 HiGHS 为下一阶段目标，将全部已知最优整数题的达标数从 {current["oa"]["quality"]} 提至 '
+        f'在此历史样本内，以当时 HiGHS 为对照，争取把已知最优整数题的达标数从 {current["oa"]["quality"]} 提至 '
         f'{current["highs"]["quality"]}/{current["known"]}，其中新增大题至少 {target["highs"]["quality"]}/{target["known"]}。'
         f'同时保住已有的 {counts["closed"]} 道可核验结论。')
     speed = metrics['lp_fast']
@@ -706,7 +706,10 @@ def roadmap(lang, data, rows, inline=False):
 def families(lang, data, inline=False):
     t = gap_chart.words(lang)
     scope = []
-    for key, s in data['scope'].items():
+    screens = gap_families.scope(current=True)
+    screen = screens['mip']['done']
+    admitted = json.loads((DATA.parent/'rsi-v56/summary.json').read_bytes())['reader']['v56']['read']
+    for key, s in screens.items():
         value = t('No CLI', '无 CLI') if s['done'] is None else f'{s["done"]}/{s["total"]}'
         bar = '' if s['done'] is None else f'<i style="width:{s["done"]*100/s["total"]:.2f}%"></i>'
         extra = f' · <a href="{SRC+s["extra_path"]}">XML100</a>' if 'extra_path' in s else ''
@@ -722,8 +725,8 @@ def families(lang, data, inline=False):
             <small>{item["status"][lang]}</small><ul>{metrics}</ul><p>{item["gap"][lang]}</p><p>{item["action"][lang]}</p>
             <small>{links}</small></details>''')
     coverage = f'''
-      <p>{t('These are upper limits on eligibility from catalogue dimensions. Parsing, memory use and solving can reduce coverage further. Only LP and MILP were timed against commercial software.',
-            '这里只按目录中的规模信息计算最多能容纳多少题。实际读入、内存和求解还会进一步限制覆盖。只有 LP 和 MILP 做了本轮商业求解器同题计时。')}</p>
+      <p>{t(f'This screen uses current dimensions. Of {screen} MIPLIB models within the v56 row and column limits, {admitted} passed the complete reader. Only LP and MILP were timed against commercial software.',
+            f'表中只按当前行列等规模上限筛查。{screen} 道符合 v56 行列上限的 MIPLIB 题中，{admitted} 道通过了完整读入。只有 LP 和 MILP 做过本页的商业求解器同题计时。')}</p>
       <div class="box"><div class="scroll"><table class="sizes"><thead><tr>
       <th>{t('Catalogue', '题库')}</th><th>{t('At most','最多符合')}</th><th>{t('Screen', '筛查条件')}</th></tr></thead>
       <tbody>{''.join(scope)}</tbody></table></div>

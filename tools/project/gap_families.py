@@ -17,7 +17,9 @@ BBOB = 'docs/rsi-validation/bbob.csv'
 TRACKS = 'docs/rsi-tracks/results.csv'
 RELEASE = 'docs/rsi-history/native-release.csv'
 TOURS = 'docs/rsi-v21/results.csv'
-LIMITS = {'lp': (16384, 16384), 'mip': (8192, 16384), 'convex': (8, 64), 'nonconvex': (8, 64)}
+# Keep the historical commercial run's selection independent of new CLI releases.
+ARCHIVED = {'lp': (16384, 16384), 'mip': (8192, 16384)}
+LIMITS = {'lp': (100_000, 65_536), 'mip': (100_000, 65_536), 'convex': (8, 64), 'nonconvex': (8, 64)}
 CUSTOMERS = 256
 
 
@@ -53,8 +55,8 @@ def _models(family):
     return list(unique.values())
 
 
-def _fits(family, n, m):
-    cols, rows = LIMITS[family]
+def _fits(family, n, m, limits=LIMITS):
+    cols, rows = limits[family]
     # Each QP variable contributes two bounds. Equality counts are unavailable.
     return n <= cols and m + (2 * n if family == 'convex' else 0) <= rows
 
@@ -68,13 +70,14 @@ def _bbob():
     return trials, len({key[:3] for key in keys})
 
 
-def scope():
-    """Upper bounds on eligible models. None means there is no product entry point."""
+def scope(*, current=False):
+    """Keep the archived comparison fixed. Pass current=True to screen the live CLI."""
     names = dict(lp='Netlib', mip='MIPLIB 2017', convex='Maros–Mészáros', nonconvex='QPLIB')
     result = {}
+    limits = LIMITS if current else {**LIMITS, **ARCHIVED}
     for family, path in CATALOG.items():
         sizes = _models(family)
-        cols, rows = LIMITS[family]
+        cols, rows = limits[family]
         if family in ('lp', 'mip'):
             note = _t(f'MPS ≤ {cols:,} columns and {rows:,} rows. File size, nonzeros and parsing unchecked.',
                       f'MPS 至多 {cols:,} 列、{rows:,} 行。未检查文件大小、非零项数和解析。')
@@ -86,7 +89,7 @@ def scope():
             note = _t(f'≤ {cols} variables and {rows} constraints. Finite bounds and term limits unchecked.',
                       f'至多 {cols} 个变量、{rows} 条约束。未检查有限变量界和项数限制。')
         result[family] = dict(name=names[family], path=path, note=note, total=len(sizes),
-                              done=sum(_fits(family, n, m) for n, m in sizes))
+                              done=sum(_fits(family, n, m, limits) for n, m in sizes))
     routes = _rows(X) + _rows(XML)
     _require(len({r['name'] for r in routes}) == len(routes), 'Duplicate CVRP instance')
     result['combinatorial'] = dict(

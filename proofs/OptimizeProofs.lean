@@ -13,6 +13,7 @@ import OptimizeProofs.TreeBound
 import OptimizeProofs.Portfolio
 import OptimizeProofs.ReducedCore
 import OptimizeProofs.BatchBound
+import OptimizeProofs.Cover56
 import OptimizeProofs.CutPacking
 import OptimizeProofs.Anytime
 import OptimizeProofs.IntegerKernel

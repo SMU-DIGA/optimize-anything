@@ -21,8 +21,11 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     def record(stage, proof):
         if trace:
             stages[str(stage)] = (round(monotonic() - start, 6), proof)
+    from advance import search56
+    sparse_stats = dict(ran=False)
+    special = search56.solve(p, end, sparse_stats, hybrid, hybrid_result)
     system = root_conflict = None
-    if discrete:
+    if discrete and special is None:
         from advance import search40, support40
         if search40.eligible(p):
             cutoff = min(end, monotonic() + 0.22)
@@ -37,7 +40,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
                 with suppress(ValueError, ArithmeticError):
                     if rowproof40.verify(p, proposal) is True:
                         root_conflict = proposal
-    if adaptive and discrete and root_conflict is None:
+    if adaptive and discrete and root_conflict is None and special is None:
         from advance import adaptive53, search43, scan54, scan55, core54
         if core54.eligible(p) and monotonic()+0.4 < end:
             # Search never receives a reference objective. Rebuild the
@@ -74,7 +77,11 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
                                                        calls=255-core_stats.get('lp_calls',int(core_stats['ran'])))
                 early = adaptive53.merge(p, None, candidate, cert)
                 record(53, early)
-    if early and (early is core or adaptive53.closed(p, early)):
+    checked = None
+    if special is not None:
+        proof, checked = special
+        record(56, proof)
+    elif early and (early is core or adaptive53.closed(p, early)):
         proof = early
         if early is not core:
             tree_result = {k:adaptive_result[k] for k in ('ran','nodes','cuts','depth','stopped')}
@@ -296,7 +303,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
         record('combined', proof)
     if proof is not None:
         # The untouched early witness has already passed full replay.
-        status = core_report if proof is core else check.report(p, proof)
+        status = core_report if proof is core else checked or check.report(p, proof)
         bundle = dict(format=check.SCHEMA, sha256=sha256(raw).hexdigest(), evidence=check.wire(proof))
     else:
         status = dict(accepted=False, claim='no_claim', kernel_formally_verified=False)
@@ -306,6 +313,8 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),
                   verification={k:status[k] for k in ('accepted','claim','kernel_formally_verified')},
                   bundle=bundle)
+    if special is not None:
+        answer['sparse'] = sparse_stats
     if adaptive:
         adaptive_result.setdefault('early_exit', False)
         if core_stats['ran']:

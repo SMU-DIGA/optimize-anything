@@ -2,6 +2,38 @@
 
 (() => {
   const dashboard = document.getElementById('oa-dashboard');
+  const picker = dashboard.querySelector('#mip-picker');
+  if (picker) {
+    const subset = picker.querySelector('#mip-subset');
+    const model = picker.querySelector('#mip-model');
+    const models = Array.from(model.options);
+    const labels = picker.querySelectorAll('#mip-outcomes b');
+    const arrows = picker.querySelectorAll('button');
+    const show = () => {
+      const selected = model.selectedOptions[0];
+      picker.querySelector('#mip-count').textContent = (model.selectedIndex + 1) + ' / ' + model.length;
+      for (const [i, key] of ['old', 'new', 'peer'].entries()) {
+        labels[i].textContent = selected ? selected.dataset[key] : '—';
+      }
+      model.disabled = !selected;
+      for (const arrow of arrows) arrow.disabled = model.length < 2;
+    };
+    const group = () => {
+      const options = models.filter(o => !subset.value || o.dataset.groups.split(' ').includes(subset.value));
+      model.replaceChildren(...options);
+      model.selectedIndex = options.length ? 0 : -1;
+      show();
+    };
+    subset.addEventListener('change', group);
+    model.addEventListener('change', show);
+    arrows.forEach((button, i) => button.addEventListener('click', () => {
+      model.selectedIndex = (model.selectedIndex + model.length + (i ? 1 : -1)) % model.length;
+      show();
+    }));
+    group();
+    picker.hidden = false;
+  }
+
   const cases = dashboard.querySelector('#cases');
   const select = dashboard.querySelector('#pick');
   const search = dashboard.querySelector('#search');

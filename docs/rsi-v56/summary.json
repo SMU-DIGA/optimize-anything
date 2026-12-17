@@ -1,0 +1,577 @@
+{
+  "archives": {
+    "v55": "2a7e1827315441fc9667fc586e07b3810e13b1d04eb20a98c76bc1104e93936e",
+    "v56": "3ffc8ab008e503295cbddcc6762d9e4fbe817c3d616e2085c43aaf2595fa5194"
+  },
+  "changes": {
+    "bounded": {
+      "both": 86,
+      "left_only": [],
+      "neither": 68,
+      "right_only": [
+        "30n20b8",
+        "CMS750_4",
+        "academictimetablesmall",
+        "app1-2",
+        "atlanta-ip",
+        "blp-ar98",
+        "blp-ic98",
+        "brazil3",
+        "cbs-cta",
+        "chromaticindex512-7",
+        "cmflsp50-24-8-8",
+        "comp07-2idx",
+        "comp21-2idx",
+        "dano3_3",
+        "dano3_5",
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "dws008-01",
+        "eilA101-2",
+        "ex9",
+        "fast0507",
+        "fiball",
+        "germanrr",
+        "h80x6320d",
+        "hypothyroid-k1",
+        "irp",
+        "istanbul-no-cutoff",
+        "lectsched-5-obj",
+        "leo1",
+        "leo2",
+        "momentum1",
+        "mushroom-best",
+        "mzzv11",
+        "mzzv42z",
+        "n2seq36q",
+        "n3div36",
+        "neos-1122047",
+        "neos-1354092",
+        "neos-1445765",
+        "neos-1582420",
+        "neos-2746589-doon",
+        "neos-2978193-inde",
+        "neos-2987310-joes",
+        "neos-3004026-krka",
+        "neos-3083819-nubu",
+        "neos-3656078-kumeu",
+        "neos-3988577-wolgan",
+        "neos-5093327-huahum",
+        "neos-5188808-nattai",
+        "neos-5195221-niemur",
+        "neos-662469",
+        "neos-827175",
+        "neos-933966",
+        "neos-950242",
+        "neos-957323",
+        "neos-960392",
+        "neos8",
+        "net12",
+        "nexp-150-20-8-5",
+        "ns1952667",
+        "nursesched-sprint02",
+        "nw04",
+        "piperout-08",
+        "piperout-27",
+        "radiationm18-12-05",
+        "rail507",
+        "rmatr200-p5",
+        "rocII-5-11",
+        "roi2alpha3n4",
+        "satellites2-40",
+        "satellites2-60-fs",
+        "sing326",
+        "sing44",
+        "sp97ar",
+        "sp98ar",
+        "supportcase18",
+        "supportcase33",
+        "supportcase40",
+        "supportcase42",
+        "tbfp-network",
+        "traininstance2",
+        "traininstance6",
+        "triptim1",
+        "uccase9",
+        "unitcal_7"
+      ]
+    },
+    "feasible": {
+      "both": 72,
+      "left_only": [],
+      "neither": 144,
+      "right_only": [
+        "eilA101-2",
+        "fast0507",
+        "hypothyroid-k1",
+        "irp",
+        "leo1",
+        "mushroom-best",
+        "mzzv11",
+        "mzzv42z",
+        "n2seq36q",
+        "n3div36",
+        "neos-1445765",
+        "neos-2978193-inde",
+        "neos-2987310-joes",
+        "neos-827175",
+        "neos-957323",
+        "neos-960392",
+        "neos8",
+        "nexp-150-20-8-5",
+        "nursesched-sprint02",
+        "nw04",
+        "rail507",
+        "sp97ar",
+        "sp98ar",
+        "supportcase40"
+      ]
+    },
+    "infeasible": {
+      "both": 2,
+      "left_only": [],
+      "neither": 238,
+      "right_only": []
+    },
+    "optimal": {
+      "both": 8,
+      "left_only": [],
+      "neither": 227,
+      "right_only": [
+        "eil33-2",
+        "eilA101-2",
+        "irp",
+        "neos-827175",
+        "nw04"
+      ]
+    },
+    "within_1pct": {
+      "both": 10,
+      "left_only": [],
+      "neither": 224,
+      "right_only": [
+        "eil33-2",
+        "eilA101-2",
+        "irp",
+        "neos-2987310-joes",
+        "neos-827175",
+        "nw04"
+      ]
+    }
+  },
+  "common": {
+    "bound": {
+      "improved": [
+        "eil33-2",
+        "timtab1"
+      ],
+      "tied": 83,
+      "worse": [
+        "ran14x18-disj-8"
+      ]
+    },
+    "gap": {
+      "improved": [
+        "eil33-2",
+        "neos-1171448",
+        "reblock115",
+        "seymour1",
+        "timtab1",
+        "uct-subprob"
+      ],
+      "tied": 58,
+      "worse": [
+        "b1c1s1",
+        "cost266-UUE",
+        "cvs16r128-89",
+        "lotsize",
+        "neos-4954672-berkel",
+        "ran14x18-disj-8"
+      ]
+    },
+    "objective": {
+      "improved": [
+        "eil33-2",
+        "neos-1171448",
+        "reblock115",
+        "seymour1",
+        "uct-subprob"
+      ],
+      "tied": 62,
+      "worse": [
+        "b1c1s1",
+        "cost266-UUE",
+        "cvs16r128-89",
+        "lotsize",
+        "neos-4954672-berkel"
+      ]
+    }
+  },
+  "exclusion": {
+    "eil33-2": [
+      {
+        "certified_bound": "233501979/250000",
+        "claim": "exact_integer_optimal",
+        "objective": "233501979/250000",
+        "price_bound": "811278997/1000000",
+        "price_claim": "certified_global_gap",
+        "repeat": 0
+      },
+      {
+        "certified_bound": "233501979/250000",
+        "claim": "exact_integer_optimal",
+        "objective": "233501979/250000",
+        "price_bound": "811278997/1000000",
+        "price_claim": "certified_global_gap",
+        "repeat": 1
+      }
+    ],
+    "eilA101-2": [
+      {
+        "certified_bound": "220230027/250000",
+        "claim": "exact_integer_optimal",
+        "objective": "220230027/250000",
+        "price_bound": "803373889/1000000",
+        "price_claim": "certified_global_gap",
+        "repeat": 0
+      },
+      {
+        "certified_bound": "220230027/250000",
+        "claim": "exact_integer_optimal",
+        "objective": "220230027/250000",
+        "price_bound": "803373889/1000000",
+        "price_claim": "certified_global_gap",
+        "repeat": 1
+      }
+    ],
+    "irp": [
+      {
+        "certified_bound": "3039873209/250000",
+        "claim": "exact_integer_optimal",
+        "objective": "3039873209/250000",
+        "price_bound": "12123530223/1000000",
+        "price_claim": "certified_global_gap",
+        "repeat": 0
+      },
+      {
+        "certified_bound": "3039873209/250000",
+        "claim": "exact_integer_optimal",
+        "objective": "3039873209/250000",
+        "price_bound": "12123530223/1000000",
+        "price_claim": "certified_global_gap",
+        "repeat": 1
+      }
+    ],
+    "nw04": [
+      {
+        "certified_bound": "16862",
+        "claim": "exact_integer_optimal",
+        "objective": "16862",
+        "price_bound": "16312",
+        "price_claim": "certified_global_gap",
+        "repeat": 0
+      },
+      {
+        "certified_bound": "16862",
+        "claim": "exact_integer_optimal",
+        "objective": "16862",
+        "price_bound": "16312",
+        "price_claim": "certified_global_gap",
+        "repeat": 1
+      }
+    ]
+  },
+  "groups": {
+    "expanded": {
+      "highs": {
+        "bounded": 66,
+        "feasible": 41,
+        "infeasible": 0,
+        "optimal": 10,
+        "within_1pct": 12
+      },
+      "models": 86,
+      "v55": {
+        "bounded": 0,
+        "feasible": 0,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      },
+      "v56": {
+        "bounded": 86,
+        "feasible": 24,
+        "infeasible": 0,
+        "optimal": 4,
+        "within_1pct": 5
+      }
+    },
+    "previous": {
+      "highs": {
+        "bounded": 84,
+        "feasible": 73,
+        "infeasible": 1,
+        "optimal": 8,
+        "within_1pct": 16
+      },
+      "models": 90,
+      "v55": {
+        "bounded": 86,
+        "feasible": 72,
+        "infeasible": 2,
+        "optimal": 8,
+        "within_1pct": 10
+      },
+      "v56": {
+        "bounded": 86,
+        "feasible": 72,
+        "infeasible": 2,
+        "optimal": 9,
+        "within_1pct": 11
+      }
+    },
+    "unsupported": {
+      "highs": {
+        "bounded": 22,
+        "feasible": 10,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      },
+      "models": 64,
+      "v55": {
+        "bounded": 0,
+        "feasible": 0,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      },
+      "v56": {
+        "bounded": 0,
+        "feasible": 0,
+        "infeasible": 0,
+        "optimal": 0,
+        "within_1pct": 0
+      }
+    }
+  },
+  "models": 240,
+  "peer": {
+    "bounded": {
+      "both": 147,
+      "left_only": [
+        "academictimetablesmall",
+        "app1-2",
+        "atlanta-ip",
+        "blp-ar98",
+        "blp-ic98",
+        "cod105",
+        "cvs16r128-89",
+        "eil33-2",
+        "eilA101-2",
+        "germanrr",
+        "mzzv11",
+        "mzzv42z",
+        "neos-1122047",
+        "neos-3216931-puriri",
+        "neos-5093327-huahum",
+        "nw04",
+        "piperout-08",
+        "piperout-27",
+        "qap10",
+        "rail507",
+        "rmatr200-p5",
+        "roi2alpha3n4",
+        "sing326",
+        "supportcase33",
+        "supportcase40"
+      ],
+      "neither": 43,
+      "right_only": [
+        "binkar10_1",
+        "fhnw-binpack4-4",
+        "highschool1-aigio",
+        "irish-electricity",
+        "map10",
+        "neos-3402294-bobin",
+        "neos-4300652-rahue",
+        "neos-4647030-tutaki",
+        "neos-5049753-cuanza",
+        "neos-5052403-cygnet",
+        "neos-5104907-jarama",
+        "neos-787933",
+        "neos-873061",
+        "ns1116954",
+        "nursesched-medium-hint03",
+        "opm2-z10-s4",
+        "physiciansched3-3",
+        "radiationm40-10-02",
+        "rail02",
+        "rd-rplusc-21",
+        "sct2",
+        "supportcase10",
+        "supportcase12",
+        "supportcase7",
+        "thor50dday"
+      ]
+    },
+    "feasible": {
+      "both": 83,
+      "left_only": [
+        "cod105",
+        "cvs16r128-89",
+        "eil33-2",
+        "eilA101-2",
+        "enlight_hard",
+        "mzzv11",
+        "mzzv42z",
+        "neos-3024952-loue",
+        "nexp-150-20-8-5",
+        "nw04",
+        "qap10",
+        "rail507",
+        "supportcase40"
+      ],
+      "neither": 103,
+      "right_only": [
+        "CMS750_4",
+        "cbs-cta",
+        "comp07-2idx",
+        "comp21-2idx",
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "ex9",
+        "fiball",
+        "h80x6320d",
+        "istanbul-no-cutoff",
+        "leo2",
+        "map10",
+        "milo-v12-6-r2-40-1",
+        "neos-1456979",
+        "neos-1582420",
+        "neos-3083819-nubu",
+        "neos-3381206-awhea",
+        "neos-3402294-bobin",
+        "neos-5188808-nattai",
+        "neos-662469",
+        "neos-787933",
+        "neos-873061",
+        "neos-933966",
+        "neos-950242",
+        "net12",
+        "ns1830653",
+        "opm2-z10-s4",
+        "rd-rplusc-21",
+        "rocI-4-11",
+        "roll3000",
+        "sing44",
+        "supportcase10",
+        "supportcase12",
+        "supportcase18",
+        "supportcase7",
+        "thor50dday",
+        "traininstance2",
+        "traininstance6",
+        "trento1",
+        "unitcal_7"
+      ]
+    },
+    "infeasible": {
+      "both": 1,
+      "left_only": [
+        "fhnw-binpack4-4"
+      ],
+      "neither": 238,
+      "right_only": []
+    },
+    "optimal": {
+      "both": 3,
+      "left_only": [
+        "cod105",
+        "eil33-2",
+        "eilA101-2",
+        "enlight_hard",
+        "irp",
+        "markshare_4_0",
+        "mik-250-20-75-4",
+        "neos-3627168-kasai",
+        "neos-911970",
+        "nw04"
+      ],
+      "neither": 212,
+      "right_only": [
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "ex9",
+        "fiball",
+        "neos-2987310-joes",
+        "neos-3381206-awhea",
+        "neos-860300",
+        "neos-960392",
+        "neos17",
+        "neos8",
+        "nu25-pr12",
+        "nursesched-sprint02",
+        "p200x1188c",
+        "pg"
+      ]
+    },
+    "within_1pct": {
+      "both": 7,
+      "left_only": [
+        "cod105",
+        "eil33-2",
+        "eilA101-2",
+        "enlight_hard",
+        "irp",
+        "markshare_4_0",
+        "mik-250-20-75-4",
+        "neos-3627168-kasai",
+        "nw04"
+      ],
+      "neither": 203,
+      "right_only": [
+        "binkar10_1",
+        "decomp2",
+        "drayage-100-23",
+        "drayage-25-23",
+        "ex9",
+        "fiball",
+        "h80x6320d",
+        "icir97_tension",
+        "neos-3083819-nubu",
+        "neos-3381206-awhea",
+        "neos-860300",
+        "neos-960392",
+        "neos17",
+        "neos8",
+        "nu25-pr12",
+        "nursesched-sprint02",
+        "p200x1188c",
+        "pg",
+        "pg5_34",
+        "sct2",
+        "tr12-30"
+      ]
+    }
+  },
+  "protocol": "rsi-final-1",
+  "reader": {
+    "v55": {
+      "byte_limit": 78,
+      "dimension_limit": 70,
+      "format": 2,
+      "read": 90
+    },
+    "v56": {
+      "byte_limit": 27,
+      "dimension_limit": 37,
+      "read": 176
+    }
+  },
+  "reader_sha256": "a019f26a4648fd61f8a69da912ed23c43974eb1afebe338a764933b9e132052b",
+  "version": "v56"
+}

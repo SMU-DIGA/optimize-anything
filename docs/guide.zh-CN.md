@@ -6,7 +6,9 @@
 
 [首次运行](#首次运行) · [安装](#安装) · [描述问题](#在终端里定义问题) · [命令](#终端速查) · [建模服务](#建模服务与隐私) · [口述需求](#口述需求) · [JSON](#编写模型) · [结果](#阅读和复验结果) · [常见问题](#常见问题)
 
-**[RSI 全量终评标准](benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。下方历轮样本只用于开发诊断。
+**[RSI 全量终评标准](benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。早期抽样结果只用于开发诊断。
+
+**[RSI v56 · MIPLIB 全量 240 题](rsi-v56/README.zh-CN.md)** · 默认 CLI 两次均有可行解的题数从 72 增至 96，证明最优从 8 增至 13。独立运行的 HiGHS 同轮为 124 和 18。每次限时 10 秒。新增的 5 个最优证明中有 4 个依赖精确覆盖排除。
 
 **[RSI v55 · 多维背包分组剪枝](rsi-v55/README.zh-CN.md)** · 在 12 道新的十资源背包题上，开启 `--adaptive` 后，v55 与 v54 收益相同，证明最优从 0 道增至 12 道，中位耗时从 7.84 秒降至 0.78 秒。HiGHS 在相同墙钟限制下报告 1 道数值最优，给足 10 秒内部求解时间后为 3 道。另测 6 道 250 变量题，三者均未证明最优。默认仍为 v43。
 
@@ -286,6 +288,21 @@ optimize-anything verify nonlinear.cert.json --json
 最小化时，`global_bound ≤ 最优值 ≤ objective`。最大化时不等号反向。绝对误差与目标的单位一致。非凸双阱示例中，即使可以用其他方法证明最优，目标值 `−1` 对应的证书仍可能带有很小的正误差界。请以检查器实际核验的结论为准。
 
 当前仍需信任检查器、JSON 解码、模型转换和共享算术代码。`kernel_formally_verified` 为 `false`。详见[数学保证](optimization-guarantees.md)和[形式化验证进展](formal-verification.md)。
+
+### 稀疏 MPS
+
+下面的示例在仓库根目录运行。求解使用 Python 3.10 及以上、HiGHS 的 Python 接口和 NumPy。复验只依赖同一 CLI、Python 标准库、原始 MPS 与证书。安装目录可自行选择，`OA_MPS_PYTHON` 指向其中的 Python 解释器。
+
+```sh
+python3 -m venv artifacts/rsi/advance/env
+export OA_MPS_PYTHON="$PWD/artifacts/rsi/advance/env/bin/python3"
+"$OA_MPS_PYTHON" -m pip install highspy==1.10.0 numpy==2.2.6
+cargo build --locked --release -p optimize-cli --bin optimize-anything
+target/release/optimize-anything solve docs/rsi-v56/cover.mps --json --output proof56.json
+target/release/optimize-anything verify proof56.json --model docs/rsi-v56/cover.mps --json
+```
+
+示例的最优值和可证下界均为 3。默认求解器会自动识别不超过 128 行的纯二元精确覆盖。MPS 最多 64 MiB、100,000 列、65,536 条约束、1,200,000 个约束非零元。证书最多 24 MiB。详见[算法与全量结果](rsi-v56/README.zh-CN.md)。
 
 ## 常见问题
 

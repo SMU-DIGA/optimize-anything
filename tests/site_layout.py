@@ -23,7 +23,7 @@ MEASURE = """() => {
     const range = document.createRange();
     for (const el of document.querySelectorAll(
         '.oa-proof > *, .oa-finding b, .oa-goal small, .oa-step p, .oa-scorecard tbody td, ' +
-        '.metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
+        '#mip-outcomes span, #mip-count, .metric strong, .measure, #oa-dashboard table:not(.ledger table) :is(td,th), #oa-dashboard nav a'
     )) {
         if (!el.offsetWidth) continue;
         const box = el.getBoundingClientRect();
@@ -75,6 +75,22 @@ def main():
             page = browser.new_page()
             page.goto(SITE + deployed if args.live else (ROOT/'docs'/local).as_uri())
             page.evaluate("document.fonts.ready.then(() => document.querySelectorAll('details').forEach(d => d.open = true))")
+            if page.locator('#mip-picker').count():
+                page.wait_for_selector('#mip-picker', state='visible')
+                assert page.locator('#mip-model option').count() == 240
+                initial = page.locator('#mip-model').input_value()
+                arrows = page.locator('#mip-picker button')
+                arrows.last.click()
+                assert page.locator('#mip-model').input_value() != initial
+                arrows.first.click()
+                assert page.locator('#mip-model').input_value() == initial
+                for key in ('peer', 'oa', 'gain', 'higher', 'lower', 'wider', 'bound', 'open', ''):
+                    page.locator('#mip-subset').select_option(value=key)
+                    assert page.locator('#mip-model option').evaluate_all(
+                        '(rows,k) => rows.every(o => !k || o.dataset.groups.split(" ").includes(k))', key)
+                assert page.locator('#mip-model option').count() == 240
+                assert page.locator('#mip-outcomes b').all_text_contents() == page.locator(
+                    '#mip-model option').first.evaluate('(o) => [o.dataset.old,o.dataset.new,o.dataset.peer]')
             for width in WIDTHS:
                 page.set_viewport_size(dict(width=width, height=930))
                 failures = page.evaluate(MEASURE)

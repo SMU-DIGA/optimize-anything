@@ -14,6 +14,12 @@ _NUMBER = re.compile(r'[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eEdD][+-]?[0-9]{
 _STAGES = ('NAME', 'OBJSENSE', 'OBJNAME', 'ROWS', 'COLUMNS', 'RHS', 'RANGES', 'BOUNDS', 'ENDATA')
 _VALUED = {'UP', 'LO', 'UI', 'LI', 'FX'}
 _FLAGS = {'MI', 'PL', 'FR', 'BV'}
+_MAX_RECORD = 64 * 1024
+_DIMENSION_ERROR = 'Sparse dimension or nonzero limit exceeded'
+
+
+class SizeLimit(ValueError):
+    """Stop building the model without retrying another MPS dialect."""
 
 
 @lru_cache(maxsize=4096)
@@ -23,10 +29,26 @@ def _number(text):
     return Fraction(text.replace('D', 'E').replace('d', 'e'))
 
 
-def parse(raw: bytes) -> dict:
-    """Parse MPS bytes. None denotes an infinite endpoint in the respective direction."""
+def parse(raw: bytes, *, limits=None) -> dict:
+    """Parse MPS bytes. None denotes an infinite endpoint in the respective direction.
+
+    Optional limits are (columns, constraints, constraint nonzeros). In bounded
+    mode also cap record lengths and extra free rows, which do not appear in the
+    output. The caller bounds the input byte length before invoking the reader.
+    """
     if type(raw) is not bytes:
         raise ValueError('Expected MPS bytes')
+    stream = BytesIO(raw)
+    if limits is None:
+        max_cols = max_rows = max_nnz = float('inf')
+        records = stream
+    else:
+        if (type(limits) is not tuple or len(limits) != 3
+                or any(type(x) is not int or x < 0 for x in limits)):
+            raise ValueError('Invalid MPS limits')
+        max_cols, max_rows, max_nnz = limits
+        records = iter(lambda: stream.readline(_MAX_RECORD + 1), b'')
+    constraints = free_rows = nnz = 0
     kinds, matrix, columns, vectors = {}, {}, {}, {}
     rhs, ranges, lo, hi = {}, {}, {}, {}
     integer = []
@@ -41,19 +63,20 @@ def parse(raw: bytes) -> dict:
     def vector(key):
         require(vectors.setdefault(stage, key) == key, f'Multiple {stage} vectors')
 
-    for line_no, record in enumerate(BytesIO(raw), 1):
+    for line_no, record in enumerate(records, 1):
+        if limits is not None and len(record) > _MAX_RECORD:
+            raise SizeLimit('MPS record exceeds 64 KiB')
         if record.startswith(b'*'):
             continue
         line = record.decode('ascii').rstrip('\n').removesuffix('\r')
         require(line.isprintable() or line.expandtabs(1).isprintable() or not line,
                 'Nonprinting character')
         fields = line.split()
-        if not fields:
-            continue
-        for pos, field in enumerate(fields):
-            if field.startswith('$'):
-                fields = fields[:pos]
-                break
+        if '$' in line:
+            for pos, field in enumerate(fields):
+                if field.startswith('$'):
+                    fields = fields[:pos]
+                    break
         if not fields:
             continue
         key = fields[0]
@@ -90,6 +113,14 @@ def parse(raw: bytes) -> dict:
             require(len(fields) == 2 and key in ('E', 'L', 'G', 'N'), 'Invalid row')
             row = fields[1]
             require(row not in kinds, 'Repeated row name')
+            if key == 'N':
+                free_rows += 1
+                if free_rows > max_rows + 1:
+                    raise SizeLimit(_DIMENSION_ERROR)
+            else:
+                constraints += 1
+                if constraints > max_rows:
+                    raise SizeLimit(_DIMENSION_ERROR)
             kinds[row] = key
             matrix[row] = {}
         elif stage == 'COLUMNS':
@@ -103,16 +134,29 @@ def parse(raw: bytes) -> dict:
                 continue
             if key != current:
                 require(key not in columns, 'Column reopened')
+                if len(columns) >= max_cols:
+                    raise SizeLimit(_DIMENSION_ERROR)
                 current = key
                 j = columns[key] = len(columns)
                 integer.append(marked)
                 seen.clear()
-            for row, token in zip(fields[1::2], fields[2::2], strict=True):
-                require(row in kinds and row not in seen, 'Unknown or repeated coefficient')
+            # Most records have a pair of entries. Avoid per-record slices
+            # and keep repeated zero coefficients subject to duplicate checks.
+            for pos in ((1, 3) if len(fields) == 5 else (1,)):
+                row, token = fields[pos], fields[pos+1]
+                if row not in kinds or row in seen:
+                    raise ValueError(f'MPS line {line_no}: Unknown or repeated coefficient')
                 seen.add(row)
-                value = _number(token)
-                if value and (kinds[row] != 'N' or row == objname):
-                    matrix[row][j] = value
+                value = _ONE if token == '1' else _number(token)
+                if not value:
+                    continue
+                if kinds[row] != 'N':
+                    nnz += 1
+                    if nnz > max_nnz:
+                        raise SizeLimit(_DIMENSION_ERROR)
+                elif row != objname:
+                    continue
+                matrix[row][j] = value
         elif stage in ('RHS', 'RANGES'):
             require(2 <= len(fields) <= 5, 'Invalid row vector')
             start = len(fields) % 2
@@ -124,6 +168,11 @@ def parse(raw: bytes) -> dict:
                 target[row] = _number(token)
         elif stage == 'BOUNDS':
             require(key in _VALUED or key in _FLAGS, 'Unsupported bound')
+            # Some fixed-field writers include redundant numeric fields on
+            # named free and binary bounds. Reject conflicting placeholders.
+            if len(fields) == 4 and key in ('FR', 'BV'):
+                require(_number(fields.pop()) == (_ZERO if key == 'FR' else _ONE),
+                        'Invalid bound placeholder')
             count = 3 if key in _VALUED else 2
             require(len(fields) in (count, count+1), 'Invalid bound entry')
             vector(fields[1] if len(fields) == count+1 else None)

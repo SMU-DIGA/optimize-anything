@@ -6,17 +6,24 @@ import re
 
 from lp16.reader import original
 from milp import model, check17
-from milp.verify import bound, decode, objective, require
+from advance.exact56 import bound, objective
+from milp.verify import decode, require
 
 SCHEMA = 'oa-mps-1'
 PROOF_LIMIT = 24 * 1024**2
+MODEL_LIMIT = 64 * 1024**2
+LIMITS = (100_000, 65_536, 1_200_000)
 
 
 def read(raw):
-    require(0 < len(raw) <= 16 * 1024**2, 'Expected an uncompressed MPS of at most 16 MiB')
+    require(0 < len(raw) <= MODEL_LIMIT, 'Expected an uncompressed MPS of at most 64 MiB')
     try:
-        p = model.parse(raw)
+        return model.parse(raw, limits=LIMITS)
+    except model.SizeLimit:
+        raise
     except ValueError:
+        if len(raw) > 16 * 1024**2:
+            raise
         # Fixed-width Netlib labels and descriptive NAME records only.
         header = raw.split(b'\n', 1)[0]
         require(not re.search(rb'\b(MAX\w*|OBJNAME|OBJSENSE)\b', header.upper()),
@@ -24,13 +31,9 @@ def read(raw):
         fixed = original(raw)
         if fixed == raw:
             raise
-        p = model.parse(fixed)
+        p = model.parse(fixed, limits=LIMITS)
         require(not any(p['integer']), 'Ambiguous fixed-width integer model')
-    n, m = len(p['cost']), len(p['rows'])
-    cols, rows = (8192, 16384) if any(p['integer']) else (16384, 16384)
-    require(n <= cols and m <= rows and sum(len(row) for _, row, _ in p['rows']) <= 500000,
-            'Sparse dimension or nonzero limit exceeded')
-    return p
+        return p
 
 
 def wire(item):
@@ -64,9 +67,9 @@ def numbers(item):
     return out
 
 
-def canonical(p, proof):
+def canonical(p, proof, *, tick=None):
     require(type(proof) is dict and {'point', 'prices'} <= proof.keys() <=
-            {'point', 'prices', 'bound17', 'cuts'}, 'Unexpected evidence fields')
+            {'point', 'prices', 'bound17', 'cuts', 'cover56'}, 'Unexpected evidence fields')
     require(len(json.dumps(proof, separators=(',', ':'))) < PROOF_LIMIT - 256, 'Proof too large')
     is_mip = any(p['integer'])
     def values(tokens, n):
@@ -84,7 +87,12 @@ def canonical(p, proof):
     x, y = proof['point'], proof['prices']
     upper = objective(p, values(x, len(p['cost']))) if x is not None else None
     lower = None
-    if y is not None:
+    if 'cover56' in proof:
+        from advance import cover56
+        require(set(proof) == {'point', 'prices', 'cover56'} and is_mip and y is not None,
+                'Invalid exact cover evidence')
+        lower = cover56.verify(p, values(y, len(p['rows'])), proof['cover56'], tick=tick)
+    elif y is not None:
         lower = bound(p, values(y, len(p['rows'])))
         require(lower is not None, 'Unbounded price residual')
     if proof.get('bound17') is not None:
@@ -129,7 +137,7 @@ def _conflict_preview(p, certificate):
     return dict(steps=preview, omitted=len(steps)-len(preview), conflict=describe(certificate['row']))
 
 
-def report(p, proof):
+def report(p, proof, *, tick=None):
     # A contradiction is a separate conclusion. It has neither a solution
     # nor a finite objective and cannot be attached to a point or price.
     if type(proof) is dict and set(proof) == {'contradiction'}:
@@ -141,7 +149,7 @@ def report(p, proof):
         if proof['contradiction'].get('kind') == 'equality_support':
             result['conflict_preview'] = _conflict_preview(p, proof['contradiction'])
         return result
-    upper, lower = canonical(p, proof)
+    upper, lower = canonical(p, proof, tick=tick)
     gap = None
     if upper is None:
         claim = 'certified_lower_bound'

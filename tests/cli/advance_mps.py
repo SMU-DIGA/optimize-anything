@@ -212,7 +212,10 @@ class Mps(unittest.TestCase):
         result = self.round_trip(make(3073), '--rsi-trace')
         self.assertEqual(list(result['stages']), ['38', '39', '40'])
         self.assertEqual(result['result']['objective'], '1')
-        self.model.write_bytes(make(8193))
+        large = self.round_trip(make(8193), '--rsi-trace')
+        self.assertEqual(list(large['stages']), ['56'])
+        self.assertEqual(large['result']['objective'], '1')
+        self.model.write_bytes(make(100001))
         self.invoke('solve', self.model, reject=True)
 
     def test_empty_lattice_is_an_independent_conclusion(self):
@@ -494,7 +497,7 @@ ENDATA
         self.invoke('verify', self.cert, '--model', self.model, reject=True)
         self.cert.unlink()
         with self.model.open('wb') as f:
-            f.truncate(16*1024**2 + 1)
+            f.truncate(64*1024**2 + 1)
         self.invoke('solve', self.model, '--output', self.cert, reject=True)
         self.assertFalse(self.cert.exists())
 
@@ -512,6 +515,41 @@ ENDATA
         for name in ('columns', 'solution', 'global_bound', 'objective', 'absolute_gap'):
             self.assertEqual(checked[name], solved['result'][name])
         return solved
+
+    def test_cover_threshold_and_forged_witnesses(self):
+        raw = (ROOT / 'docs/rsi-v56/cover.mps').read_bytes()
+        recipe = dict(point=['1', '0', '0', '0', '0', '1'], prices=['1/2']*3)
+        self.assertEqual(self.verify(raw, witness(raw, **recipe))['global_bound'], '2')
+        proof = dict(recipe, cover56='3')
+        self.assertEqual(self.verify(raw, witness(raw, **proof))['claim'], 'exact_integer_optimal')
+        for edit in (dict(cover56='4', point=None), dict(cover56='3/1'), dict(cover56=3),
+                     dict(cuts=None), dict(bound17=None), dict(prices=None),
+                     dict(point=['1']*6), dict(prices=['1/2']*4)):
+            self.verify(raw, witness(raw, **dict(proof, **edit)), reject=True)
+        for old, new in ((b'FIRST 1', b'FIRST 2'), (b'E THIRD', b'G THIRD'),
+                         (b'BV BND A\n', b'UP BND A 1\n')):
+            changed = raw.replace(old, new, 1)
+            self.verify(changed, witness(changed, **dict(proof, point=None)), reject=True)
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_default_cover_exclusion(self):
+        raw = (ROOT / 'docs/rsi-v56/cover.mps').read_bytes()
+        solved = self.round_trip(raw, '--rsi-trace')
+        self.assertTrue(solved['sparse']['exclusion'])
+        self.assertEqual(solved['result']['status'], 'exact_integer_optimal')
+        self.assertEqual(solved['result']['proposal'], 'continuous_lp')
+        self.assertEqual(solved['stages']['56'][1], 'final')
+        self.assertEqual(solved['bundle']['evidence']['cover56'], '3')
+
+    @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
+    def test_sparse_expansion(self):
+        cols = [f' X{i} OBJ 1' for i in range(8193)]
+        raw = ('NAME EXPAND\nROWS\n N OBJ\nCOLUMNS\n' + '\n'.join(cols) +
+               '\nBOUNDS\n BV BND X0\nENDATA\n').encode()
+        solved = self.round_trip(raw)
+        self.assertEqual(solved['sparse']['method'], 'sparse_lp')
+        self.assertEqual(solved['result']['status'], 'exact_integer_optimal')
+        self.assertEqual(solved['result']['objective'], '0')
 
     @unittest.skipUnless(NUMERIC, 'optional highspy and NumPy dependencies')
     def test_embedded_solver_trace_and_hybrid(self):

@@ -1,0 +1,121 @@
+{
+  "archive_sha256": "3ffc8ab008e503295cbddcc6762d9e4fbe817c3d616e2085c43aaf2595fa5194",
+  "comparison": {
+    "agree": 4,
+    "open": 236
+  },
+  "meta": {
+    "binary_sha256": "b4c89b2df12dfb31a7f9ec19c3d2366dd96ea9c2a8e0963b1867f4af054627b6",
+    "cli_flags": [],
+    "collector_sha256": "abef73404d0eb55ae7fbbe7c11438acb73ecd9db972a49c9240edf970bc6b1ae",
+    "highs": "1.10.0",
+    "machine": "arm64",
+    "numpy": "2.2.6",
+    "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+    "python": "3.10.10",
+    "queues": 2,
+    "repeats": 2,
+    "schema": "oa-final-mps-1",
+    "system": "Darwin",
+    "threads": 1,
+    "track": "milp",
+    "wall_seconds": 10,
+    "worker_sha256": "d5517728c98dc44699f493329279fece37c859f1bb6fd5aa761f3359fc1619bc"
+  },
+  "models": 240,
+  "protocol": "rsi-final-1",
+  "results": {
+    "highs": {
+      "bounded": 172,
+      "capped_ns": 4571092835876,
+      "feasible": 124,
+      "infeasible": 1,
+      "models": 240,
+      "optimal": 18,
+      "references": {
+        "close": 18,
+        "uncompared": 222
+      },
+      "trial_status": {
+        "infeasible": 2,
+        "optimal": 37,
+        "time_limit": 323,
+        "wall_limit": 118
+      },
+      "unresolved": 221,
+      "within_1pct": 28
+    },
+    "oa": {
+      "bounded": 172,
+      "capped_ns": 4558772725542,
+      "feasible": 96,
+      "infeasible": 2,
+      "models": 240,
+      "optimal": 13,
+      "references": {
+        "close": 13,
+        "uncompared": 227
+      },
+      "trial_status": {
+        "certified_global_gap": 163,
+        "certified_lower_bound": 155,
+        "exact_feasible": 4,
+        "exact_infeasible": 4,
+        "exact_integer_optimal": 26,
+        "rejected": 10,
+        "unsupported_size": 118
+      },
+      "unresolved": 225,
+      "within_1pct": 16
+    }
+  },
+  "review_required": false,
+  "suites": {
+    "miplib2017": {
+      "highs": {
+        "bounded": 172,
+        "capped_ns": 4571092835876,
+        "feasible": 124,
+        "infeasible": 1,
+        "models": 240,
+        "optimal": 18,
+        "references": {
+          "close": 18,
+          "uncompared": 222
+        },
+        "trial_status": {
+          "infeasible": 2,
+          "optimal": 37,
+          "time_limit": 323,
+          "wall_limit": 118
+        },
+        "unresolved": 221,
+        "within_1pct": 28
+      },
+      "oa": {
+        "bounded": 172,
+        "capped_ns": 4558772725542,
+        "feasible": 96,
+        "infeasible": 2,
+        "models": 240,
+        "optimal": 13,
+        "references": {
+          "close": 13,
+          "uncompared": 227
+        },
+        "trial_status": {
+          "certified_global_gap": 163,
+          "certified_lower_bound": 155,
+          "exact_feasible": 4,
+          "exact_infeasible": 4,
+          "exact_integer_optimal": 26,
+          "rejected": 10,
+          "unsupported_size": 118
+        },
+        "unresolved": 225,
+        "within_1pct": 16
+      }
+    }
+  },
+  "trials": 960
+}

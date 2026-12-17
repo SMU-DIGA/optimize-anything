@@ -23,6 +23,13 @@ on:
       - 'tools/rsi/advance/tree43.py'
       - 'tools/rsi/advance/core54.py'
       - 'tools/rsi/advance/batch55.py'
+      - 'crates/optimize-cli/src/cover56.rs'
+      - 'tools/rsi/milp/model.py'
+      - 'tools/rsi/advance/check.py'
+      - 'tools/rsi/advance/cover56.py'
+      - 'tools/rsi/advance/search56.py'
+      - 'tools/rsi/advance/sparse56.py'
+      - 'tools/rsi/advance/exact56.py'
       - 'tools/rsi/advance/worker.py'
       - 'tools/rsi/advance/cuts.py'
       - 'tools/rsi/advance/large.py'
@@ -57,6 +64,13 @@ on:
       - 'tools/rsi/advance/tree43.py'
       - 'tools/rsi/advance/core54.py'
       - 'tools/rsi/advance/batch55.py'
+      - 'crates/optimize-cli/src/cover56.rs'
+      - 'tools/rsi/milp/model.py'
+      - 'tools/rsi/advance/check.py'
+      - 'tools/rsi/advance/cover56.py'
+      - 'tools/rsi/advance/search56.py'
+      - 'tools/rsi/advance/sparse56.py'
+      - 'tools/rsi/advance/exact56.py'
       - 'tools/rsi/advance/worker.py'
       - 'tools/rsi/advance/cuts.py'
       - 'tools/rsi/advance/large.py'
@@ -113,6 +127,10 @@ jobs:
         env:
           OA_BIN: target/debug/optimize-anything
         run: python3 -S tests/proofs/batch_bound_smoke.py
+      - name: Compare exact cover search and exclusion with enumeration
+        env:
+          OA_BIN: target/debug/optimize-anything
+        run: python3 -S tests/proofs/cover56_smoke.py
       - name: Check JSON reductions, rejection cases and altered input
         run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs

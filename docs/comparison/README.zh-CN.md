@@ -1,5 +1,7 @@
 # 如何复现求解器对比
 
+下方商业求解器对照沿用当时的规模限制。当前 CLI 和 HiGHS 的完整评测见 [v56 全量 MIPLIB 240 题](../rsi-v56/README.zh-CN.md)。本轮未重测 COPT。
+
 [对比页面](index.zh-CN.html) · [English](README.md) · [汇总数据](summary.json) · [逐题结果](models.csv)
 
 **[RSI 全量终评标准](../benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。下方历轮样本只用于开发诊断。

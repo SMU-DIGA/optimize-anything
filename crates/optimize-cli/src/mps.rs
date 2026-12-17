@@ -7,7 +7,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 const CERT_LIMIT: u64 = 24 * 1024 * 1024;
-const MODEL_LIMIT: u64 = 16 * 1024 * 1024;
+const MODEL_LIMIT: u64 = 64 * 1024 * 1024;
 const LOADER: &str = include_str!("../../../tools/rsi/advance/loader.py");
 const PREVIEW: usize = 12;
 
@@ -157,6 +157,8 @@ pub(super) fn run(
     let mut files = std::collections::BTreeMap::from(modules!(
         advance.worker,
         advance.check,
+        advance.exact56,
+        advance.cover56,
         advance.cuts,
         advance.cover42,
         advance.tree43,
@@ -184,6 +186,8 @@ pub(super) fn run(
             advance.lp,
             advance.mip,
             advance.large,
+            advance.sparse56,
+            advance.search56,
             advance.flip39,
             advance.dive39,
             advance.support40,

@@ -437,11 +437,12 @@ def measure():
     adaptive = release.adaptive()
     core = release.binary_core()
     batch = release.batch_core()
-    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support, recourse, cover, tree, adaptive, core, batch)
+    full_mip = release.miplib()
+    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support, recourse, cover, tree, adaptive, core, batch, full_mip)
                  if 'version' in panel)
     return {'families': families, 'release': cli, 'challenge': challenge,
             'support': support, 'recourse': recourse, 'cover': cover, 'tree': tree, 'adaptive': adaptive, 'core': core, 'batch': batch,
-            'latest_round': latest,
+            'miplib': full_mip, 'latest_round': latest,
             'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
             'applicable': applicable, 'target': TARGET}
 
@@ -454,12 +455,16 @@ def document():
     require(lp['protocol']==standard['version'] and not lp['review_required'] and
             lp['meta']['population_sha256']==standard['tracks']['lp']['population_sha256'],
             'Stale final LP comparison')
+    milp = load('benchmarks/final/miplib-v56.json')
+    require(milp['meta']['population_sha256']==standard['tracks']['milp']['population_sha256'],
+            'Stale final MIPLIB comparison')
+    runs = {'lp': lp, 'milp': milp}
     final = dict(version=standard['version'], models=standard['models'], rules=standard['rules'],
                  tracks={key:dict(models=item['models'], suites=item['suites'],
                                   population_sha256=item['population_sha256'],
-                                  results=lp['results'] if key=='lp' else None)
+                                  results=runs[key]['results'] if key in runs else None)
                          for key,item in standard['tracks'].items()},
-                 lp_trial=lp['meta'])
+                 lp_trial=lp['meta'], milp_trial=milp['meta'])
     return json.dumps({
         'purpose': 'Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.',
         'final_evaluation': final,
@@ -623,9 +628,9 @@ def render(lang, plan, data):
           '第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。')}
         <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a></p>
       <p>{t('v39 compared default search with HiGHS on 42 MIPLIB models. v40–v42 each tested 20 different applications. '
-            'v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks.',
+            'v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. v56 covers all 240 MIPLIB benchmarks.',
             'v39 在 42 道 MIPLIB 题上与 HiGHS 对照。v40–v42 每轮测试 20 道不同的应用题。'
-            'v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。')}
+            'v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。v56 覆盖完整的 MIPLIB 240 题。')}
         <a href="#progress">{t('Results by round', '查看逐轮结果')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',

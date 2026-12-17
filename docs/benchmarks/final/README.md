@@ -4,7 +4,7 @@
 
 **Use samples to develop a method. Run every problem in the relevant track to report its performance.** The 12 cases from v55 help explain knapsack pruning. A knapsack result requires all 325 instances. A general mixed-integer programming result requires the separate 240-model MIPLIB benchmark. Claims covering several tracks require all of them. A solver-wide assessment requires all 12 tracks, with results broken down by suite.
 
-The project froze `rsi-final-1` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Only the Netlib LP pilot has run in full under this protocol. The other 11 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
+The project froze `rsi-final-1` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Netlib LP and MIPLIB have complete results. The other 10 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
 
 ## Tracks and fixed denominators
 
@@ -34,6 +34,14 @@ The [linear importer](../../../tools/benchmarks/final_linear.py) checks the Netl
 3. MPS models minimize. Use the worse objective and the weaker lower bound only if available in both trials. Compute the relative gap as `max(0, U-L)/max(1, |U|)`. Report feasible points, bounds, gaps within 1%, optimality, infeasibility and unresolved cases separately. Both trials must establish a terminal result for it to count. In capped time, charge the actual duration for an optimal or infeasible attempt and 10 seconds for every other outcome. Show each suite's denominator. Never pool tracks into a ranking.
 4. The [collector](../../../tools/benchmarks/final_runner.py) uses two concurrent queues. Timing covers process launch through exit, including reading, internal checks and export. Standalone HiGHS 1.10.0 reserves 0.25 seconds inside the same deadline for exit. Neutral filenames preserve the original bytes, including any embedded names. The solvers receive no roster references. OA uses HiGHS for numerical proposals. A separate process verifies the exported certificates and the [reporter](../../../tools/benchmarks/final_report.py) replays them against the original models outside the clock. Standalone HiGHS reports numerical statuses. A reference match cannot prove optimality. Investigate conflicting conclusions.
 5. The first six tracks have this paired MPS runner. The remaining six support [task export and coverage checks](coverage.md) and require dedicated solver adapters and independent result validation before publication. BBOB permits 100 × dimension objective calls per attempt. Report final target hits separately. Task generation, parsing and coverage checks alone provide no solver scores. Comparisons with other engines including COPT require the same coverage and independent evidence.
+
+## Full MIPLIB comparison
+
+On all 240 models the default CLI found feasible solutions twice on 72 models in v55 and 96 in v56. Exact optima rose from 8 to 13. Standalone HiGHS reported 124 feasible solutions and 18 numerical optima alongside v56. Across 1,920 launches, all 532 OA certificates passed replay on the originals. [Methods, regressions and reproduction](../../rsi-v56/README.md).
+
+v55 · [CSV](miplib-v55.csv) · [JSON](miplib-v55.json) · [960 launches](miplib-v55.jsonl.xz)
+
+v56 · [CSV](miplib-v56.csv) · [JSON](miplib-v56.json) · [960 launches](miplib-v56.jsonl.xz)
 
 ## Full Netlib pilot
 

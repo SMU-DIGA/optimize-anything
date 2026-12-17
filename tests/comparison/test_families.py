@@ -1,4 +1,5 @@
 """Offline checks of the catalogue screens and archived family evidence."""
+import ast
 import json
 from pathlib import Path
 import sys
@@ -15,14 +16,19 @@ from tools.project import gap_features
 class FamilyComparison(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.scope = families.scope()
+        cls.scope = families.scope(current=True)
         cls.cards = {item['id']: item for item in families.measure()}
 
     def test_limits_follow_cli(self):
         # Alert reviewers if any backend changes the limits used in the catalogue screen.
         check = (ROOT / 'tools/rsi/advance/check.py').read_text(encoding='utf-8')
         lp, mip = families.LIMITS['lp'], families.LIMITS['mip']
-        self.assertIn(f"cols, rows = {mip} if any(p['integer']) else {lp}", check)
+        limits, = [ast.literal_eval(stmt.value) for stmt in ast.parse(check).body
+                   if isinstance(stmt, ast.Assign) and stmt.targets[0].id == 'LIMITS']
+        self.assertEqual(lp, limits[:2])
+        self.assertEqual(mip, limits[:2])
+        archived = families.scope()
+        self.assertEqual((archived['lp']['done'], archived['mip']['done']), (96,95))
         for family, crate, limit in [('convex', 'quadratic', 'MAX_CANONICAL_ROWS'),
                                      ('nonconvex', 'global', 'MAX_CONSTRAINTS')]:
             lib = (ROOT / f'crates/solver-{crate}/src/lib.rs').read_text(encoding='utf-8')
@@ -34,11 +40,11 @@ class FamilyComparison(unittest.TestCase):
 
     def test_screens_count_models_not_trials_or_public_aliases(self):
         counts = {k: (v['done'], v['total']) for k, v in self.scope.items()}
-        self.assertEqual(counts, dict(lp=(96, 98), mip=(95, 240), convex=(11, 137),
+        self.assertEqual(counts, dict(lp=(98, 98), mip=(186, 240), convex=(11, 137),
                                       nonconvex=(0, 102), combinatorial=(88, 154), blackbox=(None, 600)))
         lp = families._rows(families.CATALOG['lp'])
         self.assertEqual({r['name'] for r in lp if not families._fits(
-            'lp', int(r['variables']), int(r['constraints']))}, {'qap15', 'stocfor3'})
+            'lp', int(r['variables']), int(r['constraints']))}, set())
         self.assertEqual(len(families._rows(families.CATALOG['convex'])), 138)
         self.assertTrue(families._fits('convex', 8, 48))
         self.assertFalse(families._fits('convex', 8, 49))

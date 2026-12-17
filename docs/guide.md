@@ -6,7 +6,9 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 [First run](#first-run) · [Installation](#installation) · [Modeling](#describe-your-decision) · [Commands](#terminal-reference) · [Providers](#modeling-providers-and-privacy) · [Dictation](#dictation) · [JSON](#write-a-model) · [Results](#read-and-verify-a-result) · [Troubleshooting](#troubleshooting)
 
-**[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.
+**[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
+
+**[RSI v56 · All 240 MIPLIB benchmarks](rsi-v56/README.md)** · With 10 seconds per attempt, the default CLI found verified feasible solutions twice on 96 models, up from 72. Exact optima rose from 8 to 13. Standalone HiGHS reported 124 feasible solutions and 18 numerical optima. Four new optima required exact-cover exclusion.
 
 **[RSI v55 · Batch pruning for multidimensional knapsack](rsi-v55/README.md)** · On 12 new ten-resource knapsacks, v55 `--adaptive` earned the same profits as v54 and proved 12 optima, up from zero. Median time fell from 7.84 s to 0.78 s. HiGHS reported one numerical optimum under the same wall limit and three with ten full seconds of solver time. All three left six larger 250-item cases open. v43 remains the default.
 
@@ -286,6 +288,21 @@ In scripts, check the exit status, then `verification.accepted` and `verificatio
 For minimization, `global_bound ≤ optimum ≤ objective`. The inequalities reverse for maximization. The absolute gap is measured in objective units. For the nonconvex demo, a point with value `−1` can carry a small positive certified gap even if you can establish optimality another way. Report the guarantee the checker actually accepted.
 
 The checker, JSON decoding, model conversions and shared arithmetic remain trusted code. `kernel_formally_verified` is `false`. See [mathematical guarantees](optimization-guarantees.en.md) and [formal verification status](formal-verification.en.md).
+
+### Sparse MPS
+
+Run this example at the repository root. Solving uses Python 3.10 or later with highspy and NumPy. Verification needs only the CLI, the Python standard library, the original MPS bytes and the certificate. Set `OA_MPS_PYTHON` to the Python executable in the environment you choose.
+
+```sh
+python3 -m venv artifacts/rsi/advance/env
+export OA_MPS_PYTHON="$PWD/artifacts/rsi/advance/env/bin/python3"
+"$OA_MPS_PYTHON" -m pip install highspy==1.10.0 numpy==2.2.6
+cargo build --locked --release -p optimize-cli --bin optimize-anything
+target/release/optimize-anything solve docs/rsi-v56/cover.mps --json --output proof56.json
+target/release/optimize-anything verify proof56.json --model docs/rsi-v56/cover.mps --json
+```
+
+The example has a verified optimum and lower bound of 3. Default search detects pure binary exact covers with up to 128 rows. MPS limits are 64 MiB, 100,000 columns, 65,536 constraint rows and 1,200,000 constraint nonzeros. Certificates may use up to 24 MiB. See [algorithm and full results](rsi-v56/README.md).
 
 ## Troubleshooting
 

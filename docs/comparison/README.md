@@ -1,5 +1,7 @@
 # Reproduce the solver comparison
 
+The commercial comparison below uses earlier limits. See [v56 on all 240 MIPLIB models](../rsi-v56/README.md) for the current CLI and HiGHS results. COPT was not rerun.
+
 [Comparison](index.html) · [简体中文](README.zh-CN.md) · [Summary](summary.json) · [One row per model](models.csv)
 
 **[RSI final evaluation](../benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.

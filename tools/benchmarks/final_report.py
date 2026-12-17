@@ -13,8 +13,13 @@ import sys
 from . import final_catalog as c, final_runner as runner
 from .peers import decode, digest, encode, require
 
+MODEL_LIMIT = 64 * 1024**2
 NETLIB = c.PUBLIC/'netlib.jsonl.xz'
 ARCHIVE_SHA = '362579b2e2d46740475855dca9df54ea6598c5c12dafb7134552023abc254b99'
+MIPLIB_ARCHIVES = {
+    'v56': '3ffc8ab008e503295cbddcc6762d9e4fbe817c3d616e2085c43aaf2595fa5194',
+    'v55': '2a7e1827315441fc9667fc586e07b3810e13b1d04eb20a98c76bc1104e93936e',
+}
 FIELDS = set('suite name sha256 engine repeat status objective bound proof elapsed_ns'.split())
 ENGINES = ('oa','highs')
 CAP = runner.WALL * 10**9
@@ -155,12 +160,12 @@ def verifier(checker):
 
 
 def model_bytes(source,row):
-    require(int(row['bytes'])<=runner.LIMIT,'Certificate over input size limit')
+    require(int(row['bytes'])<=MODEL_LIMIT,'Certificate over input size limit')
     if isinstance(source,bytes):
         data = source
     else:
         with (gzip.open(source,'rb') if source.suffix=='.gz' else source.open('rb')) as f:
-            data = f.read(runner.LIMIT+1)
+            data = f.read(MODEL_LIMIT+1)
     require(len(data)==int(row['bytes']) and digest(data)==row['sha256'],'Stale witness input')
     return data
 
@@ -171,7 +176,8 @@ def report(track, archive, *, replay=True, checker=None):
     sha = runner.file_sha(archive)
     # CI can reproduce the recorded numbers offline only for an immutable,
     # previously replayed archive. A new submission always needs the originals.
-    require(replay or (track=='lp' and sha==ARCHIVE_SHA),'Unverified journal')
+    require(replay or (track=='lp' and sha==ARCHIVE_SHA)
+            or (track=='milp' and sha in MIPLIB_ARCHIVES.values()),'Unverified journal')
     sources = c.sources(track) if replay else None
     entries = []
     with (lzma.open if archive.suffix=='.xz' else gzip.open)(archive,'rb') as fh, verifier(checker) as verify:
@@ -224,4 +230,10 @@ def check_archive():
     summary,table = report('lp',NETLIB,replay=False)
     require(not summary['review_required'] and (c.PUBLIC/'netlib.json').read_bytes()==c.formatted(summary)
             and (c.PUBLIC/'netlib.csv').read_bytes()==table,'Stale Netlib report')
+    for version, sha in MIPLIB_ARCHIVES.items():
+        stem = c.PUBLIC/('miplib-' + version)
+        details, table = report('milp', stem.with_suffix('.jsonl.xz'), replay=False)
+        require(details['archive_sha256']==sha and details['meta']['cli_flags']==[]
+                and stem.with_suffix('.json').read_bytes()==c.formatted(details)
+                and stem.with_suffix('.csv').read_bytes()==table, 'Stale MIPLIB report ' + version)
     return summary

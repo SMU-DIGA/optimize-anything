@@ -17,7 +17,8 @@ ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39'
           'v53': ('external.json', 'external.csv', 'external-protocol.json', 'rounds.json', 'pricing.json', 'package.json'),
           'v54': ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv','core.mps'),
           'v55': ('external.json','external.csv','external-protocol.json','ablation.json','ablation.csv',
-                  'ablation-counts.csv','batch.mps','reserve.csv','stress.csv')}
+                  'ablation-counts.csv','batch.mps','reserve.csv','stress.csv'),
+          'v56': ('cover.mps',)}
 SUPPORT = DIRECTORY.with_name('rsi-v40')
 
 
@@ -186,6 +187,102 @@ def batch_core():
     return data
 
 
+def miplib():
+    """Compare default CLIs on the frozen track. Use the v56 run for HiGHS."""
+    folder = DIRECTORY.parent / 'benchmarks/final'
+    protocol = json.loads((folder / 'protocol.json').read_bytes())
+    track, limits = protocol['tracks']['milp'], protocol['mps']
+    n = track['models']
+    if (n != 240 or track['suites'] != {'miplib2017': n}
+            or limits['engines'] != ['oa', 'highs']
+            or (limits['repeats'], limits['wall_seconds'], limits['threads']) != (2, 10, 1)):
+        raise ValueError('Review the MIPLIB 2017 track and limits')
+    fields = ('feasible', 'bounded', 'within_1pct', 'optimal', 'infeasible', 'unresolved')
+    paired = dict(version='v56', models=n, review_required=False)
+    for version in ('v55', 'v56'):
+        data = json.loads((folder / f'miplib-{version}.json').read_bytes())
+        meta, results = data['meta'], data['results']
+        if (data['protocol'] != protocol['version'] or meta['track'] != 'milp'
+                or meta['population_sha256'] != track['population_sha256'] or meta['cli_flags'] != []
+                or any(meta[k] != limits[k] for k in ('repeats', 'wall_seconds', 'threads', 'highs', 'queues'))
+                or data['models'] != n or data['trials'] != 2 * n * limits['repeats']
+                or set(results) != set(limits['engines']) or data['suites'] != {'miplib2017': results}
+                or type(data['review_required']) is not bool):
+            raise ValueError('Incomplete or mismatched MIPLIB report for ' + version)
+        for engine, r in results.items():
+            if (r['models'] != n or sum(r['trial_status'].values()) != n * limits['repeats']
+                    or any(type(r[k]) is not int or not 0 <= r[k] <= n for k in fields)
+                    or max(r['optimal'], r['within_1pct']) > min(r['feasible'], r['bounded'])
+                    or r['infeasible'] + r['feasible'] > n
+                    or r['unresolved'] + r['optimal'] + r['infeasible'] != n):
+                raise ValueError(f'Inconsistent MIPLIB counts for {version} {engine}')
+        paired['review_required'] |= data['review_required']
+        paired[version] = results['oa']
+        if version == 'v56':
+            paired['highs'] = results['highs']
+    return paired
+
+
+def miplib_status(t, data):
+    return t('Review required · Results provisional', '必须复核 · 暂定结果') if data['review_required'] else t(
+        'Full MILP track', '混合整数规划全量终评')
+
+
+def _miplib_row(t, report):
+    data = miplib()
+    n = data['models']
+    old, new, peer = (data[k]['feasible'] for k in ('v55', 'v56', 'highs'))
+    loss = ' class="oa-loss"' if new < old else ''
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('MIPLIB 2017 · Feasible in both runs', 'MIPLIB 2017 · 两次均有可行解')}
+        <small class="oa-compact-note">v55 → v56 · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>v55 → v56</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="56" href="{report}#round-56">
+        <span class="oa-version">v56</span><span><b>{t('Larger sparse models and exact cover', '大型稀疏模型与精确覆盖')}</b>
+        <small>{miplib_status(t, data)} · {t(
+            f'{data["v56"]["bounded"]} finite bounds and {data["v56"]["optimal"]} verified optima',
+            f'{data["v56"]["bounded"]} 题有有限下界，{data["v56"]["optimal"]} 题证明最优')}</small></span>
+        <span class="oa-bar">{old} → {new} / {n}
+          <span aria-hidden="true"><i style="width:{100*new/n:.3f}%"></i></span></span>
+        <strong{loss}>{new-old:+}</strong>
+        <span class="oa-cost">{peer} / {n}<small>{t('Numerical solutions', '数值可行解')}</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
+def _miplib_evidence(t):
+    data = miplib()
+    n = data['models']
+    rows = []
+    for key, label in (
+            ('feasible', t('Feasible solution', '找到可行解')),
+            ('bounded', t('Finite lower bound', '得到有限下界')),
+            ('within_1pct', t('Gap ≤ 1%', '上下界差距 ≤ 1%')),
+            ('optimal', t('Optimal', '最优')),
+            ('infeasible', t('Infeasible', '不可行')),
+            ('unresolved', t('Unresolved', '未判定'))):
+        cells = ''.join(f'<td>{data[engine][key]}/{n}</td>' for engine in ('v55', 'v56', 'highs'))
+        rows.append(f'<tr><th scope="row">{label}</th>{cells}</tr>')
+    source = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/'
+    return f'''<h3 id="round-56">v56 · {t('Larger sparse models and exact cover', '大型稀疏模型与精确覆盖')}</h3>
+      <p><strong>{miplib_status(t, data)} · MIPLIB 2017</strong> · {t(
+          f'Both default CLIs ran all {n} models. The HiGHS results come from the v56 comparison. Each solver had two single-threaded cold starts per model, with 10 seconds per run. OA certificates underwent separate exact replay. HiGHS reports numerical results.',
+          f'两版 CLI 均用默认参数跑完 {n} 题，HiGHS 取自与 v56 同轮的对照。每个求解器每题单线程冷启动两次，每次限时 10 秒。OA 在计时结束后独立精确复验证书。HiGHS 按数值容差报告。')}</p>
+      <div class="table-wrap"><table id="v56-comparison">
+        <thead><tr><th scope="col">{t('MIPLIB 2017 · 2 × 10 s', 'MIPLIB 2017 · 2 × 10 秒')}</th>
+        <th scope="col">v55</th><th scope="col">v56</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody>{''.join(rows)}</tbody>
+      </table></div>
+      <p>{t('The first five rows require two qualifying runs. The gap uses the worse objective U and the weaker lower bound L. It equals <code>max(0, U − L) / max(1, |U|)</code>. A model remains unresolved unless both runs agree on optimality or infeasibility. Timeouts, failures and unsupported inputs stay in the denominator.',
+            '前五项均要求两次达标。取两次中较差的目标值 U 和较弱的下界 L，按 <code>max(0, U − L) / max(1, |U|)</code> 计算差距。两次未能一致判定最优或不可行的题都计入未判定。超时、失败和不支持的输入都保留在分母中。')}</p>
+      <p>{t('On large models v56 uses continuous LP prices to propose a direction, then selects a scale with exact rational arithmetic to tighten the lower bound. For binary exact cover, it branches on an uncovered row and uses reduced costs to exclude expensive completions. Lean covers the exact-cover algorithm. Equivalence of the production code remains open.',
+            '对大型模型，v56 用连续松弛的价格确定方向，再以有理数精确选择缩放比例，尝试收紧下界。对二元精确覆盖问题，算法选一条未覆盖的约束分支，用约化成本排除代价过高的补全方案。Lean 证明了精确覆盖算法，生产代码的等价性仍待证明。')}</p>
+      <p><a href="benchmarks/final/miplib-v55.json">v55 JSON ↓</a> ·
+         <a href="benchmarks/final/miplib-v56.json">v56 JSON ↓</a> ·
+         <a href="rsi-v56/cover.mps">{t('Exact-cover example', '精确覆盖示例')} ↓</a> ·
+         <a href="{source}proofs/OptimizeProofs/Cover56.lean">Lean ↗</a> ·
+         <a href="{source}docs/rsi-v56/{t('README.md', 'README.zh-CN.md')}">{t('Study and reproduction', '实验与复现')} ↗</a></p>'''
+
+
 def _batch_row(t, report):
     d = batch_core()
     old, new, peer = (d[k]['optimal'] for k in ('v54','v55','highs'))
@@ -220,8 +317,8 @@ def _batch_evidence(t):
         <th scope="col">v54</th><th scope="col">v55</th><th scope="col">HiGHS</th></tr></thead>
         <tbody>{_application_rows(t, d, engines)}</tbody>
       </table></div>
-      <p>{t('Each model has 100 binary variables. Both CLI versions used <code>--adaptive</code> and exact replay. Standalone HiGHS used numerical tolerances. Each ran twice with a 10-second wall limit. v43 remains the default.',
-            '每题 100 个二元变量。两版 CLI 均用 <code>--adaptive</code> 并精确复验。独立运行的 HiGHS 按数值容差报告。每题各跑两次，每次墙钟限时 10 秒。默认保留 v43。')}</p>
+      <p>{t('Each model has 100 binary variables. Both CLI versions used <code>--adaptive</code> and exact replay. Standalone HiGHS used numerical tolerances. Each ran twice with a 10-second wall limit. v43 was the default in this round.',
+            '每题 100 个二元变量。两版 CLI 均用 <code>--adaptive</code> 并精确复验。独立运行的 HiGHS 按数值容差报告。每题各跑两次，每次墙钟限时 10 秒。当时的默认策略为 v43。')}</p>
       <p><a href="rsi-v55/batch.mps">{t('Seven-resource example','七资源示例')} ↓</a> ·
          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/proofs/OptimizeProofs/BatchBound.lean">Lean ↗</a> ·
          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v55/{t('README.md','README.zh-CN.md')}">{t('Full study','完整实验')} ↗</a></p>'''
@@ -393,7 +490,9 @@ def downloads(t, prefix):
     groups = []
     for version, files in ASSETS.items():
         titles = labels
-        if version == 'v38':
+        if version == 'v56':
+            titles = (t('Exact-cover example', '精确覆盖示例'),)
+        elif version == 'v38':
             titles += (t('Additional models', '新增模型'),)
         elif version == 'v55':
             titles += (t('Ablation summary','消融汇总'), t('Earlier models','旧题对照'),
@@ -706,6 +805,7 @@ def overview(t, report):
     rows.append(_adaptive_rows(t, report))
     rows.append(_core_row(t, report))
     rows.append(_batch_row(t, report))
+    rows.append(_miplib_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -1048,8 +1148,8 @@ def evidence(lang):
       <h2>{t('Sparse MPS in the release CLI', 'Release 命令行中的稀疏 MPS 求解')}</h2>
       <p>{t('The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.',
           'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
-      <p>{t('In full CLI comparisons, the 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and both OR-Library panels require two runs. MIPLIB models require three. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
-          '完整 CLI 对照每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标，MIPLIB 题需三次达标，质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
+      <p>{t('In full CLI comparisons, the 10-second limit includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and both OR-Library panels require two runs. Earlier MIPLIB regression panels required three runs. The v56 full track uses two. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
+          '完整 CLI 对照每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标。早期 MIPLIB 回归组要求三次达标，v56 全量终评要求两次。质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
       <p>{t(f'In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
           f'v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
@@ -1069,5 +1169,6 @@ def evidence(lang):
       {_adaptive_evidence(t)}
       {_core_evidence(t)}
       {_batch_evidence(t)}
+      {_miplib_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

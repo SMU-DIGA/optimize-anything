@@ -229,6 +229,35 @@ import OptimizeProofs
 #print axioms OptimizeProofs.BatchBound.bound
 #print axioms OptimizeProofs.BatchBound.optimal
 
+#print axioms OptimizeProofs.Cover56.charge_identity
+#print axioms OptimizeProofs.Cover56.price_identity
+#print axioms OptimizeProofs.Cover56.bound_sound
+#print axioms OptimizeProofs.Cover56.lower_sound
+#print axioms OptimizeProofs.Cover56.prune_sound
+#print axioms OptimizeProofs.Cover56.covered_iff
+#print axioms OptimizeProofs.Cover56.remaining_iff
+#print axioms OptimizeProofs.Cover56.candidates_iff
+#print axioms OptimizeProofs.Cover56.extends_pick
+#print axioms OptimizeProofs.Cover56.pick_disjoint
+#print axioms OptimizeProofs.Cover56.split_unique
+#print axioms OptimizeProofs.Cover56.dead_end
+#print axioms OptimizeProofs.Cover56.covered_pick
+#print axioms OptimizeProofs.Cover56.pick_progress
+#print axioms OptimizeProofs.Cover56.pick_cost
+#print axioms OptimizeProofs.Cover56.pick_premium
+#print axioms OptimizeProofs.Cover56.pick_budget
+#print axioms OptimizeProofs.Cover56.survivors_iff
+#print axioms OptimizeProofs.Cover56.survivors_pick
+#print axioms OptimizeProofs.Cover56.cheap_survives
+#print axioms OptimizeProofs.Cover56.leaf_cover
+#print axioms OptimizeProofs.Cover56.leaf_unique
+#print axioms OptimizeProofs.Cover56.interrupted
+#print axioms OptimizeProofs.Cover56.run_sound
+#print axioms OptimizeProofs.Cover56.run_complete
+#print axioms OptimizeProofs.Cover56.certify_iff
+#print axioms OptimizeProofs.Cover56.raw_threshold_iff
+#print axioms OptimizeProofs.Cover56.optimal
+
 #print axioms OptimizeProofs.CutPacking.extract_sound
 #print axioms OptimizeProofs.CutPacking.pack_sound
 #print axioms OptimizeProofs.CutPacking.verify_sound
@@ -529,6 +558,11 @@ example (p : Prices) (extra : List ReducedCore.Vector) (as : List Item) (t : Int
     (ok : BatchBound.certify p extra as t w d n m = true) (feas : ReducedCore.Feasible p as x) :
     off - ((t - 1 : Int) : Rat) ≤ ReducedCore.cost off as x :=
   BatchBound.bound ok off feas
+
+open Cover56 in
+example (p : Problem) (supp : Supported p) (y : Prices) (t : Rat) (policy : Policy p) :
+    certify p y t policy = true ↔ ∀ x, Cover p x → t ≤ objective p x :=
+  certify_iff supp policy y t
 
 open CutPacking in
 example (q : Problem) (groups : List (List Nat)) (l : Rat) (ok : verify q groups = some l) :
