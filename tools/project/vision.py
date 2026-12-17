@@ -103,7 +103,7 @@ def pillars(lang, resource):
         </li>""" for icon, title, body, state, status in features)}</ul>
       </div>''' for key, label, anchor, more, features in groups)
     guide = resource(t('guide.md#first-run', 'guide.zh-CN.md#首次运行'))
-    return f'''<div class="oa-pillars" id="features">{blocks}</div>
+    return f'''<div class="oa-pillars" id="highlights">{blocks}</div>
     <p class="oa-release">{t(f'The solver and the RSI tools are planned to ship together. Each works on its own. Today you can try the <a href="{guide}">command-line prototype</a>.',
         f'求解器和 RSI 工具计划配套发布，两者可以单独使用。今天可以试用<a href="{guide}">命令行原型</a>。')}</p>'''
 

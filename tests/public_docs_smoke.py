@@ -667,7 +667,9 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(re.findall(r'<li id="feature-(\w+)">.*?class="oa-status oa-(\w+)"', cover, re.S),
                          [('speak', 'draft'), ('route', 'ready'), ('proof', 'ready'),
                           ('loop', 'planned'), ('merge', 'planned')])
-        self.assertLess(cover.index('id="features"'), cover.index('id="problems"'))
+        self.assertLess(cover.index('id="highlights"'), cover.index('id="problems"'))
+        ids = re.findall(r'\bid="([^"]+)"', content)
+        self.assertEqual(len(ids), len(set(ids)))
         updates = content.split('id="solver-updates"', 1)[1].split('</section>', 1)[0]
         self.assertTrue({'team-research', 'private-experiments'} <= Page(updates).ids)
         # The mock invitation keeps private use first and submits nothing by itself.
