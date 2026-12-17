@@ -460,13 +460,22 @@ def document():
             and not data['miplib']['review_required'],
             'Stale final MIPLIB comparison')
     runs = {'lp': lp, 'milp': milp}
+    # The quick archives above compare versions. These are the runs at the final limit.
+    full = {key: load(f'benchmarks/final/{name}.json')
+            for key, name in (('lp', 'netlib-v57-30s'), ('milp', 'miplib-v57-30s'))}
+    require(all(run['protocol']==standard['version'] and not run['review_required']
+                and run['meta']['wall_seconds']==standard['mps']['wall_seconds']
+                and run['meta']['population_sha256']==standard['tracks'][key]['population_sha256']
+                for key, run in full.items()), 'Stale runs at the final limit')
     final = dict(version=standard['version'], models=standard['models'], rules=standard['rules'],
                  tracks={key:dict(models=item['models'], suites=item['suites'],
                                   population_sha256=item['population_sha256'],
                                   results=runs[key]['results'] if key in runs else None)
                          for key,item in standard['tracks'].items()},
                  lp_trial=lp['meta'], milp_trial=milp['meta'], milp_baseline='v56-package',
-                 milp_retest=load('benchmarks/final/miplib-v56-package.json'))
+                 milp_retest=load('benchmarks/final/miplib-v56-package.json'),
+                 standard={key: {k: run[k] for k in ('meta', 'results', 'objectives', 'comparison')}
+                           for key, run in full.items()})
     return json.dumps({
         'purpose': 'Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.',
         'final_evaluation': final,

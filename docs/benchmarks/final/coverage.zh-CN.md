@@ -18,7 +18,7 @@ python3 -S -m tools.benchmarks.final_eval export --track tsp --peer example --ou
 python3 -S -m tools.benchmarks.final_eval coverage --track tsp --peer example --journal artifacts/final-eval/tsp-trials.jsonl
 ```
 
-以 TSP 为例，全部 111 道题都要跑。双方每题各冷启动两次，共 444 次。每次单线程，限时 10 秒，从进程启动计到退出，包含读写。每题按计划交替安排双方顺序。即使上次返回不支持，也要重新启动进程。求解器不得接触参考值。
+以 TSP 为例，全部 111 道题都要跑。双方每题各冷启动两次，共 444 次。每次单线程，限时 30 秒，从进程启动计到退出，包含读写。每题按计划交替安排双方顺序。即使上次返回不支持，也要重新启动进程。求解器不得接触参考值。
 
 ## 日志格式
 

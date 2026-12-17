@@ -4,9 +4,9 @@
 
 **Use samples to develop a method. Run every problem in the relevant track to report its performance.** The 12 cases from v55 help explain knapsack pruning. A knapsack result requires all 325 instances. A general mixed-integer programming result requires the separate 240-model MIPLIB benchmark. Claims covering several tracks require all of them. A solver-wide assessment requires all 12 tracks, with results broken down by suite.
 
-The project froze `rsi-final-2` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Netlib LP and MIPLIB have complete results. The other 10 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
+The project froze `rsi-final-3` on 17 December 2026. We selected 20 public suites for the problem types we study and **verified inputs for all 15,885 named tasks**. Netlib LP and MIPLIB have complete results. The other 10 tracks await evaluation. The benchmark maintainers have assigned us no official ranking.
 
-The rosters are identical to `rsi-final-1`. The second version adds four things. Each track names the public ranking it relates to. Three ranking-style measures are reported. A 60-second extended tier is available. A stopped HiGHS run keeps the plans it reported before its deadline. Archived runs were rescored with the new measures from unchanged trial records.
+All three versions share the same rosters. In the second version each track names the public ranking it relates to, three ranking-style measures are reported and a stopped HiGHS run keeps the plans it reported before its deadline. The third version raises the limit for final reports from 10 to 30 seconds, and the OA CLI gains `--time-limit` for it. The 10-second runs stay published for comparisons between versions, with unchanged trial records.
 
 ## Tracks and fixed denominators
 
@@ -47,25 +47,45 @@ A problem library is not a ranking. A ranking also fixes the time limit, thread 
 
 Rankings outside the standard include Mittelmann's LPfeas and network LP, MILP feasibility, infeasibility detection and pathological cases, SOCP, SDP and MISOCP, AMPL-NLP, MINLP, MPEC and ATSP.
 
-**Counts under a short limit show early progress only. They are not comparable with figures in any ranking.** In the Mittelmann MILP table of 20 November 2026, HiGHS 1.16.0 solved 185/240 within 2 hours. Under this protocol HiGHS 1.10.0 reported 19/240 optima within 10 seconds.
+**Counts under a short limit show early progress only. They are not comparable with figures in any ranking.** In the Mittelmann MILP table of 20 November 2026, HiGHS 1.16.0 solved 185/240 within 2 hours. Under this protocol HiGHS 1.10.0 reported 19/240 optima within 10 seconds and 37/240 within 30 seconds.
 
 ## Scoring
 
 1. Specify the tracks and measures before development. Freeze the candidate, baseline, configuration and budgets before evaluation. Changes to the algorithm, defaults or tuning require another complete run of each affected track. Version new rosters separately and rerun both sides on the same inventory.
-2. Each engine gets two cold starts per problem in alternating order, one thread and 10 seconds of wall time per attempt. A complete two-engine campaign has 63,540 launches. Keep timeouts, rejected inputs, format, size and license limits, missing claims and errors. Missing, duplicate or substituted tasks invalidate the run. Keep unmeasured results distinct from failures.
-3. MPS models minimize. Use the worse objective and the weaker lower bound only if available in both trials. Compute the relative gap as `max(0, U-L)/max(1, |U|)`. Report feasible points, bounds, gaps within 1%, optimality, infeasibility and unresolved cases separately. Both trials must establish a terminal result for it to count. In capped time, charge the actual duration for an optimal or infeasible attempt and 10 seconds for every other outcome. Show each suite's denominator. Never pool tracks into a ranking.
+2. Each engine gets two cold starts per problem in alternating order, one thread and 30 seconds of wall time per attempt. A complete two-engine campaign has 63,540 launches. Keep timeouts, rejected inputs, format, size and license limits, missing claims and errors. Missing, duplicate or substituted tasks invalidate the run. Keep unmeasured results distinct from failures.
+3. MPS models minimize. Use the worse objective and the weaker lower bound only if available in both trials. Compute the relative gap as `max(0, U-L)/max(1, |U|)`. Report feasible points, bounds, gaps within 1%, optimality, infeasibility and unresolved cases separately. Both trials must establish a terminal result for it to count. In capped time, charge the actual duration for an optimal or infeasible attempt and the limit for every other outcome. Show each suite's denominator. Never pool tracks into a ranking.
 4. The [collector](../../../tools/benchmarks/final_runner.py) uses two concurrent queues. Timing covers process launch through exit, including reading, internal checks and export. Standalone HiGHS 1.10.0 reserves 0.25 seconds inside the same deadline for exit. Neutral filenames preserve the original bytes, including any embedded names. The solvers receive no roster references. OA uses HiGHS for numerical proposals. A separate process verifies the exported certificates and the [reporter](../../../tools/benchmarks/final_report.py) replays them against the original models outside the clock. Standalone HiGHS reports numerical statuses. A reference match cannot prove optimality. Investigate conflicting conclusions. HiGHS only tests its time limit between phases. When the collector stops an overdue run, it keeps the last plan and bound that HiGHS reported before its own deadline, with status `checkpoint`. The attempt stays unresolved and is charged the limit. Journals with schema `oa-final-mps-1` predate this change, so their stopped runs kept no plan.
 5. The first six tracks have this paired MPS runner. The remaining six support [task export and coverage checks](coverage.md) and require dedicated solver adapters and independent result validation before publication. BBOB permits 100 × dimension objective calls per attempt. Report final target hits separately. Task generation, parsing and coverage checks alone provide no solver scores. Comparisons with other engines including COPT require the same coverage and independent evidence.
-6. Three further measures are computed after the run from the same trial records. **Distance from the reference** is `(U-R)/max(1, |R|)`, where U is the worse objective of the two trials and R is the value in the roster. It does not use the solver's own bound. Count the models within 1% and within 10%, out of all models with a listed value. **Shifted geometric mean time** uses a 10-second shift as in the Mittelmann tables. Each model is charged the mean of its two attempts, and an unresolved attempt costs the limit. **Finished by deadline** counts the models resolved in both trials within 0.1, 1, 10 and 60 seconds. Read the growth per step as the trend beyond the limit. Also compare the worse objectives of both engines per model. A relative difference within `1e-6` is a tie. One-sided and missing plans are counted apart.
-7. There are two time tiers. The 10-second quick tier is the basis for routine reports. Select the 60-second extended tier with `--tier extended` to test whether conclusions from the short limit hold under a longer one, and report it apart from the quick tier. The OA CLI has no time-limit option yet, so the extended tier currently lengthens only the HiGHS runs.
+6. Three further measures are computed after the run from the same trial records. **Distance from the reference** is `(U-R)/max(1, |R|)`, where U is the worse objective of the two trials and R is the value in the roster. It does not use the solver's own bound. Count the models within 1% and within 10%, out of all models with a listed value. **Shifted geometric mean time** uses a 10-second shift as in the Mittelmann tables. Each model is charged the mean of its two attempts, and an unresolved attempt costs the limit. **Finished by deadline** counts the models resolved in both trials within 0.1, 1, 10 and 30 seconds. Read the growth per step as the trend beyond the limit. Also compare the worse objectives of both engines per model. A relative difference within `1e-6` is a tie. One-sided and missing plans are counted apart.
+7. There are two time tiers, reported apart. The 30-second standard tier is the basis for final reports and the default of `run`. The 10-second quick tier is the built-in limit of the OA CLI. Select it with `--tier quick` for development and for comparisons with the archived v55 to v57 runs. In the standard tier the collector passes `--time-limit 30` to OA. The OA search schedule is written for 10 seconds. A longer limit stretches every stage allowance in proportion, keeps the 1.3-second exit reserve and involves no retuning. Many stages stop on a work limit, so OA may not use the whole limit.
 
 ## Full MIPLIB comparison
 
-**[v57 · Matching inside a larger MIP](../../rsi-v57/README.md)** · On all 240 MIPLIB 2017 Benchmark v2 models the default CLI found feasible points twice on 104 models and proved 14 optima. The packaged v56 rerun reached 95 and 13. Standalone HiGHS reached 124 and 19 alongside v57.
+**30 seconds · the v57 search** · All 240 MIPLIB 2017 Benchmark v2 models, run with `--time-limit 30`. OA found feasible points twice on **112** models and proved **14** optima. Standalone HiGHS reached **165** and **37** in the same run. All 352 OA certificates passed replay from the original files.
 
-A reference objective is listed for 233 models. Within 1% of it, v57 has 31 plans and HiGHS 47. Within 10%, they have 55 and 81. On the 90 models where both found a plan, HiGHS costs less on 58, OA on 17 and 15 tie. The shifted geometric mean time is 9.31 s for OA and 9.38 s for HiGHS, both close to the 10-second limit. In this run 109 HiGHS attempts on 58 models were stopped without keeping a plan. A rerun with the second collector may raise the HiGHS feasible count.
+| Holds in both attempts, of 240 | OA 10 s | OA 30 s | HiGHS 10 s | HiGHS 30 s |
+| --- | ---: | ---: | ---: | ---: |
+| Feasible point | 104 | 112 | 124 | 165 |
+| Within 1% of the reference | 31 | 35 | 47 | 77 |
+| Within 10% of the reference | 55 | 62 | 81 | 119 |
+| Proved optimal | 14 | 14 | 19 | 37 |
+| Unresolved | 224 | 224 | 220 | 202 |
 
-v57 · [CSV](miplib-v57.csv) · [JSON](miplib-v57.json) · [960 launches](miplib-v57.jsonl.xz)
+Going from 10 to 30 seconds helps HiGHS far more than OA. OA gains feasible points on 8 models and no optima. HiGHS gains feasible points on 41 models and optima on 18. Of the 176 models OA accepts, both attempts ended within 15 seconds on 135, and 119 of those stayed unresolved. These attempts stopped early on work limits and did not use the longer limit. Another 64 models never reached the search because of size limits or rejection.
+
+On the 106 models where both found a plan, HiGHS costs less on 72, OA on 14 and 20 tie. Only HiGHS has a plan on 59 models and only OA on 6. The shifted geometric mean time is 26.93 s for OA and 25.80 s for HiGHS.
+
+The two HiGHS columns differ for two reasons. The 30-second run uses the second collector, which kept the plans of 26 stopped attempts on 16 models. Of the 41 models where HiGHS became feasible, 12 count because of such plans. Another 64 attempts on 35 models were stopped before reporting a plan. Six of those models had a bound at 10 seconds and keep none here.
+
+The OA executable is the v57 source plus the `--time-limit` option, with SHA-256 `44e11de81ed8d324…`. Without the option it gave the same status and objective as the v57 release on the 4 models we spot-checked.
+
+30 seconds · [CSV](miplib-v57-30s.csv) · [JSON](miplib-v57-30s.json) · [960 launches](miplib-v57-30s.jsonl.xz)
+
+**10 seconds · [v57 · Matching inside a larger MIP](../../rsi-v57/README.md)** · On all 240 MIPLIB 2017 Benchmark v2 models the default CLI found feasible points twice on 104 models and proved 14 optima. The packaged v56 rerun reached 95 and 13. Standalone HiGHS reached 124 and 19 alongside v57.
+
+A reference objective is listed for 233 models. Within 1% of it, v57 has 31 plans and HiGHS 47. Within 10%, they have 55 and 81. On the 90 models where both found a plan, HiGHS costs less on 58, OA on 17 and 15 tie. The shifted geometric mean time is 9.31 s for OA and 9.38 s for HiGHS, both close to the 10-second limit. In this run 109 HiGHS attempts on 58 models were stopped without keeping a plan. The 30-second run above keeps them.
+
+10 seconds · v57 · [CSV](miplib-v57.csv) · [JSON](miplib-v57.json) · [960 launches](miplib-v57.jsonl.xz)
 
 ### Earlier runs
 
@@ -77,9 +97,13 @@ v56 · [CSV](miplib-v56.csv) · [JSON](miplib-v56.json) · [960 launches](miplib
 
 v56 packaged rerun on the same 240 models · [CSV](miplib-v56-package.csv) · [JSON](miplib-v56-package.json) · [960 launches](miplib-v56-package.jsonl.xz)
 
-## Full Netlib pilot
+## Full Netlib runs
 
-[Per model](netlib.csv) · [Environment and counts](netlib.json) · [392 attempts with certificates](netlib.jsonl.xz)
+30 seconds · [Per model](netlib-v57-30s.csv) · [Environment and counts](netlib-v57-30s.json) · [392 attempts with certificates](netlib-v57-30s.jsonl.xz)
+
+We used the v57 search with `--time-limit 30`. OA proved **91/98** optima on both attempts. All 182 certificates passed replay. It made no claim on dfl001, maros-r7, pilot, pilot87, qap12 and stocfor3 in either attempt, and gave only a lower bound on qap15. Standalone HiGHS reported numerical optima on **96/98** twice, timing out twice on qap12 and qap15. Objectives agreed within relative tolerance `1e-6` on the 91 shared optima. Both solvers resolved as many models as at 10 seconds. The shifted geometric mean time is 1.44 s for OA and 0.48 s for HiGHS, with unresolved attempts charged 30 seconds. Within 1 second, 83 and 93 models were proved optimal in both attempts. We did not run COPT.
+
+10-second pilot · [Per model](netlib.csv) · [Environment and counts](netlib.json) · [392 attempts with certificates](netlib.jsonl.xz)
 
 We used the v55 Release CLI with default settings. OA proved **91/98** optima on both attempts. All 182 certificates passed replay. Five models had no claim and two were rejected. Standalone HiGHS reported numerical optima on **96/98** twice, timing out twice on qap12 and qap15. Objectives agreed within relative tolerance `1e-6` on the 91 shared optima. We did not run COPT. This pilot tests the procedure on linear programs only. The shifted geometric mean time is 0.92 s for OA and 0.34 s for HiGHS. Within 1 second, 80 and 93 models were proved optimal in both attempts.
 
@@ -97,7 +121,7 @@ artifacts/final-env/bin/python -m tools.benchmarks.final_eval prepare
 artifacts/final-env/bin/python -m tools.benchmarks.final_eval verify
 ```
 
-To prepare and verify one track, add a selector such as `--track lp` to both commands. Replay the published proofs against the originals or start a new paired run as follows. Use a fresh output directory. Add `--adaptive` to run for the optional integer search. Add `--tier extended` for the 60-second tier. Preserve trials.jsonl.gz, results.csv and summary.json.
+To prepare and verify one track, add a selector such as `--track lp` to both commands. Replay the published proofs against the originals or start a new paired run as follows. Use a fresh output directory. Add `--adaptive` to run for the optional integer search. `run` uses the 30-second standard tier by default. Add `--tier quick` for the 10-second tier. Preserve trials.jsonl.gz, results.csv and summary.json.
 
 ```sh
 cargo build --release --locked -p optimize-cli --bin optimize-anything

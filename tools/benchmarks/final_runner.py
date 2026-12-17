@@ -19,9 +19,10 @@ from time import monotonic_ns
 from .peers import decode, digest, encode, require
 
 HERE = Path(__file__).resolve().parent
-WALL = 10
-# One short limit for every routine report and one longer step for scaling checks.
-TIERS = {'quick': WALL, 'extended': 60}
+# Final reports use the standard limit. The quick one is the CLI default, kept
+# for development and for comparison with the archived v55 to v57 runs.
+TIERS = {'quick': 10, 'standard': 30}
+WALL = TIERS['standard']
 RESERVE = 0.25
 REPEATS = 2
 QUEUES = 2
@@ -44,7 +45,7 @@ def file_sha(path):
     return h.hexdigest()
 
 
-def identity(binary, python, adaptive, tier='quick'):
+def identity(binary, python, adaptive, tier='standard'):
     packages = subprocess.check_output([str(python),'-I','-c',
         "import highspy,numpy,sys,json; print(json.dumps([sys.version.split()[0],"
         "highspy.Highs().version(),numpy.__version__]))"],timeout=30)
@@ -84,7 +85,9 @@ def attempt(engine, path, binary, python, flags, env, wall=WALL):
         file.unlink(missing_ok=True)
     start = monotonic_ns()
     if engine=='oa':
-        cmd = [binary,'solve',path,*flags,'--json','--output',proof]
+        # Packages before the time option always use the quick limit.
+        limit = [] if wall==TIERS['quick'] else ['--time-limit',str(wall)]
+        cmd = [binary,'solve',path,*flags,*limit,'--json','--output',proof]
     else:
         # Same interpreter, LP library, thread count and solver wall as OA.
         # Allow a short shutdown margin inside the common external deadline.
@@ -131,7 +134,7 @@ def attempt(engine, path, binary, python, flags, env, wall=WALL):
         return dict(answer,status='invalid_proof')
 
 
-def collect(track, rows, sources, directory, binary, python, adaptive, tier='quick'):
+def collect(track, rows, sources, directory, binary, python, adaptive, tier='standard'):
     """Input staging and independent verification are outside the timed processes."""
     require(tier in TIERS, 'Unknown time tier')
     require(rows and all(r['format']=='mps' and r['sense']=='min' for r in rows),

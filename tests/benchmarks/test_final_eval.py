@@ -108,7 +108,7 @@ class FinalEval(unittest.TestCase):
             self.assertEqual(self.invoke(*args), summary)
             sources.assert_called_once_with('lp')
             collect.assert_called_once_with('lp', c.catalog('lp'), [], self.output, binary, python,
-                                            True, 'quick')
+                                            True, 'standard')
             report.assert_called_once_with('lp', archive, replay=True, checker=binary)
             self.assertEqual((self.output/'results.csv').read_bytes(), table)
             self.assertEqual((self.output/'summary.json').read_bytes(), c.formatted(summary))
@@ -126,8 +126,8 @@ class FinalEval(unittest.TestCase):
                 patch.object(c, 'sources', return_value=[]):
             collect.side_effect = lambda *args: self.output.mkdir(parents=True)
             self.invoke('run', '--track', 'milp', '--binary', 'oa', '--python', 'python',
-                        '--output', self.output, '--tier', 'extended')
-            self.assertEqual(collect.call_args.args[-2:], (False, 'extended'))
+                        '--output', self.output, '--tier', 'quick')
+            self.assertEqual(collect.call_args.args[-2:], (False, 'quick'))
 
     def test_no_partial_track_or_unchecked_report(self):
         for args in [('verify', '--track', 'or-mknap2'), ('prepare', '--limit', '2'),

@@ -171,13 +171,16 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / 时间</span>
       <h2 id="benchmarks-title">限时内能证明多少题最优？</h2>
+      <h3>RSI v57 · MIPLIB 2017 · 全量 240 题 · 2 × 30 s</h3>
+      <p>每次限时 30 秒，OA 两次均证明最优的有 <b>14/240</b> 题，均找到可行解的有 <b>112/240</b> 题。独立运行的 HiGHS 报告数值最优 37 题，有可行解 165 题。成本与参考值相差不超过 1% 的，OA 有 35 题，HiGHS 有 77 题。
+        <a href="#miplib-standard">与 10 秒对照 →</a></p>
       <h3>RSI v57 · MIPLIB 2017 · 全量 240 题 · 2 × 10 s</h3>
       <p>默认 CLI 单线程运行两次，均证明最优的有 <b>14/240</b> 题，均找到可行解的有 <b>104/240</b> 题。v56 打包版复测分别为 13 和 95 题。与 v57 同轮独立运行的 HiGHS 报告数值最优 19 题，有可行解 124 题。
         <a href="#miplib-study">逐题比较 →</a></p>
       <p>v57 找出要求“每组恰选一项”的二元变量，尝试同时满足各组要求，再补全其余变量，逐条核对原模型的全部约束。
         <a href="../rsi.html#round-57">算法与证明范围 →</a></p>
       <p class="final-notice">
-      <a href="#final-eval">全量终评 · 查看 MIPLIB 和 Netlib 结果 ↓</a>
+      <a href="#final-eval">全量终评 · 查看 MIPLIB 和 Netlib 的 30 秒结果 ↓</a>
       终评必须覆盖对应赛道的全部题目。下方 v55 及历轮抽样结果仅用于开发诊断。</p>
       <h3>RSI v55 · 12 道新增十资源背包题 · 2 × 10 s</h3>
       <p>开启 <code>--adaptive</code> 后，中位耗时从 7.84 秒降至 <b>0.78 秒</b>。方案收益相同，证明最优从 0/12 增至 12/12。HiGHS 报告数值最优 1/12，中位耗时 8.74 秒。各版本分批计时。
@@ -723,9 +726,24 @@
       <div class="kicker">RSI 全量终评 · 2026-12-17</div>
       <h3 id="final-title">12 个赛道 · 20 组基准 · 15,885 道题</h3>
       <p>终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。</p>
-      <p><b>这些赛道对应哪些公开榜单？</b> MIPLIB 赛道与 <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP 榜</a>是同一组题，但榜单每题给 2 小时、12 线程。Netlib 不在 <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt 榜</a>的题集内。OR-Library 的 4 个赛道没有在维护的榜单。其余 6 个赛道只与榜单共用题库，时限或分组不同。10 秒内的题数只反映早期进展，不等于榜单名次。</p>
+      <p><b>这些赛道对应哪些公开榜单？</b> MIPLIB 赛道与 <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP 榜</a>是同一组题，但榜单每题给 2 小时、12 线程。Netlib 不在 <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt 榜</a>的题集内。OR-Library 的 4 个赛道没有在维护的榜单。其余 6 个赛道只与榜单共用题库，时限或分组不同。30 秒内的题数只反映早期进展，不等于榜单名次。</p>
+      <div id="miplib-standard">
+      <h4>RSI v57 · MIPLIB 2017 · 全量 240 题 · 30 秒</h4>
+      <table id="mip-standard" aria-label="MIPLIB 10 秒与 30 秒评测结果">
+        <thead><tr><th scope="col">题数 / 240</th>
+          <th scope="col">OA 10 秒</th><th scope="col">OA 30 秒</th>
+          <th scope="col">HiGHS 10 秒</th><th scope="col">HiGHS 30 秒</th></tr></thead>
+        <tbody><tr><th scope="row">可行解</th><td class="oa"><b>104</b></td><td class="oa"><b>112</b></td><td class="peer"><b>124</b></td><td class="peer"><b>165</b></td></tr><tr><th scope="row">距参考值 ≤ 1%</th><td class="oa"><b>31</b></td><td class="oa"><b>35</b></td><td class="peer"><b>47</b></td><td class="peer"><b>77</b></td></tr><tr><th scope="row">距参考值 ≤ 10%</th><td class="oa"><b>55</b></td><td class="oa"><b>62</b></td><td class="peer"><b>81</b></td><td class="peer"><b>119</b></td></tr><tr><th scope="row">最优</th><td class="oa"><b>14</b></td><td class="oa"><b>14</b></td><td class="peer"><b>19</b></td><td class="peer"><b>37</b></td></tr><tr><th scope="row">未终结</th><td class="oa"><b>224</b></td><td class="oa"><b>224</b></td><td class="peer"><b>220</b></td><td class="peer"><b>202</b></td></tr></tbody>
+      </table>
+      <p><b>放宽到 30 秒后怎样？</b> 可行题数 OA 增加 8，HiGHS 增加 41。最优题数 OA 增加 0，HiGHS 增加 18。双方都有方案的 106 题中，HiGHS 成本更低 72 题，OA 更低 14 题，持平 20 题。偏移几何平均耗时 OA 为 26.93 秒，HiGHS 为 25.80 秒。</p>
+      <p>OA 沿用 v57 的求解流程，各阶段时间配额随时限等比放大，没有重新调参。不少阶段按工作量结束，在它接收的 176 题中，有 135 题两次运行都在 15 秒内结束。HiGHS 有 26 次运行在时限处被终止，其最后一个方案得到保留。10 秒那一轮没有保留这类方案，所以 HiGHS 的两列除时限外还有这一点不同。</p>
+      <div class="downloads">
+        <a href="../benchmarks/final/miplib-v57-30s.csv" download>逐题 · 30 秒 CSV ↓</a>
+        <a href="../benchmarks/final/miplib-v57-30s.json" download>汇总 JSON ↓</a>
+      </div>
+    </div>
       <div id="miplib-study">
-      <h4>RSI v57 · MIPLIB 2017 · 全量 240 题</h4>
+      <h4>RSI v57 · MIPLIB 2017 · 全量 240 题 · 10 秒</h4>
       <div class="mip-change">
         <strong>v57 − HiGHS · 题数</strong>
         <span>有可行解 <b>-20</b></span><span>最优 <b>-5</b></span><span>接近参考值 <b>-16</b></span>
@@ -737,7 +755,7 @@
       </table>
       <p>对比 v56 打包复测，仅 v57 找到可行解的有 <b>9</b> 题，仅 v56 找到的有 <b>0</b> 题。两版均有解的 95 题中，成本下降 11 题，上升 4 题。</p>
       <p>仅 OA 找到可行解的有 14 题，仅 HiGHS 找到的有 34 题。判定最优或不可行就算终结，双方均未终结的有 209 题。</p>
-      <p>单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，480 次运行中有 109 次未按时退出。当时的采集器丢弃了这些运行已找到的方案，现已改为保留，尚待重跑。COPT 未测。</p>
+      <p>单线程每次限时 10 秒，两次都达标才计入。差距按较差成本和较弱下界计算。OA 使用默认 CLI，证书经精确复验。HiGHS 1.10.0 取 v57 同轮独立运行的数值报告，480 次运行中有 109 次未按时退出。当时的采集器丢弃了这些运行已找到的方案，上面的 30 秒运行已改为保留。COPT 未测。</p>
       <p><b>方案质量如何？</b> 233 题有参考目标值。成本与参考值相差不超过 1% 的，v57 有 31 题，HiGHS 有 47 题。放宽到 10%，分别为 55 题和 81 题。双方都有方案的 90 题中，HiGHS 成本更低 58 题，OA 更低 17 题，持平 15 题。偏移几何平均耗时 OA 为 9.31 秒，HiGHS 为 9.38 秒。终结的题很少，所以两者都接近时限。</p>
       <p>为在每组中恰选一项，v57 可对违反其他约束的选项加罚，用最小费用二分图匹配或局部精确覆盖生成候选，再按需用连续线性规划补全变量。局部结果仍须通过原模型的全部约束。开发中用过部分公开题，无法据此判定对新题的表现。
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v57/README.zh-CN.md">算法、证明与运行记录 ↗</a></p>
@@ -768,17 +786,17 @@
     </div>
       <div class="final-grid">
         <div>
-          <h4>v55 · Netlib 线性规划全量试跑</h4>
+          <h4>v57 · Netlib 线性规划 · 全量 98 题</h4>
           <div class="final-bar oa"><span>OA · 精确最优证明复验通过</span><strong>91/98</strong>
             <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · 自报数值最优</span><strong>96/98</strong>
             <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
-          <p>两次都达标才计入。每个求解器每题单线程运行 2 次，每次限时 10 秒，合计 392 次冷启动。</p>
-          <p>偏移几何平均耗时 OA 为 0.92 秒，HiGHS 为 0.34 秒。</p>
+          <p>两次都达标才计入。每个求解器每题单线程运行 2 次，每次限时 30 秒，合计 392 次冷启动。</p>
+          <p>10 秒下的 v55 试跑为 91 和 96 题。本次偏移几何平均耗时 OA 为 1.44 秒，HiGHS 为 0.48 秒。</p>
           <p>OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 0.25 秒。COPT 未测。</p>
           <div class="downloads">
-            <a href="../benchmarks/final/netlib.csv" download>逐题 CSV ↓</a>
-            <a href="../benchmarks/final/netlib.json" download>汇总 JSON ↓</a>
-            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib.jsonl.xz">原始记录 ↗</a>
+            <a href="../benchmarks/final/netlib-v57-30s.csv" download>逐题 CSV ↓</a>
+            <a href="../benchmarks/final/netlib-v57-30s.json" download>汇总 JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib-v57-30s.jsonl.xz">原始记录 ↗</a>
           </div>
         </div>
         <table aria-label="各赛道全量终评进度">
@@ -786,8 +804,8 @@
             <th scope="col">题数</th><th scope="col">全量测试</th></tr></thead>
           <tbody><tr><th scope="rowgroup" rowspan="2">
             <a href="../benchmarks/final/linear.csv" download>线性 ↓</a></th><th scope="row">Netlib LP</th>
-              <td>98</td><td><b>试跑</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
-              <td>240</td><td><b>v57</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+              <td>98</td><td><b>v57 · 30 秒</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>240</td><td><b>v57 · 30 秒</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
             <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">多维背包</th>
               <td>325</td><td>未测</td></tr><tr><th scope="row">广义指派</th>
               <td>84</td><td>未测</td></tr><tr><th scope="row">设施选址</th>

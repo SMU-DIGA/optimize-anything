@@ -13,10 +13,12 @@ from tools.benchmarks import final_coverage as coverage
 from tools.benchmarks import final_catalog as c
 from tools.benchmarks.peers import decode, encode
 
+CAP = coverage.WALL*10**9
+
 
 def event(task, status='completed'):
     engine = task['engine']
-    record = dict(task, status=status, elapsed_ns=10**10 if status=='timeout' else 500,
+    record = dict(task, status=status, elapsed_ns=CAP if status=='timeout' else 500,
                   launch_id=f"{task['task_id']:032x}", engine_version='1.0.0',
                   engine_sha256=sha256(engine.encode()).hexdigest(),
                   config_sha256=sha256((engine+'-flags').encode()).hexdigest(),
@@ -58,7 +60,7 @@ class Coverage(TestCase):
                 self.assertEqual(task['input'],f'inputs/{i:05}.{row["format"]}')
                 self.assertEqual(task['sha256'],row['sha256'])
                 self.assertIs(task['cold_start'],True)
-                self.assertEqual((task['threads'],task['wall_seconds']),(1,10))
+                self.assertEqual((task['threads'],task['wall_seconds']),(1,30))
         with self.assertRaises(FileExistsError):
             coverage.write_plan('tsp','example',self.root/'tsp'/'plan.jsonl')
 
@@ -95,7 +97,7 @@ class Coverage(TestCase):
                 ('repeat',1), ('threads',True), ('cold_start',1), ('cold_start',False),
                 ('wall_seconds',11), ('sha256','2'*64), ('input_sha256','3'*64),
                 ('input','inputs/00001.mps'), ('suite','custom'), ('name','renamed'),
-                ('status','not_run'), ('status','optimal'), ('elapsed_ns',10**10+1),
+                ('status','not_run'), ('status','optimal'), ('elapsed_ns',CAP+1),
                 ('elapsed_ns',False), ('elapsed_ns',0), ('status','timeout'),
                 ('engine_version','latest'), ('engine_version','1.0.1'),
                 ('engine_sha256','0'*64), ('config_sha256','4'*64),

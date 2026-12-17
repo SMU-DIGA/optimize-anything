@@ -163,9 +163,10 @@ class PublicDocs(unittest.TestCase):
                 self.assertEqual(html.count('id="final-eval"'),1)
                 standard = html.split('id="final-eval"',1)[1].split('id="batch-study"',1)[0]
                 self.assertEqual(standard.count('<option data-groups='), 240)
-                for token in ('15,885','91/98','96/98','392','netlib.csv','protocol.json',
+                for token in ('15,885','91/98','96/98','392','netlib-v57-30s.csv','protocol.json',
                               'miplib-v55.csv','miplib-v56.csv','miplib-v56-package.csv','miplib-v57.csv',
-                              'miplib-v57.json','id="miplib-study"','id="mip-picker"'):
+                              'miplib-v57.json','id="miplib-study"','id="mip-picker"',
+                              'miplib-v57-30s.csv','id="miplib-standard"','id="mip-standard"'):
                     self.assertIn(token,standard)
             self.assertIn('#final-eval',links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
@@ -655,6 +656,7 @@ class PublicDocs(unittest.TestCase):
         final = folder/'final'
         spec = json.loads((ROOT/final/'protocol.json').read_bytes())
         for f in [*spec['sha256'],'protocol.json','netlib.csv','netlib.json',
+                  *(f'{name}-v57-30s.{ext}' for name in ('netlib','miplib') for ext in ('csv','json')),
                   *(f'miplib-v{num}.{ext}' for num in ('55','56','56-package','57') for ext in ('csv','json'))]:
             self.assertEqual((self.site/final/f).read_bytes(), (ROOT/final/f).read_bytes())
         card = json.loads((self.site/'docs/scorecard/scorecard.json').read_bytes())['final_evaluation']
@@ -665,6 +667,11 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(card['tracks']['milp']['results'],milp['results'])
         self.assertEqual(card['milp_trial'],milp['meta'])
         self.assertEqual(card['milp_baseline'],'v56-package')
+        # Runs at the limit for final reports sit beside the quick version comparison.
+        for key,name in (('lp','netlib'),('milp','miplib')):
+            run = json.loads((ROOT/final/f'{name}-v57-30s.json').read_bytes())
+            self.assertEqual(card['standard'][key],{k:run[k] for k in ('meta','results','objectives','comparison')})
+            self.assertEqual((run['meta']['wall_seconds'],run['meta']['tier']),(spec['mps']['wall_seconds'],'standard'))
         self.assertEqual(card['milp_retest'],json.loads((ROOT/final/'miplib-v56-package.json').read_bytes()))
         for key in set(spec['tracks'])-{'lp','milp'}:
             self.assertIsNone(card['tracks'][key]['results'])

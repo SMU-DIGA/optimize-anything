@@ -206,6 +206,7 @@ def render(lang, guide, report, families, dashboard):
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
+      {final_standard.headline(t)}
       <h3>RSI v57 · MIPLIB 2017 · {t(f'All {n} models', f'全量 {n} 题')} · 2 × 10 s</h3>
       <p>{t(f'The default CLI proved <b>{new["optimal"]}/{n}</b> optima and found feasible solutions on <b>{new["feasible"]}/{n}</b> models. The packaged v56 rerun reached {old["optimal"]} and {old["feasible"]} respectively. Standalone HiGHS reported {peer57["optimal"]} numerical optima and {peer57["feasible"]} feasible solutions alongside v57. Both single-threaded runs must qualify.',
             f'默认 CLI 单线程运行两次，均证明最优的有 <b>{new["optimal"]}/{n}</b> 题，均找到可行解的有 <b>{new["feasible"]}/{n}</b> 题。v56 打包版复测分别为 {old["optimal"]} 和 {old["feasible"]} 题。与 v57 同轮独立运行的 HiGHS 报告数值最优 {peer57["optimal"]} 题，有可行解 {peer57["feasible"]} 题。')}

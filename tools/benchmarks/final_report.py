@@ -29,13 +29,18 @@ MIPLIB_ARCHIVES = {
     'v56': '3ffc8ab008e503295cbddcc6762d9e4fbe817c3d616e2085c43aaf2595fa5194',
     'v55': '2a7e1827315441fc9667fc586e07b3810e13b1d04eb20a98c76bc1104e93936e',
 }
+# Complete runs at the standard limit, by published name: track and archive digest.
+STANDARD = {
+    'netlib-v57-30s': ('lp', '0fd357ae71544e02aa483eabac9f7b30e9b51cc7cf3dd495af1123e6f84b52f7'),
+    'miplib-v57-30s': ('milp', '3b9a2186d29f4b3a1f13488110943a230607be8ef558499aca7525d743c6a616'),
+}
 FIELDS = set('suite name sha256 engine repeat status objective bound proof elapsed_ns'.split())
 ENGINES = ('oa','highs')
 CAP = runner.WALL * 10**9
 TOL = F(1,10**6)
 # The shift and the charge for unfinished models follow the Mittelmann tables.
 SHIFT = 10 * 10**9
-DEADLINES = (10**8, 10**9, 10**10, 6 * 10**10)
+DEADLINES = (10**8, 10**9, 10**10, 3 * 10**10)
 VALUES = {'optimal','rounded_optimum','numerical','feasible','upper_bound'}
 LATE = {'wall_limit','checkpoint'}
 OPT = {'exact_integer_optimal','exact_optimal','optimal'}
@@ -55,7 +60,7 @@ def record(fh):
     return data
 
 
-def header(meta, track, rows):
+def header(meta, track, rows, published=False):
     """Return the charged limit and whether stopped HiGHS runs kept incumbents."""
     require(type(meta) is dict,'Missing journal header')
     legacy = meta.get('schema')==runner.LEGACY
@@ -69,6 +74,11 @@ def header(meta, track, rows):
                  runner.file_sha(Path(runner.__file__)))
     if not legacy:
         fixed['tier'] = tier
+        if published:
+            # The pinned archive digest fixes its collector. The live one may have moved on.
+            for key in ('worker_sha256','collector_sha256'):
+                require(re.fullmatch('[a-f0-9]{64}',str(meta.get(key))),'Missing collector digest')
+                fixed[key] = meta[key]
     strings = {'python','numpy','system','machine','binary_sha256'}
     require(set(meta)==set(fixed)|strings|{'cli_flags'} and
             all(encode(meta[k])==encode(v) for k,v in fixed.items()) and
@@ -227,13 +237,14 @@ def report(track, archive, *, replay=True, checker=None):
     sha = runner.file_sha(archive)
     # CI can reproduce the recorded numbers offline only for an immutable,
     # previously replayed archive. A new submission always needs the originals.
-    require(replay or (track=='lp' and sha==ARCHIVE_SHA)
-            or (track=='milp' and sha in MIPLIB_ARCHIVES.values()),'Unverified journal')
+    published = ((track,sha) in STANDARD.values() or
+                 (sha==ARCHIVE_SHA if track=='lp' else sha in MIPLIB_ARCHIVES.values()))
+    require(replay or published,'Unverified journal')
     sources = c.sources(track) if replay else None
     entries = []
     with (lzma.open if archive.suffix=='.xz' else gzip.open)(archive,'rb') as fh, verifier(checker) as verify:
         meta = record(fh)
-        cap, kept = header(meta,track,rows)
+        cap, kept = header(meta,track,rows,published)
         for i,row in enumerate(rows):
             if replay:
                 item = next(sources,None)
@@ -288,4 +299,10 @@ def check_archive():
         require(details['archive_sha256']==sha and details['meta']['cli_flags']==[]
                 and stem.with_suffix('.json').read_bytes()==c.formatted(details)
                 and stem.with_suffix('.csv').read_bytes()==table, 'Stale MIPLIB report ' + version)
+    for name,(track,sha) in STANDARD.items():
+        details, table = report(track, c.PUBLIC/(name+'.jsonl.xz'), replay=False)
+        require(details['meta']['tier']=='standard' and details['meta']['cli_flags']==[]
+                and not details['review_required']
+                and (c.PUBLIC/(name+'.json')).read_bytes()==c.formatted(details)
+                and (c.PUBLIC/(name+'.csv')).read_bytes()==table, 'Stale report ' + name)
     return summary

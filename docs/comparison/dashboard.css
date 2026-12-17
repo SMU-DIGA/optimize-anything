@@ -361,17 +361,19 @@ body#oa-dashboard :is(#highs-challenge,#equality-study,#joint-study,#cover-study
 }
 
 /* Full MIPLIB scores and model-level two-run outcomes. */
-#oa-dashboard #miplib-study p+p {margin-top:10px}
+#oa-dashboard :is(#miplib-study,#miplib-standard) p+p {margin-top:10px}
 #oa-dashboard #miplib-study {border-block:1px solid var(--line); margin-top:18px; padding:20px 0}
+#oa-dashboard #miplib-standard {border-top:1px solid var(--line); margin-top:18px; padding-top:20px}
 #oa-dashboard .mip-change {display:flex; flex-wrap:wrap; gap:6px 24px; align-items:baseline; background:var(--pale); border-radius:8px; padding:10px 14px; font-size:14px}
 #oa-dashboard .mip-change span {white-space:nowrap}
 #oa-dashboard .mip-change b {font-size:18px; margin-left:4px}
-#oa-dashboard #mip-totals {margin:15px 0; table-layout:fixed}
-#oa-dashboard #mip-totals th:first-child {width:34%; overflow-wrap:anywhere; white-space:normal}
+#oa-dashboard :is(#mip-totals,#mip-standard) {margin:15px 0; table-layout:fixed}
+#oa-dashboard :is(#mip-totals,#mip-standard) th:first-child {width:34%; overflow-wrap:anywhere; white-space:normal}
 #oa-dashboard #mip-totals :is(td,th:not(:first-child)) {text-align:right; width:22%}
-#oa-dashboard #mip-totals td b {color:inherit; font-variant-numeric:tabular-nums}
-#oa-dashboard #mip-totals td.oa {color:var(--green)}
-#oa-dashboard #mip-totals td.peer {color:var(--copper)}
+#oa-dashboard #mip-standard :is(td,th:not(:first-child)) {text-align:right; width:16.5%; overflow-wrap:anywhere; white-space:normal}
+#oa-dashboard :is(#mip-totals,#mip-standard) td b {color:inherit; font-variant-numeric:tabular-nums}
+#oa-dashboard :is(#mip-totals,#mip-standard) td.oa {color:var(--green)}
+#oa-dashboard :is(#mip-totals,#mip-standard) td.peer {color:var(--copper)}
 #oa-dashboard #mip-totals td i {display:block; background:currentColor; height:4px; border-radius:2px; margin:4px 0 0 auto}
 #oa-dashboard #mip-picker {background:var(--paper); border-radius:10px; padding:14px; margin-top:16px; font-size:14px}
 #oa-dashboard .mip-select {display:grid; grid-template-columns:minmax(225px,3fr) minmax(0,5fr) auto; gap:10px; align-items:center}

@@ -30,7 +30,7 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
-  optimize-anything solve MODEL.mps [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
+  optimize-anything solve MODEL.mps [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
   optimize-anything verify CERT.json --model MODEL.mps [--json]
   optimize-anything verify CERT.json [--json]
   optimize-anything --no-color               禁用颜色
@@ -39,6 +39,7 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
 若已安装短命令，oa 与 optimize-anything 等效。
 符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
 MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
+MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
 
 不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
 交互终端按 F8 或输入 /voice 录音，停止后由 Codex 转写，核对文字后再提交。
@@ -385,6 +386,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
     let mut adaptive = false;
     let mut joint = false;
     let mut trace = false;
+    let mut limit = None;
     let mut index = 2;
     while index < args.len() {
         match args[index].as_str() {
@@ -406,6 +408,15 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             "--no-tree" if tree.is_none() => tree = Some(false),
             "--joint" if !joint => joint = true,
             "--rsi-trace" if !trace => trace = true,
+            "--time-limit" if operation == "solve" && limit.is_none() => {
+                index += 1;
+                limit = Some(
+                    args.get(index)
+                        .and_then(|s| s.parse::<u32>().ok())
+                        .filter(|s| (10..=600).contains(s))
+                        .ok_or("--time-limit 需要 10 到 600 之间的整数秒数。")?,
+                );
+            }
             "--output" if operation == "solve" && output.is_none() => {
                 index += 1;
                 let path = args
@@ -440,12 +451,13 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
                 joint,
                 tree: tree.unwrap_or(true),
                 adaptive,
+                limit,
             },
         );
     }
-    if hybrid || trace || joint || tree.is_some() {
+    if hybrid || trace || joint || tree.is_some() || limit.is_some() {
         return Err(
-            "--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
+            "--hybrid、--joint、--adaptive、--tree、--no-tree、--time-limit 和 --rsi-trace 仅适用于 MPS 求解。"
                 .into(),
         );
     }

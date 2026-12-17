@@ -1,7 +1,7 @@
 {
   "purpose": "Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.",
   "final_evaluation": {
-    "version": "rsi-final-2",
+    "version": "rsi-final-3",
     "models": 15885,
     "rules": {
       "development": "Sampled results are diagnostic only.",
@@ -310,7 +310,7 @@
         "oa_only": 15,
         "tie": 14
       },
-      "protocol": "rsi-final-2",
+      "protocol": "rsi-final-3",
       "results": {
         "highs": {
           "bounded": 166,
@@ -441,6 +441,198 @@
         }
       },
       "trials": 960
+    },
+    "standard": {
+      "lp": {
+        "meta": {
+          "binary_sha256": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+          "cli_flags": [],
+          "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+          "highs": "1.10.0",
+          "machine": "arm64",
+          "numpy": "2.2.6",
+          "population_sha256": "9d62c5f7f79655c4440c0c3a12c591e74118cee7b7b26334bb8865269280977d",
+          "python": "3.10.10",
+          "queues": 2,
+          "repeats": 2,
+          "schema": "oa-final-mps-2",
+          "system": "Darwin",
+          "threads": 1,
+          "tier": "standard",
+          "track": "lp",
+          "wall_seconds": 30,
+          "worker_sha256": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711"
+        },
+        "results": {
+          "highs": {
+            "bounded": 96,
+            "capped_ns": 160277403535,
+            "feasible": 96,
+            "infeasible": 0,
+            "models": 98,
+            "near_reference": 94,
+            "optimal": 96,
+            "reference_10pct": 94,
+            "reference_values": 97,
+            "references": {
+              "close": 84,
+              "differs": 11,
+              "uncompared": 3
+            },
+            "shifted_geomean_ms": 485,
+            "solved_within_ms": {
+              "100": 70,
+              "1000": 93,
+              "10000": 96,
+              "30000": 96
+            },
+            "trial_status": {
+              "optimal": 192,
+              "time_limit": 4
+            },
+            "unresolved": 2,
+            "within_1pct": 96
+          },
+          "oa": {
+            "bounded": 92,
+            "capped_ns": 495241035126,
+            "feasible": 91,
+            "infeasible": 0,
+            "models": 98,
+            "near_reference": 89,
+            "optimal": 91,
+            "reference_10pct": 89,
+            "reference_values": 97,
+            "references": {
+              "close": 82,
+              "differs": 8,
+              "uncompared": 8
+            },
+            "shifted_geomean_ms": 1443,
+            "solved_within_ms": {
+              "100": 12,
+              "1000": 83,
+              "10000": 91,
+              "30000": 91
+            },
+            "trial_status": {
+              "certified_lower_bound": 2,
+              "exact_optimal": 182,
+              "no_claim": 12
+            },
+            "unresolved": 7,
+            "within_1pct": 91
+          }
+        },
+        "objectives": {
+          "highs_only": 5,
+          "neither": 2,
+          "tie": 91
+        },
+        "comparison": {
+          "agree": 91,
+          "open": 7
+        }
+      },
+      "milp": {
+        "meta": {
+          "binary_sha256": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+          "cli_flags": [],
+          "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+          "highs": "1.10.0",
+          "machine": "arm64",
+          "numpy": "2.2.6",
+          "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+          "python": "3.10.10",
+          "queues": 2,
+          "repeats": 2,
+          "schema": "oa-final-mps-2",
+          "system": "Darwin",
+          "threads": 1,
+          "tier": "standard",
+          "track": "milp",
+          "wall_seconds": 30,
+          "worker_sha256": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711"
+        },
+        "results": {
+          "highs": {
+            "bounded": 204,
+            "capped_ns": 13013337244121,
+            "feasible": 165,
+            "infeasible": 1,
+            "models": 240,
+            "near_reference": 77,
+            "optimal": 37,
+            "reference_10pct": 119,
+            "reference_values": 233,
+            "references": {
+              "close": 37,
+              "uncompared": 203
+            },
+            "shifted_geomean_ms": 25798,
+            "solved_within_ms": {
+              "100": 0,
+              "1000": 3,
+              "10000": 20,
+              "30000": 38
+            },
+            "trial_status": {
+              "checkpoint": 26,
+              "infeasible": 2,
+              "optimal": 75,
+              "time_limit": 313,
+              "wall_limit": 64
+            },
+            "unresolved": 202,
+            "within_1pct": 55
+          },
+          "oa": {
+            "bounded": 172,
+            "capped_ns": 13511349190085,
+            "feasible": 112,
+            "infeasible": 2,
+            "models": 240,
+            "near_reference": 35,
+            "optimal": 14,
+            "reference_10pct": 62,
+            "reference_values": 233,
+            "references": {
+              "close": 14,
+              "uncompared": 226
+            },
+            "shifted_geomean_ms": 26931,
+            "solved_within_ms": {
+              "100": 0,
+              "1000": 4,
+              "10000": 16,
+              "30000": 16
+            },
+            "trial_status": {
+              "certified_global_gap": 193,
+              "certified_lower_bound": 123,
+              "exact_feasible": 4,
+              "exact_infeasible": 4,
+              "exact_integer_optimal": 28,
+              "rejected": 10,
+              "unsupported_size": 118
+            },
+            "unresolved": 224,
+            "within_1pct": 17
+          }
+        },
+        "objectives": {
+          "highs": 72,
+          "highs_only": 59,
+          "neither": 69,
+          "oa": 14,
+          "oa_only": 6,
+          "tie": 20
+        },
+        "comparison": {
+          "agree": 9,
+          "open": 231
+        }
+      }
     }
   },
   "states": {

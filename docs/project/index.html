@@ -171,13 +171,16 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
+      <h3>RSI v57 · MIPLIB 2017 · All 240 models · 2 × 30 s</h3>
+      <p>With 30 s per run, OA proved <b>14/240</b> optima and found feasible solutions on <b>112/240</b> models in both runs. Standalone HiGHS reported 37 numerical optima and 165 feasible solutions. Within 1% of the reference objective, OA has 35 plans and HiGHS 77.
+        <a href="#miplib-standard">Compare with 10 s →</a></p>
       <h3>RSI v57 · MIPLIB 2017 · All 240 models · 2 × 10 s</h3>
       <p>The default CLI proved <b>14/240</b> optima and found feasible solutions on <b>104/240</b> models. The packaged v56 rerun reached 13 and 95 respectively. Standalone HiGHS reported 19 numerical optima and 124 feasible solutions alongside v57. Both single-threaded runs must qualify.
         <a href="#miplib-study">Compare each model →</a></p>
       <p>v57 looks for groups of binary choices where exactly one must be selected. It tries to satisfy those groups together, fills in the remaining variables and checks every original constraint.
         <a href="../rsi.en.html#round-57">Method and proof scope →</a></p>
       <p class="final-notice">
-      <a href="#final-eval">Full results · MIPLIB and Netlib ↓</a>
+      <a href="#final-eval">Full results · MIPLIB and Netlib at 30 s ↓</a>
       Final reports must include every problem in the track. The v55 and earlier samples below are development diagnostics only.</p>
       <h3>RSI v55 · 12 new ten-resource knapsacks · 2 × 10 s</h3>
       <p>Median time fell from 7.84 s to <b>0.78 s</b> with <code>--adaptive</code>. The CLI proved 12/12 optimal, up from 0/12 at the same profits. HiGHS reported 1/12 numerical optima in a median 8.74 s. Timings came from separate sessions.
@@ -723,9 +726,24 @@
       <div class="kicker">RSI final evaluation · 2026-12-17</div>
       <h3 id="final-title">12 tracks · 20 suites · 15,885 problems</h3>
       <p>Every final report must cover its entire track, including timeouts and unsupported inputs. Results stay separate by suite. There is no overall score.</p>
-      <p><b>How do the tracks map to public rankings?</b> The MIPLIB track uses the same models as the <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP table</a>, which allows 2 hours on 12 threads. Netlib is outside the <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a> set. 4 OR-Library tracks have no maintained ranking. The other 6 share a library with a ranking under different limits or splits. Counts at 10 s show early progress and are not ranking positions.</p>
+      <p><b>How do the tracks map to public rankings?</b> The MIPLIB track uses the same models as the <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP table</a>, which allows 2 hours on 12 threads. Netlib is outside the <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a> set. 4 OR-Library tracks have no maintained ranking. The other 6 share a library with a ranking under different limits or splits. Counts at 30 s show early progress and are not ranking positions.</p>
+      <div id="miplib-standard">
+      <h4>RSI v57 · MIPLIB 2017 · All 240 models at 30 s</h4>
+      <table id="mip-standard" aria-label="MIPLIB results at 10 s and 30 s">
+        <thead><tr><th scope="col">Models / 240</th>
+          <th scope="col">OA 10 s</th><th scope="col">OA 30 s</th>
+          <th scope="col">HiGHS 10 s</th><th scope="col">HiGHS 30 s</th></tr></thead>
+        <tbody><tr><th scope="row">Feasible</th><td class="oa"><b>104</b></td><td class="oa"><b>112</b></td><td class="peer"><b>124</b></td><td class="peer"><b>165</b></td></tr><tr><th scope="row">Within 1% of reference</th><td class="oa"><b>31</b></td><td class="oa"><b>35</b></td><td class="peer"><b>47</b></td><td class="peer"><b>77</b></td></tr><tr><th scope="row">Within 10% of reference</th><td class="oa"><b>55</b></td><td class="oa"><b>62</b></td><td class="peer"><b>81</b></td><td class="peer"><b>119</b></td></tr><tr><th scope="row">Optimal</th><td class="oa"><b>14</b></td><td class="oa"><b>14</b></td><td class="peer"><b>19</b></td><td class="peer"><b>37</b></td></tr><tr><th scope="row">Unresolved</th><td class="oa"><b>224</b></td><td class="oa"><b>224</b></td><td class="peer"><b>220</b></td><td class="peer"><b>202</b></td></tr></tbody>
+      </table>
+      <p><b>What changes at 30 s?</b> Feasible counts rise by 8 for OA and 41 for HiGHS. Optimal counts rise by 0 and 18. On the 106 models where both found a plan, HiGHS costs less on 72, OA on 14 and 20 tie. The shifted geometric mean time is 26.93 s for OA and 25.80 s for HiGHS.</p>
+      <p>OA ran the v57 search with every stage allowance stretched in proportion to the limit, without retuning. Many stages stop on a work limit, so on 135 of the 176 models it accepted, both runs ended within 15 s. HiGHS kept the last plan of 26 attempts stopped at the limit. The 10 s run discarded such plans, so the two HiGHS columns differ in more than time.</p>
+      <div class="downloads">
+        <a href="../benchmarks/final/miplib-v57-30s.csv" download>Per model · 30 s CSV ↓</a>
+        <a href="../benchmarks/final/miplib-v57-30s.json" download>Summary JSON ↓</a>
+      </div>
+    </div>
       <div id="miplib-study">
-      <h4>RSI v57 · MIPLIB 2017 · All 240 models</h4>
+      <h4>RSI v57 · MIPLIB 2017 · All 240 models at 10 s</h4>
       <div class="mip-change">
         <strong>v57 − HiGHS · models</strong>
         <span>Feasible <b>-20</b></span><span>Optimal <b>-5</b></span><span>Near reference <b>-16</b></span>
@@ -737,7 +755,7 @@
       </table>
       <p>Compared with the packaged v56 rerun, v57 gained feasible solutions on <b>9</b> models and lost them on <b>0</b>. Of the 95 models with solutions in both versions, 11 cost less and 4 cost more.</p>
       <p>Only OA found a feasible solution on 14 models, only HiGHS on 34. Both left 209 models unresolved. An optimum or an infeasibility result counts as finished.</p>
-      <p>Both single-threaded 10 s runs must qualify. We used the worse feasible cost and weaker lower bound. OA used the default CLI and its certificates passed exact replay. Standalone HiGHS 1.10.0 reported numerical results in the v57 run and missed the process deadline on 109 of 480 attempts. That collector discarded the plans those attempts had found. The current one keeps them, pending a rerun. COPT was untested.</p>
+      <p>Both single-threaded 10 s runs must qualify. We used the worse feasible cost and weaker lower bound. OA used the default CLI and its certificates passed exact replay. Standalone HiGHS 1.10.0 reported numerical results in the v57 run and missed the process deadline on 109 of 480 attempts. That collector discarded the plans those attempts had found. The 30 s run above keeps them. COPT was untested.</p>
       <p><b>How good are the plans?</b> 233 models list a reference objective. Within 1% of it, v57 has 31 plans and HiGHS 47. Within 10%, they have 55 and 81. On the 90 models where both found a plan, HiGHS costs less on 58, OA on 17 and 15 tie. The shifted geometric mean time is 9.31 s for OA and 9.38 s for HiGHS. Both sit near the limit because few models finish.</p>
       <p>To select one option per group, v57 can penalize choices that violate other constraints, solve a minimum-cost bipartite matching or local exact cover, then use a continuous LP to fill in missing variables. Every candidate must pass the original constraints. We used some public models during development, so performance on unseen models remains open.
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v57/README.md">Method, proofs and trial records ↗</a></p>
@@ -768,17 +786,17 @@
     </div>
       <div class="final-grid">
         <div>
-          <h4>v55 · Netlib LP pilot</h4>
+          <h4>v57 · Netlib LP · All 98 models</h4>
           <div class="final-bar oa"><span>OA · Verified exact optima</span><strong>91/98</strong>
             <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · Reported numerical optima</span><strong>96/98</strong>
             <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
-          <p>Both runs must qualify. Each solver ran each problem 2 times on one thread with a 10 s time limit per run. That gives 392 cold starts in total.</p>
-          <p>The shifted geometric mean time is 0.92 s for OA and 0.34 s for HiGHS.</p>
+          <p>Both runs must qualify. Each solver ran each problem 2 times on one thread with a 30 s time limit per run. That gives 392 cold starts in total.</p>
+          <p>At 10 s the v55 pilot reached 91 and 96. The shifted geometric mean time is now 1.44 s for OA and 0.48 s for HiGHS.</p>
           <p>OA used HiGHS to solve the LPs. We verified the exported proofs outside the timed runs. Standalone HiGHS reserved 0.25 s for exit. COPT was untested.</p>
           <div class="downloads">
-            <a href="../benchmarks/final/netlib.csv" download>Per model CSV ↓</a>
-            <a href="../benchmarks/final/netlib.json" download>Summary JSON ↓</a>
-            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib.jsonl.xz">Trial archive ↗</a>
+            <a href="../benchmarks/final/netlib-v57-30s.csv" download>Per model CSV ↓</a>
+            <a href="../benchmarks/final/netlib-v57-30s.json" download>Summary JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib-v57-30s.jsonl.xz">Trial archive ↗</a>
           </div>
         </div>
         <table aria-label="Full evaluation by track">
@@ -786,8 +804,8 @@
             <th scope="col">Cases</th><th scope="col">Full run</th></tr></thead>
           <tbody><tr><th scope="rowgroup" rowspan="2">
             <a href="../benchmarks/final/linear.csv" download>Linear ↓</a></th><th scope="row">Netlib LP</th>
-              <td>98</td><td><b>Pilot</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
-              <td>240</td><td><b>v57</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+              <td>98</td><td><b>v57 · 30 s</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>240</td><td><b>v57 · 30 s</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
             <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">Knapsack</th>
               <td>325</td><td>Untested</td></tr><tr><th scope="row">Generalized assignment</th>
               <td>84</td><td>Untested</td></tr><tr><th scope="row">Facility location</th>

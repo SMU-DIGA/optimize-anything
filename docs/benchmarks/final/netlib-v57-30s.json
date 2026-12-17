@@ -1,0 +1,159 @@
+{
+  "archive_sha256": "0fd357ae71544e02aa483eabac9f7b30e9b51cc7cf3dd495af1123e6f84b52f7",
+  "comparison": {
+    "agree": 91,
+    "open": 7
+  },
+  "meta": {
+    "binary_sha256": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+    "cli_flags": [],
+    "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+    "highs": "1.10.0",
+    "machine": "arm64",
+    "numpy": "2.2.6",
+    "population_sha256": "9d62c5f7f79655c4440c0c3a12c591e74118cee7b7b26334bb8865269280977d",
+    "python": "3.10.10",
+    "queues": 2,
+    "repeats": 2,
+    "schema": "oa-final-mps-2",
+    "system": "Darwin",
+    "threads": 1,
+    "tier": "standard",
+    "track": "lp",
+    "wall_seconds": 30,
+    "worker_sha256": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711"
+  },
+  "models": 98,
+  "objectives": {
+    "highs_only": 5,
+    "neither": 2,
+    "tie": 91
+  },
+  "protocol": "rsi-final-3",
+  "results": {
+    "highs": {
+      "bounded": 96,
+      "capped_ns": 160277403535,
+      "feasible": 96,
+      "infeasible": 0,
+      "models": 98,
+      "near_reference": 94,
+      "optimal": 96,
+      "reference_10pct": 94,
+      "reference_values": 97,
+      "references": {
+        "close": 84,
+        "differs": 11,
+        "uncompared": 3
+      },
+      "shifted_geomean_ms": 485,
+      "solved_within_ms": {
+        "100": 70,
+        "1000": 93,
+        "10000": 96,
+        "30000": 96
+      },
+      "trial_status": {
+        "optimal": 192,
+        "time_limit": 4
+      },
+      "unresolved": 2,
+      "within_1pct": 96
+    },
+    "oa": {
+      "bounded": 92,
+      "capped_ns": 495241035126,
+      "feasible": 91,
+      "infeasible": 0,
+      "models": 98,
+      "near_reference": 89,
+      "optimal": 91,
+      "reference_10pct": 89,
+      "reference_values": 97,
+      "references": {
+        "close": 82,
+        "differs": 8,
+        "uncompared": 8
+      },
+      "shifted_geomean_ms": 1443,
+      "solved_within_ms": {
+        "100": 12,
+        "1000": 83,
+        "10000": 91,
+        "30000": 91
+      },
+      "trial_status": {
+        "certified_lower_bound": 2,
+        "exact_optimal": 182,
+        "no_claim": 12
+      },
+      "unresolved": 7,
+      "within_1pct": 91
+    }
+  },
+  "review_required": false,
+  "suites": {
+    "netlib": {
+      "highs": {
+        "bounded": 96,
+        "capped_ns": 160277403535,
+        "feasible": 96,
+        "infeasible": 0,
+        "models": 98,
+        "near_reference": 94,
+        "optimal": 96,
+        "reference_10pct": 94,
+        "reference_values": 97,
+        "references": {
+          "close": 84,
+          "differs": 11,
+          "uncompared": 3
+        },
+        "shifted_geomean_ms": 485,
+        "solved_within_ms": {
+          "100": 70,
+          "1000": 93,
+          "10000": 96,
+          "30000": 96
+        },
+        "trial_status": {
+          "optimal": 192,
+          "time_limit": 4
+        },
+        "unresolved": 2,
+        "within_1pct": 96
+      },
+      "oa": {
+        "bounded": 92,
+        "capped_ns": 495241035126,
+        "feasible": 91,
+        "infeasible": 0,
+        "models": 98,
+        "near_reference": 89,
+        "optimal": 91,
+        "reference_10pct": 89,
+        "reference_values": 97,
+        "references": {
+          "close": 82,
+          "differs": 8,
+          "uncompared": 8
+        },
+        "shifted_geomean_ms": 1443,
+        "solved_within_ms": {
+          "100": 12,
+          "1000": 83,
+          "10000": 91,
+          "30000": 91
+        },
+        "trial_status": {
+          "certified_lower_bound": 2,
+          "exact_optimal": 182,
+          "no_claim": 12
+        },
+        "unresolved": 7,
+        "within_1pct": 91
+      }
+    }
+  },
+  "trials": 392
+}

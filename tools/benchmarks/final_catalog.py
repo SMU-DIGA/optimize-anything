@@ -13,7 +13,7 @@ from .peers import digest, encode, require
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT/'docs/benchmarks/final'
 FIELDS = 'family,suite,name,format,sense,reference_kind,reference,sha256,bytes,source'.split(',')
-VERSION = 'rsi-final-2'
+VERSION = 'rsi-final-3'
 PINS = {
     'linear': '056aa91e435a67c71bea1a5baa687de36e5e8a53434d131aa10fcdd577bc388b',
     'or': '21b53522ee68c6818a52d98bb6bc1aa58c8652f678ca7906f0f93af353c32cf1',
@@ -136,12 +136,12 @@ def protocol(rows):
                            eligibility='Full coverage is necessary. Independent evidence validation is also required before reporting performance.',
                            common='No time comparison on successes alone. Charge failures the cap for capped time. Give the denominator for every conditional metric.'),
                 mps=dict(engines=['oa','highs'],highs='1.10.0',repeats=2,threads=1,queues=2,
-                         wall_seconds=10,highs_exit_reserve_seconds=0.25,
+                         wall_seconds=runner.WALL,highs_exit_reserve_seconds=0.25,
                          tiers=runner.TIERS,schema=runner.SCHEMA,
                          checkpoint='A stopped HiGHS run keeps the last incumbent it reported before its deadline. The run stays unfinished and is charged the limit.',
                          clock='Cold process through exit, including reading and export. Separate replay outside the clock.',
                          proof='Require fresh verification against the exact model. HiGHS reports numerical results.'),
-                other=dict(repeats=2,wall_seconds=10,threads=1,
+                other=dict(repeats=2,wall_seconds=runner.WALL,threads=1,
                            bbob='COCO 2.8.2 bbob default instances, 100 times dimension calls per attempt. Count final-target hits separately.',
                            adapter='Export a complete queue. A coverage audit alone never certifies a solver result.'))
 
@@ -158,7 +158,7 @@ def check():
     limits = standard['mps']
     require((limits['highs'],limits['repeats'],limits['wall_seconds'],limits['queues'])==
             (runner.HIGHS,runner.REPEATS,runner.WALL,runner.QUEUES) and
-            limits['tiers']['quick']==runner.WALL and set(BOARDS)==set(TRACKS) and
+            limits['tiers']==runner.TIERS and set(BOARDS)==set(TRACKS) and
             standard['other']['repeats']==runner.REPEATS and standard['other']['wall_seconds']==runner.WALL,
             'Execution budget differs from frozen protocol')
     from .final_bbob import descriptors

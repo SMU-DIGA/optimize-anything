@@ -540,7 +540,7 @@
       "unitcal_7"
     ]
   },
-  "protocol": "rsi-final-2",
+  "protocol": "rsi-final-3",
   "reader": {
     "v55": {
       "byte_limit": 78,

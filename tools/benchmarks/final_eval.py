@@ -100,7 +100,7 @@ def main(argv=None):
     run.add_argument('--output', type=Path, required=True, help='New directory for this run')
     run.add_argument('--adaptive', action='store_true')
     from .final_runner import TIERS
-    run.add_argument('--tier', choices=tuple(TIERS), default='quick',
+    run.add_argument('--tier', choices=tuple(TIERS), default='standard',
                      help='Wall limit per attempt in seconds: ' +
                           ', '.join(f'{k} {v}' for k, v in TIERS.items()))
     replay.add_argument('--journal', type=Path, required=True)

@@ -28,7 +28,7 @@
     "neither": 2,
     "tie": 91
   },
-  "protocol": "rsi-final-2",
+  "protocol": "rsi-final-3",
   "results": {
     "highs": {
       "bounded": 96,

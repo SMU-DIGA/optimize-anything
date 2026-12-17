@@ -132,6 +132,8 @@ pub(super) struct Options {
     pub joint: bool,
     pub tree: bool,
     pub adaptive: bool,
+    /// Wall limit in seconds. The solver's schedule assumes 10 and stretches to fit.
+    pub limit: Option<u32>,
 }
 
 pub(super) fn run(
@@ -145,6 +147,7 @@ pub(super) fn run(
         joint,
         tree,
         adaptive,
+        limit,
     }: Options,
 ) -> Result<(), String> {
     if let Some(path) = target {
@@ -249,6 +252,7 @@ pub(super) fn run(
             if adaptive { "adaptive" } else { "default" },
         ])
         .arg(std::env::current_exe().map_err(|e| e.to_string())?)
+        .arg(limit.unwrap_or(10).to_string())
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

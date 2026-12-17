@@ -18,7 +18,7 @@ The export contains `inputs/` and `plan.jsonl`. The adapter must actually run bo
 python3 -S -m tools.benchmarks.final_eval coverage --track tsp --peer example --journal artifacts/final-eval/tsp-trials.jsonl
 ```
 
-The TSP example schedules all 111 named models, two engines and two cold starts per engine, giving 444 attempts. Each engine gets one thread and 10 seconds per attempt from process launch through exit, including reading and writing. Follow the plan's alternating engine order on each model. Start a fresh process even for a previously unsupported input. Keep references away from the solver.
+The TSP example schedules all 111 named models, two engines and two cold starts per engine, giving 444 attempts. Each engine gets one thread and 30 seconds per attempt from process launch through exit, including reading and writing. Follow the plan's alternating engine order on each model. Start a fresh process even for a previously unsupported input. Keep references away from the solver.
 
 ## Journal format
 

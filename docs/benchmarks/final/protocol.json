@@ -1,7 +1,7 @@
 {
   "frozen": "2026-12-17",
   "metrics": {
-    "deadlines": "Models finished in both runs within 0.1, 1, 10, 60 s, up to the limit. Read the growth per step as the trend beyond the limit.",
+    "deadlines": "Models finished in both runs within 0.1, 1, 10, 30 s, up to the limit. Read the growth per step as the trend beyond the limit.",
     "limits": "A short limit ranks solvers by early progress. Counts are not comparable with any published table.",
     "objectives": "Lower worse-run objective per model, ties within 1e-6 relative. One-sided and missing plans are counted apart.",
     "reference": "Signed (U-R)/max(1,|R|) from the worse objective U to the listed value R, with or without a bound. Count models within 1% and 10% of all listed values.",
@@ -23,17 +23,17 @@
     "schema": "oa-final-mps-2",
     "threads": 1,
     "tiers": {
-      "extended": 60,
-      "quick": 10
+      "quick": 10,
+      "standard": 30
     },
-    "wall_seconds": 10
+    "wall_seconds": 30
   },
   "other": {
     "adapter": "Export a complete queue. A coverage audit alone never certifies a solver result.",
     "bbob": "COCO 2.8.2 bbob default instances, 100 times dimension calls per attempt. Count final-target hits separately.",
     "repeats": 2,
     "threads": 1,
-    "wall_seconds": 10
+    "wall_seconds": 30
   },
   "rules": {
     "common": "No time comparison on successes alone. Charge failures the cap for capped time. Give the denominator for every conditional metric.",
@@ -334,5 +334,5 @@
     "MPEC",
     "ATSP"
   ],
-  "version": "rsi-final-2"
+  "version": "rsi-final-3"
 }

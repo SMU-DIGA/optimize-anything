@@ -240,6 +240,18 @@ class Mps(unittest.TestCase):
             for other in ('--adaptive', '--tree', '--no-tree'):
                 self.invoke('solve', self.model, option, other, reject=True)
 
+    def test_time_limit_is_bounded_and_solve_only(self):
+        for bad in (('--time-limit',), ('--time-limit', '9'), ('--time-limit', '601'),
+                    ('--time-limit', '30.5'), ('--time-limit', '30', '--time-limit', '30')):
+            self.invoke('solve', self.model, *bad, reject=True)
+        self.invoke('verify', self.cert, '--model', self.model, '--time-limit', '30', reject=True)
+        self.invoke('solve', ROOT / 'examples/production.json', '--time-limit', '30', reject=True)
+        if NUMERIC:
+            # A longer limit stretches the search schedule. Claims and replay stay the same.
+            quick, slow = (self.round_trip(MIP, *limit)['result'] for limit in ((), ('--time-limit', '30')))
+            self.assertEqual([slow[k] for k in ('status', 'objective', 'global_bound')],
+                             [quick[k] for k in ('status', 'objective', 'global_bound')])
+
     def test_replay_tree_from_original_bytes_without_solver(self):
         tree = dict(kind='branch_cut', rows=[], root=dict(split=[
             '0', '0', dict(price=[['1','1']]), dict(price=[['0','1']])]))

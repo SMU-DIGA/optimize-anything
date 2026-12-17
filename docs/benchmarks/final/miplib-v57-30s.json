@@ -1,0 +1,172 @@
+{
+  "archive_sha256": "3b9a2186d29f4b3a1f13488110943a230607be8ef558499aca7525d743c6a616",
+  "comparison": {
+    "agree": 9,
+    "open": 231
+  },
+  "meta": {
+    "binary_sha256": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+    "cli_flags": [],
+    "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+    "highs": "1.10.0",
+    "machine": "arm64",
+    "numpy": "2.2.6",
+    "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+    "python": "3.10.10",
+    "queues": 2,
+    "repeats": 2,
+    "schema": "oa-final-mps-2",
+    "system": "Darwin",
+    "threads": 1,
+    "tier": "standard",
+    "track": "milp",
+    "wall_seconds": 30,
+    "worker_sha256": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711"
+  },
+  "models": 240,
+  "objectives": {
+    "highs": 72,
+    "highs_only": 59,
+    "neither": 69,
+    "oa": 14,
+    "oa_only": 6,
+    "tie": 20
+  },
+  "protocol": "rsi-final-3",
+  "results": {
+    "highs": {
+      "bounded": 204,
+      "capped_ns": 13013337244121,
+      "feasible": 165,
+      "infeasible": 1,
+      "models": 240,
+      "near_reference": 77,
+      "optimal": 37,
+      "reference_10pct": 119,
+      "reference_values": 233,
+      "references": {
+        "close": 37,
+        "uncompared": 203
+      },
+      "shifted_geomean_ms": 25798,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 3,
+        "10000": 20,
+        "30000": 38
+      },
+      "trial_status": {
+        "checkpoint": 26,
+        "infeasible": 2,
+        "optimal": 75,
+        "time_limit": 313,
+        "wall_limit": 64
+      },
+      "unresolved": 202,
+      "within_1pct": 55
+    },
+    "oa": {
+      "bounded": 172,
+      "capped_ns": 13511349190085,
+      "feasible": 112,
+      "infeasible": 2,
+      "models": 240,
+      "near_reference": 35,
+      "optimal": 14,
+      "reference_10pct": 62,
+      "reference_values": 233,
+      "references": {
+        "close": 14,
+        "uncompared": 226
+      },
+      "shifted_geomean_ms": 26931,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 4,
+        "10000": 16,
+        "30000": 16
+      },
+      "trial_status": {
+        "certified_global_gap": 193,
+        "certified_lower_bound": 123,
+        "exact_feasible": 4,
+        "exact_infeasible": 4,
+        "exact_integer_optimal": 28,
+        "rejected": 10,
+        "unsupported_size": 118
+      },
+      "unresolved": 224,
+      "within_1pct": 17
+    }
+  },
+  "review_required": false,
+  "suites": {
+    "miplib2017": {
+      "highs": {
+        "bounded": 204,
+        "capped_ns": 13013337244121,
+        "feasible": 165,
+        "infeasible": 1,
+        "models": 240,
+        "near_reference": 77,
+        "optimal": 37,
+        "reference_10pct": 119,
+        "reference_values": 233,
+        "references": {
+          "close": 37,
+          "uncompared": 203
+        },
+        "shifted_geomean_ms": 25798,
+        "solved_within_ms": {
+          "100": 0,
+          "1000": 3,
+          "10000": 20,
+          "30000": 38
+        },
+        "trial_status": {
+          "checkpoint": 26,
+          "infeasible": 2,
+          "optimal": 75,
+          "time_limit": 313,
+          "wall_limit": 64
+        },
+        "unresolved": 202,
+        "within_1pct": 55
+      },
+      "oa": {
+        "bounded": 172,
+        "capped_ns": 13511349190085,
+        "feasible": 112,
+        "infeasible": 2,
+        "models": 240,
+        "near_reference": 35,
+        "optimal": 14,
+        "reference_10pct": 62,
+        "reference_values": 233,
+        "references": {
+          "close": 14,
+          "uncompared": 226
+        },
+        "shifted_geomean_ms": 26931,
+        "solved_within_ms": {
+          "100": 0,
+          "1000": 4,
+          "10000": 16,
+          "30000": 16
+        },
+        "trial_status": {
+          "certified_global_gap": 193,
+          "certified_lower_bound": 123,
+          "exact_feasible": 4,
+          "exact_infeasible": 4,
+          "exact_integer_optimal": 28,
+          "rejected": 10,
+          "unsupported_size": 118
+        },
+        "unresolved": 224,
+        "within_1pct": 17
+      }
+    }
+  },
+  "trials": 960
+}

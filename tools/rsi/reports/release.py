@@ -193,9 +193,11 @@ def miplib(previous='v55', current='v56'):
     protocol = json.loads((folder / 'protocol.json').read_bytes())
     track, limits = protocol['tracks']['milp'], protocol['mps']
     n = track['models']
+    # Version comparisons use the archived quick runs, not the limit for final reports.
+    quick = limits['tiers']['quick']
     if (n != 240 or track['suites'] != {'miplib2017': n}
             or limits['engines'] != ['oa', 'highs']
-            or (limits['repeats'], limits['wall_seconds'], limits['threads']) != (2, 10, 1)):
+            or (limits['repeats'], quick, limits['threads']) != (2, 10, 1)):
         raise ValueError('Review the MIPLIB 2017 track and limits')
     fields = ('feasible', 'bounded', 'within_1pct', 'optimal', 'infeasible', 'unresolved')
     paired = dict(version=current, models=n, review_required=False)
@@ -204,7 +206,8 @@ def miplib(previous='v55', current='v56'):
         meta, results = data['meta'], data['results']
         if (data['protocol'] != protocol['version'] or meta['track'] != 'milp'
                 or meta['population_sha256'] != track['population_sha256'] or meta['cli_flags'] != []
-                or any(meta[k] != limits[k] for k in ('repeats', 'wall_seconds', 'threads', 'highs', 'queues'))
+                or any(meta[k] != limits[k] for k in ('repeats', 'threads', 'highs', 'queues'))
+                or meta['wall_seconds'] != quick
                 or data['models'] != n or data['trials'] != 2 * n * limits['repeats']
                 or set(results) != set(limits['engines']) or data['suites'] != {'miplib2017': results}
                 or type(data['review_required']) is not bool):

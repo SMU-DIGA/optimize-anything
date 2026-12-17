@@ -32,7 +32,8 @@ class FinalReport(unittest.TestCase):
         self.assertIsNone(spec['tracks']['knapsack']['leaderboard'])
         self.assertEqual(spec['tracks']['qplib']['classes'],dict(qp=25,qcqp=109,miqp=144,miqcqp=175))
         self.assertEqual(sum('classes' in entry for entry in spec['tracks'].values()),1)
-        self.assertEqual(spec['mps']['tiers'],dict(quick=10,extended=60))
+        self.assertEqual(spec['mps']['tiers'],dict(quick=10,standard=30))
+        self.assertEqual(spec['mps']['wall_seconds'],30)
         self.assertEqual(spec['mps']['schema'],runner.SCHEMA)
         for name,entry in spec['tracks'].items():
             self.assertEqual(entry['population_sha256'],c.digest(encode(c.catalog(name))))
@@ -62,13 +63,27 @@ class FinalReport(unittest.TestCase):
                          [(104,31,55),(124,47,81)])
         self.assertEqual(milp['objectives'],dict(oa=17,highs=58,tie=15,oa_only=14,highs_only=34,neither=102))
         self.assertEqual(sum(milp['objectives'].values()),240)
+        # The standard limit helps HiGHS far more than the stretched OA schedule.
+        long = {k: json.loads((c.PUBLIC/(k+'.json')).read_bytes()) for k in r.STANDARD}
+        self.assertEqual({k: (v['protocol'],v['meta']['wall_seconds'],v['meta']['schema'],v['archive_sha256'])
+                          for k,v in long.items()},
+                         {k: ('rsi-final-3',30,'oa-final-mps-2',sha) for k,(_,sha) in r.STANDARD.items()})
+        lp,milp = (long[k]['results'] for k in ('netlib-v57-30s','miplib-v57-30s'))
+        self.assertEqual([(e['optimal'],e['solved_within_ms']['30000'],e['shifted_geomean_ms'])
+                          for e in (lp['oa'],lp['highs'])],[(91,91,1443),(96,96,485)])
+        self.assertEqual([(e['feasible'],e['near_reference'],e['reference_10pct'],e['optimal'])
+                          for e in (milp['oa'],milp['highs'])],[(112,35,62,14),(165,77,119,37)])
+        self.assertEqual(milp['highs']['trial_status']['checkpoint'],26)
+        self.assertEqual(long['miplib-v57-30s']['objectives'],
+                         dict(oa=14,highs=72,tie=20,oa_only=6,highs_only=59,neither=69))
 
     def test_coverage_failures(self):
         # 98 real identifiers with deliberately unsuccessful attempts, no witnesses.
         rows = c.catalog('lp')
         meta = json.loads((c.PUBLIC/'netlib.json').read_bytes())['meta']
+        quick = runner.TIERS['quick']*10**9
         trials = [dict(suite=row['suite'],name=row['name'],sha256=row['sha256'],engine=engine,
-                       repeat=rep,status='wall_limit',elapsed_ns=r.CAP,objective=None,bound=None,proof=None)
+                       repeat=rep,status='wall_limit',elapsed_ns=quick,objective=None,bound=None,proof=None)
                   for i,row in enumerate(rows) for rep,engine in runner.order(i)]
         def read(header,events,*,replay=True):
             with TemporaryDirectory() as td, patch.object(c,'sources',return_value=iter((row,None) for row in rows)):
@@ -77,7 +92,7 @@ class FinalReport(unittest.TestCase):
                 return r.report('lp',file,replay=replay)
         stats, data = read(meta,trials)
         self.assertEqual(stats['results']['oa']['unresolved'],98)
-        self.assertEqual(stats['results']['highs']['capped_ns'],196*r.CAP)
+        self.assertEqual(stats['results']['highs']['capped_ns'],196*quick)
         self.assertEqual(len(list(csv.DictReader(StringIO(data.decode())))),98)
         for bad in (trials[:-1],trials+[trials[-1]],trials[1:],trials[:1]+trials[:-1]):
             with self.assertRaises(ValueError):
@@ -103,18 +118,19 @@ class FinalReport(unittest.TestCase):
         stats, data = read(header('quick'),kept)
         peer = stats['results']['highs']
         self.assertEqual((peer['feasible'],peer['bounded'],peer['unresolved']),(98,0,98))
-        self.assertEqual((peer['capped_ns'],peer['trial_status']),(196*r.CAP,dict(checkpoint=196)))
+        self.assertEqual((peer['capped_ns'],peer['trial_status']),(196*quick,dict(checkpoint=196)))
         self.assertEqual(stats['objectives'],dict(highs_only=98))
         with self.assertRaisesRegex(ValueError,'Invalid HiGHS result'):
             read(meta,kept)
         with self.assertRaisesRegex(ValueError,'Invalid HiGHS result'):
             read(header('quick'),[dict(t,objective=None) if t['engine']=='highs' else t for t in kept])
-        # The longer step charges and validates against its own limit.
-        slow = [dict(t,elapsed_ns=60*10**9) for t in trials]
-        stats, data = read(header('extended'),slow)
-        self.assertEqual(stats['results']['oa']['capped_ns'],196*60*10**9)
-        self.assertEqual(set(stats['results']['oa']['solved_within_ms']),{'100','1000','10000','60000'})
-        for bad in [(header('extended'),trials),(dict(header('quick'),tier='long'),trials),
+        # The standard limit charges and validates against its own length.
+        slow = [dict(t,elapsed_ns=r.CAP) for t in trials]
+        stats, data = read(header('standard'),slow)
+        self.assertEqual(stats['results']['oa']['capped_ns'],196*30*10**9)
+        self.assertEqual(stats['results']['oa']['shifted_geomean_ms'],30000)
+        self.assertEqual(set(stats['results']['oa']['solved_within_ms']),{'100','1000','10000','30000'})
+        for bad in [(header('standard'),trials),(dict(header('quick'),tier='long'),trials),
                     (dict(header('quick'),wall_seconds=60),trials),(dict(meta,tier='quick'),trials),
                     (dict(header('quick'),collector_sha256=runner.LEGACY_COLLECTOR),trials)]:
             with self.assertRaises(ValueError):

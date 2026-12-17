@@ -31,7 +31,7 @@
     "oa_only": 13,
     "tie": 14
   },
-  "protocol": "rsi-final-2",
+  "protocol": "rsi-final-3",
   "results": {
     "highs": {
       "bounded": 172,

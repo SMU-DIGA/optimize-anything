@@ -37,7 +37,7 @@ MEASURE = """() => {
         }
     }
     for (const el of document.querySelectorAll(
-        '.progress-story > section > p, .oa-plan p, .v5-result .lede, #tracks .track-lede, #oa-dashboard .box > p, #miplib-study > p'
+        '.progress-story > section > p, .oa-plan p, .v5-result .lede, #tracks .track-lede, #oa-dashboard .box > p, #miplib-study > p, #miplib-standard > p'
     )) {
         if (!el.offsetWidth) continue;
         const parent = el.parentElement, style = getComputedStyle(parent);
