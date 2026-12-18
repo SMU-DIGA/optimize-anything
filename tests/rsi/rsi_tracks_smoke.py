@@ -6,6 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/rsi'))
@@ -67,6 +68,19 @@ class TracksTest(unittest.TestCase):
         shared = next(r for r in rows if r['name'] == 'production')
         shared['candidate'] = tracks.empty('no_point')
         self.assertEqual(tracks.regression(rows, report['control'])['losses'], ['production'])
+
+    def test_reviewed_replay_is_limited_to_exact_sources_and_archive(self):
+        current = tracks.code_inventory()
+        for name in ('run', 'tracks', 'track_linear'):
+            changed = {**current, f'tools/rsi/{name}.py': '0' * 64}
+            with self.subTest(name=name), patch.object(tracks, 'code_inventory', return_value=changed):
+                with self.assertRaisesRegex(ValueError, 'experiment code changed'):
+                    tracks.audit(tracks.PUBLISHED, tracks.BUILD)
+        with TemporaryDirectory() as tmp:
+            raw = (tracks.PUBLISHED / 'summary.json').read_bytes()
+            (Path(tmp) / 'summary.json').write_bytes(raw + b'\n')
+            with self.assertRaisesRegex(ValueError, 'experiment code changed'):
+                tracks.audit(Path(tmp), tracks.BUILD)
 
     def test_cli_and_forgery(self):
         cmd = [sys.executable, str(ROOT / 'tools/rsi/tracks.py')]

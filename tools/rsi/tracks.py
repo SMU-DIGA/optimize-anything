@@ -3,6 +3,7 @@
 import argparse
 import csv
 from fractions import Fraction as F
+from hashlib import sha256
 from importlib.metadata import version
 import io
 import json
@@ -37,6 +38,7 @@ MODULES = dict(linear=track_linear, convex=track_convex, nonconvex=track_nonconv
 METHODS = dict(schedule=('serial', 'lns'), blackbox=('random', 'de', 'cma'))
 TIMEOUT = 10
 PANEL_SHA256 = '6cbec4c6f59bd03d091a6238472e816ba0a7e8d81f6194977416d5495a4effa3'
+PUBLISHED_SHA256 = 'ba79a6cb4e1a2780ea30e32c005df35ae0fbda2dead4fd77d11dde9a78cea6f8'
 
 
 def fetch():
@@ -291,9 +293,21 @@ def save(directory, records, metadata):
 
 
 def audit(directory, build, replay=False):
-    report = run.decode_json((directory / 'summary.json').read_bytes())
+    raw = (directory / 'summary.json').read_bytes()
+    report = run.decode_json(raw)
     track_control.verify_control(report['control'])
-    require(report['files'] == code_inventory(), 'experiment code changed')
+    expected = report['files']
+    # Preserve the original inventory. Only the published 211-case archive
+    # can use the reviewed CLI and offline audit changes. Pin this file's
+    # digest outside the audited sources to avoid a self-reference.
+    published = sha256(raw).hexdigest() == PUBLISHED_SHA256
+    if directory.resolve() == PUBLISHED.resolve():
+        require(published, 'published experiment summary changed')
+    if published:
+        reviewed = run.decode_json(Path(__file__).with_name('tracks-replay.json').read_bytes())
+        require(set(reviewed) == {'tools/rsi/run.py', 'tools/rsi/tracks.py'}, 'wrong replay inventory')
+        expected = {**expected, **reviewed}
+    require(expected == code_inventory(), 'experiment code changed')
     require(report['timeout'] == TIMEOUT and report['repeats'] >= 2, 'wrong trial settings')
     require(report['evidence_sha256'] == run.digest(directory / 'evidence.jsonl'), 'changed evidence')
     records = read_records(directory)

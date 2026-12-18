@@ -26,7 +26,9 @@ import tracks
 FAMILIES = ('multiaffine', 'shifted-wells', 'coupled-wells', 'ellipsoid')
 PUBLISHED = tracks.ROOT / 'docs/rsi-validation'
 PANEL = '09a5f8047f5c1ec071afb5810ac76d5b75eb8cd899fe4266622dac3c5d413c18'
-FROZEN = '12a015e0f054ac537ba560f94d275ef39847ea398c0576814fb5fd7aff14b217'
+# Reviewed changes since the original panel: the agent scorecard CLI in
+# run.py and the published inventory check in tracks.audit. Same trial code.
+FROZEN = 'ec1f22b417edd135c6899008f2b8a7275fe3fe062199d7d0a05ea0c05a19c036'
 PUBLISHED_EVIDENCE = '44f8eae5375216d718db66649e64a425ca108a8009ee9c117c8129c807985a74'
 FIELDS = ('name', 'family', 'dimension', 'seed', 'sense', 'reference')
 METRICS = ('status', 'objective', 'bound')
