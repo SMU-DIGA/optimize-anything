@@ -13,6 +13,7 @@ from pathlib import Path
 
 from rsi.reports import release, routing
 from benchmarks import final_catalog
+from . import final_standard
 
 DOCS = Path(__file__).resolve().parents[2] / 'docs'
 OUTPUT = DOCS / 'scorecard/scorecard.json'
@@ -478,6 +479,7 @@ def document():
                            for key, run in full.items()})
     return json.dumps({
         'purpose': 'Development feedback for RSI. Only final_evaluation uses the frozen final populations. Null means unevaluated.',
+        'development_panel': final_standard.development_panel(),
         'final_evaluation': final,
         'states': {'full': 'named research version, every timed public model of the family',
                    'part': 'a subset, an earlier method or a proxy', 'none': 'not measured',
@@ -683,6 +685,7 @@ def render(lang, plan, data):
           <p>{t('The proposer receives the same data, with sizes, stage times and a model-by-model list for development models.',
                 '提议程序收到的是同一份数据，另含按规模的分组、各阶段耗时和开发题的逐题清单。')}</p>
           <a href="{archive}">{t('Scorecard data', '记分卡数据')} ↓</a>
+          <a href="../benchmarks/{final_standard.FEEDBACK}" download>{t('RSI development cases', 'RSI 开发诊断题单')} JSON ↓</a>
           <a href="{plan}{t('#evaluation-scorecard', '#评测记分卡')}">{t('How each cell is defined', '每一格的定义')} ↗</a>
         </div>
         {lists}

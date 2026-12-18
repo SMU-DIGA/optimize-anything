@@ -1,0 +1,445 @@
+{
+  "version": "rsi-feedback-1",
+  "development_only": true,
+  "publishable": false,
+  "wall_seconds": 30,
+  "repeats": 2,
+  "threads": 1,
+  "queues": 2,
+  "research_seeds": [
+    19,
+    43
+  ],
+  "schedule_constructions": 64,
+  "bbob_calls_per_dimension": 100,
+  "research_methods": {
+    "scheduling": {
+      "baseline": "restart",
+      "candidate": "lns"
+    },
+    "bbob": {
+      "baseline": "de",
+      "candidate": "cma"
+    }
+  },
+  "cases": [
+    {
+      "track": "lp",
+      "reason": "Check a small LP for which v57 proved optimality quickly.",
+      "suite": "netlib",
+      "name": "afiro",
+      "sha256": "04992b87e57e57c1c417c96b846833bfa12e055eeaa623f043c45fc773b5be41",
+      "sense": "min",
+      "reference_kind": "rounded_optimum",
+      "reference": "-464.75314286",
+      "format": "mps"
+    },
+    {
+      "track": "lp",
+      "reason": "Check exact optimality with no listed reference value.",
+      "suite": "netlib",
+      "name": "standgub",
+      "sha256": "ce813a2b3750969cf58b48bd7f05dd43be240296acdde9141e09523b1f21e1cf",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "mps"
+    },
+    {
+      "track": "lp",
+      "reason": "Recover an LP certificate where v57 made no claim in either run.",
+      "suite": "netlib",
+      "name": "stocfor3",
+      "sha256": "74a2fc275a69f26ad33e8633b64da011e5d362cbf335281ed3b5754571628a7c",
+      "sense": "min",
+      "reference_kind": "rounded_optimum",
+      "reference": "-39976.661576",
+      "format": "mps"
+    },
+    {
+      "track": "milp",
+      "reason": "Preserve the integer optimum proved by v57 using matching structure.",
+      "suite": "miplib2017",
+      "name": "ex9",
+      "sha256": "2fd031ac2ca2f5adc87bb2ec888f067059ff8d60e96b52272ad182e4ccfad51f",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "81",
+      "format": "mps"
+    },
+    {
+      "track": "milp",
+      "reason": "Preserve the exact infeasibility proof from v57.",
+      "suite": "miplib2017",
+      "name": "neos859080",
+      "sha256": "127e8c4b5e67ac665bd5c7ff062375364c8716c2b31bdb38334ab23befa95fc7",
+      "sense": "min",
+      "reference_kind": "infeasible",
+      "reference": "",
+      "format": "mps"
+    },
+    {
+      "track": "milp",
+      "reason": "Seek a bound where v57 had only a feasible point.",
+      "suite": "miplib2017",
+      "name": "binkar10_1",
+      "sha256": "71dc18a14f1d26f39473eaf64b81c12691a0c0d4ab00dec43679071ed7f3e09c",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "6741.38002393972",
+      "format": "mps"
+    },
+    {
+      "track": "milp",
+      "reason": "Reduce a certified gap where v57 missed the reference by over 10%.",
+      "suite": "miplib2017",
+      "name": "drayage-25-23",
+      "sha256": "2d4475840547b7b7253ced6a5e692cd3fc2351799f956cee7bac772015fb201e",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "101282.647018",
+      "format": "mps"
+    },
+    {
+      "track": "milp",
+      "reason": "Find a feasible point where v57 produced only a lower bound.",
+      "suite": "miplib2017",
+      "name": "neos-3083819-nubu",
+      "sha256": "3ef375d725612b2b385a22e62a8d4de9eb998c71af7ca0119910ba0bacab27d3",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "6307996",
+      "format": "mps"
+    },
+    {
+      "track": "milp",
+      "reason": "Track a reader rejection in v57 below the file size limit.",
+      "suite": "miplib2017",
+      "name": "neos-4300652-rahue",
+      "sha256": "a48700c09bc8f6a62e19a08706ae831c97f4663e3d670db7581be236e05755e1",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "2.1416",
+      "format": "mps"
+    },
+    {
+      "track": "knapsack",
+      "reason": "Check the six-item problem with ten resource constraints.",
+      "suite": "or-mknap1",
+      "name": "mknap1-1",
+      "sha256": "facfc06d8bf99bd745d7fd5b94f89f3c483b296e8237b3b80e413efc7f0d7eea",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "-3800",
+      "format": "mps"
+    },
+    {
+      "track": "knapsack",
+      "reason": "Test the classic fifty-item packing problem with five capacities.",
+      "suite": "or-mknap2",
+      "name": "mknap2-WEISH13",
+      "sha256": "96d4d674d0582b28fe62769e0072d8097e657b0f28ca2bd0012e2f813a5b48af",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "-6159",
+      "format": "mps"
+    },
+    {
+      "track": "knapsack",
+      "reason": "Test half-capacity packing of 100 items with a feasible reference.",
+      "suite": "or-mknapcb",
+      "name": "mknapcb1-11",
+      "sha256": "4ebc40020de93a1858e2f6baebea720414889dfeca14d8133f4f9c2ef24a0b8d",
+      "sense": "min",
+      "reference_kind": "feasible",
+      "reference": "-42757",
+      "format": "mps"
+    },
+    {
+      "track": "assignment",
+      "reason": "Maximize profit on fifteen jobs using the negated objective.",
+      "suite": "or-gap",
+      "name": "gap1-1",
+      "sha256": "ef29745ea8c0baab22d4c7ef5b29c26a2453797deea00bfa9f33801eca02bb41",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "-336",
+      "format": "mps"
+    },
+    {
+      "track": "assignment",
+      "reason": "Minimize cost on 100 jobs with no listed reference value.",
+      "suite": "or-gap-min",
+      "name": "gapd-1",
+      "sha256": "3e8b1b5c259cbd3c6fed167f20ebe90115297e9c323b901e9220fe423a82f019",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "mps"
+    },
+    {
+      "track": "facility",
+      "reason": "Test fractional shipments with sixteen warehouse opening decisions.",
+      "suite": "or-cap",
+      "name": "cap41",
+      "sha256": "999f528ccfb138dcb5f0299c243018ed68215fde5d0fc9153a173241e242608e",
+      "sense": "min",
+      "reference_kind": "rounded_optimum",
+      "reference": "1040444.375",
+      "format": "mps"
+    },
+    {
+      "track": "facility",
+      "reason": "Increase to fifty candidate warehouses for fifty customers.",
+      "suite": "or-cap",
+      "name": "cap131",
+      "sha256": "b667227e03838fb053915cf762de7ca9a077a85e2b188c9584ff86ffb91eae5d",
+      "sense": "min",
+      "reference_kind": "rounded_optimum",
+      "reference": "793439.562",
+      "format": "mps"
+    },
+    {
+      "track": "set-cover",
+      "reason": "Test a 200-row covering problem with a published optimum.",
+      "suite": "or-scp",
+      "name": "scp41",
+      "sha256": "4fb1f23a1ae319105053e827e29f44f362bfd57afdede68c0c5827eff70e25a4",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "429",
+      "format": "mps"
+    },
+    {
+      "track": "set-cover",
+      "reason": "Exercise sparse railway covering with 47,311 columns.",
+      "suite": "or-rail",
+      "name": "rail516",
+      "sha256": "476ccd3836d17ac31cd1cd0481d9b042f6c4fea7f00e382b180f03e3cc579d63",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "mps"
+    },
+    {
+      "track": "convex-qp",
+      "suite": "maros-json",
+      "name": "maros-hs35mod",
+      "sha256": "203e0537032549ad9679e5a36aa5aacf962381098cbf84cc1949d1ef13467b1b",
+      "reason": "Check a coupled Hessian with a variable fixed at one half.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "-35/4"
+    },
+    {
+      "track": "convex-qp",
+      "suite": "maros-json",
+      "name": "maros-hs51",
+      "sha256": "5f3c54c275f51c001876e65808f0e4af855406709dce2f84da6da37f6a2cbf30",
+      "reason": "Check three equalities and large finite bounds.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "-6"
+    },
+    {
+      "track": "convex-qp",
+      "suite": "oa-scaling",
+      "name": "qp-8-0",
+      "sha256": "c94e69703933d4667e677dadb717c78077de02e463d36afd6a71b415c732c143",
+      "reason": "Exercise the eight-variable limit with a tight budget and active box bounds.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "-3269/180"
+    },
+    {
+      "track": "nonconvex",
+      "suite": "sfu",
+      "name": "sfu-rosenbrock-2d",
+      "sha256": "bf60e2bbac992088174d6fb90d2f1ecf206186c6cdfbc5a5b7ad8e20465eaf51",
+      "reason": "Search the narrow curved valley of a quartic.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "0"
+    },
+    {
+      "track": "nonconvex",
+      "suite": "cutest-json",
+      "name": "cutest-hs71",
+      "sha256": "e1dd47d0b05d3559e46f5163b8f6e69faa707439827f87e8dea51d88c46b0814",
+      "reason": "Find a feasible point with both a quadratic equality and a product constraint.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "unknown",
+      "reference": ""
+    },
+    {
+      "track": "nonconvex",
+      "suite": "oa-integer",
+      "name": "integer-st-e01-max",
+      "sha256": "97335e3a9ef2625c9373baebb69b0ab59062bdad1fbfd26e2e17088b8be20346",
+      "reason": "Maximize an integer sum under a bilinear capacity constraint.",
+      "sense": "max",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "6"
+    },
+    {
+      "track": "tsp",
+      "suite": "oa-directed",
+      "name": "tsp-directed-6",
+      "sha256": "3b9b8e0e2f9bb4e1db8bef3d87926b8b8dccb237240fb3d181865e3ab2fa7491",
+      "reason": "Exercise the small asymmetric tour reduction to integer programming.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "1305"
+    },
+    {
+      "track": "tsp",
+      "suite": "ortools",
+      "name": "ortools-tsp",
+      "sha256": "47fb467a37c141de3e8c824f530ee6795b69f3f632266c6fea57c88044bf4bec",
+      "reason": "Check symmetric tour bounds on the public 17-stop city grid.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "4384"
+    },
+    {
+      "track": "tsp",
+      "suite": "oa-routing",
+      "name": "tour-uniform-100",
+      "sha256": "6cb8e5f0c4807c91b3c85f77b88ca0c81c4fc6aa5db4c71404cec2bb00abc3fb",
+      "reason": "Stress tour improvement and one-tree bounds across 100 scattered cities.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "unknown",
+      "reference": ""
+    },
+    {
+      "track": "cvrp",
+      "suite": "oa-example",
+      "name": "仓库配送",
+      "sha256": "aff2e011e66d96cd6f77127138eebf63c102817b3480fcd2b9c6f4698a38edc9",
+      "reason": "Check eight customers whose total demand fills exactly three vehicles.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "optimal",
+      "reference": "308"
+    },
+    {
+      "track": "cvrp",
+      "suite": "oa-routing",
+      "name": "delivery-clusters-32",
+      "sha256": "80f2962b5b3e745a0a13ef1bd163d874ede3565563bb70250d4da61211286ff9",
+      "reason": "Balance tight capacity against travel between four customer clusters.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "unknown",
+      "reference": ""
+    },
+    {
+      "track": "cvrp",
+      "suite": "oa-routing",
+      "name": "delivery-uniform-100",
+      "sha256": "dff9a6b05520291665003a2f65aaf816a1b4f8e482f0b98e056250ed142fc02b",
+      "reason": "Stress capacity bounds and local moves on 100 scattered customers.",
+      "sense": "min",
+      "format": "json",
+      "reference_kind": "unknown",
+      "reference": ""
+    },
+    {
+      "track": "scheduling",
+      "suite": "psplib-j30",
+      "name": "j301_1",
+      "sha256": "bce1cf1c2bc5552d9d121d2911011fc13ff53fa3fc4680f8e03b2bcf3b3ebca7",
+      "reason": "Small project with a known optimum above the critical path.",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "43",
+      "format": "research"
+    },
+    {
+      "track": "scheduling",
+      "suite": "psplib-j60",
+      "name": "j6015_2",
+      "sha256": "6062a0bd903017f433e6908e8f2005e9f53a304d41fa88a63cfaa4d9331e3922",
+      "reason": "Dense resource demands with a tight critical path bound.",
+      "sense": "min",
+      "reference_kind": "optimal",
+      "reference": "89",
+      "format": "research"
+    },
+    {
+      "track": "scheduling",
+      "suite": "psplib-j90",
+      "name": "j9025_3",
+      "sha256": "d3afc56c99cb43a070770f1b7426fec2592cbd95fcc79892a0b9a9f2aca82e92",
+      "reason": "Resource contention with a feasible reference far above the critical path.",
+      "sense": "min",
+      "reference_kind": "feasible",
+      "reference": "123",
+      "format": "research"
+    },
+    {
+      "track": "scheduling",
+      "suite": "psplib-j120",
+      "name": "j12049_4",
+      "sha256": "6210e901a9df0ec5048af429c206f420504d94f9fbe4cb4d443dbd2387ec9ba5",
+      "reason": "Long priority orders and a feasible reference without an optimality proof.",
+      "sense": "min",
+      "reference_kind": "feasible",
+      "reference": "96",
+      "format": "research"
+    },
+    {
+      "track": "bbob",
+      "suite": "coco-bbob",
+      "name": "bbob_f003_i01_d02",
+      "sha256": "a087349308cbf467f60aa72cfb1bd9eb5ef469b946255df336ff0857f5e241aa",
+      "reason": "Separable Rastrigin landscape with many local minima.",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "research"
+    },
+    {
+      "track": "bbob",
+      "suite": "coco-bbob",
+      "name": "bbob_f009_i01_d05",
+      "sha256": "e123ed8274360c4a92e41aa42c3f19b21b4e058481a43eff0ee7a4b6c3e202b4",
+      "reason": "Rotated Rosenbrock valley with interacting variables.",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "research"
+    },
+    {
+      "track": "bbob",
+      "suite": "coco-bbob",
+      "name": "bbob_f016_i01_d05",
+      "sha256": "3a80e0a3e689c8c8edc3391b913986d42a8bb007b27a3c4a5394566cd90dcfa6",
+      "reason": "Rough multiscale Weierstrass landscape.",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "research"
+    },
+    {
+      "track": "bbob",
+      "suite": "coco-bbob",
+      "name": "bbob_f021_i01_d02",
+      "sha256": "b807cd06da11d3c986bb926009edbcffadc91afbd1b2142895ba4e5423c75c79",
+      "reason": "Gallagher landscape with 101 peaks.",
+      "sense": "min",
+      "reference_kind": "unknown",
+      "reference": "",
+      "format": "research"
+    }
+  ]
+}

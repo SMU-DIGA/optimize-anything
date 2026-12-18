@@ -375,6 +375,8 @@ def main(argv=None):
     proposer_choice = parser.add_mutually_exclusive_group()
     proposer_choice.add_argument('--proposer', help='JSON argv; receives training observations on stdin')
     proposer_choice.add_argument('--agent', choices=['codex'], help='explicitly enable the Codex coding-agent proposer')
+    parser.add_argument('--agent-scorecard', type=Path,
+                        help='local development scorecard for an explicitly enabled agent')
     parser.add_argument('--checker', default=str(ROOT / 'target/release/oa-check-all'))
     parser.add_argument('--rounds', type=int, default=1)
     parser.add_argument('--repeats', type=int, default=1)
@@ -397,8 +399,15 @@ def main(argv=None):
         parser.error('public and combined use fixed full splits; omit --cases-per-split')
     if args.proposer_timeout is None:
         args.proposer_timeout = 600 if args.agent else 120
+    if args.agent_scorecard and not args.agent:
+        parser.error('--agent-scorecard requires --agent')
     if args.agent == 'codex':
-        args.proposer = json.dumps([sys.executable, str(ROOT / 'tools/rsi/agent_propose.py')])
+        proposer = [sys.executable, str(ROOT / 'tools/rsi/agent_propose.py')]
+        if args.agent_scorecard:
+            if not args.agent_scorecard.is_file():
+                parser.error('missing --agent-scorecard file')
+            proposer.extend(['--scorecard', str(args.agent_scorecard.resolve())])
+        args.proposer = json.dumps(proposer)
     if not 1 <= args.rounds <= 20 or not 1 <= args.repeats <= 20:
         parser.error('rounds and repeats must be between 1 and 20')
     if not 0 < args.timeout <= 300 or not 0 < args.proposer_timeout <= 600:

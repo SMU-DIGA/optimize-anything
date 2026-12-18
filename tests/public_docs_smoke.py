@@ -53,6 +53,7 @@ PAIRS = [
     ('docs/README.md', 'docs/README.zh-CN.md'),
     ('docs/deployment.md', 'docs/deployment.zh-CN.md'),
     ('docs/benchmarks/README.md', 'docs/benchmarks/README.zh-CN.md'),
+    ('docs/benchmarks/feedback/README.md', 'docs/benchmarks/feedback/README.zh-CN.md'),
     ('docs/benchmarks/cvrp/README.md', 'docs/benchmarks/cvrp/README.zh-CN.md'),
     ('docs/scaling/commercial/README.md', 'docs/scaling/commercial/README.zh-CN.md'),
     ('docs/rsi-tracks/README.md', 'docs/rsi-tracks/README.zh-CN.md'),
@@ -744,6 +745,26 @@ class PublicDocs(unittest.TestCase):
         self.assertLess(content.index('id="quickstart"'), content.index('id="example"'))
         data = re.search(r'<script id="example-model" [^>]*>(.*?)</script>', content, re.S)
         self.assertEqual(json.loads(data[1]), json.loads((ROOT / 'examples/production.json').read_text()))
+
+    def test_development_cases_stay_separate_from_final_scores(self):
+        path = 'docs/benchmarks/feedback/protocol.json'
+        self.assertEqual((self.site / path).read_bytes(), (ROOT / path).read_bytes())
+        spec = json.loads((ROOT / path).read_bytes())
+        self.assertIs(spec['development_only'], True)
+        self.assertIs(spec['publishable'], False)
+        card = json.loads((self.site / 'docs/scorecard/scorecard.json').read_bytes())
+        self.assertEqual(card['development_panel'], {
+            'version': spec['version'], 'protocol': path, 'development_only': True,
+            'publishable': False, 'cases': 38, 'areas': 12, 'cli_cases': 30, 'research_cases': 8})
+        for home, guide in [('index.html', 'README.md'), ('zh.html', 'README.zh-CN.md')]:
+            docs = SOURCE + 'blob/main/docs/benchmarks/feedback/' + guide
+            evaluation, _, solvers, _ = SITE_PAGES[home][1:]
+            for filename, anchor in [(evaluation, 'benchmarks'), (solvers, 'final-eval')]:
+                section = self.site_text(filename).split(f'id="{anchor}"', 1)[1].split('</section>', 1)[0]
+                self.assertTrue({path, docs} <= Page(section).links)
+                self.assertIn('Final reports still require full tracks' if home == 'index.html'
+                              else '仅用于开发诊断，终评仍须跑完相关赛道', section)
+            self.assertIn(path, Page(self.site_text(evaluation).split('id="benchmarks"', 1)[0]).links)
 
     def test_public_benchmarks(self):
         self.check_routing_benchmark()

@@ -19,6 +19,32 @@ ASSETS = tuple('final/' + name for name in (
 BASE = '../benchmarks/final/'  # Both project and comparison pages live one level below docs.
 REPORT = final_catalog.PUBLIC / 'netlib-v57-30s.json'
 QUICK = final_catalog.PUBLIC / 'netlib.json'
+FEEDBACK = 'feedback/protocol.json'
+
+
+def development_panel():
+    """Describe the development inputs separately from every scored population."""
+    spec = json.loads((final_catalog.PUBLIC.parent / FEEDBACK).read_bytes())
+    cases = spec['cases']
+    formats = Counter(row['format'] for row in cases)
+    if (spec['development_only'] is not True or spec['publishable'] is not False
+            or set(formats) != {'mps', 'json', 'research'}
+            or {c['track'] for c in cases if c['format'] == 'research'} != {'scheduling', 'bbob'}):
+        raise ValueError('Review the RSI development panel description')
+    return dict(version=spec['version'], development_only=True, publishable=False,
+                protocol='docs/benchmarks/' + FEEDBACK, areas=len({r['track'] for r in cases}),
+                cases=len(cases), cli_cases=formats['mps'] + formats['json'], research_cases=formats['research'])
+
+
+def development_note(t, folder):
+    data = development_panel()
+    n, areas = data['cases'], data['areas']
+    cli, research = data['cli_cases'], data['research_cases']
+    return f'''<p><a href="{folder}{t('README.md', 'README.zh-CN.md')}">{t(
+        f'Run the {n} RSI development cases', f'运行 {n} 道 RSI 开发题')} ↗</a>
+      {t(f'The {areas} development areas differ from the final tracks. Use {cli} cases to compare two CLI builds and {research} to compare research methods for scheduling and black-box optimization. These diagnostics help identify regressions. Final reports still require full tracks.',
+         f'开发集按 {areas} 个方向分组，与终评赛道的划分不同。{cli} 题对比两版 CLI，{research} 题比较调度和黑盒优化的研究方法。这些题仅用于开发诊断，终评仍须跑完相关赛道。')}
+      <a href="../benchmarks/{FEEDBACK}" download>{t('Development case list', '开发题单')} JSON ↓</a></p>'''
 
 
 def notice(lang):
@@ -361,6 +387,7 @@ def render(lang, src):
                               f'{tracks} 个赛道 · {suites} 组基准 · {models:,} 道题')}</h3>
       <p>{t('Every final report must cover its entire track, including timeouts and unsupported inputs. Results stay separate by suite. There is no overall score.',
             '终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。')}</p>
+      {development_note(t, src + 'docs/benchmarks/feedback/')}
       {boards(t, protocol)}
       {standard(t, protocol)}
       {miplib(t, src)}

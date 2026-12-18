@@ -74,6 +74,7 @@
           <p>按原因统计的失败、与对照求解器的差距、离参考值的距离，合起来能看出改哪里收益最大。同一道题可能计入多项。</p>
           <p>提议程序收到的是同一份数据，另含按规模的分组、各阶段耗时和开发题的逐题清单。</p>
           <a href="../scorecard/scorecard.json">记分卡数据 ↓</a>
+          <a href="../benchmarks/feedback/protocol.json" download>RSI 开发诊断题单 JSON ↓</a>
           <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#评测记分卡">每一格的定义 ↗</a>
         </div>
         <div><h3>线性规划 · v16，98 道题</h3><div class="oa-finding"><b>7</b><span><i style="width:7.1%"></i></span>
@@ -120,6 +121,9 @@
       <p class="final-notice">
       <a href="solvers.zh-CN.html#final-eval">全量终评 · 查看 MIPLIB 和 Netlib 的 30 秒结果 →</a>
       终评必须覆盖对应赛道的全部题目。下方 v55 及历轮抽样结果仅用于开发诊断。</p>
+      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.zh-CN.md">运行 38 道 RSI 开发题 ↗</a>
+      开发集按 12 个方向分组，与终评赛道的划分不同。30 题对比两版 CLI，8 题比较调度和黑盒优化的研究方法。这些题仅用于开发诊断，终评仍须跑完相关赛道。
+      <a href="../benchmarks/feedback/protocol.json" download>开发题单 JSON ↓</a></p>
       <h3>RSI v55 · 12 道新增十资源背包题 · 2 × 10 s</h3>
       <p>开启 <code>--adaptive</code> 后，中位耗时从 7.84 秒降至 <b>0.78 秒</b>。方案收益相同，证明最优从 0/12 增至 12/12。HiGHS 报告数值最优 1/12，中位耗时 8.74 秒。各版本分批计时。
         <a href="solvers.zh-CN.html#batch-study">查看 12 道题的差距 →</a></p>

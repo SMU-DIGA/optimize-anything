@@ -278,6 +278,16 @@ class RsiTests(unittest.TestCase):
         self.assertEqual(len(observed), 1)
         self.assertEqual(observed[0][1]['timeout'], 600)
         self.assertEqual(observed[0][1]['input_value']['round'], 1)
+        self.assertNotIn('--scorecard', observed[0][0])
+        card = ROOT / 'docs/scorecard/scorecard.json'
+        with contextlib.redirect_stdout(io.StringIO()), patch.object(rsi, 'invoke', side_effect=intercept):
+            self.assertEqual(rsi.main(['--agent', 'codex', '--agent-scorecard', str(card),
+                                      '--baseline', json.dumps([str(self.solver)]),
+                                      '--checker', str(self.checker), '--cases-per-split', '1',
+                                      '--output', str(self.directory / 'agent-card')]), 0)
+        self.assertEqual(observed[1][0][-2:], ['--scorecard', str(card)])
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            rsi.main(['--agent-scorecard', str(card), '--output', str(self.directory / 'no-agent')])
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
             rsi.main(['--agent', 'codex', '--proposer', '["unused"]', '--output', str(self.directory / 'conflict')])
         self.assertEqual(error.exception.code, 2)
