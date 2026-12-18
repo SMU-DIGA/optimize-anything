@@ -1626,8 +1626,12 @@ class PublicDocs(unittest.TestCase):
             # The page shows the same first-run commands as the guide.
             commands = re.search(r'```sh\n(.*?)\n```', (ROOT / 'docs' / guide.split('#')[0]).read_text().split(
                 '\n## First run\n' if name == 'index.html' else '\n## 首次运行\n', 1)[1], re.S)
-            self.assertIn(commands[1], unescape(html))
+            self.assertIn('<code id="local-commands">' + commands[1] + '</code>', unescape(html))
+            # plan.js rewrites these commands and this note when the reader changes the hours.
+            stated = re.search(r'<p id="local-model">.*?<code>objective</code>[^<]*<code>(.*?)</code>', html, re.S)
+            self.assertEqual(stated[1], report['objective'])
             ceiling = int(report['global_bound']) * 1000
+            self.assertIn(f'¥{ceiling:,}', html.split('<p id="local-model">', 1)[1].split('</p>', 1)[0])
             self.assertIn(f'id="ceiling">¥{ceiling:,}</strong>', html)
             self.assertIn(f'for="hours">¥{ceiling:,}</output>', html)
 

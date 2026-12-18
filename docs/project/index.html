@@ -201,7 +201,7 @@
             <p>Adding the two constraints gives a profit ceiling of
               <strong id="ceiling">¥9,000</strong>. The plan reaches it, proving optimality.</p>
           </div>
-          <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#first-run">Run the example and verify its proof ↗</a>
+          <a class="manual" href="#local-run">Run this model and verify its proof ↓</a>
         </div>
       <figure class="planner" id="example" aria-labelledby="plan-title">
         <figcaption>
@@ -244,9 +244,10 @@
           <h3>Run it on your machine</h3>
           <p>You need Git and a recent Rust toolchain. The last command checks the certificate without repeating the search and should report <code>exact_optimal</code>.</p>
           <p>Importing JSON, solving and verifying all work offline. Dictation needs Codex with audio, and conversational modeling needs a model service.</p>
+          <p id="local-model">These commands solve the 5-hour model in the repository. The result should show <code>objective</code> as <code>9</code>, which is ¥9,000 a day.</p>
           <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.md#first-run">First-run guide ↗</a>
         </div>
-        <pre tabindex="0" aria-label="First-run commands"><code>git clone https://github.com/SMU-DIGA/optimize-anything.git
+        <pre tabindex="0" aria-label="First-run commands"><code id="local-commands">git clone https://github.com/SMU-DIGA/optimize-anything.git
 cd optimize-anything
 cargo build --locked -j1 -p optimize-cli --bin optimize-anything
 ./target/debug/optimize-anything solve examples/production.json --json --output production.cert.json

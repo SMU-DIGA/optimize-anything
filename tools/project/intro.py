@@ -24,7 +24,9 @@ def first_run(lang):
     guide = (ROOT / 'docs' / ('guide.md' if lang == 'en' else 'guide.zh-CN.md')).read_text()
     section = guide.split('\n## First run\n' if lang == 'en' else '\n## 首次运行\n', 1)[1]
     commands = re.search(r'```sh\n(.*?)\n```', section, re.S)[1]
-    if not all(word in commands for word in ('git clone', 'cargo build', ' solve examples/production.json', ' verify ')):
+    # plan.js swaps these two file names when the reader changes the example.
+    if (not all(word in commands for word in ('git clone', 'cargo build', ' verify '))
+            or commands.count(' solve examples/production.json ') != 1 or commands.count('production.cert.json') != 2):
         raise ValueError('Review the first-run commands shown on the site')
     return escape(commands)
 
@@ -173,7 +175,7 @@ def render(lang, rounds, comparison, upcoming, dashboard):
             <p>{t('Adding the two constraints gives a profit ceiling of', '把两条约束相加，得到利润上限')}
               <strong id="ceiling">¥9,000</strong>{t('. The plan reaches it, proving optimality.', '。图中的方案达到这个上限，因此是最优解。')}</p>
           </div>
-          <a class="manual" href="{guide}">{t('Run the example and verify its proof', '在本地求解并复验证书')} ↗</a>
+          <a class="manual" href="#local-run">{t('Run this model and verify its proof', '在本地求解并复验这个模型')} ↓</a>
         </div>
       <figure class="planner" id="example" aria-labelledby="plan-title">
         <figcaption>
@@ -218,9 +220,11 @@ def render(lang, rounds, comparison, upcoming, dashboard):
                 '需要 Git 和较新的 Rust 工具链。最后一条命令不重跑搜索，只复验证书，应返回')} <code>exact_optimal</code>{t('.', '。')}</p>
           <p>{t('Importing JSON, solving and verifying all work offline. Dictation needs Codex with audio, and conversational modeling needs a model service.',
                 '导入 JSON、求解和复验都可以离线进行。口述需要支持音频的 Codex，对话建模需要配置模型服务。')}</p>
+          <p id="local-model">{t('These commands solve the 5-hour model in the repository. The result should show',
+                                  '这组命令求解仓库自带的 5 小时模型，输出的')} <code>objective</code> {t('as', '应为')} <code>9</code>{t(', which is ¥9,000 a day.', '，即每天 ¥9,000。')}</p>
           <a class="manual" href="{guide}">{t('First-run guide', '首次运行指南')} ↗</a>
         </div>
-        <pre tabindex="0" aria-label="{t('First-run commands', '首次运行命令')}"><code>{first_run(lang)}</code></pre>
+        <pre tabindex="0" aria-label="{t('First-run commands', '首次运行命令')}"><code id="local-commands">{first_run(lang)}</code></pre>
       </div>
     </section>'''
     title = t('Describe a problem. Get an answer with proof.', '说出问题，答案自带证明')

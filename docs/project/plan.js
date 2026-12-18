@@ -68,6 +68,8 @@
     const model = hours && JSON.parse(byId('example-model').textContent);
     const download = byId('save-example');
     const original = download?.getAttribute('href');
+    const commands = byId('local-commands');
+    const firstRun = commands?.textContent;
     const queryHours = params.get('hours');
     if (hours && /^(?:[4-7](?:\.5)?|8)$/.test(queryHours)) hours.value = queryHours;
     // For 4 <= h <= 8 the two constraints bind at (h-4, 8-h), attaining 4+h.
@@ -97,8 +99,28 @@
         : `横轴为甲的吨数，纵轴为乙的吨数。甲 ${x} 吨、乙 ${y} 吨时利润最大。`;
       byId('proof-equation').textContent = `3x + 2y ≤ 4 + ${h} = ${4+h}`;
       model.constraints[1].rhs = String(h);
+      const saved = h === 5 ? 'production.json' : `production-${h}h.json`;
       download.href = h === 5 ? original : 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(model, null, 2));
-      download.download = h === 5 ? 'production.json' : `production-${h}h.json`;
+      download.download = saved;
+      // The commands below must solve the model shown here, so they name the file just offered.
+      commands.textContent = h === 5 ? firstRun : firstRun
+        .replace('examples/production.json', saved)
+        .replaceAll('production.cert.json', saved.replace('.json', '.cert.json'));
+      // The solver prints exact fractions such as 19/2.
+      const objective = Number.isInteger(h) ? 4 + h : `${8 + 2 * h}/2`;
+      const note = byId('local-model');
+      const code = text => Object.assign(document.createElement('code'), {textContent: text});
+      if (english) {
+        note.replaceChildren(...(h === 5 ? ['These commands solve the 5-hour model in the repository.']
+          : ['These commands solve the model you downloaded, ', code(saved), `, with ${h} machine hours. Move it into the `,
+             code('optimize-anything'), ' folder first.']),
+          ' The result should show ', code('objective'), ' as ', code(objective), `, which is ${cost} a day.`);
+      } else {
+        note.replaceChildren(...(h === 5 ? ['这组命令求解仓库自带的 5 小时模型，']
+          : ['这组命令求解你下载的 ', code(saved), `（机器工时 ${h} 小时），请先把它放进 `,
+             code('optimize-anything'), ' 目录。']),
+          '输出的 ', code('objective'), ' 应为 ', code(objective), `，即每天 ${cost}。`);
+      }
     }
     if (hours) {
       hours.addEventListener('input', showProduction);

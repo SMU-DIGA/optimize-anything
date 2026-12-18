@@ -4,7 +4,12 @@ Run python3 tests/site_layout.py with Playwright and Chromium installed.
 Uses only the checked-in HTML and CSS. Pass --live to check deployed pages.
 """
 import argparse
+from fractions import Fraction
+import json
 from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+from urllib.parse import unquote
 
 from playwright.sync_api import sync_playwright
 
@@ -145,6 +150,51 @@ def check_project_choices(page):
         assert result.text_content().startswith(expected)
 
 
+def check_production_example(page):
+    """The commands solve the model on offer, and the solver returns the profit shown."""
+    home = page.url.split('#')[0].split('?')[0]
+    binary = ROOT / 'target/debug/oa'
+    first_run = page.locator('#local-commands').text_content()
+    assert ' solve examples/production.json ' in first_run
+    # The last value arrives in the address, as it does after switching language.
+    for hours in ('5', '6', '4', '8', '5.5', '5', '6.5'):
+        if hours == '6.5':
+            page.goto(home + '?hours=6.5')
+        else:
+            page.locator('#hours').evaluate(
+                "(el, v) => { el.value = v; el.dispatchEvent(new Event('input', {bubbles: true})); }", hours)
+        link = page.locator('#save-example')
+        saved, href = link.get_attribute('download'), link.get_attribute('href')
+        commands = page.locator('#local-commands').text_content()
+        note = page.locator('#local-model')
+        stated = note.locator('code').last.text_content()
+        profit = page.locator('#daily').text_content()
+        assert profit in note.text_content() and profit == page.locator('#ceiling').text_content()
+        if hours == '5':
+            assert saved == 'production.json' and commands == first_run and not href.startswith('data:')
+            model = json.loads((ROOT / 'examples/production.json').read_text())
+        else:
+            assert saved == f'production-{hours}h.json' and saved in note.text_content()
+            proof = f'production-{hours}h.cert.json'
+            assert f' solve {saved} --json --output {proof}\n' in commands, commands
+            assert commands.endswith(f' verify {proof} --json'), commands
+            assert 'examples/production.json' not in commands and 'production.cert.json' not in commands
+            assert commands.count('\n') == first_run.count('\n')
+            model = json.loads(unquote(href.split(',', 1)[1]))
+        assert model['constraints'][1]['rhs'] == hours
+        assert Fraction(stated) * 1000 == int(profit.lstrip('¥').replace(',', ''))
+        if binary.exists():
+            # Only execute these fixed commands. The page's own commands are data.
+            with TemporaryDirectory() as tmp:
+                (Path(tmp) / saved).write_text(json.dumps(model))
+                subprocess.run([binary, 'solve', saved, '--output', 'proof.json'],
+                               cwd=tmp, check=True, capture_output=True, timeout=15)
+                report = json.loads(subprocess.check_output([binary, 'verify', 'proof.json', '--json'], cwd=tmp, timeout=15))
+            assert report['accepted'] and report['claim'] == 'exact_optimal'
+            assert report['objective'] == stated, (hours, report['objective'], stated)
+    page.goto(home)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true')
@@ -171,6 +221,8 @@ def main():
                     page.set_viewport_size(dict(width=width, height=900))
                     check_home_navigation(page)
                 check_project_choices(page)
+                check_production_example(page)
+                page.evaluate("document.fonts.ready.then(() => document.querySelectorAll('details').forEach(d => d.open = true))")
             if page.locator('#mip-picker').count():
                 page.wait_for_selector('#mip-picker', state='visible')
                 assert page.locator('#mip-model option').count() == 240

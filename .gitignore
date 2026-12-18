@@ -14,6 +14,8 @@
 /production-proof.json
 /plan-proof.json
 /*.cert.json
+# Models downloaded from the interactive example on the site.
+/production-*h.json
 
 # The paper lives in its own repository, cloned here for writing.
 /docs/optimize-anything-paper/

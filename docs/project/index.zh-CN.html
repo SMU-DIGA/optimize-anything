@@ -201,7 +201,7 @@
             <p>把两条约束相加，得到利润上限
               <strong id="ceiling">¥9,000</strong>。图中的方案达到这个上限，因此是最优解。</p>
           </div>
-          <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#首次运行">在本地求解并复验证书 ↗</a>
+          <a class="manual" href="#local-run">在本地求解并复验这个模型 ↓</a>
         </div>
       <figure class="planner" id="example" aria-labelledby="plan-title">
         <figcaption>
@@ -244,9 +244,10 @@
           <h3>在本机求解并复验</h3>
           <p>需要 Git 和较新的 Rust 工具链。最后一条命令不重跑搜索，只复验证书，应返回 <code>exact_optimal</code>。</p>
           <p>导入 JSON、求解和复验都可以离线进行。口述需要支持音频的 Codex，对话建模需要配置模型服务。</p>
+          <p id="local-model">这组命令求解仓库自带的 5 小时模型，输出的 <code>objective</code> 应为 <code>9</code>，即每天 ¥9,000。</p>
           <a class="manual" href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/guide.zh-CN.md#首次运行">首次运行指南 ↗</a>
         </div>
-        <pre tabindex="0" aria-label="首次运行命令"><code>git clone https://github.com/SMU-DIGA/optimize-anything.git
+        <pre tabindex="0" aria-label="首次运行命令"><code id="local-commands">git clone https://github.com/SMU-DIGA/optimize-anything.git
 cd optimize-anything
 cargo build --locked -j1 -p optimize-cli --bin optimize-anything
 ./target/debug/optimize-anything solve examples/production.json --json --output production.cert.json
