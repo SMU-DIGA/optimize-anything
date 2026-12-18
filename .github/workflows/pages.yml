@@ -44,6 +44,7 @@ jobs:
           python3 -S -m unittest discover -s tests/comparison
           python3 -S -m tools.benchmarks.final_eval check
           python3 -S -m tools.benchmarks.audit59 --check
+          python3 -S -m tools.benchmarks.audit60 --check
           python3 -S -m tools.benchmarks.challenge39 --check
           python3 -S -m tools.benchmarks.development39 --check
           python3 -S tools/benchmarks/fresh39_reserve.py --check

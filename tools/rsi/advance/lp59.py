@@ -47,7 +47,7 @@ def _rescale(p, model, end):
     return proof if lp._fits(proof, 8192) and monotonic() < end else None
 
 
-def _prices(p, model, end):
+def _prices(p, model, end, *, margin=1e-9, grid=_GRID):
     """Ask for slack in one-sided reduced costs before rounding the prices.
 
     A tiny negative residual on a lower-only column can destroy the entire
@@ -68,11 +68,11 @@ def _prices(p, model, end):
     costs = np.array(p['cost'], dtype=float)
     for j, (lo, hi) in enumerate(zip(p['lower'], p['upper'], strict=True)):
         if lo is not None and hi is None and (limited[j] or costs[j]):
-            costs[j] -= 1e-9 * norm[j]
+            costs[j] -= margin * norm[j]
     if (model.changeColsCost(n, np.arange(n, dtype=np.int32), costs) != h.HighsStatus.kOk
             or not _run(model, end)):
         return None
-    return [0 if (lo if v > 0 else hi) is None else F(round(v * _GRID), _GRID)
+    return [0 if (lo if v > 0 else hi) is None else F(round(v * grid), grid)
             for v, (lo, _, hi) in zip(model.getSolution().row_dual, p['rows'], strict=True)]
 
 
@@ -137,16 +137,16 @@ def _correct(rows, rhs, x, end, work=500_000):
     return [v + d for v, d in zip(x, delta, strict=True)]
 
 
-def project(p, values, end):
+def project(p, values, end, *, seed=None, grid=_GRID, snap=1e-8):
     """Snap nearby box endpoints, repair tight rows, then check every original row."""
     if (monotonic() >= end or len(values) != len(p['cost'])
             or any(p['integer']) or not all(map(isfinite, values))):
         return None
 
     def endpoint(v, lo, hi):
-        if lo is not None and v <= float(lo) + 1e-8:
+        if lo is not None and v <= float(lo) + snap:
             return lo
-        if hi is not None and v >= float(hi) - 1e-8:
+        if hi is not None and v >= float(hi) - snap:
             return hi
 
     free, x = set(), []
@@ -154,7 +154,7 @@ def project(p, values, end):
         bound = endpoint(v, p['lower'][j], p['upper'][j])
         if bound is None:
             free.add(j)
-            bound = F(round(v * _GRID), _GRID)
+            bound = F(round((v if seed is None else seed[j]) * grid), grid)
         x.append(bound)
     rows, rhs = {}, {}
     for i, (lo, row, hi) in enumerate(p['rows']):
@@ -174,13 +174,13 @@ def project(p, values, end):
             return point if monotonic() < end else None
 
 
-def _interior(p, model, target, end):
+def _interior(p, model, target, end, *, aim=None):
     """Find an interior point in a narrow objective slice, without crossover."""
     import highspy as h
     import numpy as np
     n = len(p['cost'])
     indices = np.arange(n, dtype=np.int32)
-    cap = target + 1e-5 * max(1, abs(target)) - float(p['offset'])
+    cap = target + (1e-5 if aim is None else 1e-7) * max(1, abs(target)) - float(p['offset'])
     if (not isfinite(cap)
             or model.addRow(-np.inf, cap, n, indices, np.array(p['cost'], dtype=float)) == h.HighsStatus.kError
             or model.changeColsCost(n, indices, np.zeros(n)) != h.HighsStatus.kOk):
@@ -190,10 +190,40 @@ def _interior(p, model, target, end):
             return None
     now = monotonic()
     if _run(model, now + (end - now) * 0.65):
-        return project(p, model.getSolution().col_value, end)
+        center = model.getSolution().col_value
+        if aim is None:
+            return project(p, center, end)
+        return _polish(p, center, aim, end)
 
 
-def fallback(p, model, rejected, end):
+def _polish(p, center, aim, end):
+    """Keep the interior active set while approaching the cheaper simplex point."""
+    if len(aim) != len(center) or not all(map(isfinite, aim)):
+        return None
+    # Inactive constraints may be very close to tight at the vertex. Back
+    # away if rational correction crosses any original row or column limit.
+    for share in (1e-5, 1e-3, 1):
+        if monotonic() >= end:
+            break
+        seed = [v + share * (u - v) for u, v in zip(center, aim)] if share < 1 else None
+        point = project(p, center, end, seed=seed, grid=10**15, snap=1e-10)
+        if point is not None:
+            return point
+
+
+def _tight_point(p, model, target, aim, end):
+    """Work on a copy so failure cannot leave an extra row in the fallback."""
+    import highspy as h
+    trial = h.Highs()
+    for key, value in [('output_flag', False), ('threads', 1), ('parallel', 'off'),
+                       ('primal_feasibility_tolerance', 1e-10), ('dual_feasibility_tolerance', 1e-10)]:
+        if trial.setOptionValue(key, value) != h.HighsStatus.kOk:
+            return None
+    if trial.passModel(model.getLp()) != h.HighsStatus.kError:
+        return _interior(p, trial, target, end, aim=aim)
+
+
+def fallback(p, model, rejected, end, *, tighten=False):
     """Keep either endpoint independently, including a finite box bound on timeout."""
     if any(p['integer']) or monotonic() >= end:
         return None
@@ -207,13 +237,20 @@ def fallback(p, model, rejected, end):
     point = None
     if model is not None and monotonic() < end:
         target = model.getObjectiveValue()
-        with suppress(*_FAILURES):
-            proposed = _prices(p, model, min(end, monotonic() + 1.0))
-            if proposed is not None:
-                value = exact56.bound(p, proposed)
-                if value is not None and (lower is None or value > lower):
-                    lower, prices = value, proposed
-        if monotonic() < end:
+        aim = model.getSolution().col_value if tighten else None
+        settings = [(1e-13, 10**15), (1e-9, _GRID)] if tighten else [(1e-9, _GRID)]
+        for margin, grid in settings:
+            with suppress(*_FAILURES):
+                proposed = _prices(p, model, min(end, monotonic() + 1.0), margin=margin, grid=grid)
+                if proposed is not None:
+                    value = exact56.bound(p, proposed)
+                    if value is not None and (lower is None or value > lower):
+                        lower, prices = value, proposed
+                        break
+        if tighten and monotonic() < end:
+            with suppress(*_FAILURES):
+                point = _tight_point(p, model, target, aim, monotonic() + 0.65 * (end - monotonic()))
+        if point is None and monotonic() < end:
             with suppress(*_FAILURES):
                 point = _interior(p, model, target, end)
     if point is None:

@@ -108,6 +108,13 @@ def _cover(p, end, stats):
 def solve(p, end, stats, hybrid, hybrid_result):
     """Fall back to the existing portfolio on ordinary matrices."""
     big = expanded(p)
+    if not any(p['integer']) and p['rows'] and monotonic() < end:
+        from advance import equitable60
+        with suppress(ValueError, RuntimeError, ArithmeticError):
+            proof = equitable60.solve(p, min(end - 0.5, monotonic() + 4.0))
+            if proof is not None:
+                stats.update(ran=True, method='equitable_partition')
+                return proof, None
     if any(p['integer']) and monotonic() < end:
         with suppress(ValueError, RuntimeError, ArithmeticError, OSError, subprocess.TimeoutExpired):
             result = _cover(p, end, stats)

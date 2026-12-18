@@ -191,6 +191,8 @@ pub(super) fn run(
             advance.lp,
             advance.lp59,
             advance.uniform59,
+            advance.equitable60,
+            advance.basis60,
             advance.mip,
             advance.large,
             advance.sparse56,

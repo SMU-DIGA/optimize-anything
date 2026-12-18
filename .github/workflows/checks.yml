@@ -43,6 +43,9 @@ jobs:
           python3 -S tests/cli/restart58.py
           python3 -S tests/cli/uniform59.py
           python3 -S tests/cli/lp59.py
+          python3 -S tests/cli/equitable60.py
+          python3 -S tests/cli/basis60.py
+          python3 -S tests/cli/lp60.py
           python3 -S tools/rsi/advance/audit.py
           python3 -S tools/rsi/advance/audit34.py
           python3 -S tools/rsi/advance/audit38.py
@@ -77,6 +80,7 @@ jobs:
           python3 -S tools/benchmarks/protocol.py --check
           python3 -S -m tools.benchmarks.final_eval check
           python3 -S -m tools.benchmarks.audit59 --check
+          python3 -S -m tools.benchmarks.audit60 --check
           python3 -S -m unittest discover -s tests/comparison
           python3 -S tools/benchmarks/audit.py
           python3 -S tools/benchmarks/mip_diagnostics.py --check

@@ -162,7 +162,7 @@ def _factor(matrix, rhs, costs, end, work=850_000):
     return x, {i: price * scales[i] for i, price in y.items()}
 
 
-def _second(p, basis, end):
+def _second(p, basis, end, *, fast=False):
     """Remove nonbasic columns and slack columns before integer elimination."""
     from highspy import HighsBasisStatus as State
     if not basis.valid or monotonic() >= end:
@@ -194,6 +194,11 @@ def _second(p, basis, end):
     for j, v in basic.items():
         x[j] = v
     y = [prices.get(i, F(0)) for i in range(len(p['rows']))]
+    if fast:
+        from advance import exact56
+        if exact56.objective(p, x) == exact56.bound(p, y):
+            return dict(point=list(map(str, x)), prices=list(map(str, y)))
+        return None
     return recover.certified(p, (x, y))
 
 
@@ -217,8 +222,25 @@ def basis_proof(p, model, end, stage, checkpoint=None):
     return proof, rejected
 
 
+def _large_basis(p, model, end):
+    """Try integer elimination before spending time fitting individual fractions."""
+    from advance import basis60, clock
+    try:
+        basis = _refine(model, end)
+        stop = min(end, monotonic() + 1.1 / clock.SCALE)
+        candidate = _second(p, basis, stop, fast=True)
+        if _fits(candidate, 8192) and monotonic() < end:
+            return candidate
+    except (ArithmeticError, ValueError, RuntimeError):
+        pass
+    # Replaying a multi-megabyte proof in the worker can itself take seconds.
+    left = clock.real(end - monotonic())
+    if left >= 18:
+        return basis60.proof(p, model, monotonic() + 9 / clock.SCALE)
+
+
 def solve(p, end, stage, checkpoint=None):
-    """Preserve the original checkpoints before attempting LP recovery."""
+    """Preserve the original checkpoints when the large basis shortcut fails."""
     model = None
     continuous = not any(p['integer'])
     if continuous and monotonic() < end:
@@ -226,6 +248,13 @@ def solve(p, end, stage, checkpoint=None):
             model = solve_lp(p, min(monotonic() + 4.0, end))
         except (ArithmeticError, ValueError):
             pass
+    if (stage >= 60 and model is not None and monotonic() < end
+            and (len(p['rows']) >= 256 or len(p['cost']) >= 4096)):
+        proof = _large_basis(p, model, end)
+        if proof is not None:
+            if checkpoint is not None:
+                checkpoint(60, proof)
+            return proof
     # Leave time for a point and a bound when basis fill-in is expensive.
     reserve = max(0, end - monotonic()) * 0.4 if stage >= 59 else 0
     proof, rejected = basis_proof(p, model, end - reserve, stage, checkpoint)
@@ -234,7 +263,7 @@ def solve(p, end, stage, checkpoint=None):
     if proof is not None or stage < 59 or not continuous or monotonic() >= end:
         return proof
     from advance import lp59
-    proof = lp59.fallback(p, model, rejected, end)
+    proof = lp59.fallback(p, model, rejected, end, tighten=stage >= 60)
     if checkpoint is not None:
-        checkpoint(59, proof)
+        checkpoint(60 if stage >= 60 else 59, proof)
     return proof

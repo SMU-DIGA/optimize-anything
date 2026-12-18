@@ -35,6 +35,8 @@ SOURCES = (
     'tools/rsi/advance/lp.py',
     'tools/rsi/advance/lp59.py',
     'tools/rsi/advance/uniform59.py',
+    'tools/rsi/advance/equitable60.py',
+    'tools/rsi/advance/basis60.py',
     'tools/rsi/advance/sparse56.py',
     'tools/rsi/advance/exact56.py',
     'tools/rsi/advance/cuts.py',

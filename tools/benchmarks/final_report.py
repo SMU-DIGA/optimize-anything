@@ -31,6 +31,7 @@ MIPLIB_ARCHIVES = {
 }
 # Complete runs at the standard limit, by published name: track and archive digest.
 STANDARD = {
+    'netlib-v60-30s': ('lp', 'b9e36759edf45d8d4092caec0a9198cccdadf660f22de0fc598b55e042a7c869'),
     'netlib-v59-30s': ('lp', '23f9d3e5f8b007bde393103d6f0d6c9e3f927376cc9d5d0123b76542f6e4519b'),
     'netlib-v57-30s': ('lp', '0fd357ae71544e02aa483eabac9f7b30e9b51cc7cf3dd495af1123e6f84b52f7'),
     'miplib-v57-30s': ('milp', '3b9a2186d29f4b3a1f13488110943a230607be8ef558499aca7525d743c6a616'),

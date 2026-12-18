@@ -1,0 +1,35 @@
+{
+  "acceptance": "Retain every previous optimum, feasible point and finite bound without weakening any common endpoint. Strictly improve at least one model by gaining an exact optimum, lowering its feasible cost or raising its lower bound. Require complete independent replay.",
+  "baseline": "netlib-v59-30s",
+  "baseline_binary_sha256": "e2242340962ee47660a8d1f589a2761cbce7a92b6e736f98ae1fb889be607a7b",
+  "candidate": {
+    "binary_sha256": "65610bb4a0a309083c2215cf957d6eabd497df2c4e859e0106da8ae58bc6c467",
+    "cli_flags": [],
+    "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+    "highs": "1.10.0",
+    "machine": "arm64",
+    "numpy": "2.2.6",
+    "python": "3.10.10",
+    "queues": 2,
+    "repeats": 2,
+    "schema": "oa-final-mps-2",
+    "system": "Darwin",
+    "threads": 1,
+    "tier": "standard",
+    "wall_seconds": 30,
+    "worker_sha256": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711"
+  },
+  "exposure": "Public regression study. Development examined the five unresolved v59 cases, the five prior one-second regressions and the two v59 gains. No holdout claim.",
+  "metrics": [
+    "optimal",
+    "feasible",
+    "bounded",
+    "within_1pct",
+    "infeasible",
+    "unresolved"
+  ],
+  "population_sha256": "9d62c5f7f79655c4440c0c3a12c591e74118cee7b7b26334bb8865269280977d",
+  "protocol": "rsi-final-3",
+  "track": "lp",
+  "version": "v60"
+}

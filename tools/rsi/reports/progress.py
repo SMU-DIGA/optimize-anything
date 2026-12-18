@@ -298,7 +298,7 @@ def rounds(lang, homepage, panels, generated, measurements):
     tree = release.tree()
     n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
     track = release.miplib('v56-package', 'v57')
-    netlib = release.netlib()
+    earlier, netlib = release.netlib59(), release.netlib()
     before, after, highs = (track[k]['feasible'] for k in ('v56-package', 'v57', 'highs'))
     batch = release.batch_core()
     core = release.binary_core()
@@ -316,10 +316,14 @@ def rounds(lang, homepage, panels, generated, measurements):
           '各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。')}
         <a href="{benchmark}">{t('Final evaluation criteria', '终评标准')} →</a></p>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v59 develop sparse MPS solving in the Release CLI.', 'RSI v24–v59 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>{t('RSI v24–v60 develop sparse MPS solving in the Release CLI.', 'RSI v24–v60 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>RSI v60 · Netlib LP</b> · {t(
+          f'On LPs with repeated structure, v60 can group rows and columns, solve a smaller LP and verify the proof on the original model. With {netlib["wall_seconds"]} seconds per run, it proved {netlib["v60"]["optimal"]}/{netlib["models"]} optimal twice. Standalone HiGHS reported {netlib["highs"]["optimal"]}/{netlib["models"]} numerical optima twice.',
+          f'对于结构重复的线性规划，v60 可以合并同类行列，求解缩小后的问题，再回到原模型核验证明。每次限时 {netlib["wall_seconds"]} 秒，v60 两次都证明最优的有 {netlib["v60"]["optimal"]}/{netlib["models"]} 题。独立运行的 HiGHS 两次都报告数值最优的有 {netlib["highs"]["optimal"]}/{netlib["models"]} 题。')}
+        <a href="{report}#round-60">{t('v60 results and proofs', 'v60 完整结果与证明')} →</a></p>
       <p><b>RSI v59 · Netlib LP</b> · {t(
-          f'With {netlib["wall_seconds"]} seconds per run, v59 proved {netlib["v59"]["optimal"]}/{netlib["models"]} optimal twice. The archived v57 run proved {netlib["v57"]["optimal"]} at this limit. The v58 experiment focused on MILP and has no final score.',
-          f'每次限时 {netlib["wall_seconds"]} 秒，v59 两次都证明最优的有 {netlib["v59"]["optimal"]}/{netlib["models"]} 题。相同时限下，v57 归档记录为 {netlib["v57"]["optimal"]} 题。v58 研究混合整数规划，暂无终评成绩。')}
+          f'With {earlier["wall_seconds"]} seconds per run, v59 proved {earlier["v59"]["optimal"]}/{earlier["models"]} optimal twice. The archived v57 run proved {earlier["v57"]["optimal"]} at this limit. The v58 experiment focused on MILP and has no final score.',
+          f'每次限时 {earlier["wall_seconds"]} 秒，v59 两次都证明最优的有 {earlier["v59"]["optimal"]}/{earlier["models"]} 题。相同时限下，v57 归档记录为 {earlier["v57"]["optimal"]} 题。v58 研究混合整数规划，暂无终评成绩。')}
         <a href="{report}#round-59">{t('v59 results and proofs', 'v59 完整结果与证明')} →</a></p>
       <p><b>{release.miplib_status(t, track)} · MIPLIB 2017</b> · {t(
           f'With default settings, the packaged v56 rerun found verified feasible solutions twice on {before} of {track["models"]} models and v57 on {after}. HiGHS reported numerical solutions in both runs on {highs} models in the v57 comparison. Each run had a 10-second limit.',
@@ -568,7 +572,7 @@ def parts(lang, homepage=False, roadmap=None, preview=''):
         question = t('What comes next?', '接下来做什么？')
     else:
         track = release.miplib('v56-package', 'v57')
-        retained = release.netlib()['v59']['optimal']
+        retained = release.netlib()['v60']['optimal']
         steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
       <ol>

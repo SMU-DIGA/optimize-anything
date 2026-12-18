@@ -4,6 +4,8 @@
 
 **[RSI development set](feedback/README.md)** · Check three sizes across 12 areas. Compare CLI builds on 90 cases and research methods on 30 more. The original 38 cases remain available for quick checks.
 
+**[RSI v60 · Linear programming](../rsi-v60/README.md)** · On the full Netlib LP track, exact optima within 30 seconds rose from 93 to 96 of 98. The additions are `pilot`, `qap12` and `qap15`. Both remaining gaps are below 0.000001%. The count proved twice within one second rose from 78 to 84.
+
 **[RSI v59 · Linear programming](../rsi-v59/README.md)** · All 98 Netlib models had verified plans and bounds in both runs. At 30 seconds, exact optima rose from 91 in v57 to 93 and 96 models had a certified gap at most 1%. The count proved twice within one second fell from 83 to 78.
 
 **[RSI final evaluation](final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.

@@ -35,6 +35,7 @@ PAIRS = [
     ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
     ('docs/rsi-v40/README.md', 'docs/rsi-v40/README.zh-CN.md'),
     ('docs/rsi-v59/README.md', 'docs/rsi-v59/README.zh-CN.md'),
+    ('docs/rsi-v60/README.md', 'docs/rsi-v60/README.zh-CN.md'),
     ('docs/rsi-v57/README.md', 'docs/rsi-v57/README.zh-CN.md'),
     ('docs/rsi-v56/README.md', 'docs/rsi-v56/README.zh-CN.md'),
     *((f'docs/rsi-v55/{name}.md',f'docs/rsi-v55/{name}.zh-CN.md')
@@ -160,7 +161,9 @@ class PublicDocs(unittest.TestCase):
                     self.check_links(path)
 
     def test_solver_dashboard(self):
-        lp = json.loads((ROOT / 'docs/benchmarks/final/netlib-v59-30s.json').read_bytes())['results']
+        lp = json.loads((ROOT / 'docs/benchmarks/final/netlib-v60-30s.json').read_bytes())['results']
+        baseline = json.loads((ROOT / 'docs/benchmarks/final/netlib-v59-30s.json').read_bytes())['results']
+        prev_second, now_second = (r['oa']['solved_within_ms']['1000'] for r in (baseline, lp))
         goals = [f'{lp[engine]["optimal"]}/98' for engine in ('oa', 'highs')]
         for lang, home, filename in [('en', 'index.html', 'index.html'), ('zh-CN', 'zh.html', 'index.zh-CN.html')]:
             page = 'docs/comparison/' + filename
@@ -184,23 +187,25 @@ class PublicDocs(unittest.TestCase):
                 standard = html.split('id="final-eval"',1)[1].split('id="batch-study"',1)[0]
                 self.assertEqual(standard.count('<option data-groups='), 240)
                 for token in ('15,885','91/98','392','netlib-v57-30s.csv','protocol.json',
-                              'netlib-v59-30s.csv','netlib-v59-30s.json','netlib-v59-30s.jsonl.xz',
+                              'netlib-v59-30s.csv','netlib-v60-30s.csv','netlib-v60-30s.json','netlib-v60-30s.jsonl.xz',
                               'miplib-v55.csv','miplib-v56.csv','miplib-v56-package.csv','miplib-v57.csv',
                               'miplib-v57.json','id="miplib-study"','id="mip-picker"',
                               'miplib-v57-30s.csv','id="miplib-standard"','id="mip-standard"'):
                     self.assertIn(token,standard)
                 netlib = standard.split('id="netlib-standard"', 1)[1]
                 self.assertEqual(re.findall(r'<strong>(\d+/98)</strong>', netlib), goals)
-                for token in ('RSI v59', '98/98', '96/98', 'qap12', 'qap15', '100%'):
+                for token in ('RSI v60', '98/98', '93/98', 'pilot', 'qap12', 'qap15',
+                              'maros-r7', 'pilot87', '0.000001%'):
                     self.assertIn(token, netlib)
                 guide = 'README.md' if lang == 'en' else 'README.zh-CN.md'
-                self.assertIn(SOURCE + 'blob/main/docs/rsi-v59/' + guide, Page(netlib).links)
+                self.assertIn(SOURCE + 'blob/main/docs/rsi-v60/' + guide, Page(netlib).links)
             self.assertIn(solvers + '#final-eval', document(self.site / SITE_PAGES[home][1]).links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
-            for token in ('RSI v59', *goals, f'href="{solvers}#netlib-standard"'):
+            for token in ('RSI v60', *goals, f'href="{solvers}#netlib-standard"'):
                 self.assertIn(token, timing)
-            self.assertIn('fell from 83 to 78' if lang == 'en' else '从 83 降至 78', timing)
+            self.assertIn(f'v59 proved {prev_second} optima and v60 proved {now_second}' if lang == 'en'
+                          else f'v59 为 {prev_second} 题，v60 为 {now_second} 题', timing)
             batch = radar.split('id="batch-study"',1)[1].split('id="core-study"',1)[0]
             self.assertEqual(batch.count('aria-controls="batch-detail"'),12)
             self.assertEqual(batch.count('aria-pressed="true"'),1)
@@ -321,7 +326,7 @@ class PublicDocs(unittest.TestCase):
                             self.assertEqual(split.count(' data-page="'), len(STEMS))
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 60):
+                    for version in range(11, 61):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     self.assertIn('id="mps-release"', content)
                     release = content.split('id="mps-release"', 1)[1].split('</section>', 1)[0]
@@ -332,7 +337,8 @@ class PublicDocs(unittest.TestCase):
                                   'v43', 'id="v43-comparison"', '--no-tree', 'v53', 'id="v53-comparison"', '--adaptive',
                                   'v54', 'id="v54-comparison"', 'v55', 'id="v55-comparison"', 'id="v56-comparison"',
                                   'id="v57-comparison"', 'Project57.lean', 'id="v59-comparison"',
-                                  'netlib-v59-30s.json', 'netlib-v59-30s.csv'):
+                                  'netlib-v59-30s.json', 'netlib-v59-30s.csv', 'id="v60-comparison"',
+                                  'netlib-v60-30s.json', 'netlib-v60-30s.csv'):
                         self.assertIn(token, release)
                     self.assertNotIn('id="v58-comparison"', release)
                     self.assertNotIn('cannot certify infeasibility', release)
@@ -523,7 +529,7 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
         self.assertEqual(card['release']['version'], 'v38')
-        self.assertEqual(card['latest_round'], 59)
+        self.assertEqual(card['latest_round'], 60)
         self.assertEqual(card['miplib']['version'], 'v57')
         self.assertEqual(card['miplib_v56']['version'], 'v56')
         self.assertEqual(card['miplib']['v56-package'], card['final_evaluation']['milp_retest']['results']['oa'])
@@ -816,6 +822,7 @@ class PublicDocs(unittest.TestCase):
         final = folder/'final'
         spec = json.loads((ROOT/final/'protocol.json').read_bytes())
         for f in [*spec['sha256'],'protocol.json','netlib.csv','netlib.json','netlib-v59-30s.csv','netlib-v59-30s.json',
+                  'netlib-v60-30s.csv','netlib-v60-30s.json',
                   *(f'{name}-v57-30s.{ext}' for name in ('netlib','miplib') for ext in ('csv','json')),
                   *(f'miplib-v{num}.{ext}' for num in ('55','56','56-package','57') for ext in ('csv','json'))]:
             self.assertEqual((self.site/final/f).read_bytes(), (ROOT/final/f).read_bytes())
@@ -829,23 +836,26 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(card['milp_trial'],milp['meta'])
         self.assertEqual(card['milp_baseline'],'v56-package')
         # Runs at the limit for final reports sit beside the quick version comparison.
-        for key,name in (('lp','netlib-v59'),('milp','miplib-v57')):
+        for key,name in (('lp','netlib-v60'),('milp','miplib-v57')):
             run = json.loads((ROOT/final/f'{name}-30s.json').read_bytes())
             self.assertEqual(card['standard'][key],{k:run[k] for k in ('meta','results','objectives','comparison')})
             self.assertEqual((run['meta']['wall_seconds'],run['meta']['tier']),(spec['mps']['wall_seconds'],'standard'))
-        study = scorecard['netlib']
-        self.assertEqual((study['version'], study['baseline'], study['wall_seconds']), ('v59','v57',30))
-        self.assertEqual(study['highs'], card['standard']['lp']['results']['highs'])
-        proofs = {}
-        for version in ('v57', 'v59'):
-            run = json.loads((ROOT/final/f'netlib-{version}-30s.json').read_bytes())
-            self.assertEqual(study[version], run['results']['oa'])
-            with (ROOT/final/f'netlib-{version}-30s.csv').open(newline='') as stream:
-                proofs[version] = {r['name'] for r in csv.DictReader(stream)
-                                   if r['oa_status_1'] == r['oa_status_2'] == 'exact_optimal'}
-        self.assertEqual(study['gained_optima'], sorted(proofs['v59'] - proofs['v57']))
-        self.assertEqual(study['lost_optima'], sorted(proofs['v57'] - proofs['v59']))
-        self.assertEqual(study['gap_over_1pct'], ['qap12', 'qap15'])
+        self.assertEqual(scorecard['netlib']['highs'], card['standard']['lp']['results']['highs'])
+        for key, old, new, wide in (('netlib_v59','v57','v59',['qap12','qap15']),
+                                    ('netlib','v59','v60',[])):
+            study = scorecard[key]
+            self.assertEqual((study['version'], study['baseline'], study['wall_seconds']), (new,old,30))
+            proofs = {}
+            for version in (old, new):
+                run = json.loads((ROOT/final/f'netlib-{version}-30s.json').read_bytes())
+                self.assertEqual(study[version], run['results']['oa'])
+                with (ROOT/final/f'netlib-{version}-30s.csv').open(newline='') as stream:
+                    proofs[version] = {r['name'] for r in csv.DictReader(stream)
+                                       if r['oa_status_1'] == r['oa_status_2'] == 'exact_optimal'}
+            self.assertEqual(study['highs'], run['results']['highs'])
+            self.assertEqual(study['gained_optima'], sorted(proofs[new] - proofs[old]))
+            self.assertEqual(study['lost_optima'], sorted(proofs[old] - proofs[new]))
+            self.assertEqual(study['gap_over_1pct'], wide)
         self.assertEqual(card['milp_retest'],json.loads((ROOT/final/'miplib-v56-package.json').read_bytes()))
         for key in set(spec['tracks'])-{'lp','milp'}:
             self.assertIsNone(card['tracks'][key]['results'])
@@ -1146,7 +1156,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*(pages[2] for pages in LOCAL_PAGES.values()), 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'RSI v24–v59', 'RSI v59', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v60', 'RSI v60', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -1474,14 +1484,17 @@ class PublicDocs(unittest.TestCase):
         changes.append([f'{old}→{current}/240', f'{current-old:+}', f'{peer}/240'])
         cells57 = [f'{entry[k]}/240' for k in ('feasible','bounded','within_1pct','optimal','infeasible','unresolved')
                    for entry in columns]
-        previous, latest = (json.loads((ROOT/f'docs/benchmarks/final/netlib-v{v}-30s.json').read_bytes())['results']
-                            for v in (57, 59))
-        columns = previous['oa'], latest['oa'], latest['highs']
-        old, current, peer = (entry['optimal'] for entry in columns)
         changes.append(['v58'])  # Development only. The public row has no score.
-        changes.append([f'{old}→{current}/98', f'{current-old:+}', f'{peer}/98'])
-        cells59 = [f'{entry[k]}/98' for k in ('feasible','bounded','within_1pct','optimal','infeasible','unresolved')
-                   for entry in columns]
+        lp_tables = {}
+        for base, version in [(57, 59), (59, 60)]:
+            previous, latest = (json.loads((ROOT/f'docs/benchmarks/final/netlib-v{v}-30s.json').read_bytes())['results']
+                                for v in (base, version))
+            columns = previous['oa'], latest['oa'], latest['highs']
+            old, current, peer = (entry['optimal'] for entry in columns)
+            changes.append([f'{old}→{current}/98', f'{current-old:+}', f'{peer}/98'])
+            lp_tables[base, version] = [f'{entry[k]}/98'
+                for k in ('feasible','bounded','within_1pct','optimal','infeasible','unresolved')
+                for entry in columns]
 
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
@@ -1548,7 +1561,7 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 60))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 61))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 self.assertIn('Development only' if name in ('index.html','docs/rsi.html') else '仅作开发诊断', rows[57])
@@ -1624,10 +1637,11 @@ class PublicDocs(unittest.TestCase):
                 table = detail.split('id="v57-comparison"',1)[1].split('</table>',1)[0]
                 self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>',table), cells57)
                 self.assertIn('Project57.lean',detail)
-                detail = content.split('id="round-59"',1)[1].split('</section>',1)[0]
-                table = detail.split('id="v59-comparison"',1)[1].split('</table>',1)[0]
-                self.assertRegex(table, r'(?s)<thead>.*?Netlib LP.*?2 × 30.*?v57.*?v59.*?HiGHS.*?</thead>')
-                self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>',table), cells59)
+                for (base, version), cells in lp_tables.items():
+                    detail = content.split(f'id="round-{version}"',1)[1].split('</section>',1)[0]
+                    table = detail.split(f'id="v{version}-comparison"',1)[1].split('</table>',1)[0]
+                    self.assertRegex(table, rf'(?s)<thead>.*?Netlib LP.*?2 × 30.*?v{base}.*?v{version}.*?HiGHS.*?</thead>')
+                    self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>',table), cells)
                 detail = content.split('id="round-42"', 1)[1].split('id="round-43"', 1)[0]
                 table = detail.split('id="v42-comparison"', 1)[1].split('</table>', 1)[0]
                 self.assertRegex(table, r'(?s)<thead>.*?v41.*?v42.*?HiGHS.*?</thead>')

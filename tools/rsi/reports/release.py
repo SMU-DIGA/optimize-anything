@@ -1,6 +1,7 @@
 """Publish the optional MPS runs separately from the full research panels."""
 import csv
 from hashlib import sha256
+from html import escape
 import json
 from pathlib import Path
 
@@ -230,10 +231,18 @@ def _paired_track(key, suite, n, previous, current, tier):
     return paired
 
 
+def netlib59():
+    return _netlib('v57', 'v59')
+
+
 def netlib():
-    """Compare verified optima model by model, using only the two standard-tier LP runs."""
+    return _netlib('v59', 'v60')
+
+
+def _netlib(baseline, candidate):
+    """Compare verified optima model by model on the same standard-tier LP track."""
     folder = DIRECTORY.parent / 'benchmarks/final'
-    previous, current = 'v57-30s', 'v59-30s'
+    previous, current = baseline + '-30s', candidate + '-30s'
     data = _paired_track('lp', 'netlib', 98, previous, current, 'standard')
     with (folder / 'linear.csv').open(newline='') as stream:
         roster = [(r['name'], r['sha256']) for r in csv.DictReader(stream) if r['family'] == 'lp']
@@ -245,17 +254,20 @@ def netlib():
             rows = list(csv.DictReader(stream))
         proofs[version] = {r['name'] for r in rows if r['oa_optimal'] == 'True'}
         if ([(r['name'], r['sha256']) for r in rows] != roster
-                or len(proofs[version]) != data[version]['optimal']):
+                or any(sum(r['oa_' + metric] == 'True' for r in rows) != data[version][metric]
+                       for metric in ('feasible', 'bounded', 'within_1pct', 'optimal', 'infeasible'))):
             raise ValueError('Netlib results disagree with the summary for ' + version)
+        wide = sorted(r['name'] for r in rows if r['oa_gap'] and r['oa_within_1pct'] == 'False')
+        if version == 'v59-30s' and (
+                min(data[version]['feasible'], data[version]['bounded']) != data['models']
+                or data[version]['within_1pct'] != data['models'] - len(wide)
+                or wide != ['qap12', 'qap15']
+                or any(r['oa_gap'] != '1' for r in rows if r['name'] in wide)):
+            raise ValueError('Review the v59 gap description against the Netlib results')
     old, new = proofs[previous], proofs[current]
-    result = data[current]
-    wide = sorted(r['name'] for r in rows if r['oa_within_1pct'] == 'False')
-    if (result['feasible'] != result['bounded'] or result['bounded'] != data['models']
-            or result['within_1pct'] != data['models'] - len(wide)
-            or wide != ['qap12', 'qap15'] or any(r['oa_gap'] != '1' for r in rows if r['name'] in wide)):
-        raise ValueError('Review the v59 gap description against the Netlib results')
-    return dict(version='v59', baseline='v57', models=data['models'], wall_seconds=30,
-                v57=data[previous], v59=result, highs=data['highs'], gap_over_1pct=wide,
+    return dict({baseline: data[previous], candidate: data[current]},
+                version=candidate, baseline=baseline, models=data['models'], wall_seconds=30,
+                highs=data['highs'], gap_over_1pct=wide,
                 gained_optima=sorted(new - old), lost_optima=sorted(old - new))
 
 
@@ -367,7 +379,7 @@ def _projection_evidence(t):
 
 
 def _netlib_evidence(t):
-    data = netlib()
+    data = netlib59()
     readme = t('README.md', 'README.zh-CN.md')
     docs = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/'
     gains, losses = len(data['gained_optima']), len(data['lost_optima'])
@@ -388,6 +400,31 @@ def _netlib_evidence(t):
          <a href="benchmarks/final/netlib-v59-30s.json">{t('Summary', '汇总')} JSON ↓</a> ·
          <a href="benchmarks/final/netlib-v57-30s.csv">{t('Baseline', '基线')} v57 CSV ↓</a> ·
          <a href="{docs}rsi-v59/{readme}">{t('Method and reproduction', '算法与复现')} ↗</a></p>'''
+
+
+def _equitable_evidence(t):
+    data = netlib()
+    docs = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/'
+    readme = t('README.md', 'README.zh-CN.md')
+    gains, losses = data['gained_optima'], data['lost_optima']
+    models = t(', ', '、').join(f'<code>{escape(name)}</code>' for name in gains)
+    added = t(f' ({models})', f'（{models}）') if models else ''
+    return f'''<h3 id="round-60">v60 · {t('Grouping rows and columns in Netlib LPs', '合并 Netlib 线性规划中的同类行列')}</h3>
+      <p>{t(f'Compared with the archived v59 run, v60 proved optimality on {len(gains)} additional models{added} and lost {len(losses)} proofs. Each model had two single-threaded cold starts per solver. Both runs must qualify.',
+            f'与 v59 归档结果相比，v60 新增 {len(gains)} 道最优证明{added}，失去 {len(losses)} 道。每个求解器每题单线程冷启动两次，两次都达标才计入。')}</p>
+      {_mps_table(t, 'v59', 'v60', data, seconds=data['wall_seconds'], suite='Netlib LP')}
+      <p>{t('For LPs of the form <code>Ax = b, x ≥ 0</code>, OA groups rows by right-hand side and columns by cost. It splits groups until rows in each group have matching coefficients and multiplicities in every column group, and vice versa. HiGHS solves the smaller LP with an interior-point method and uses crossover to obtain a simplex basis.',
+            '对于形如 <code>Ax = b, x ≥ 0</code> 的线性规划，OA 按右端值给行分组，按成本给列分组。随后逐步细分，直到同组各行在每个列组内的系数及出现次数一致，列也满足相应条件。HiGHS 用内点法求解缩小后的模型，再通过交叉算法得到单纯形基。')}</p>
+      <p>{t('OA copies each group value to its original columns and splits each dual price equally among its original rows. For large bases it can also refine the numerical solution to high precision and reconstruct rational values with a shared denominator.',
+            'OA 把每组变量的取值复制到原来的各列，把每组对偶价格均分给原来的各行。对于大型基矩阵，OA 还可以通过迭代修正得到高精度数值解，用共同分母恢复有理数。')}</p>
+      <p>{t('If the proof is incomplete, OA identifies nearly tight constraints at an interior point with cost capped at <code>c + 10⁻⁷ max(1, |c|)</code>, where c is the simplex objective. It moves toward the cheaper simplex vertex, repairs the point, checks each row and tries a finer grid of dual prices for the lower bound.',
+            '若仍未证明最优，OA 将成本上限设为 <code>c + 10⁻⁷ max(1, |c|)</code>（c 为单纯形法所得目标值），在内点识别接近取等的约束。再向成本较低的单纯形顶点插值，修复后逐行核验，另用更细的对偶价格刻度重算下界。')}</p>
+      <p>{t('We checked every exported certificate against the original LP. The HiGHS column shows the independent numerical run alongside v60.',
+            '所有导出证书都在原模型上逐份复验。HiGHS 一列是与 v60 同轮独立运行的数值结果。')}</p>
+      <p><a href="benchmarks/final/netlib-v60-30s.csv">{t('Per model', '逐题结果')} CSV ↓</a> ·
+         <a href="benchmarks/final/netlib-v60-30s.json">{t('Summary', '汇总')} JSON ↓</a> ·
+         <a href="benchmarks/final/netlib-v59-30s.csv">{t('Baseline', '基线')} v59 CSV ↓</a> ·
+         <a href="{docs}rsi-v60/{readme}">{t('Method and reproduction', '算法与复现')} ↗</a></p>'''
 
 
 def _batch_row(t, report):
@@ -924,10 +961,14 @@ def overview(t, report):
         <small>{t('Development only · Full MIPLIB evaluation incomplete', '仅作开发诊断 · MIPLIB 全量终评未完成')}</small></span>
         <span aria-hidden="true">—</span><strong aria-hidden="true">—</strong>
         <span class="oa-cost" aria-hidden="true">—</span><span aria-hidden="true">↗</span></a>''')
-    lp = netlib()
-    rows.append(_mps_row(t, report, 'v57', 'v59', t('Recovering exact solutions from a simplex basis', '从单纯形基重建精确解'),
-                         lp, 'optimal', t(f'Full track · 2 × {lp["wall_seconds"]} s · {lp["v59"]["unresolved"]} unresolved',
-                                          f'全量终评 · 每次 {lp["wall_seconds"]} 秒 · {lp["v59"]["unresolved"]} 题未终结')))
+    for lp, title in (
+            (netlib59(), t('Recovering exact solutions from a simplex basis', '从单纯形基重建精确解')),
+            (netlib(), t('Grouping rows and columns for exact proofs', '合并同类行列，复验原模型的最优证明'))):
+        latest = lp['version']
+        open_count = lp[latest]['unresolved']
+        detail = t(f'Full track · 2 × {lp["wall_seconds"]} s · {open_count} unresolved',
+                   f'全量终评 · 每次 {lp["wall_seconds"]} 秒 · {open_count} 题未终结')
+        rows.append(_mps_row(t, report, lp['baseline'], latest, title, lp, 'optimal', detail))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -1270,8 +1311,8 @@ def evidence(lang):
       <h2>{t('Sparse MPS in the release CLI', 'Release 命令行中的稀疏 MPS 求解')}</h2>
       <p>{t('The MPS mode needs Python and HiGHS 1.10.0. Default searches use HiGHS for continuous relaxations. Only <code>--hybrid</code> enables its integer search. Every claimed solution and bound must pass exact checks on the original model.',
           'MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。')}</p>
-      <p>{t('The CLI comparisons below allow 10 seconds per run through v57 and 30 seconds for v59. Time includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and both OR-Library panels require two runs. Earlier MIPLIB regression panels required three runs. Full MIPLIB runs from v56 onward require two. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
-          '下列 CLI 对照截至 v57 每次限时 10 秒，v59 每次限时 30 秒。单线程计时包括冷启动、读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标。早期 MIPLIB 回归组要求三次达标，从 v56 起的全量终评要求两次。质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
+      <p>{t('The CLI comparisons below allow 10 seconds per run through v57 and 30 seconds for the v59 and v60 Netlib comparisons. Time includes cold startup, reading, search, internal checks and export on one thread. External replay is separate. LPs, the synthetic v40–v42 panels and both OR-Library panels require two runs. Earlier MIPLIB regression panels required three runs. Full MIPLIB runs from v56 onward require two. Quality uses the worst verified cost across runs. On the 38-model panel, only the 36 models with a reference cost enter the 1% comparison.',
+          '下列 CLI 对照截至 v57 每次限时 10 秒，v59 和 v60 的 Netlib 对照每次限时 30 秒。单线程计时包括冷启动、读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标。早期 MIPLIB 回归组要求三次达标，从 v56 起的全量终评要求两次。质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。')}</p>
       <p>{t(f'In v38 we ran 414 trials across 38 known models and 31 additional ones. The CLI rejected the input in {runs["rejected"]} trials and {runs["timeouts"]} timed out. All trials count. Each mode had three concurrent queues. The LP results come from v25.',
           f'v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 {runs["rejected"]} 次拒绝读取输入，{runs["timeouts"]} 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。')}</p>
       {''.join(sections)}
@@ -1294,5 +1335,6 @@ def evidence(lang):
       {_miplib_evidence(t)}
       {_projection_evidence(t)}
       {_netlib_evidence(t)}
+      {_equitable_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

@@ -112,21 +112,22 @@
     </div>
       <div class="final-grid">
         <div id="netlib-standard">
-          <h4>RSI v59 · Netlib LP · All 98 models at 30 s</h4>
-          <div class="final-bar oa"><span>OA · Verified exact optima</span><strong>93/98</strong>
-            <span aria-hidden="true"><i style="width:94.898%"></i></span></div><div class="final-bar peer"><span>HiGHS · Reported numerical optima</span><strong>96/98</strong>
+          <h4>RSI v60 · Netlib LP · All 98 models at 30 s</h4>
+          <div class="final-bar oa"><span>OA · Verified exact optima</span><strong>96/98</strong>
+            <span aria-hidden="true"><i style="width:97.959%"></i></span></div><div class="final-bar peer"><span>HiGHS · Reported numerical optima</span><strong>96/98</strong>
             <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
-          <p>At the same limit, v57 proved 91/98 optimal. The new solver retained 91 proofs and added dfl001 and stocfor3.</p>
-          <p>OA verified a feasible solution and a lower bound on 98/98 models. The certified gap was at most 1% on 96/98. Of the 5 models still open, qap12 and qap15 each had a 100% gap.</p>
+          <p>At the same limit, v57 proved 91/98 models optimal and v59 proved 93/98. The v60 solver retained 93 of the v59 proofs and added 3 (pilot, qap12, qap15).</p>
+          <p>OA verified a feasible solution and lower bound with a relative gap of at most 1% on 98/98 models. Optimality remains unproved on 2 models (maros-r7, pilot87). Each relative gap is positive and below 0.000001%.</p>
           <p>Both runs must qualify. Each solver ran each problem 2 times on one thread with a 30 s time limit per run. That gives 392 cold starts in total.</p>
-          <p>The shifted geometric mean time was 1.23 s for OA and 0.49 s for HiGHS. In the v55 pilot at 10 s, OA proved 91 optima and HiGHS reported 96.</p>
+          <p>The shifted geometric mean time was 0.81 s for OA and 0.49 s for HiGHS. In the v55 pilot at 10 s, OA proved 91 optima and HiGHS reported 96.</p>
           <p>OA used HiGHS to solve the LPs. We verified the exported proofs outside the timed runs. Standalone HiGHS reserved 0.25 s for exit. COPT was untested.</p>
           <div class="downloads">
-            <a href="../benchmarks/final/netlib-v59-30s.csv" download>Per model CSV ↓</a>
-            <a href="../benchmarks/final/netlib-v59-30s.json" download>Summary JSON ↓</a>
-            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib-v59-30s.jsonl.xz">Trial archive ↗</a>
-            <a href="../benchmarks/final/netlib-v57-30s.csv" download>Baseline v57 CSV ↓</a>
-            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v59/README.md">Method and reproduction ↗</a>
+            <a href="../benchmarks/final/netlib-v60-30s.csv" download>Per model CSV ↓</a>
+            <a href="../benchmarks/final/netlib-v60-30s.json" download>Summary JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib-v60-30s.jsonl.xz">Trial archive ↗</a>
+            <a href="../benchmarks/final/netlib-v59-30s.csv" download>Baseline v59 CSV ↓</a>
+            <a href="../benchmarks/final/netlib-v57-30s.csv" download>v57 CSV ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v60/README.md">Method and reproduction ↗</a>
           </div>
         </div>
         <table aria-label="Full evaluation by track">
@@ -134,7 +135,7 @@
             <th scope="col">Cases</th><th scope="col">Full run</th></tr></thead>
           <tbody><tr><th scope="rowgroup" rowspan="2">
             <a href="../benchmarks/final/linear.csv" download>Linear ↓</a></th><th scope="row">Netlib LP</th>
-              <td>98</td><td><b>v59 · 30 s</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>98</td><td><b>v60 · 30 s</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
               <td>240</td><td><b>v57 · 30 s</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
             <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">Knapsack</th>
               <td>325</td><td>Untested</td></tr><tr><th scope="row">Generalized assignment</th>
