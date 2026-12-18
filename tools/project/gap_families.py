@@ -19,7 +19,8 @@ RELEASE = 'docs/rsi-history/native-release.csv'
 TOURS = 'docs/rsi-v21/results.csv'
 # Keep the historical commercial run's selection independent of new CLI releases.
 ARCHIVED = {'lp': (16384, 16384), 'mip': (8192, 16384)}
-LIMITS = {'lp': (100_000, 65_536), 'mip': (100_000, 65_536), 'convex': (8, 64), 'nonconvex': (8, 64)}
+LIMITS = {'lp': (393_216, 393_216), 'mip': (393_216, 393_216), 'convex': (8, 64), 'nonconvex': (8, 64)}
+MPS_NONZEROS = 2_400_000  # Absent from the size catalogues.
 CUSTOMERS = 256
 
 
@@ -78,7 +79,11 @@ def scope(*, current=False):
     for family, path in CATALOG.items():
         sizes = _models(family)
         cols, rows = limits[family]
-        if family in ('lp', 'mip'):
+        if current and family in ('lp', 'mip'):
+            note = _t(f'MPS ≤ {cols:,} columns and {rows:,} rows. This screen skips the {MPS_NONZEROS:,} '
+                      'nonzero limit, file size and parsing.',
+                      f'MPS 至多 {cols:,} 列、{rows:,} 行。未检查 {MPS_NONZEROS:,} 个非零元的上限、文件大小和语法。')
+        elif family in ('lp', 'mip'):
             note = _t(f'MPS ≤ {cols:,} columns and {rows:,} rows. File size, nonzeros and parsing unchecked.',
                       f'MPS 至多 {cols:,} 列、{rows:,} 行。未检查文件大小、非零项数和解析。')
         elif family == 'convex':

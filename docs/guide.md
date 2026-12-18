@@ -304,7 +304,7 @@ target/release/optimize-anything solve docs/rsi-v56/cover.mps --json --output pr
 target/release/optimize-anything verify proof56.json --model docs/rsi-v56/cover.mps --json
 ```
 
-The example has a verified optimum and lower bound of 3. Default search detects pure binary exact covers with up to 128 rows. MPS limits are 64 MiB, 100,000 columns, 65,536 constraint rows and 1,200,000 constraint nonzeros. Certificates may use up to 24 MiB. See [algorithm and full results](rsi-v56/README.md).
+The example has a verified optimum and lower bound of 3. Default search detects pure binary exact covers with up to 128 rows. MPS limits are 64 MiB, 393,216 columns, 393,216 constraint rows and 2,400,000 constraint nonzeros. Certificates may use up to 24 MiB. See the [exact cover results](rsi-v56/README.md) and [updated input limits](rsi-v61/README.md).
 
 Try a matching problem with extra compatibility rules. Each item and each slot must appear once. The optimum and the independently checked lower bound are both 4. The trace identifies the new search as `supported_matching`.
 

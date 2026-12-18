@@ -35,6 +35,7 @@ PAIRS = [
     ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
     ('docs/rsi-v40/README.md', 'docs/rsi-v40/README.zh-CN.md'),
     ('docs/rsi-v59/README.md', 'docs/rsi-v59/README.zh-CN.md'),
+    ('docs/rsi-v61/README.md', 'docs/rsi-v61/README.zh-CN.md'),
     ('docs/rsi-v60/README.md', 'docs/rsi-v60/README.zh-CN.md'),
     ('docs/rsi-v57/README.md', 'docs/rsi-v57/README.zh-CN.md'),
     ('docs/rsi-v56/README.md', 'docs/rsi-v56/README.zh-CN.md'),
@@ -192,6 +193,10 @@ class PublicDocs(unittest.TestCase):
                               'miplib-v57.json','id="miplib-study"','id="mip-picker"',
                               'miplib-v57-30s.csv','id="miplib-standard"','id="mip-standard"'):
                     self.assertIn(token,standard)
+                self.assertIn(SOURCE + 'blob/main/docs/rsi-v61/' + ('README.md' if lang=='en' else 'README.zh-CN.md'),
+                              Page(standard).links)
+                for token in ('RSI v61', '81/240', '324'):
+                    self.assertIn(token, standard)
                 netlib = standard.split('id="netlib-standard"', 1)[1]
                 self.assertEqual(re.findall(r'<strong>(\d+/98)</strong>', netlib), goals)
                 for token in ('RSI v60', '98/98', '93/98', 'pilot', 'qap12', 'qap15',
@@ -202,7 +207,7 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(solvers + '#final-eval', document(self.site / SITE_PAGES[home][1]).links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
-            for token in ('RSI v60', *goals, f'href="{solvers}#netlib-standard"'):
+            for token in ('RSI v61', '81/240', '324', 'RSI v60', *goals, f'href="{solvers}#netlib-standard"'):
                 self.assertIn(token, timing)
             self.assertIn(f'v59 proved {prev_second} optima and v60 proved {now_second}' if lang == 'en'
                           else f'v59 为 {prev_second} 题，v60 为 {now_second} 题', timing)
@@ -326,7 +331,7 @@ class PublicDocs(unittest.TestCase):
                             self.assertEqual(split.count(' data-page="'), len(STEMS))
                         self.check_homepage(name, content)
                         continue
-                    for version in range(11, 61):
+                    for version in range(11, 62):
                         self.assertEqual(content.count(f'id="round-{version}"'), 1)
                     self.assertIn('id="mps-release"', content)
                     release = content.split('id="mps-release"', 1)[1].split('</section>', 1)[0]
@@ -341,6 +346,8 @@ class PublicDocs(unittest.TestCase):
                                   'netlib-v60-30s.json', 'netlib-v60-30s.csv'):
                         self.assertIn(token, release)
                     self.assertNotIn('id="v58-comparison"', release)
+                    self.assertNotIn('id="v61-comparison"', release)
+                    self.assertIn('81/240', release)
                     self.assertNotIn('cannot certify infeasibility', release)
                     self.assertNotIn('无法证明模型不可行', release)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
@@ -521,7 +528,7 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(card['full'] + card['part'] + card['none'], card['applicable'])
         self.assertIn('docs/scorecard/scorecard.json', Page(content).links)
         cvrp = card['families']['combinatorial']
-        rounds = [int(path.parent.name[5:]) for filename in ('summary.json', 'transfer.json', 'external.json')
+        rounds = [int(path.parent.name[5:]) for filename in ('summary.json', 'transfer.json', 'external.json', 'development.json')
                   for path in (ROOT / 'docs').glob(f'rsi-v[0-9]*/{filename}')]
         rounds.extend(int(path.stem.split('-v')[-1].split('-')[0])
                       for path in (ROOT / 'docs/benchmarks/final').glob('*-v[0-9]*-30s.json'))
@@ -529,7 +536,11 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(latest, card['latest_round'])
         self.assertIn(f'RSI v{latest}', content)
         self.assertEqual(card['release']['version'], 'v38')
-        self.assertEqual(card['latest_round'], 60)
+        self.assertEqual(card['latest_round'], 61)
+        diagnostic = json.loads((ROOT/'docs/rsi-v61/development.json').read_bytes())
+        self.assertFalse(diagnostic['final_evaluation_complete'])
+        self.assertEqual(card['miplib_v61_development'],
+                         {k: diagnostic[k] for k in ('models','population','trials','final_evaluation_complete')})
         self.assertEqual(card['miplib']['version'], 'v57')
         self.assertEqual(card['miplib_v56']['version'], 'v56')
         self.assertEqual(card['miplib']['v56-package'], card['final_evaluation']['milp_retest']['results']['oa'])
@@ -1156,7 +1167,7 @@ class PublicDocs(unittest.TestCase):
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
         for name in (*(pages[2] for pages in LOCAL_PAGES.values()), 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
-            for token in ('RSI v1–v23', 'RSI v24–v60', 'RSI v60', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
+            for token in ('RSI v1–v23', 'RSI v24–v61', 'RSI v61', 'RSI v60', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
@@ -1496,6 +1507,7 @@ class PublicDocs(unittest.TestCase):
                 for k in ('feasible','bounded','within_1pct','optimal','infeasible','unresolved')
                 for entry in columns]
 
+        changes.append(['v61'])
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -1561,10 +1573,12 @@ class PublicDocs(unittest.TestCase):
                                       story, re.S)
                 self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
                 progress, gap, upcoming = [body for _, body in sections]
-                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 61))))
+                self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 62))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 self.assertIn('Development only' if name in ('index.html','docs/rsi.html') else '仅作开发诊断', rows[57])
+                self.assertIn('Development only' if name in ('index.html','docs/rsi.html') else '仅作开发诊断', rows[60])
+                self.assertNotRegex(visible_numbers(rows[60]), r'\d+/\d+')
                 self.assertNotRegex(visible_numbers(rows[57]), r'\d+/\d+')
                 choices = ('Missed', 'Passed') if name in ('index.html', 'docs/rsi.html') else ('未通过', '通过')
                 self.assertIn('Synthetic' if choices[0] == 'Missed' else '合成题', rows[39])

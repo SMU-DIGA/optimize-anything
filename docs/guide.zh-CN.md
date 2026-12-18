@@ -304,7 +304,7 @@ target/release/optimize-anything solve docs/rsi-v56/cover.mps --json --output pr
 target/release/optimize-anything verify proof56.json --model docs/rsi-v56/cover.mps --json
 ```
 
-示例的最优值和可证下界均为 3。默认求解器会自动识别不超过 128 行的纯二元精确覆盖。MPS 最多 64 MiB、100,000 列、65,536 条约束、1,200,000 个约束非零元。证书最多 24 MiB。详见[算法与全量结果](rsi-v56/README.zh-CN.md)。
+示例的最优值和可证下界均为 3。默认求解器会自动识别不超过 128 行的纯二元精确覆盖。MPS 最多 64 MiB、393,216 列、393,216 条约束、2,400,000 个约束非零元。证书最多 24 MiB。详见[精确覆盖算法与全量结果](rsi-v56/README.zh-CN.md)和[新版输入范围](rsi-v61/README.zh-CN.md)。
 
 也可以试一份带相容性要求的匹配模型。每件物品和每个位置都必须恰好选一次。最优值和独立复验的下界均为 4，运行记录中的 `supported_matching` 表示启用了匹配支持传播。
 

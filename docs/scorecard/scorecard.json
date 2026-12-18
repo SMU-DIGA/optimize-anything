@@ -7011,6 +7011,12 @@
     ],
     "lost_optima": []
   },
+  "miplib_v61_development": {
+    "models": 81,
+    "population": 240,
+    "trials": 324,
+    "final_evaluation_complete": false
+  },
   "netlib_v59": {
     "v57": {
       "bounded": 92,
@@ -7114,7 +7120,7 @@
     ],
     "lost_optima": []
   },
-  "latest_round": 60,
+  "latest_round": 61,
   "full": 12,
   "part": 31,
   "none": 16,

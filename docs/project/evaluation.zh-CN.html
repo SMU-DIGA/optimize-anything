@@ -47,6 +47,7 @@
       <p>第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。
         <a href="solvers.zh-CN.html#mps-comparison">查看 MPS 同题对照 →</a></p>
       <p>v39 在 42 道 MIPLIB 题上与 HiGHS 对照。v40–v42 每轮测试 20 道不同的应用题。v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。v56 和 v57 都跑完了 MIPLIB 全部 240 题。v58 仅作开发诊断，v59 和 v60 都跑完了 Netlib 线性规划全部 98 题。
+        v61 的 MIPLIB 子集仅用于开发诊断，终评未完成。
         <a href="rsi-log.zh-CN.html#progress">查看逐轮结果 →</a></p>
       <p>粗色条表示这一项测得全不全，数字和细条表示成绩。测全了不等于成绩好：混合整数规划的解质量已经测全，64 题中只有 13 题距参考值 1% 以内。</p>
       <div class="oa-grid-scroll">
@@ -111,6 +112,9 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / 时间</span>
       <h2 id="benchmarks-title">限时内能证明多少题最优？</h2>
+      <h3>RSI v61 · MIPLIB 2017 · 开发诊断</h3>
+      <p>按固定题单顺序跑完前 81 题（81/240）后停止。OA 和 HiGHS 每题各运行两次，共 324 次。v61 终评未完成，子集仅用于开发诊断。MIPLIB 最新全量成绩仍为 v57。
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.zh-CN.md">v61 诊断记录 ↗</a></p>
       <h3>RSI v60 · Netlib LP · 全量 98 题 · 2 × 30 s</h3>
       <p>相同时限下，v60 两次都证明最优的有 <b>96/98</b> 题，v59 为 93/98 题。两次都在 1 秒内完成证明的题数，v59 为 78 题，v60 为 84 题。独立运行的 HiGHS 报告数值最优 96/98 题。
         <a href="solvers.zh-CN.html#netlib-standard">查看证明与耗时 →</a></p>

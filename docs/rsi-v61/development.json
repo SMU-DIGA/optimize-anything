@@ -1,0 +1,303 @@
+{
+  "archive_sha256": "9836a9317fbca3a1e597d22f7beee4369858cf0b7f8b7f0ad4f7117664dcf2e9",
+  "baseline": "v57",
+  "changes": {
+    "bounded": {
+      "both": 65,
+      "denominator": 81,
+      "gained": [
+        "chromaticindex1024-7",
+        "cryptanalysiskb128n5obj14",
+        "cryptanalysiskb128n5obj16",
+        "ex10",
+        "irish-electricity",
+        "map10",
+        "map16715-04"
+      ],
+      "lost": [],
+      "neither": 9
+    },
+    "feasible": {
+      "both": 43,
+      "denominator": 81,
+      "gained": [
+        "blp-ar98",
+        "blp-ic98",
+        "comp07-2idx",
+        "comp21-2idx",
+        "leo2",
+        "map10",
+        "map16715-04"
+      ],
+      "lost": [
+        "chromaticindex512-7"
+      ],
+      "neither": 30
+    },
+    "infeasible": {
+      "both": 1,
+      "denominator": 81,
+      "gained": [],
+      "lost": [],
+      "neither": 80
+    },
+    "near_reference": {
+      "both": 17,
+      "denominator": 78,
+      "gained": [
+        "cost266-UUE",
+        "decomp2",
+        "fiball"
+      ],
+      "lost": [
+        "chromaticindex512-7"
+      ],
+      "neither": 57
+    },
+    "optimal": {
+      "both": 8,
+      "denominator": 81,
+      "gained": [
+        "decomp2"
+      ],
+      "lost": [],
+      "neither": 72
+    },
+    "reference_10pct": {
+      "both": 25,
+      "denominator": 78,
+      "gained": [
+        "cvs16r128-89",
+        "decomp2",
+        "fiball"
+      ],
+      "lost": [
+        "chromaticindex512-7"
+      ],
+      "neither": 49
+    },
+    "unresolved": {
+      "both": 71,
+      "denominator": 81,
+      "gained": [],
+      "lost": [
+        "decomp2"
+      ],
+      "neither": 9
+    },
+    "within_1pct": {
+      "both": 10,
+      "denominator": 81,
+      "gained": [
+        "decomp2",
+        "fiball"
+      ],
+      "lost": [],
+      "neither": 69
+    }
+  },
+  "common": {
+    "bound": {
+      "both": 65,
+      "denominator": 81,
+      "gained": [
+        "chromaticindex1024-7",
+        "cryptanalysiskb128n5obj14",
+        "cryptanalysiskb128n5obj16",
+        "ex10",
+        "irish-electricity",
+        "map10",
+        "map16715-04"
+      ],
+      "improved": [],
+      "lost": [],
+      "neither": 9,
+      "tied": 63,
+      "worse": [
+        "dano3_3",
+        "dano3_5"
+      ]
+    },
+    "gap": {
+      "both": 42,
+      "denominator": 81,
+      "gained": [
+        "blp-ar98",
+        "blp-ic98",
+        "comp07-2idx",
+        "comp21-2idx",
+        "leo2",
+        "map10",
+        "map16715-04"
+      ],
+      "improved": [
+        "cost266-UUE",
+        "cvs16r128-89",
+        "decomp2",
+        "fast0507",
+        "fiball",
+        "glass4",
+        "gmu-35-50"
+      ],
+      "lost": [
+        "chromaticindex512-7"
+      ],
+      "neither": 31,
+      "tied": 35,
+      "worse": []
+    },
+    "objective": {
+      "both": 43,
+      "denominator": 81,
+      "gained": [
+        "blp-ar98",
+        "blp-ic98",
+        "comp07-2idx",
+        "comp21-2idx",
+        "leo2",
+        "map10",
+        "map16715-04"
+      ],
+      "improved": [
+        "cost266-UUE",
+        "cvs16r128-89",
+        "decomp2",
+        "fast0507",
+        "fiball",
+        "glass4",
+        "gmu-35-50"
+      ],
+      "lost": [
+        "chromaticindex512-7"
+      ],
+      "neither": 30,
+      "tied": 36,
+      "worse": []
+    },
+    "reference_gap": {
+      "both": 43,
+      "denominator": 78,
+      "gained": [
+        "blp-ar98",
+        "blp-ic98",
+        "comp07-2idx",
+        "comp21-2idx",
+        "leo2",
+        "map10",
+        "map16715-04"
+      ],
+      "improved": [
+        "cost266-UUE",
+        "cvs16r128-89",
+        "decomp2",
+        "fast0507",
+        "fiball",
+        "glass4",
+        "gmu-35-50"
+      ],
+      "lost": [
+        "chromaticindex512-7"
+      ],
+      "neither": 27,
+      "tied": 36,
+      "worse": []
+    }
+  },
+  "final_evaluation_complete": false,
+  "models": 81,
+  "objectives": {
+    "highs": 26,
+    "highs_only": 8,
+    "neither": 23,
+    "oa": 7,
+    "oa_only": 4,
+    "tie": 13
+  },
+  "population": 240,
+  "protocol_sha256": "e15155a021af1ee4eab19664bc0c1aed2db958ba6cad4d277a765a9721a3ad5e",
+  "scope": "development_prefix",
+  "totals": {
+    "highs": {
+      "bounded": 68,
+      "capped_ns": 4376164173042,
+      "feasible": 54,
+      "infeasible": 0,
+      "models": 81,
+      "near_reference": 27,
+      "optimal": 11,
+      "reference_10pct": 38,
+      "reference_values": 78,
+      "references": {
+        "close": 11,
+        "uncompared": 70
+      },
+      "shifted_geomean_ms": 25617,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 0,
+        "10000": 7,
+        "30000": 11
+      },
+      "trial_status": {
+        "checkpoint": 3,
+        "optimal": 23,
+        "time_limit": 114,
+        "wall_limit": 22
+      },
+      "unresolved": 70,
+      "within_1pct": 17
+    },
+    "v57": {
+      "bounded": 65,
+      "feasible": 44,
+      "infeasible": 1,
+      "near_reference": 18,
+      "optimal": 8,
+      "reference_10pct": 26,
+      "unresolved": 72,
+      "within_1pct": 10
+    },
+    "v61": {
+      "bounded": 72,
+      "capped_ns": 4302453265791,
+      "feasible": 50,
+      "infeasible": 1,
+      "models": 81,
+      "near_reference": 20,
+      "optimal": 9,
+      "reference_10pct": 28,
+      "reference_values": 78,
+      "references": {
+        "close": 9,
+        "uncompared": 72
+      },
+      "shifted_geomean_ms": 24443,
+      "solved_within_ms": {
+        "100": 0,
+        "1000": 4,
+        "10000": 10,
+        "30000": 10
+      },
+      "trial_status": {
+        "certified_global_gap": 81,
+        "certified_lower_bound": 45,
+        "exact_feasible": 2,
+        "exact_infeasible": 2,
+        "exact_integer_optimal": 18,
+        "no_claim": 2,
+        "unsupported_size": 12
+      },
+      "unresolved": 71,
+      "within_1pct": 12
+    }
+  },
+  "trials": 324,
+  "version": "v61",
+  "wall_seconds": 30,
+  "witnesses": {
+    "certificates": 148,
+    "packing": 0,
+    "points": 101,
+    "prices": 144
+  }
+}

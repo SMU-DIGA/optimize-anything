@@ -27,6 +27,15 @@ class FamilyComparison(unittest.TestCase):
                    if isinstance(stmt, ast.Assign) and stmt.targets[0].id == 'LIMITS']
         self.assertEqual(lp, limits[:2])
         self.assertEqual(mip, limits[:2])
+        self.assertEqual(families.MPS_NONZEROS, limits[2])
+        for family in ('lp', 'mip'):
+            cols, rows = families.LIMITS[family]
+            self.assertTrue(families._fits(family, cols, rows))
+            self.assertFalse(families._fits(family, cols + 1, rows))
+            self.assertFalse(families._fits(family, cols, rows + 1))
+            for label in self.scope[family]['note'].values():
+                for value in limits:
+                    self.assertIn(f'{value:,}', label)
         archived = families.scope()
         self.assertEqual((archived['lp']['done'], archived['mip']['done']), (96,95))
         for family, crate, limit in [('convex', 'quadratic', 'MAX_CANONICAL_ROWS'),
@@ -40,7 +49,7 @@ class FamilyComparison(unittest.TestCase):
 
     def test_screens_count_models_not_trials_or_public_aliases(self):
         counts = {k: (v['done'], v['total']) for k, v in self.scope.items()}
-        self.assertEqual(counts, dict(lp=(98, 98), mip=(186, 240), convex=(11, 137),
+        self.assertEqual(counts, dict(lp=(98, 98), mip=(231, 240), convex=(11, 137),
                                       nonconvex=(0, 102), combinatorial=(88, 154), blackbox=(None, 600)))
         lp = families._rows(families.CATALOG['lp'])
         self.assertEqual({r['name'] for r in lp if not families._fits(

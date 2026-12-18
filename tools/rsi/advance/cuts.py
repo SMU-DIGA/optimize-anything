@@ -49,6 +49,9 @@ def children(p, j, k):
 
 def replay(p, cert):
     require(type(cert) is dict, 'Expected cut certificate')
+    if cert.get('kind') == 'pattern_prices':
+        from advance import pattern61
+        return pattern61.verify(p, cert)
     if cert.get('kind') == 'batch_core':
         from advance import batch55
         return batch55.verify(p, cert)

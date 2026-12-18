@@ -17,6 +17,9 @@
       <a href="../benchmarks/feedback/protocol-120.json" download>120 题清单 JSON ↓</a> ·
       <a href="../benchmarks/feedback/protocol.json" download>原 38 题清单 JSON ↓</a></p>
       <p><b>这些赛道对应哪些公开榜单？</b> MIPLIB 赛道与 <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP 榜</a>是同一组题，但榜单每题给 2 小时、12 线程。Netlib 不在 <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt 榜</a>的题集内。OR-Library 的 4 个赛道没有在维护的榜单。其余 6 个赛道只与榜单共用题库，时限或分组不同。30 秒内的题数只反映早期进展，不等于榜单名次。</p>
+      <h4>RSI v61 · MIPLIB 2017 · 开发诊断</h4>
+      <p>按固定题单顺序跑完前 81 题（81/240）后停止。OA 和 HiGHS 每题各运行两次，共 324 次。v61 终评未完成，子集仅用于开发诊断。MIPLIB 最新全量成绩仍为 v57。
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.zh-CN.md">v61 诊断记录 ↗</a></p>
       <div id="miplib-standard">
       <h4>RSI v57 · MIPLIB 2017 · 全量 240 题 · 30 秒</h4>
       <table id="mip-standard" aria-label="MIPLIB 10 秒与 30 秒评测结果">
@@ -393,17 +396,17 @@
           <b>46 ↘</b></button><p>尝试局部分支和分块固定优化，改进后做精确复验。统计三次都进入最优值 1% 内的新增题数。</p><small>50v-10 · air05 · app1-1</small></article><article><button class="jump" data-pick="stage-point">稳定找到首个可行解
           <b>24 ↘</b></button><p>改进舍入后的约束修复和已有的可行性泵。检查有多少题能在三次运行中都于十秒内给出可行解。</p><small>bnatt400 · csched007 · csched008</small></article><article><button class="jump" data-pick="stage-bound">为接近最优的解收紧下界
           <b>9 ↘</b></button><p>尝试更强的有效不等式和可复验分支。在保留好解的前提下，把自身上下界差收紧到 1% 以内。</p><small>assign1-5-8 · binkar10_1 · gen-ip002</small></article><article><button class="jump" data-pick="stage-input">让更多题能读入
-          <b>7 ↘</b></button><p>v56 已支持 leo1 和 leo2 的变量界写法。再调上限前，先测量剩余 64 道超限题的内存需求。</p><small>qap15 · stocfor3 · hypothyroid-k1</small></article><article><button class="jump" data-pick="stage-lp">提高 LP 最优证书恢复率
+          <b>7 ↘</b></button><p>v56 已支持 leo1 和 leo2 的变量界写法。v61 放宽规模上限后，逐题检查内存用量和仍被拒绝的原因。</p><small>qap15 · stocfor3 · hypothyroid-k1</small></article><article><button class="jump" data-pick="stage-lp">提高 LP 最优证书恢复率
           <b>5 ↘</b></button><p>分开追踪超时和重建失败。测量基恢复耗时，并复验原始、对偶目标精确相等。</p><small>dfl001 · maros-r7 · pilot</small></article><article><button class="jump" data-pick="stage-infeasible">证明不可行
           <b>1 ↘</b></button><p>导出可复验的矛盾证据或完整分支树。超时不算证明。</p><small>bnatt500</small></article></div></section>
 <section id="scope"><div class="kicker">03 / 能力边界</div>
       <h2>六类优化问题中，哪些超过了当前规模限制？</h2>
-      <p>表中只按当前行列等规模上限筛查。186 道符合 v56 行列上限的 MIPLIB 题中，176 道通过了完整读入。只有 LP 和 MILP 做过本页的商业求解器同题计时。</p>
+      <p>MIPLIB 共 240 题，231 题符合 v61 的行列上限。能否读入还取决于文件大小、语法和非零项数。早期的 v56 实际读入 176 题。只有 LP 和 MILP 做过本页的商业求解器同题计时。</p>
       <div class="box"><div class="scroll"><table class="sizes"><thead><tr>
       <th>题库</th><th>最多符合</th><th>筛查条件</th></tr></thead>
       <tbody><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/lp.csv">Netlib</a></th>
-          <td><strong>98/98</strong><div class="meter"><i style="width:100.00%"></i></div></td><td>MPS 至多 100,000 列、65,536 行。未检查文件大小、非零项数和解析。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/mip.csv">MIPLIB 2017</a></th>
-          <td><strong>186/240</strong><div class="meter"><i style="width:77.50%"></i></div></td><td>MPS 至多 100,000 列、65,536 行。未检查文件大小、非零项数和解析。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/convex.csv">Maros–Mészáros</a></th>
+          <td><strong>98/98</strong><div class="meter"><i style="width:100.00%"></i></div></td><td>MPS 至多 393,216 列、393,216 行。未检查 2,400,000 个非零元的上限、文件大小和语法。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/mip.csv">MIPLIB 2017</a></th>
+          <td><strong>231/240</strong><div class="meter"><i style="width:96.25%"></i></div></td><td>MPS 至多 393,216 列、393,216 行。未检查 2,400,000 个非零元的上限、文件大小和语法。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/convex.csv">Maros–Mészáros</a></th>
           <td><strong>11/137</strong><div class="meter"><i style="width:8.03%"></i></div></td><td>按模型去重，至多 8 个变量，计入变量界后至多 64 行。等式展开还可能增加行数。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/nonconvex.csv">QPLIB</a></th>
           <td><strong>0/102</strong><div class="meter"><i style="width:0.00%"></i></div></td><td>至多 8 个变量、64 条约束。未检查有限变量界和项数限制。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/instances.csv">CVRPLIB X</a> · <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v23/heldout.csv">XML100</a></th>
           <td><strong>88/154</strong><div class="meter"><i style="width:57.14%"></i></div></td><td>仅检查车辆路径客户数（1–256，不含仓库）。包含 X 全集及 XML100 样本。</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-validation/bbob.csv">BBOB</a></th>

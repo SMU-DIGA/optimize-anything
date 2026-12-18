@@ -73,6 +73,11 @@ def read55(raw):
     return p
 
 
+def read56(raw):
+    # Reproduce the archived limits after the v61 capacity increase.
+    return check.read(raw, limits=(100_000, 65_536, 1_200_000))
+
+
 def attempt(row, key, reader, raw):
     try:
         p = reader(raw)
@@ -133,7 +138,7 @@ def inspect(item, path, shape):
         raw = f.read(size + 1)
     require(len(raw) == size and digest(raw) == item['sha256'], 'Changed input ' + item['name'])
     attempt(row, 'v55', read55, raw)
-    p = attempt(row, 'v56', check.read, raw)
+    p = attempt(row, 'v56', read56, raw)
     if p is None:
         return row
     # Fixed-label fallback in check.read is continuous only.
@@ -147,7 +152,7 @@ def inspect(item, path, shape):
     # production reader for this single-process diagnostic. It reparses the
     # original bytes and HiGHS reads those same bytes independently.
     try:
-        with patch.object(crosscheck, 'parse', check.read):
+        with patch.object(crosscheck, 'parse', read56):
             crosscheck.check_model(raw)
         row['highs_read'] = 'agree'
     except ValueError as exc:

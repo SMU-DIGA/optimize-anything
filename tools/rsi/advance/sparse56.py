@@ -358,7 +358,7 @@ def restart(p, end, stats, offer, value=None):
     _dive(p, model, end, stats, accept, recover, restarts=True, incumbent=lambda: best[0])
 
 
-def solve(p, end, stats):
+def solve(p, end, stats, *, seed=None):
     """Recover exact witnesses under an absolute deadline, reserving replay time."""
     if monotonic() >= end:
         return None
@@ -385,6 +385,24 @@ def solve(p, end, stats):
             return False
         cost, result['point'] = value, tokens
         return True
+
+    if any(p['integer']) and monotonic() < end:
+        from advance import start61
+        if offer(seed):
+            stats['construction'] = 'capacity'
+        if lower is None:
+            with suppress(ValueError, ArithmeticError):
+                prices = start61.single_price(p, min(end, monotonic()+0.45))
+                if prices is not None:
+                    tokens = list(map(str, prices))
+                    if max(map(len, tokens)) <= 128:
+                        value = bound(p, prices)
+                        if value is not None:
+                            lower, result['prices'] = value, tokens
+                            stats['single_price'] = True
+        if (cost is None or cost != lower) and monotonic() < end:
+            if offer(start61.close_choices(p, min(end, monotonic()+0.4))):
+                stats['construction'] = 'implications'
 
     for corner in (p['lower'], p['upper']):
         if monotonic() >= end or cost is not None and cost == lower:

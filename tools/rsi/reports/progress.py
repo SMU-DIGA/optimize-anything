@@ -316,7 +316,11 @@ def rounds(lang, homepage, panels, generated, measurements):
           '各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。')}
         <a href="{benchmark}">{t('Final evaluation criteria', '终评标准')} →</a></p>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v60 develop sparse MPS solving in the Release CLI.', 'RSI v24–v60 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>{t('RSI v24–v61 develop sparse MPS solving in the Release CLI.', 'RSI v24–v61 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>RSI v61 · MIPLIB 2017</b> · {t(
+          'Development only. The first 81 models in the fixed roster completed both runs per solver. The 240-model final evaluation is incomplete.',
+          '仅作开发诊断。固定题单前 81 题完成双方各两次运行。240 题全量终评未完成。')}
+        <a href="{report}#round-61">{t('v61 diagnostic notes', 'v61 诊断记录')} →</a></p>
       <p><b>RSI v60 · Netlib LP</b> · {t(
           f'On LPs with repeated structure, v60 can group rows and columns, solve a smaller LP and verify the proof on the original model. With {netlib["wall_seconds"]} seconds per run, it proved {netlib["v60"]["optimal"]}/{netlib["models"]} optimal twice. Standalone HiGHS reported {netlib["highs"]["optimal"]}/{netlib["models"]} numerical optima twice.',
           f'对于结构重复的线性规划，v60 可以合并同类行列，求解缩小后的问题，再回到原模型核验证明。每次限时 {netlib["wall_seconds"]} 秒，v60 两次都证明最优的有 {netlib["v60"]["optimal"]}/{netlib["models"]} 题。独立运行的 HiGHS 两次都报告数值最优的有 {netlib["highs"]["optimal"]}/{netlib["models"]} 题。')}

@@ -215,7 +215,9 @@ class Mps(unittest.TestCase):
         large = self.round_trip(make(8193), '--rsi-trace')
         self.assertEqual(list(large['stages']), ['56'])
         self.assertEqual(large['result']['objective'], '1')
-        self.model.write_bytes(make(100001))
+        extended = self.round_trip(make(100001))
+        self.assertEqual(extended['result']['objective'], '1')
+        self.model.write_bytes(make(393217))
         self.invoke('solve', self.model, reject=True)
 
     def test_empty_lattice_is_an_independent_conclusion(self):

@@ -108,6 +108,10 @@ class Witnesses(unittest.TestCase):
         p = model([1, 0], [None, None], [None, None], [(0, {0: 1}, 0)], [True, False])
         with patch.object(solver, '_relax', return_value=None):
             self.assertEqual(solver.solve(p, monotonic() + 3, {}),
+                             dict(point=['0', '0'], prices=['1']))
+            # A cost on the unconstrained coordinate still allows a point only.
+            p['cost'].reverse()
+            self.assertEqual(solver.solve(p, monotonic() + 3, {}),
                              dict(point=['0', '0'], prices=None))
 
     def test_no_finite_price_or_point(self):

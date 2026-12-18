@@ -53,6 +53,9 @@
       <a href="../benchmarks/feedback/protocol-120.json" download>120 cases JSON ↓</a> ·
       <a href="../benchmarks/feedback/protocol.json" download>Original 38 cases JSON ↓</a></p>
       <p><b>How do the tracks map to public rankings?</b> The MIPLIB track uses the same models as the <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP table</a>, which allows 2 hours on 12 threads. Netlib is outside the <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a> set. 4 OR-Library tracks have no maintained ranking. The other 6 share a library with a ranking under different limits or splits. Counts at 30 s show early progress and are not ranking positions.</p>
+      <h4>RSI v61 · MIPLIB 2017 · Development diagnostics</h4>
+      <p>We stopped after the first 81 models in the fixed roster (81/240). OA and HiGHS each ran twice per model, for 324 runs in total. The final evaluation is incomplete. The latest full MIPLIB results remain those of v57.
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.md">v61 diagnostic notes ↗</a></p>
       <div id="miplib-standard">
       <h4>RSI v57 · MIPLIB 2017 · All 240 models at 30 s</h4>
       <table id="mip-standard" aria-label="MIPLIB results at 10 s and 30 s">
@@ -828,7 +831,7 @@
           <b>46 ↘</b></button><p>Try local branching and fix-and-optimize. Keep improvements only after exact checks. Count how many cross the 1% line in all three runs.</p><small>50v-10 · air05 · app1-1</small></article><article><button class="jump" data-pick="stage-point">Find a first solution reliably
           <b>24 ↘</b></button><p>Refine rounding, constraint repair and the feasibility pump. Track new three-run successes within ten seconds.</p><small>bnatt400 · csched007 · csched008</small></article><article><button class="jump" data-pick="stage-bound">Close the gap on near-optimal solutions
           <b>9 ↘</b></button><p>Try stronger valid inequalities and replayable branching. Require the solver’s own bound gap to fall to 1% or less.</p><small>assign1-5-8 · binkar10_1 · gen-ip002</small></article><article><button class="jump" data-pick="stage-input">Read more models
-          <b>7 ↘</b></button><p>v56 accepts the BOUNDS records in leo1 and leo2. Measure memory on the remaining 64 rejected inputs before lifting limits again.</p><small>qap15 · stocfor3 · hypothyroid-k1</small></article><article><button class="jump" data-pick="stage-lp">Recover more LP optima
+          <b>7 ↘</b></button><p>v56 added support for the BOUNDS records in leo1 and leo2. After the v61 size increase, check memory use and the reason for each remaining rejection.</p><small>qap15 · stocfor3 · hypothyroid-k1</small></article><article><button class="jump" data-pick="stage-lp">Recover more LP optima
           <b>5 ↘</b></button><p>Separate timeouts from reconstruction failures. Profile basis recovery and check exact primal and dual equality.</p><small>dfl001 · maros-r7 · pilot</small></article><article><button class="jump" data-pick="stage-infeasible">Prove infeasibility
           <b>1 ↘</b></button><p>Export a checkable contradiction or a complete branch tree. A timeout never counts as a proof.</p><small>bnatt500</small></article></div></div>
         </details>
@@ -844,12 +847,12 @@
         <details id="scope" class="fold">
           <summary><strong>Coverage</strong><span>Which problems fit the current limits?</span></summary>
           <div class="fold-body">
-      <p>This screen uses current dimensions. Of 186 MIPLIB models within the v56 row and column limits, 176 passed the complete reader. Only LP and MILP were timed against commercial software.</p>
+      <p>Of 240 MIPLIB models, 231 fit the v61 row and column limits. Reading the files also depends on their size, syntax and number of nonzeros. The earlier v56 reader accepted 176 models. Only LP and MILP were timed against commercial software.</p>
       <div class="box"><div class="scroll"><table class="sizes"><thead><tr>
       <th>Catalogue</th><th>At most</th><th>Screen</th></tr></thead>
       <tbody><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/lp.csv">Netlib</a></th>
-          <td><strong>98/98</strong><div class="meter"><i style="width:100.00%"></i></div></td><td>MPS ≤ 100,000 columns and 65,536 rows. File size, nonzeros and parsing unchecked.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/mip.csv">MIPLIB 2017</a></th>
-          <td><strong>186/240</strong><div class="meter"><i style="width:77.50%"></i></div></td><td>MPS ≤ 100,000 columns and 65,536 rows. File size, nonzeros and parsing unchecked.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/convex.csv">Maros–Mészáros</a></th>
+          <td><strong>98/98</strong><div class="meter"><i style="width:100.00%"></i></div></td><td>MPS ≤ 393,216 columns and 393,216 rows. This screen skips the 2,400,000 nonzero limit, file size and parsing.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/mip.csv">MIPLIB 2017</a></th>
+          <td><strong>231/240</strong><div class="meter"><i style="width:96.25%"></i></div></td><td>MPS ≤ 393,216 columns and 393,216 rows. This screen skips the 2,400,000 nonzero limit, file size and parsing.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/convex.csv">Maros–Mészáros</a></th>
           <td><strong>11/137</strong><div class="meter"><i style="width:8.03%"></i></div></td><td>Unique models, ≤ 8 variables and ≤ 64 rows including variable bounds. Equalities may add rows.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/nonconvex.csv">QPLIB</a></th>
           <td><strong>0/102</strong><div class="meter"><i style="width:0.00%"></i></div></td><td>≤ 8 variables and 64 constraints. Finite bounds and term limits unchecked.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/cvrp/instances.csv">CVRPLIB X</a> · <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v23/heldout.csv">XML100</a></th>
           <td><strong>88/154</strong><div class="meter"><i style="width:57.14%"></i></div></td><td>CVRP only, 1–256 customers excluding the depot. X plus the XML100 sample.</td></tr><tr><th><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-validation/bbob.csv">BBOB</a></th>

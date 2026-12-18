@@ -61,6 +61,8 @@ Rankings outside the standard include Mittelmann's LPfeas and network LP, MILP f
 
 ## Full MIPLIB comparison
 
+**[v61 development diagnostics](../../rsi-v61/README.md)** · Collection stopped after the first 81/240 models and 324 trials. The final evaluation is incomplete. The full v57 results remain in effect.
+
 **30 seconds · the v57 search** · All 240 MIPLIB 2017 Benchmark v2 models, run with `--time-limit 30`. OA found feasible points twice on **112** models and proved **14** optima. Standalone HiGHS reached **165** and **37** in the same run. All 352 OA certificates passed replay from the original files.
 
 | Holds in both attempts, of 240 | OA 10 s | OA 30 s | HiGHS 10 s | HiGHS 30 s |

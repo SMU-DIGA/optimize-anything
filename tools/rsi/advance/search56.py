@@ -105,7 +105,7 @@ def _cover(p, end, stats):
     return proof, check.report(p, proof)
 
 
-def solve(p, end, stats, hybrid, hybrid_result):
+def solve(p, end, stats, hybrid, hybrid_result, *, initial=None):
     """Fall back to the existing portfolio on ordinary matrices."""
     big = expanded(p)
     if not any(p['integer']) and p['rows'] and monotonic() < end:
@@ -125,11 +125,43 @@ def solve(p, end, stats, hybrid, hybrid_result):
                 if not hybrid or result[1]['absolute_gap'] == '0':
                     return result
                 return _hybrid(p, result[0], end, hybrid_result)
+    seed = None
+    if any(p['integer']) and monotonic() + 0.1 < end:
+        from advance import construct61, start61
+        with suppress(ValueError, RuntimeError, ArithmeticError):
+            info = {}
+            seed = construct61.point(p, min(end, monotonic()+0.55/clock.SCALE), info)
+            if seed is not None and 'pattern_prices' in info:
+                cert = dict(kind='pattern_prices', weights=info['pattern_prices'])
+                proof = dict(point=list(map(str, seed)), prices=None, cuts=cert)
+                checked = check.report(p, proof)
+                if checked['absolute_gap'] == '0':
+                    stats.update(ran=True, method='pattern_prices')
+                    return proof, checked
+        if not all(p['integer']):
+            from advance import blocks61
+            for method, propose, budget in (
+                ('difference_constraints', start61.differences, 1.0),
+                ('repeated_blocks', blocks61.propose, 1.8),
+            ):
+                if monotonic()+0.1 >= end:
+                    break
+                with suppress(ValueError, RuntimeError, ArithmeticError, ImportError):
+                    pair = propose(p, min(end, monotonic()+budget))
+                    if pair is not None:
+                        point, prices = pair
+                        proof = dict(point=list(map(str, point)), prices=list(map(str, prices)))
+                        checked = check.report(p, proof)
+                        if checked['absolute_gap'] == '0':
+                            stats.update(ran=True, method=method)
+                            return proof, checked
     if not big:
+        if seed is not None and initial is not None:
+            initial.append(seed)
         return
     from advance import sparse56
     stats.update(method='sparse_lp')
-    proof = sparse56.solve(p, end - (2.0 if hybrid else 0), stats)
+    proof = sparse56.solve(p, end - (2.0 if hybrid else 0), stats, seed=seed)
     if hybrid and any(p['integer']):
         return _hybrid(p, proof, end, hybrid_result)
     return proof, None

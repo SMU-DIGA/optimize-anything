@@ -1,0 +1,37 @@
+{
+  "acceptance": "Strictly increase both the number of models with a feasible point in both runs and the number with a finite bound in both runs. Retain every previously proved optimum and infeasibility. Require independent replay of both journals and report all endpoint regressions.",
+  "baseline": "miplib-v57-30s",
+  "baseline_binary_sha256": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+  "candidate": {
+    "binary_sha256": "bf69a940ed728eeff97905da28f95db1fba5112fa379dcadfb53d775a3d05343",
+    "cli_flags": [],
+    "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+    "highs": "1.10.0",
+    "machine": "arm64",
+    "numpy": "2.2.6",
+    "python": "3.10.10",
+    "queues": 2,
+    "repeats": 2,
+    "schema": "oa-final-mps-2",
+    "system": "Darwin",
+    "threads": 1,
+    "tier": "standard",
+    "wall_seconds": 30,
+    "worker_sha256": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711"
+  },
+  "exposure": "Public regression study. Development used the archived v57 outcomes, the 64 unavailable inputs and structural diagnostics on unresolved models, including packing, switch, implication and repeated block examples. No holdout claim.",
+  "metrics": [
+    "optimal",
+    "feasible",
+    "bounded",
+    "within_1pct",
+    "infeasible",
+    "unresolved",
+    "near_reference",
+    "reference_10pct"
+  ],
+  "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+  "protocol": "rsi-final-3",
+  "track": "milp",
+  "version": "v61"
+}

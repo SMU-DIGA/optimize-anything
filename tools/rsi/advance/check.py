@@ -13,13 +13,13 @@ from milp.verify import decode, require
 SCHEMA = 'oa-mps-1'
 PROOF_LIMIT = 24 * 1024**2
 MODEL_LIMIT = 64 * 1024**2
-LIMITS = (100_000, 65_536, 1_200_000)
+LIMITS = (393_216, 393_216, 2_400_000)
 
 
-def read(raw):
+def read(raw, *, limits=LIMITS):
     require(0 < len(raw) <= MODEL_LIMIT, 'Expected an uncompressed MPS of at most 64 MiB')
     try:
-        return model.parse(raw, limits=LIMITS)
+        return model.parse(raw, limits=limits)
     except model.SizeLimit:
         raise
     except ValueError:
@@ -32,7 +32,7 @@ def read(raw):
         fixed = original(raw)
         if fixed == raw:
             raise
-        p = model.parse(fixed, limits=LIMITS)
+        p = model.parse(fixed, limits=limits)
         require(not any(p['integer']), 'Ambiguous fixed-width integer model')
         return p
 

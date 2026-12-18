@@ -24,7 +24,8 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
             stages[str(stage)] = (round(monotonic() - start, 6), proof)
     from advance import search56
     sparse_stats = dict(ran=False)
-    special = search56.solve(p, end, sparse_stats, hybrid, hybrid_result)
+    initial = []
+    special = search56.solve(p, end, sparse_stats, hybrid, hybrid_result, initial=initial)
     system = root_conflict = None
     if discrete and special is None:
         from advance import search40, support40
@@ -81,7 +82,10 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     checked = None
     if special is not None:
         proof, checked = special
-        if sparse_stats.get('method') == 'equitable_partition':
+        if (sparse_stats.get('method') in ('pattern_prices', 'difference_constraints', 'repeated_blocks')
+                or 'single_price' in sparse_stats or 'construction' in sparse_stats):
+            record(61, proof)
+        elif sparse_stats.get('method') == 'equitable_partition':
             record(60, proof)
         else:
             record(59 if 'recovery' in sparse_stats else 57 if 'projection' in sparse_stats else 56, proof)
@@ -134,6 +138,9 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
                 point = candidate
                 return value
 
+        for seed in initial:
+            if offer(seed) is not None:
+                record(61, proof)
         closed = False
 
         def strengthen(cert):
@@ -327,8 +334,13 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     else:
         status = dict(accepted=False, claim='no_claim', kernel_formally_verified=False)
         bundle = None
-    proposal = ('highs_mip' if hybrid_result['ran'] else 'supported_matching'
-                if sparse_stats.get('method') == 'supported_matching' else 'continuous_lp')
+    proposal = 'continuous_lp'
+    if hybrid_result['ran']:
+        proposal = 'highs_mip'
+    elif sparse_stats.get('method') in ('supported_matching', 'difference_constraints'):
+        proposal = sparse_stats['method']
+    elif sparse_stats.get('construction') == 'implications' and not sparse_stats.get('lp_calls'):
+        proposal = 'implications'
     answer = dict(result=dict(status=status['claim'], algorithm='sparse_mps',
                               proposal=proposal,
                               **{k:v for k,v in status.items() if k not in ('accepted','claim')}),

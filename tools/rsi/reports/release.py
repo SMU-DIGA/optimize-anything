@@ -969,6 +969,11 @@ def overview(t, report):
         detail = t(f'Full track · 2 × {lp["wall_seconds"]} s · {open_count} unresolved',
                    f'全量终评 · 每次 {lp["wall_seconds"]} 秒 · {open_count} 题未终结')
         rows.append(_mps_row(t, report, lp['baseline'], latest, title, lp, 'optimal', detail))
+    rows.append(f'''<a class="oa-row oa-proof" data-round="61" href="{report}#round-61">
+        <span class="oa-version">v61</span><span><b>{t('Integer packing and sparse MILP', '整数装箱与稀疏混合整数规划')}</b>
+        <small>{t('Development only · Full MIPLIB evaluation incomplete', '仅作开发诊断 · MIPLIB 全量终评未完成')}</small></span>
+        <span aria-hidden="true">—</span><strong aria-hidden="true">—</strong>
+        <span class="oa-cost" aria-hidden="true">—</span><span aria-hidden="true">↗</span></a>''')
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -1336,5 +1341,11 @@ def evidence(lang):
       {_projection_evidence(t)}
       {_netlib_evidence(t)}
       {_equitable_evidence(t)}
+      <h3 id="round-61">v61 · {t('Packing and repeated capacities', '装箱与重复容量约束')}</h3>
+      <p>{t('Development only. We stopped after 81/240 MIPLIB models in roster order. Each solver had two 30-second runs per model. The 324 trials include failures and timeouts. The final evaluation is incomplete. v57 remains the latest complete comparison.',
+            '仅作开发诊断。按固定题单顺序完成 MIPLIB 的 81/240 题后停止。每题每个求解器运行两次，每次限时 30 秒。324 次运行保留所有失败与超时。全量终评未完成，最近一次完整对照仍为 v57。')}</p>
+      <p>{t('v61 supports larger sparse matrices and builds candidates from binary implications, time differences and repeated blocks. A new packing bound checks the price of every legal load on the original model.',
+            'v61 支持更大的稀疏矩阵，利用二元变量间的蕴含关系、时间差与重复区块构造方案。新的装箱下界证明会逐项核对原模型中每种合法装法的总价。')}
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/{t('README.md', 'README.zh-CN.md')}">{t('Development evidence', '开发记录与复验')} ↗</a></p>
       <p>{downloads(t, '')}</p>
     </section>'''

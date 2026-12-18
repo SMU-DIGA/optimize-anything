@@ -648,8 +648,8 @@ def stages(lang):
                   t('Check exact dual recovery and integer rounding. Require matching bounds in every run.',
                     '检查对偶恢复和整数舍入，要求每次上下界精确相等。')),
         'input': (t('Read more models', '让更多题能读入'),
-                  t('v56 accepts the BOUNDS records in leo1 and leo2. Measure memory on the remaining 64 rejected inputs before lifting limits again.',
-                    'v56 已支持 leo1 和 leo2 的变量界写法。再调上限前，先测量剩余 64 道超限题的内存需求。')),
+                  t('v56 added support for the BOUNDS records in leo1 and leo2. After the v61 size increase, check memory use and the reason for each remaining rejection.',
+                    'v56 已支持 leo1 和 leo2 的变量界写法。v61 放宽规模上限后，逐题检查内存用量和仍被拒绝的原因。')),
         'lp': (t('Recover more LP optima', '提高 LP 最优证书恢复率'),
                t('Separate timeouts from reconstruction failures. Profile basis recovery and check exact primal and dual equality.',
                  '分开追踪超时和重建失败。测量基恢复耗时，并复验原始、对偶目标精确相等。')),
@@ -707,7 +707,7 @@ def families(lang, data, inline=False):
     t = gap_chart.words(lang)
     scope = []
     screens = gap_families.scope(current=True)
-    screen = screens['mip']['done']
+    screen, total = screens['mip']['done'], screens['mip']['total']
     admitted = json.loads((DATA.parent/'rsi-v56/summary.json').read_bytes())['reader']['v56']['read']
     for key, s in screens.items():
         value = t('No CLI', '无 CLI') if s['done'] is None else f'{s["done"]}/{s["total"]}'
@@ -725,8 +725,8 @@ def families(lang, data, inline=False):
             <small>{item["status"][lang]}</small><ul>{metrics}</ul><p>{item["gap"][lang]}</p><p>{item["action"][lang]}</p>
             <small>{links}</small></details>''')
     coverage = f'''
-      <p>{t(f'This screen uses current dimensions. Of {screen} MIPLIB models within the v56 row and column limits, {admitted} passed the complete reader. Only LP and MILP were timed against commercial software.',
-            f'表中只按当前行列等规模上限筛查。{screen} 道符合 v56 行列上限的 MIPLIB 题中，{admitted} 道通过了完整读入。只有 LP 和 MILP 做过本页的商业求解器同题计时。')}</p>
+      <p>{t(f'Of {total} MIPLIB models, {screen} fit the v61 row and column limits. Reading the files also depends on their size, syntax and number of nonzeros. The earlier v56 reader accepted {admitted} models. Only LP and MILP were timed against commercial software.',
+            f'MIPLIB 共 {total} 题，{screen} 题符合 v61 的行列上限。能否读入还取决于文件大小、语法和非零项数。早期的 v56 实际读入 {admitted} 题。只有 LP 和 MILP 做过本页的商业求解器同题计时。')}</p>
       <div class="box"><div class="scroll"><table class="sizes"><thead><tr>
       <th>{t('Catalogue', '题库')}</th><th>{t('At most','最多符合')}</th><th>{t('Screen', '筛查条件')}</th></tr></thead>
       <tbody>{''.join(scope)}</tbody></table></div>
