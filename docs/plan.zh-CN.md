@@ -122,7 +122,7 @@
 
 **[RSI 全量终评标准](benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。早期抽样结果只用于开发诊断。
 
-按当前 30 秒终评协议，v57 CLI 在 [Netlib 全部 98 题](benchmarks/final/netlib-v57-30s.json)中证明 91 题最优。在 [MIPLIB 全部 240 题](benchmarks/final/miplib-v57-30s.json)中，112 题有经核验的可行解，14 题证明最优，2 题证明不可行。其余十个赛道尚待全量评测。
+按当前 30 秒终评协议，[v59](rsi-v59/README.zh-CN.md) 在 [Netlib 全部 98 题](benchmarks/final/netlib-v59-30s.json)上均交付可行解和下界，93 题证明最优，96 题可证差距不超过 1%。[MIPLIB 全部 240 题](benchmarks/final/miplib-v57-30s.json)的最近一次全量结果来自 v57，112 题有经核验的可行解，14 题证明最优，2 题证明不可行。其余十个赛道尚待全量评测。
 
 ### 历史实验与当时的预算
 
@@ -406,7 +406,7 @@ RSI 只会朝评测量得出来的方向改进，所以评测就是它的反馈�
 ### 第三阶段 · 在相同预算下扩大可解规模
 
 - [x] **建立公开题库。** [四套公开清单](benchmarks/README.zh-CN.md)记录使用历史、输入哈希、全部超限题和 444 次归档运行。自生成题单独用于诊断和规模测试。
-- [x] **冻结全量题库并完成两个线性赛道。** [终评协议](benchmarks/final/README.zh-CN.md)覆盖 12 个赛道。30 秒实测已覆盖 [Netlib 全部 98 题](benchmarks/final/netlib-v57-30s.csv)和 [MIPLIB 全部 240 题](benchmarks/final/miplib-v57-30s.csv)。[早期对照](peers/README.zh-CN.md)只覆盖较小的题组。
+- [x] **冻结全量题库并完成两个线性赛道。** [终评协议](benchmarks/final/README.zh-CN.md)覆盖 12 个赛道。30 秒实测已覆盖 [Netlib 全部 98 题](benchmarks/final/netlib-v59-30s.csv)和 [MIPLIB 全部 240 题](benchmarks/final/miplib-v57-30s.csv)。[早期对照](peers/README.zh-CN.md)只覆盖较小的题组。
 - [ ] **每次终评跑完受影响的全部赛道。** 冻结二进制、预算与独立核验器。保留不支持、超时、出错和退步的记录。汇报整体提升还要跑完其余十个赛道。分别记录首次可行、证明差距在 1% 以内、证明最优及独立核验通过的时刻。
 - [ ] **按规模诊断失败。** 在多档时限下分组比较内存峰值与解质量。对缺解和界过弱的问题，定位到具体阶段和约束结构。
 - [ ] **单独检验泛化。** 调参前按应用与来源预留未见题。已用题作为回归集，留出题结果与全量对照分开报告。

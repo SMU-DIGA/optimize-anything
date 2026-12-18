@@ -247,8 +247,8 @@ def render(lang, rounds, comparison, upcoming, dashboard):
               '六类问题、十个维度的记分卡，以及各档时限内证明最优的公开题数。')),
         'rounds': subpage(
             'rounds', t('RSI log', 'RSI 日志'), t(f'{latest} rounds of recursive self-improvement', f'{latest} 轮递归自我改进实验'),
-            t(f'Each round changed an algorithm, tested it against the previous version and recorded what passed or failed. The <a href="{report}">full report</a> has the data behind every row.',
-              f'每一轮改了什么算法、和上一版怎样对照、通过还是未通过，都记在这里。逐行数据见<a href="{report}">完整报告</a>。'),
+            t(f'Follow the algorithm changes, the baseline for each comparison and which evaluations remain open. The <a href="{report}">full report</a> gives the evidence for each round.',
+              f'这里记录每一轮改了什么算法、用哪一版作对照，哪些评测还没完成。逐轮证据见<a href="{report}">完整报告</a>。'),
             f'''<div class="progress-story">
     {rounds}
   </div>''',

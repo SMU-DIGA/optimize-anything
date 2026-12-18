@@ -4,6 +4,8 @@
 
 **[RSI development set](feedback/README.md)** · Check three sizes across 12 areas. Compare CLI builds on 90 cases and research methods on 30 more. The original 38 cases remain available for quick checks.
 
+**[RSI v59 · Linear programming](../rsi-v59/README.md)** · All 98 Netlib models had verified plans and bounds in both runs. At 30 seconds, exact optima rose from 91 in v57 to 93 and 96 models had a certified gap at most 1%. The count proved twice within one second fell from 83 to 78.
+
 **[RSI final evaluation](final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.
 
 We use public benchmarks to test whether an improvement transfers to unfamiliar models. This review covers linear and mixed-integer programming, convex quadratic programming and continuous nonconvex quadratic optimization. We report coverage, solution quality and proof strength for each family separately.

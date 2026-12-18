@@ -81,7 +81,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
     checked = None
     if special is not None:
         proof, checked = special
-        record(57 if 'projection' in sparse_stats else 56, proof)
+        record(59 if 'recovery' in sparse_stats else 57 if 'projection' in sparse_stats else 56, proof)
     elif early and (early is core or adaptive53.closed(p, early)):
         proof = early
         if early is not core:
@@ -89,8 +89,7 @@ def solve(raw, start, hybrid=False, trace=False, joint=False, tree=False, adapti
         adaptive_result['early_exit'] = True
     elif not discrete:
         from advance import lp
-        proof = lp.solve(p, end, 25, record)
-        record(25, proof)
+        proof = lp.solve(p, end, 59, record)
     elif root_conflict is not None:
         proof = dict(contradiction=root_conflict)
         record(40, proof)

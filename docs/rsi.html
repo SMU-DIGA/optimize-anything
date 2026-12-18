@@ -660,7 +660,9 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <p><b>开发实验</b> · 各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/README.zh-CN.md">终评标准 →</a></p>
       <p>递归自我改进（RSI）由 AI 提出算法改动。每轮与同类问题的上一版对照，独立核验结果。图表展示各轮实验成绩。</p>
-      <p><b>RSI v24–v57 研究了命令行 Release 构建中的稀疏 MPS 求解。</b></p>
+      <p><b>RSI v24–v59 研究了命令行 Release 构建中的稀疏 MPS 求解。</b></p>
+      <p><b>RSI v59 · Netlib LP</b> · 每次限时 30 秒，v59 两次都证明最优的有 93/98 题。相同时限下，v57 归档记录为 91 题。v58 研究混合整数规划，暂无终评成绩。
+        <a href="#round-59">v59 完整结果与证明 →</a></p>
       <p><b>混合整数规划全量终评 · MIPLIB 2017</b> · 两版 CLI 都用默认参数跑完 240 题，每次限时 10 秒。两次都找到可行解且通过精确复验的题数，v56 打包复测为 95 题，v57 为 104 题。与 v57 同轮的 HiGHS 在 124 题上两次都报告了数值可行解。
         <a href="#round-57">v57 完整结果与下界 →</a></p>
       <p><b>此前开发诊断 · v55</b> ·
@@ -1098,6 +1100,21 @@ main.wrap .progress-story>section:first-child {padding-top:0}
           <span aria-hidden="true"><i style="width:43.333%"></i></span></span>
         <strong>+9</strong>
         <span class="oa-cost">124 / 240<small>数值可行解</small></span>
+        <span aria-hidden="true">↗</span></a><a class="oa-row oa-proof" data-round="58" href="#round-58">
+        <span class="oa-version">v58</span><span><b>混合整数规划的随机舍入</b>
+        <small>仅作开发诊断 · MIPLIB 全量终评未完成</small></span>
+        <span aria-hidden="true">—</span><strong aria-hidden="true">—</strong>
+        <span class="oa-cost" aria-hidden="true">—</span><span aria-hidden="true">↗</span></a><div class="oa-row oa-proof oa-labels">
+        <h3>Netlib 线性规划 · 两次均最优
+        <small class="oa-compact-note">v57 → v59 · 增量 · HiGHS</small></h3>
+        <span>v57 → v59</span><span>增量</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="59" href="#round-59">
+        <span class="oa-version">v59</span><span><b>从单纯形基重建精确解</b>
+        <small>全量终评 · 每次 30 秒 · 5 题未终结</small></span>
+        <span class="oa-bar">91 → 93 / 98
+          <span aria-hidden="true"><i style="width:94.898%"></i></span></span>
+        <strong>+2</strong>
+        <span class="oa-cost">96 / 98<small>数值最优</small></span>
         <span aria-hidden="true">↗</span></a><p class="oa-foot">改善题数按各轮目标分别统计。v32 和 v35 分别以 v30 和 v34 的复测为基线。混合模式复测不另计轮次。新增的 31 题单独计分。 <br><b>v31</b> · <a href="rsi-v31/summary.json">汇总 (JSON)</a> · <a href="rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">汇总 (JSON)</a> · <a href="rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">汇总 (JSON)</a> · <a href="rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="rsi-v39/summary.json">汇总 (JSON)</a> · <a href="rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v40/ablation.csv">传播对照 (CSV)</a><br><b>v41</b> · <a href="rsi-v41/transfer.json">汇总 (JSON)</a> · <a href="rsi-v41/transfer.csv">逐题结果 (CSV)</a> · <a href="rsi-v41/transfer-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v41/regression.json">旧题汇总 (JSON)</a> · <a href="rsi-v41/regression.csv">旧题复测 (CSV)</a> · <a href="rsi-v41/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v41/ablation.csv">组件对照 (CSV)</a><br><b>v42</b> · <a href="rsi-v42/transfer.json">汇总 (JSON)</a> · <a href="rsi-v42/transfer.csv">逐题结果 (CSV)</a> · <a href="rsi-v42/transfer-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v42/public.json">MIPLIB 汇总 (JSON)</a> · <a href="rsi-v42/public.csv">MIPLIB 下界 (CSV)</a> · <a href="rsi-v42/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v42/ablation.csv">组件对照 (CSV)</a> · <a href="rsi-v42/starts.json">多起点汇总 (JSON)</a> · <a href="rsi-v42/starts.csv">起点对照 (CSV)</a> · <a href="rsi-v42/cli.json">CLI 汇总 (JSON)</a> · <a href="rsi-v42/cli.csv">CLI 复测 (CSV)</a><br><b>v43</b> · <a href="rsi-v43/external.json">汇总 (JSON)</a> · <a href="rsi-v43/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v43/external-protocol.json">实验协议 (JSON)</a><br><b>v53</b> · <a href="rsi-v53/external.json">汇总 (JSON)</a> · <a href="rsi-v53/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v53/external-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v53/rounds.json">逐轮树搜索诊断 (JSON)</a> · <a href="rsi-v53/pricing.json">定价对照 (JSON)</a> · <a href="rsi-v53/package.json">打包版复测 (JSON)</a><br><b>v54</b> · <a href="rsi-v54/external.json">汇总 (JSON)</a> · <a href="rsi-v54/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v54/external-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v54/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v54/ablation.csv">组件对照 (CSV)</a> · <a href="rsi-v54/core.mps">示例 (MPS)</a><br><b>v55</b> · <a href="rsi-v55/external.json">汇总 (JSON)</a> · <a href="rsi-v55/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v55/external-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v55/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v55/ablation.csv">旧题对照 (CSV)</a> · <a href="rsi-v55/ablation-counts.csv">剪枝计数 (CSV)</a> · <a href="rsi-v55/batch.mps">示例 (MPS)</a> · <a href="rsi-v55/reserve.csv">时限复测 (CSV)</a> · <a href="rsi-v55/stress.csv">250 变量对照 (CSV)</a><br><b>v56</b> · <a href="rsi-v56/cover.mps">精确覆盖示例 (MPS)</a><br><b>v57</b> · <a href="rsi-v57/ring.mps">匹配示例 (MPS)</a> · <a href="rsi-v57/summary.json">逐题变化 (JSON)</a> · <a href="rsi-v57/transfer.json">投影算法诊断 (JSON)</a></p>
     </section>
     <section id="gap" aria-labelledby="gap-title">
@@ -1311,7 +1328,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <p>测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。</p>
       <ol>
         <li><b>整数规划</b><span>逐题分析 v57 在 MIPLIB 2017 上未判定的 224 题，区分输入规模受限、缺少可行解和下界过弱。在全部 240 题上与 HiGHS 复测，并在相同时限下加入 COPT 对照。</span></li>
-        <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 86 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
+        <li><b>线性规划</b><span>在相同时限下测试更大的公开 LP，保住现有 93 份 Netlib 最优证明，分别报告求解和复验耗时。</span></li>
         <li><b>非凸优化</b><span>168 道多项式题全部达到参考值，但只有 91 题证明了最优。下一步收紧 42 道耦合问题的全局下界。</span></li>
         <li><b>组合优化</b><span>用新题在相同时限下与 PyVRP 比较车辆路径。保留 154 道 CVRPLIB 题和 40 道 TSPLIB 题做回归，另测超过 150 个城市的旅行商题。</span></li>
         <li><b>凸优化</b><span>突破 8 个变量的限制，在更大的公开二次规划题上核验最优性证书。</span></li>
@@ -1328,7 +1345,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <section class="v5-result" id="mps-release">
       <h2>Release 命令行中的稀疏 MPS 求解</h2>
       <p>MPS 模式需要 Python 与 HiGHS 1.10.0。默认搜索用 HiGHS 求连续松弛。只有指定 <code>--hybrid</code> 才启用 HiGHS 整数搜索。所有解和界都须在原始模型上通过精确核验。</p>
-      <p>完整 CLI 对照每次单线程冷启动，10 秒时限包括读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标。早期 MIPLIB 回归组要求三次达标，从 v56 起的全量终评要求两次。质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。</p>
+      <p>下列 CLI 对照截至 v57 每次限时 10 秒，v59 每次限时 30 秒。单线程计时包括冷启动、读取、搜索、内部核验和导出。外部复验另计。线性规划、v40 至 v42 三组合成题和两组 OR-Library 公开题需两次达标。早期 MIPLIB 回归组要求三次达标，从 v56 起的全量终评要求两次。质量按最差一次核验成本计。在 38 题的回归组中，只有 36 道有参考值的题参与 1% 比较。</p>
       <p>v38 在 38 道已知题和 31 道新增题上共运行 414 次，其中 24 次拒绝读取输入，0 次超时，全部计入统计。两种模式各有三个并行队列。线性规划沿用 v25 成绩。</p>
       <h3 id="round-24">v24 · 稀疏线性规划证书</h3>
           <p>先拟合有理数解和价格，必要时用单纯形基精确还原。目标是证明 75 题最优。</p><p><strong>通过</strong> · 83/93 题证明最优 · 78 题改善</p><h3 id="round-25">v25 · 整数行消元</h3>
@@ -1484,6 +1501,22 @@ main.wrap .progress-story>section:first-child {padding-top:0}
          <a href="rsi-v57/ring.mps">匹配示例 ↓</a> ·
          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/proofs/OptimizeProofs/Project57.lean">Lean ↗</a> ·
          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v57/README.zh-CN.md">实验与复现 ↗</a></p>
+      <h3 id="round-58">v58 · 混合整数规划的随机舍入</h3>
+      <p><strong>仅作开发诊断</strong> · 时限放宽后，v58 用剩余时间从根节点松弛解出发，多次随机舍入整数变量，寻找可行解。MIPLIB 全量终评尚未完成。
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.zh-CN.md">开发题集 ↗</a></p>
+      <h3 id="round-59">v59 · Netlib 线性规划的精确最优证明</h3>
+      <p>与相同时限下的 v57 归档结果相比，v59 新增 2 道最优证明，失去 0 道。每个求解器每题单线程冷启动两次，两次都达标才计入。</p>
+      <div class="table-wrap"><table id="v59-comparison">
+        <thead><tr><th scope="col">Netlib LP · 2 × 30 秒</th>
+        <th scope="col">v57</th><th scope="col">v59</th><th scope="col">HiGHS</th></tr></thead>
+        <tbody><tr><th scope="row">找到可行解</th><td>91/98</td><td>98/98</td><td>96/98</td></tr><tr><th scope="row">得到有限下界</th><td>92/98</td><td>98/98</td><td>96/98</td></tr><tr><th scope="row">上下界差距 ≤ 1%</th><td>91/98</td><td>96/98</td><td>96/98</td></tr><tr><th scope="row">最优</th><td>91/98</td><td>93/98</td><td>96/98</td></tr><tr><th scope="row">不可行</th><td>0/98</td><td>0/98</td><td>0/98</td></tr><tr><th scope="row">未判定</th><td>7/98</td><td>5/98</td><td>2/98</td></tr></tbody>
+      </table></div>
+      <p>对于大型稀疏线性规划，v59 尝试从 HiGHS 返回的单纯形基重建精确解。数值误差导致轻微越界时，可调整尺度后重试。如果仍无法证明最优，OA 分别核验可行点与下界。</p>
+      <p>导出的证书逐份在原模型上复验。HiGHS 一列为与 v59 同轮独立运行的数值结果。</p>
+      <p><a href="benchmarks/final/netlib-v59-30s.csv">逐题结果 CSV ↓</a> ·
+         <a href="benchmarks/final/netlib-v59-30s.json">汇总 JSON ↓</a> ·
+         <a href="benchmarks/final/netlib-v57-30s.csv">基线 v57 CSV ↓</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v59/README.zh-CN.md">算法与复现 ↗</a></p>
       <p><br><b>v31</b> · <a href="rsi-v31/summary.json">汇总 (JSON)</a> · <a href="rsi-v31/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v31/protocol.json">实验协议 (JSON)</a><br><b>v34</b> · <a href="rsi-v34/summary.json">汇总 (JSON)</a> · <a href="rsi-v34/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v34/protocol.json">实验协议 (JSON)</a><br><b>v38</b> · <a href="rsi-v38/summary.json">汇总 (JSON)</a> · <a href="rsi-v38/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v38/protocol.json">实验协议 (JSON)</a> · <a href="rsi-v38/expanded.csv">新增模型 (CSV)</a><br><b>v39</b> · <a href="rsi-v39/summary.json">汇总 (JSON)</a> · <a href="rsi-v39/results.csv">逐题结果 (CSV)</a> · <a href="rsi-v39/protocol.json">实验协议 (JSON)</a><br><b>v40</b> · <a href="rsi-v40/transfer.json">汇总 (JSON)</a> · <a href="rsi-v40/transfer.csv">逐题结果 (CSV)</a> · <a href="rsi-v40/transfer-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v40/strength.json">单行穷举 (JSON)</a> · <a href="rsi-v40/regression.json">旧题汇总 (JSON)</a> · <a href="rsi-v40/regression.csv">旧题复测 (CSV)</a> · <a href="rsi-v40/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v40/ablation.csv">传播对照 (CSV)</a><br><b>v41</b> · <a href="rsi-v41/transfer.json">汇总 (JSON)</a> · <a href="rsi-v41/transfer.csv">逐题结果 (CSV)</a> · <a href="rsi-v41/transfer-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v41/regression.json">旧题汇总 (JSON)</a> · <a href="rsi-v41/regression.csv">旧题复测 (CSV)</a> · <a href="rsi-v41/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v41/ablation.csv">组件对照 (CSV)</a><br><b>v42</b> · <a href="rsi-v42/transfer.json">汇总 (JSON)</a> · <a href="rsi-v42/transfer.csv">逐题结果 (CSV)</a> · <a href="rsi-v42/transfer-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v42/public.json">MIPLIB 汇总 (JSON)</a> · <a href="rsi-v42/public.csv">MIPLIB 下界 (CSV)</a> · <a href="rsi-v42/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v42/ablation.csv">组件对照 (CSV)</a> · <a href="rsi-v42/starts.json">多起点汇总 (JSON)</a> · <a href="rsi-v42/starts.csv">起点对照 (CSV)</a> · <a href="rsi-v42/cli.json">CLI 汇总 (JSON)</a> · <a href="rsi-v42/cli.csv">CLI 复测 (CSV)</a><br><b>v43</b> · <a href="rsi-v43/external.json">汇总 (JSON)</a> · <a href="rsi-v43/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v43/external-protocol.json">实验协议 (JSON)</a><br><b>v53</b> · <a href="rsi-v53/external.json">汇总 (JSON)</a> · <a href="rsi-v53/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v53/external-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v53/rounds.json">逐轮树搜索诊断 (JSON)</a> · <a href="rsi-v53/pricing.json">定价对照 (JSON)</a> · <a href="rsi-v53/package.json">打包版复测 (JSON)</a><br><b>v54</b> · <a href="rsi-v54/external.json">汇总 (JSON)</a> · <a href="rsi-v54/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v54/external-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v54/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v54/ablation.csv">组件对照 (CSV)</a> · <a href="rsi-v54/core.mps">示例 (MPS)</a><br><b>v55</b> · <a href="rsi-v55/external.json">汇总 (JSON)</a> · <a href="rsi-v55/external.csv">逐题结果 (CSV)</a> · <a href="rsi-v55/external-protocol.json">实验协议 (JSON)</a> · <a href="rsi-v55/ablation.json">消融汇总 (JSON)</a> · <a href="rsi-v55/ablation.csv">旧题对照 (CSV)</a> · <a href="rsi-v55/ablation-counts.csv">剪枝计数 (CSV)</a> · <a href="rsi-v55/batch.mps">示例 (MPS)</a> · <a href="rsi-v55/reserve.csv">时限复测 (CSV)</a> · <a href="rsi-v55/stress.csv">250 变量对照 (CSV)</a><br><b>v56</b> · <a href="rsi-v56/cover.mps">精确覆盖示例 (MPS)</a><br><b>v57</b> · <a href="rsi-v57/ring.mps">匹配示例 (MPS)</a> · <a href="rsi-v57/summary.json">逐题变化 (JSON)</a> · <a href="rsi-v57/transfer.json">投影算法诊断 (JSON)</a></p>
     </section>
     </details>

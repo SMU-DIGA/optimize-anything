@@ -31,6 +31,7 @@ MIPLIB_ARCHIVES = {
 }
 # Complete runs at the standard limit, by published name: track and archive digest.
 STANDARD = {
+    'netlib-v59-30s': ('lp', '23f9d3e5f8b007bde393103d6f0d6c9e3f927376cc9d5d0123b76542f6e4519b'),
     'netlib-v57-30s': ('lp', '0fd357ae71544e02aa483eabac9f7b30e9b51cc7cf3dd495af1123e6f84b52f7'),
     'miplib-v57-30s': ('milp', '3b9a2186d29f4b3a1f13488110943a230607be8ef558499aca7525d743c6a616'),
 }
@@ -301,7 +302,8 @@ def check_archive():
                 and stem.with_suffix('.csv').read_bytes()==table, 'Stale MIPLIB report ' + version)
     for name,(track,sha) in STANDARD.items():
         details, table = report(track, c.PUBLIC/(name+'.jsonl.xz'), replay=False)
-        require(details['meta']['tier']=='standard' and details['meta']['cli_flags']==[]
+        require(details['archive_sha256']==sha and details['meta']['tier']=='standard'
+                and details['meta']['cli_flags']==[]
                 and not details['review_required']
                 and (c.PUBLIC/(name+'.json')).read_bytes()==c.formatted(details)
                 and (c.PUBLIC/(name+'.csv')).read_bytes()==table, 'Stale report ' + name)

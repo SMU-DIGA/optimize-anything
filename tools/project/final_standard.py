@@ -8,16 +8,18 @@ import json
 from .gap_chart import words
 if __package__.startswith('tools.'):
     from ..benchmarks import final_catalog
+    from ..rsi.reports import release
 else:
     from benchmarks import final_catalog
+    from rsi.reports import release
 
+REPORT = final_catalog.PUBLIC / 'netlib-v59-30s.json'
 ASSETS = tuple('final/' + name for name in (
     *(k + '.csv' for k in final_catalog.PINS), 'protocol.json',
-    *(f'{name}.{ext}' for name in ('netlib', 'netlib-v57-30s', 'miplib-v57-30s',
+    *(f'{name}.{ext}' for name in ('netlib', 'netlib-v57-30s', REPORT.stem, 'miplib-v57-30s',
                                    *(f'miplib-v{v}' for v in ('55', '56', '56-package', '57')))
       for ext in ('csv','json'))))
 BASE = '../benchmarks/final/'  # Both project and comparison pages live one level below docs.
-REPORT = final_catalog.PUBLIC / 'netlib-v57-30s.json'
 QUICK = final_catalog.PUBLIC / 'netlib.json'
 FEEDBACK = 'feedback/protocol.json'
 FEEDBACK_V2 = 'feedback/protocol-120.json'
@@ -125,7 +127,8 @@ def roster(t, protocol):
             <a href="{BASE}{filename}" download>{name} ↓</a></th>'''
         rows = []
         for key, count in tracks:
-            state = f'<b>v57 · {seconds} {t("s","秒")}</b>' if key in ('lp', 'milp') else t('Untested','未测')
+            version = {'lp': 'v59', 'milp': 'v57'}.get(key)
+            state = f'<b>{version} · {seconds} {t("s","秒")}</b>' if version else t('Untested','未测')
             rows.append(f'''<tr>{cells}<th scope="row">{labels[key]}</th>
               <td>{count:,}</td><td>{state}</td></tr>''')
             cells = ''
@@ -166,11 +169,17 @@ def quality(t, n, new, peer):
 
 
 def headline(t):
-    """Section 03 summary of the MIPLIB run at the final limit. standard() validates the report."""
+    """Section 03 results at the final limit, keeping LP and MILP separate."""
+    lp = release.netlib()
+    m, before, now, highs = lp['models'], lp['v57'], lp['v59'], lp['highs']
     run = json.loads((final_catalog.PUBLIC/'miplib-v57-30s.json').read_bytes())
     n, s = run['models'], run['meta']['wall_seconds']
     oa, peer = run['results']['oa'], run['results']['highs']
-    return f'''<h3>RSI v57 · MIPLIB 2017 · {t(f'All {n} models', f'全量 {n} 题')} · 2 × {s} s</h3>
+    return f'''<h3>RSI v59 · Netlib LP · {t(f'All {m} models', f'全量 {m} 题')} · 2 × {lp["wall_seconds"]} s</h3>
+      <p>{t(f'OA proved <b>{now["optimal"]}/{m}</b> models optimal in both runs, up from {before["optimal"]}/{m} for v57 at the same limit. The number finished within one second in both runs fell from {before["solved_within_ms"]["1000"]} to {now["solved_within_ms"]["1000"]}. Standalone HiGHS reported {highs["optimal"]}/{m} numerical optima.',
+            f'OA 两次都证明最优的题数从 v57 的 {before["optimal"]}/{m} 增至 <b>{now["optimal"]}/{m}</b>。两次都在 1 秒内完成证明的题数从 {before["solved_within_ms"]["1000"]} 降至 {now["solved_within_ms"]["1000"]}。独立运行的 HiGHS 报告数值最优 {highs["optimal"]}/{m} 题。')}
+        <a href="#netlib-standard">{t('See the proofs and timing', '查看证明与耗时')} →</a></p>
+      <h3>RSI v57 · MIPLIB 2017 · {t(f'All {n} models', f'全量 {n} 题')} · 2 × {s} s</h3>
       <p>{t(f'With {s} s per run, OA proved <b>{oa["optimal"]}/{n}</b> optima and found feasible solutions on <b>{oa["feasible"]}/{n}</b> models in both runs. Standalone HiGHS reported {peer["optimal"]} numerical optima and {peer["feasible"]} feasible solutions. Within 1% of the reference objective, OA has {oa["near_reference"]} plans and HiGHS {peer["near_reference"]}.',
             f'每次限时 {s} 秒，OA 两次均证明最优的有 <b>{oa["optimal"]}/{n}</b> 题，均找到可行解的有 <b>{oa["feasible"]}/{n}</b> 题。独立运行的 HiGHS 报告数值最优 {peer["optimal"]} 题，有可行解 {peer["feasible"]} 题。成本与参考值相差不超过 1% 的，OA 有 {oa["near_reference"]} 题，HiGHS 有 {peer["near_reference"]} 题。')}
         <a href="#miplib-standard">{t('Compare with 10 s', '与 10 秒对照')} →</a></p>'''
@@ -334,7 +343,6 @@ def projection_diagnostic(t):
 
 
 def miplib(t, src):
-    from rsi.reports import release
     d = release.miplib('v56-package', 'v57')
     n = d['models']
     old, new, peer = (d[k] for k in ('v56-package', 'v57', 'highs'))
@@ -405,22 +413,18 @@ def miplib(t, src):
 def render(lang, src):
     t = words(lang)
     protocol = final_catalog.check()
-    pilot = json.loads(REPORT.read_bytes())
+    study = release.netlib()
     lp, limits = protocol['tracks']['lp'], protocol['mps']
     n, repeats, seconds = lp['models'], limits['repeats'], limits['wall_seconds']
     starts = n * repeats * len(limits['engines'])
-    if (pilot['protocol'] != protocol['version'] or pilot['models'] != n or pilot['trials'] != starts
-            or pilot['meta']['population_sha256'] != lp['population_sha256'] or pilot['review_required']
-            or any(pilot['meta'][k] != limits[k] for k in ('repeats', 'wall_seconds', 'threads', 'highs'))):
-        raise ValueError('Netlib pilot does not match the final evaluation protocol')
+    old, now, peer = (study[key] for key in ('v57', 'v59', 'highs'))
+    gained = t(' and ', ' 和 ').join(map(escape, study['gained_optima']))
+    retained = old['optimal'] - len(study['lost_optima'])
     bars = []
-    for key, label, color in [
-            ('oa', t('OA · Verified exact optima','OA · 精确最优证明复验通过'), 'oa'),
-            ('highs', t('HiGHS · Reported numerical optima','HiGHS · 自报数值最优'), 'peer')]:
-        result = pilot['results'][key]
+    for result, label, color in [
+            (now, t('OA · Verified exact optima','OA · 精确最优证明复验通过'), 'oa'),
+            (peer, t('HiGHS · Reported numerical optima','HiGHS · 自报数值最优'), 'peer')]:
         count = result['optimal']
-        if result['models'] != n or not 0 <= count <= n:
-            raise ValueError('Incomplete Netlib results for ' + key)
         bars.append(f'''<div class="final-bar {color}"><span>{label}</span><strong>{count}/{n}</strong>
             <span aria-hidden="true"><i style="width:{100*count/n:.3f}%"></i></span></div>''')
     quick = json.loads(QUICK.read_bytes())
@@ -438,19 +442,25 @@ def render(lang, src):
       {standard(t, protocol)}
       {miplib(t, src)}
       <div class="final-grid">
-        <div>
-          <h4>{t(f'v57 · Netlib LP · All {n} models',f'v57 · Netlib 线性规划 · 全量 {n} 题')}</h4>
+        <div id="netlib-standard">
+          <h4>{t(f'RSI v59 · Netlib LP · All {n} models at {seconds} s',f'RSI v59 · Netlib 线性规划 · 全量 {n} 题 · {seconds} 秒')}</h4>
           {''.join(bars)}
+          <p>{t(f'At the same limit, v57 proved {old["optimal"]}/{n} optimal. The new solver retained {retained} proofs and added {gained}.',
+                f'相同时限下，v57 证明最优 {old["optimal"]}/{n} 题。v59 保留了其中 {retained} 题的证明，并新增 {gained} 两题。')}</p>
+          <p>{t(f'OA verified a feasible solution and a lower bound on {now["feasible"]}/{n} models. The certified gap was at most 1% on {now["within_1pct"]}/{n}. Of the {now["unresolved"]} models still open, qap12 and qap15 each had a 100% gap.',
+                f'OA 在 {now["feasible"]}/{n} 题上都核验了可行解和下界，其中 {now["within_1pct"]}/{n} 题的可证差距不超过 1%。未证明最优的 {now["unresolved"]} 题中，qap12 和 qap15 的差距均为 100%。')}</p>
           <p>{t(f'Both runs must qualify. Each solver ran each problem {repeats} times on one thread with a {seconds} s time limit per run. That gives {starts} cold starts in total.',
                 f'两次都达标才计入。每个求解器每题单线程运行 {repeats} 次，每次限时 {seconds} 秒，合计 {starts} 次冷启动。')}</p>
-          <p>{t(f'At {quick["meta"]["wall_seconds"]} s the v55 pilot reached {before[0]} and {before[1]}. The shifted geometric mean time is now {pilot["results"]["oa"]["shifted_geomean_ms"]/1000:.2f} s for OA and {pilot["results"]["highs"]["shifted_geomean_ms"]/1000:.2f} s for HiGHS.',
-                f'{quick["meta"]["wall_seconds"]} 秒下的 v55 试跑为 {before[0]} 和 {before[1]} 题。本次偏移几何平均耗时 OA 为 {pilot["results"]["oa"]["shifted_geomean_ms"]/1000:.2f} 秒，HiGHS 为 {pilot["results"]["highs"]["shifted_geomean_ms"]/1000:.2f} 秒。')}</p>
+          <p>{t(f'The shifted geometric mean time was {now["shifted_geomean_ms"]/1000:.2f} s for OA and {peer["shifted_geomean_ms"]/1000:.2f} s for HiGHS. In the v55 pilot at {quick["meta"]["wall_seconds"]} s, OA proved {before[0]} optima and HiGHS reported {before[1]}.',
+                f'偏移几何平均耗时 OA 为 {now["shifted_geomean_ms"]/1000:.2f} 秒，HiGHS 为 {peer["shifted_geomean_ms"]/1000:.2f} 秒。早期 v55 试跑限时 {quick["meta"]["wall_seconds"]} 秒，OA 证明最优 {before[0]} 题，HiGHS 报告最优 {before[1]} 题。')}</p>
           <p>{t(f'OA used HiGHS to solve the LPs. We verified the exported proofs outside the timed runs. Standalone HiGHS reserved {limits["highs_exit_reserve_seconds"]} s for exit. COPT was untested.',
                 f'OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 {limits["highs_exit_reserve_seconds"]} 秒。COPT 未测。')}</p>
           <div class="downloads">
             <a href="{BASE}{REPORT.stem}.csv" download>{t('Per model','逐题')} CSV ↓</a>
             <a href="{BASE}{REPORT.name}" download>{t('Summary','汇总')} JSON ↓</a>
             <a href="{repo}{REPORT.stem}.jsonl.xz">{t('Trial archive','原始记录')} ↗</a>
+            <a href="{BASE}netlib-v57-30s.csv" download>{t('Baseline', '基线')} v57 CSV ↓</a>
+            <a href="{src}docs/rsi-v59/{t('README.md', 'README.zh-CN.md')}">{t('Method and reproduction', '算法与复现')} ↗</a>
           </div>
         </div>
         {roster(t,protocol)}

@@ -189,6 +189,8 @@ pub(super) fn run(
     } else {
         files.extend(modules!(
             advance.lp,
+            advance.lp59,
+            advance.uniform59,
             advance.mip,
             advance.large,
             advance.sparse56,

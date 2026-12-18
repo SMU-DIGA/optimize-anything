@@ -545,7 +545,7 @@
     "standard": {
       "lp": {
         "meta": {
-          "binary_sha256": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+          "binary_sha256": "e2242340962ee47660a8d1f589a2761cbce7a92b6e736f98ae1fb889be607a7b",
           "cli_flags": [],
           "collector_sha256": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
           "highs": "1.10.0",
@@ -566,7 +566,7 @@
         "results": {
           "highs": {
             "bounded": 96,
-            "capped_ns": 160277403535,
+            "capped_ns": 161522419134,
             "feasible": 96,
             "infeasible": 0,
             "models": 98,
@@ -579,9 +579,9 @@
               "differs": 11,
               "uncompared": 3
             },
-            "shifted_geomean_ms": 485,
+            "shifted_geomean_ms": 491,
             "solved_within_ms": {
-              "100": 70,
+              "100": 68,
               "1000": 93,
               "10000": 96,
               "30000": 96
@@ -594,44 +594,43 @@
             "within_1pct": 96
           },
           "oa": {
-            "bounded": 92,
-            "capped_ns": 495241035126,
-            "feasible": 91,
+            "bounded": 98,
+            "capped_ns": 397192743034,
+            "feasible": 98,
             "infeasible": 0,
             "models": 98,
-            "near_reference": 89,
-            "optimal": 91,
-            "reference_10pct": 89,
+            "near_reference": 94,
+            "optimal": 93,
+            "reference_10pct": 94,
             "reference_values": 97,
             "references": {
-              "close": 82,
-              "differs": 8,
-              "uncompared": 8
+              "close": 83,
+              "differs": 9,
+              "uncompared": 6
             },
-            "shifted_geomean_ms": 1443,
+            "shifted_geomean_ms": 1228,
             "solved_within_ms": {
-              "100": 12,
-              "1000": 83,
-              "10000": 91,
-              "30000": 91
+              "100": 9,
+              "1000": 78,
+              "10000": 93,
+              "30000": 93
             },
             "trial_status": {
-              "certified_lower_bound": 2,
-              "exact_optimal": 182,
-              "no_claim": 12
+              "certified_global_gap": 10,
+              "exact_optimal": 186
             },
-            "unresolved": 7,
-            "within_1pct": 91
+            "unresolved": 5,
+            "within_1pct": 96
           }
         },
         "objectives": {
-          "highs_only": 5,
-          "neither": 2,
-          "tie": 91
+          "highs": 3,
+          "oa_only": 2,
+          "tie": 93
         },
         "comparison": {
-          "agree": 91,
-          "open": 7
+          "agree": 93,
+          "open": 5
         }
       },
       "milp": {
@@ -6913,7 +6912,110 @@
       "within_1pct": 28
     }
   },
-  "latest_round": 57,
+  "netlib": {
+    "version": "v59",
+    "baseline": "v57",
+    "models": 98,
+    "wall_seconds": 30,
+    "v57": {
+      "bounded": 92,
+      "capped_ns": 495241035126,
+      "feasible": 91,
+      "infeasible": 0,
+      "models": 98,
+      "near_reference": 89,
+      "optimal": 91,
+      "reference_10pct": 89,
+      "reference_values": 97,
+      "references": {
+        "close": 82,
+        "differs": 8,
+        "uncompared": 8
+      },
+      "shifted_geomean_ms": 1443,
+      "solved_within_ms": {
+        "100": 12,
+        "1000": 83,
+        "10000": 91,
+        "30000": 91
+      },
+      "trial_status": {
+        "certified_lower_bound": 2,
+        "exact_optimal": 182,
+        "no_claim": 12
+      },
+      "unresolved": 7,
+      "within_1pct": 91
+    },
+    "v59": {
+      "bounded": 98,
+      "capped_ns": 397192743034,
+      "feasible": 98,
+      "infeasible": 0,
+      "models": 98,
+      "near_reference": 94,
+      "optimal": 93,
+      "reference_10pct": 94,
+      "reference_values": 97,
+      "references": {
+        "close": 83,
+        "differs": 9,
+        "uncompared": 6
+      },
+      "shifted_geomean_ms": 1228,
+      "solved_within_ms": {
+        "100": 9,
+        "1000": 78,
+        "10000": 93,
+        "30000": 93
+      },
+      "trial_status": {
+        "certified_global_gap": 10,
+        "exact_optimal": 186
+      },
+      "unresolved": 5,
+      "within_1pct": 96
+    },
+    "highs": {
+      "bounded": 96,
+      "capped_ns": 161522419134,
+      "feasible": 96,
+      "infeasible": 0,
+      "models": 98,
+      "near_reference": 94,
+      "optimal": 96,
+      "reference_10pct": 94,
+      "reference_values": 97,
+      "references": {
+        "close": 84,
+        "differs": 11,
+        "uncompared": 3
+      },
+      "shifted_geomean_ms": 491,
+      "solved_within_ms": {
+        "100": 68,
+        "1000": 93,
+        "10000": 96,
+        "30000": 96
+      },
+      "trial_status": {
+        "optimal": 192,
+        "time_limit": 4
+      },
+      "unresolved": 2,
+      "within_1pct": 96
+    },
+    "gap_over_1pct": [
+      "qap12",
+      "qap15"
+    ],
+    "gained_optima": [
+      "dfl001",
+      "stocfor3"
+    ],
+    "lost_optima": []
+  },
+  "latest_round": 59,
   "full": 12,
   "part": 31,
   "none": 16,

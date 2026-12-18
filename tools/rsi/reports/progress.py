@@ -298,6 +298,7 @@ def rounds(lang, homepage, panels, generated, measurements):
     tree = release.tree()
     n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
     track = release.miplib('v56-package', 'v57')
+    netlib = release.netlib()
     before, after, highs = (track[k]['feasible'] for k in ('v56-package', 'v57', 'highs'))
     batch = release.batch_core()
     core = release.binary_core()
@@ -315,7 +316,11 @@ def rounds(lang, homepage, panels, generated, measurements):
           '各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。')}
         <a href="{benchmark}">{t('Final evaluation criteria', '终评标准')} →</a></p>
       <p>{intro}</p>
-      <p><b>{t('RSI v24–v57 develop sparse MPS solving in the Release CLI.', 'RSI v24–v57 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>{t('RSI v24–v59 develop sparse MPS solving in the Release CLI.', 'RSI v24–v59 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
+      <p><b>RSI v59 · Netlib LP</b> · {t(
+          f'With {netlib["wall_seconds"]} seconds per run, v59 proved {netlib["v59"]["optimal"]}/{netlib["models"]} optimal twice. The archived v57 run proved {netlib["v57"]["optimal"]} at this limit. The v58 experiment focused on MILP and has no final score.',
+          f'每次限时 {netlib["wall_seconds"]} 秒，v59 两次都证明最优的有 {netlib["v59"]["optimal"]}/{netlib["models"]} 题。相同时限下，v57 归档记录为 {netlib["v57"]["optimal"]} 题。v58 研究混合整数规划，暂无终评成绩。')}
+        <a href="{report}#round-59">{t('v59 results and proofs', 'v59 完整结果与证明')} →</a></p>
       <p><b>{release.miplib_status(t, track)} · MIPLIB 2017</b> · {t(
           f'With default settings, the packaged v56 rerun found verified feasible solutions twice on {before} of {track["models"]} models and v57 on {after}. HiGHS reported numerical solutions in both runs on {highs} models in the v57 comparison. Each run had a 10-second limit.',
           f'两版 CLI 都用默认参数跑完 {track["models"]} 题，每次限时 10 秒。两次都找到可行解且通过精确复验的题数，v56 打包复测为 {before} 题，v57 为 {after} 题。与 v57 同轮的 HiGHS 在 {highs} 题上两次都报告了数值可行解。')}
@@ -550,7 +555,6 @@ def parts(lang, homepage=False, roadmap=None, preview=''):
 
     plan = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/' + t('plan.md', 'plan.zh-CN.md')
     panels = summary(9)['panels']
-    retained = summary(16)['total']['v16']['proved']
     measurements = {(row['panel'], row['engine']): row for row in timing.rows()}
     more = f"""
       <a href="{plan}">{t('Full research plan on GitHub', '在 GitHub 查看完整计划')} ↗</a>"""
@@ -564,6 +568,7 @@ def parts(lang, homepage=False, roadmap=None, preview=''):
         question = t('What comes next?', '接下来做什么？')
     else:
         track = release.miplib('v56-package', 'v57')
+        retained = release.netlib()['v59']['optimal']
         steps = f'''<p>{t('Before testing, set deadlines and quality targets for each problem family. Compare quality at the same time and time to the same target. Track the first feasible solution, the target gap, the proof and its independent check. Count missed deadlines.',
             '测试前按问题类型约定时限和质量目标。同一时限比较解的质量，同一目标比较谁更快。分别记录首次可行解、达到指定差距、给出证明和完成独立核验的时间，保留所有超时记录。')}</p>
       <ol>

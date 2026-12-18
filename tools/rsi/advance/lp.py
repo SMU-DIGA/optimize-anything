@@ -44,19 +44,17 @@ def _refine(model, end):
     return basis
 
 
-def _first(p, end):
+def _first(p, model, end):
     """v24 runs the frozen v15 fit and v16 sparse rational reconstruction."""
-    if monotonic() >= end or any(p['integer']):
-        return None, None
-    model = solve_lp(p, min(monotonic() + 4.0, end))
     if model is None or monotonic() >= end:
-        return None, None
+        return None, None, False
     proof = recover.approximate(p, model)
     if _fits(proof, 2048):
-        return proof, None
+        return proof, None, False
     basis = _refine(model, end)
-    proof = recover.certified(p, recover.reconstruct(p, basis, end))
-    return (proof if _fits(proof, 2048) else None), basis
+    pair = recover.reconstruct(p, basis, end)
+    proof = recover.certified(p, pair)
+    return (proof if _fits(proof, 2048) else None), basis, pair is not None and proof is None
 
 
 def _integral(row, value):
@@ -199,20 +197,44 @@ def _second(p, basis, end):
     return recover.certified(p, (x, y))
 
 
-def solve(p, end, stage, checkpoint=None):
-    """Return a checked LP witness or None, preserving the v24 checkpoint."""
+def basis_proof(p, model, end, stage, checkpoint=None):
+    """Try both exact factorizations on one simplex solve."""
     try:
-        proof, basis = _first(p, end)
+        proof, basis, rejected = _first(p, model, end)
     except (ArithmeticError, ValueError):
-        proof, basis = None, None
+        proof, basis, rejected = None, None, False
     if monotonic() >= end:
         proof = None
     if checkpoint is not None:
         checkpoint(24, proof)
-    if proof is not None or stage < 25 or basis is None or monotonic() >= end:
+    if proof is None and stage >= 25 and basis is not None and monotonic() < end:
+        try:
+            candidate = _second(p, basis, end)
+            if _fits(candidate, 8192) and monotonic() < end:
+                proof = candidate
+        except (ArithmeticError, ValueError):
+            pass
+    return proof, rejected
+
+
+def solve(p, end, stage, checkpoint=None):
+    """Preserve the original checkpoints before attempting LP recovery."""
+    model = None
+    continuous = not any(p['integer'])
+    if continuous and monotonic() < end:
+        try:
+            model = solve_lp(p, min(monotonic() + 4.0, end))
+        except (ArithmeticError, ValueError):
+            pass
+    # Leave time for a point and a bound when basis fill-in is expensive.
+    reserve = max(0, end - monotonic()) * 0.4 if stage >= 59 else 0
+    proof, rejected = basis_proof(p, model, end - reserve, stage, checkpoint)
+    if stage >= 59 and checkpoint is not None:
+        checkpoint(25, proof)
+    if proof is not None or stage < 59 or not continuous or monotonic() >= end:
         return proof
-    try:
-        proof = _second(p, basis, end)
-    except (ArithmeticError, ValueError):
-        return None
-    return proof if _fits(proof, 8192) and monotonic() < end else None
+    from advance import lp59
+    proof = lp59.fallback(p, model, rejected, end)
+    if checkpoint is not None:
+        checkpoint(59, proof)
+    return proof

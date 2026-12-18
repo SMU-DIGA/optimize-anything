@@ -46,7 +46,7 @@
       <p>RSI improves only what the evaluation measures. The scorecard covers six problem families across ten dimensions. Of 59 cells, <strong>12 are complete</strong> for the versions shown, 31 are partial and 16 are not measured.</p>
       <p>Rounds 24–37 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. We score the 31 additional v38 MILPs separately.
         <a href="solvers.html#mps-comparison">See the MPS comparison →</a></p>
-      <p>v39 compared default search with HiGHS on 42 MIPLIB models. v40–v42 each tested 20 different applications. v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. Both v56 and v57 covered all 240 MIPLIB benchmarks.
+      <p>v39 compared default search with HiGHS on 42 MIPLIB models. v40–v42 each tested 20 different applications. v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. Both v56 and v57 covered all 240 MIPLIB benchmarks. v58 remains a development experiment. v59 covered all 98 Netlib LPs.
         <a href="rsi-log.html#progress">Results by round →</a></p>
       <p>The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: solution quality for integer programs is fully measured, and 13 of 64 solutions are within 1% of the reference.</p>
       <div class="oa-grid-scroll">
@@ -111,6 +111,9 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
+      <h3>RSI v59 · Netlib LP · All 98 models · 2 × 30 s</h3>
+      <p>OA proved <b>93/98</b> models optimal in both runs, up from 91/98 for v57 at the same limit. The number finished within one second in both runs fell from 83 to 78. Standalone HiGHS reported 96/98 numerical optima.
+        <a href="solvers.html#netlib-standard">See the proofs and timing →</a></p>
       <h3>RSI v57 · MIPLIB 2017 · All 240 models · 2 × 30 s</h3>
       <p>With 30 s per run, OA proved <b>14/240</b> optima and found feasible solutions on <b>112/240</b> models in both runs. Standalone HiGHS reported 37 numerical optima and 165 feasible solutions. Within 1% of the reference objective, OA has 35 plans and HiGHS 77.
         <a href="solvers.html#miplib-standard">Compare with 10 s →</a></p>

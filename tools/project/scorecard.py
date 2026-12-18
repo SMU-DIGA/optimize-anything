@@ -439,11 +439,12 @@ def measure():
     core = release.binary_core()
     batch = release.batch_core()
     full_mip = release.miplib('v56-package', 'v57')
-    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support, recourse, cover, tree, adaptive, core, batch, full_mip)
+    full_lp = release.netlib()
+    latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support, recourse, cover, tree, adaptive, core, batch, full_mip, full_lp)
                  if 'version' in panel)
     return {'families': families, 'release': cli, 'challenge': challenge,
             'support': support, 'recourse': recourse, 'cover': cover, 'tree': tree, 'adaptive': adaptive, 'core': core, 'batch': batch,
-            'miplib': full_mip, 'miplib_v56': release.miplib(), 'latest_round': latest,
+            'miplib': full_mip, 'miplib_v56': release.miplib(), 'netlib': full_lp, 'latest_round': latest,
             'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
             'applicable': applicable, 'target': TARGET}
 
@@ -463,7 +464,7 @@ def document():
     runs = {'lp': lp, 'milp': milp}
     # The quick archives above compare versions. These are the runs at the final limit.
     full = {key: load(f'benchmarks/final/{name}.json')
-            for key, name in (('lp', 'netlib-v57-30s'), ('milp', 'miplib-v57-30s'))}
+            for key, name in (('lp', final_standard.REPORT.stem), ('milp', 'miplib-v57-30s'))}
     require(all(run['protocol']==standard['version'] and not run['review_required']
                 and run['meta']['wall_seconds']==standard['mps']['wall_seconds']
                 and run['meta']['population_sha256']==standard['tracks'][key]['population_sha256']
@@ -642,9 +643,9 @@ def render(lang, plan, data):
           '第 24–37 轮在 COPT 实际运行的 93 道线性规划和 38 道混合整数规划题上测试 Release 命令行。v38 新增的 31 道混合整数规划题单独计分。')}
         <a href="#mps-comparison">{t('See the MPS comparison', '查看 MPS 同题对照')} →</a></p>
       <p>{t('v39 compared default search with HiGHS on 42 MIPLIB models. v40–v42 each tested 20 different applications. '
-            'v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. Both v56 and v57 covered all 240 MIPLIB benchmarks.',
+            'v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. Both v56 and v57 covered all 240 MIPLIB benchmarks. v58 remains a development experiment. v59 covered all 98 Netlib LPs.',
             'v39 在 42 道 MIPLIB 题上与 HiGHS 对照。v40–v42 每轮测试 20 道不同的应用题。'
-            'v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。v56 和 v57 都跑完了 MIPLIB 全部 240 题。')}
+            'v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。v56 和 v57 都跑完了 MIPLIB 全部 240 题。v58 仅作开发诊断，v59 跑完了 Netlib 线性规划全部 98 题。')}
         <a href="#progress">{t('Results by round', '查看逐轮结果')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',

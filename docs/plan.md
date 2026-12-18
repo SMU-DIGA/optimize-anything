@@ -122,7 +122,7 @@ Updated 2026-12-17. Commit `325ac2b` is the baseline from before the LP expansio
 
 **[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
 
-Under the current 30-second protocol, the v57 CLI proved optimality on [91 of 98 Netlib LPs](benchmarks/final/netlib-v57-30s.json). On [all 240 MIPLIB models](benchmarks/final/miplib-v57-30s.json), it returned verified feasible solutions on 112, proved 14 optimal and certified 2 infeasible. The remaining ten tracks await full evaluation.
+Under the 30-second protocol, [v59](rsi-v59/README.md) delivered feasible solutions and bounds on [all 98 Netlib LPs](benchmarks/final/netlib-v59-30s.json), proved 93 optimal and certified gaps at most 1% on 96. The latest full run on [all 240 MIPLIB models](benchmarks/final/miplib-v57-30s.json) used v57. It returned verified feasible solutions on 112, proved 14 optimal and certified 2 infeasible. The remaining ten tracks await full evaluation.
 
 ### Earlier experiments and their original budgets
 
@@ -408,7 +408,7 @@ Consider a modeling test that starts with “Each shift needs two people.” The
 ### Phase 3 · Solve larger problems within the same budget
 
 - [x] **Establish public benchmarks.** [Four public catalogs](benchmarks/README.md) include prior use, input hashes, all exclusions and 444 archived trials. Generated benchmarks serve as separate diagnostics and scaling tests.
-- [x] **Freeze the full evaluation and run both linear tracks.** The [protocol](benchmarks/final/README.md) covers 12 tracks. The 30-second runs cover [98 Netlib LPs](benchmarks/final/netlib-v57-30s.csv) and [240 MIPLIB models](benchmarks/final/miplib-v57-30s.csv). The [earlier peer study](peers/README.md) had a smaller panel.
+- [x] **Freeze the full evaluation and run both linear tracks.** The [protocol](benchmarks/final/README.md) covers 12 tracks. The 30-second runs cover [98 Netlib LPs](benchmarks/final/netlib-v59-30s.csv) and [240 MIPLIB models](benchmarks/final/miplib-v57-30s.csv). The [earlier peer study](peers/README.md) had a smaller panel.
 - [ ] **Evaluate every affected track in full.** Freeze the binary, budgets and independent checker. Report unsupported inputs, timeouts, errors and regressions. To claim an overall gain, complete the ten remaining tracks too. Record time to feasibility, a certified 1% gap, proof and independent acceptance.
 - [ ] **Measure scaling and diagnose failures.** Compare peak memory and quality at multiple time limits by model size. Trace missing points and weak bounds to the stage and structure involved.
 - [ ] **Test generalization independently.** Reserve fresh problems by application and source before tuning. Keep previously used models as regressions. Report holdout results separately from full-track comparisons.

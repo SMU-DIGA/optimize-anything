@@ -393,6 +393,7 @@ def solve(p, end, stats):
             offer(corner)
     if cost is None and monotonic() < end and (None in p['lower'] or any(p['lower'])):
         offer([0] * n)
+    model = None
     if cost is None or cost != lower:
         with suppress(ValueError, ArithmeticError, RuntimeError):
             reserve = 0.35 + 0.0000008 * nz + 0.000005 * (m + n)
@@ -430,4 +431,16 @@ def solve(p, end, stats):
                         recover = nz <= 120000 and 0 < n - sum(p['integer']) <= 1024
                         _dive(p, model, end, stats, offer, recover, restarts=True, root=root,
                               incumbent=lambda: cost)
+    if not any(p['integer']) and (cost is None or cost != lower) and monotonic() < end:
+        # Keep partial witnesses if we cannot certify the large simplex basis.
+        from advance import lp, uniform59
+        if model is not None and nz <= 500_000:
+            import highspy
+            if model.getModelStatus() == highspy.HighsModelStatus.kOptimal:
+                proof, _ = lp.basis_proof(p, model, end, 25)
+                if proof is not None:
+                    stats['recovery'] = 'basis'
+                    return proof
+        if cost is None and offer(uniform59.point(p, end)):
+            stats['recovery'] = 'equal_shares'
     return result if cost is not None or lower is not None else None

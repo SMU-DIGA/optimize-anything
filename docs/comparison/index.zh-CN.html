@@ -75,18 +75,22 @@
       </div>
     </div>
       <div class="final-grid">
-        <div>
-          <h4>v57 · Netlib 线性规划 · 全量 98 题</h4>
-          <div class="final-bar oa"><span>OA · 精确最优证明复验通过</span><strong>91/98</strong>
-            <span aria-hidden="true"><i style="width:92.857%"></i></span></div><div class="final-bar peer"><span>HiGHS · 自报数值最优</span><strong>96/98</strong>
+        <div id="netlib-standard">
+          <h4>RSI v59 · Netlib 线性规划 · 全量 98 题 · 30 秒</h4>
+          <div class="final-bar oa"><span>OA · 精确最优证明复验通过</span><strong>93/98</strong>
+            <span aria-hidden="true"><i style="width:94.898%"></i></span></div><div class="final-bar peer"><span>HiGHS · 自报数值最优</span><strong>96/98</strong>
             <span aria-hidden="true"><i style="width:97.959%"></i></span></div>
+          <p>相同时限下，v57 证明最优 91/98 题。v59 保留了其中 91 题的证明，并新增 dfl001 和 stocfor3 两题。</p>
+          <p>OA 在 98/98 题上都核验了可行解和下界，其中 96/98 题的可证差距不超过 1%。未证明最优的 5 题中，qap12 和 qap15 的差距均为 100%。</p>
           <p>两次都达标才计入。每个求解器每题单线程运行 2 次，每次限时 30 秒，合计 392 次冷启动。</p>
-          <p>10 秒下的 v55 试跑为 91 和 96 题。本次偏移几何平均耗时 OA 为 1.44 秒，HiGHS 为 0.48 秒。</p>
+          <p>偏移几何平均耗时 OA 为 1.23 秒，HiGHS 为 0.49 秒。早期 v55 试跑限时 10 秒，OA 证明最优 91 题，HiGHS 报告最优 96 题。</p>
           <p>OA 用 HiGHS 求解线性规划，导出证明后另行精确复验，复验不计时。独立运行的 HiGHS 为退出预留 0.25 秒。COPT 未测。</p>
           <div class="downloads">
-            <a href="../benchmarks/final/netlib-v57-30s.csv" download>逐题 CSV ↓</a>
-            <a href="../benchmarks/final/netlib-v57-30s.json" download>汇总 JSON ↓</a>
-            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib-v57-30s.jsonl.xz">原始记录 ↗</a>
+            <a href="../benchmarks/final/netlib-v59-30s.csv" download>逐题 CSV ↓</a>
+            <a href="../benchmarks/final/netlib-v59-30s.json" download>汇总 JSON ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/netlib-v59-30s.jsonl.xz">原始记录 ↗</a>
+            <a href="../benchmarks/final/netlib-v57-30s.csv" download>基线 v57 CSV ↓</a>
+            <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v59/README.zh-CN.md">算法与复现 ↗</a>
           </div>
         </div>
         <table aria-label="各赛道全量终评进度">
@@ -94,7 +98,7 @@
             <th scope="col">题数</th><th scope="col">全量测试</th></tr></thead>
           <tbody><tr><th scope="rowgroup" rowspan="2">
             <a href="../benchmarks/final/linear.csv" download>线性 ↓</a></th><th scope="row">Netlib LP</th>
-              <td>98</td><td><b>v57 · 30 秒</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
+              <td>98</td><td><b>v59 · 30 秒</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
               <td>240</td><td><b>v57 · 30 秒</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
             <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">多维背包</th>
               <td>325</td><td>未测</td></tr><tr><th scope="row">广义指派</th>

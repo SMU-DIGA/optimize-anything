@@ -1,0 +1,192 @@
+{
+  "acceptance": {
+    "criteria": {
+      "gained_optimum": true,
+      "no_weaker_bound": true,
+      "no_worse_objective": true,
+      "retained_bounds": true,
+      "retained_optima": true,
+      "retained_points": true
+    },
+    "independent_replay_required": true,
+    "numerical_criteria_met": true
+  },
+  "archives": {
+    "v57": "0fd357ae71544e02aa483eabac9f7b30e9b51cc7cf3dd495af1123e6f84b52f7",
+    "v59": "23f9d3e5f8b007bde393103d6f0d6c9e3f927376cc9d5d0123b76542f6e4519b"
+  },
+  "baseline": "v57",
+  "binary_sha256": {
+    "v57": "44e11de81ed8d324f56f6dd7f36e7d7dc798f450effe2b5c2952432094ad3f58",
+    "v59": "e2242340962ee47660a8d1f589a2761cbce7a92b6e736f98ae1fb889be607a7b"
+  },
+  "certificates": {
+    "v57": 184,
+    "v59": 196
+  },
+  "changes": {
+    "bounded": {
+      "both": 92,
+      "gained": [
+        "dfl001",
+        "maros-r7",
+        "pilot",
+        "pilot87",
+        "qap12",
+        "stocfor3"
+      ],
+      "lost": [],
+      "neither": 0
+    },
+    "feasible": {
+      "both": 91,
+      "gained": [
+        "dfl001",
+        "maros-r7",
+        "pilot",
+        "pilot87",
+        "qap12",
+        "qap15",
+        "stocfor3"
+      ],
+      "lost": [],
+      "neither": 0
+    },
+    "infeasible": {
+      "both": 0,
+      "gained": [],
+      "lost": [],
+      "neither": 98
+    },
+    "optimal": {
+      "both": 91,
+      "gained": [
+        "dfl001",
+        "stocfor3"
+      ],
+      "lost": [],
+      "neither": 5
+    },
+    "within_1pct": {
+      "both": 91,
+      "gained": [
+        "dfl001",
+        "maros-r7",
+        "pilot",
+        "pilot87",
+        "stocfor3"
+      ],
+      "lost": [],
+      "neither": 2
+    }
+  },
+  "common": {
+    "bound": {
+      "improved": [],
+      "tied": 92,
+      "worse": []
+    },
+    "objective": {
+      "improved": [],
+      "tied": 91,
+      "worse": []
+    }
+  },
+  "models": 98,
+  "protocol": "rsi-final-3",
+  "protocol_sha256": "78219e19eeff7e679d9654e786237af12c32c8d8cb0e847cbaf499d90190cedb",
+  "totals": {
+    "highs_with_v57": {
+      "bounded": 96,
+      "feasible": 96,
+      "infeasible": 0,
+      "near_reference": 94,
+      "optimal": 96,
+      "reference_10pct": 94,
+      "reference_values": 97,
+      "shifted_geomean_ms": 485,
+      "unresolved": 2,
+      "within_1pct": 96
+    },
+    "highs_with_v59": {
+      "bounded": 96,
+      "feasible": 96,
+      "infeasible": 0,
+      "near_reference": 94,
+      "optimal": 96,
+      "reference_10pct": 94,
+      "reference_values": 97,
+      "shifted_geomean_ms": 491,
+      "unresolved": 2,
+      "within_1pct": 96
+    },
+    "v57": {
+      "bounded": 92,
+      "feasible": 91,
+      "infeasible": 0,
+      "near_reference": 89,
+      "optimal": 91,
+      "reference_10pct": 89,
+      "reference_values": 97,
+      "shifted_geomean_ms": 1443,
+      "unresolved": 7,
+      "within_1pct": 91
+    },
+    "v59": {
+      "bounded": 98,
+      "feasible": 98,
+      "infeasible": 0,
+      "near_reference": 94,
+      "optimal": 93,
+      "reference_10pct": 94,
+      "reference_values": 97,
+      "shifted_geomean_ms": 1228,
+      "unresolved": 5,
+      "within_1pct": 96
+    }
+  },
+  "unresolved": [
+    {
+      "bound": "1497185150463274853/1000000000000",
+      "gap": "119883951900418388461769/11977601087658099242388461769",
+      "name": "maros-r7",
+      "objective": "11977601087658099242388461769/8000000000000000000000",
+      "status_1": "certified_global_gap",
+      "status_2": "certified_global_gap"
+    },
+    {
+      "bound": "-27874512002385309835883967/50000000000000000000000",
+      "gap": "101400454385635527989/9291402600340717643100000",
+      "name": "pilot",
+      "objective": "-278742078010221529293/500000000000000000",
+      "status_1": "certified_global_gap",
+      "status_2": "certified_global_gap"
+    },
+    {
+      "bound": "301708613570243620407927011/1000000000000000000000000",
+      "gap": "4750100435881706354509/301713363670679502114281520",
+      "name": "pilot87",
+      "objective": "3771417045883493776428519/12500000000000000000000",
+      "status_1": "certified_global_gap",
+      "status_2": "certified_global_gap"
+    },
+    {
+      "bound": "0",
+      "gap": "1",
+      "name": "qap12",
+      "objective": "812",
+      "status_1": "certified_global_gap",
+      "status_2": "certified_global_gap"
+    },
+    {
+      "bound": "0",
+      "gap": "1",
+      "name": "qap15",
+      "objective": "1584",
+      "status_1": "certified_global_gap",
+      "status_2": "certified_global_gap"
+    }
+  ],
+  "version": "v59",
+  "wall_seconds": 30
+}
