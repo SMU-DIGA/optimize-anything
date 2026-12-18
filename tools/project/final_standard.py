@@ -20,31 +20,77 @@ BASE = '../benchmarks/final/'  # Both project and comparison pages live one leve
 REPORT = final_catalog.PUBLIC / 'netlib-v57-30s.json'
 QUICK = final_catalog.PUBLIC / 'netlib.json'
 FEEDBACK = 'feedback/protocol.json'
+FEEDBACK_V2 = 'feedback/protocol-120.json'
+SIZE_BANDS = ('small', 'medium', 'large')
 
 
-def development_panel():
+def development_panel(manifest=FEEDBACK):
     """Describe the development inputs separately from every scored population."""
-    spec = json.loads((final_catalog.PUBLIC.parent / FEEDBACK).read_bytes())
+    spec = json.loads((final_catalog.PUBLIC.parent / manifest).read_bytes())
     cases = spec['cases']
     formats = Counter(row['format'] for row in cases)
     if (spec['development_only'] is not True or spec['publishable'] is not False
             or set(formats) != {'mps', 'json', 'research'}
             or {c['track'] for c in cases if c['format'] == 'research'} != {'scheduling', 'bbob'}):
         raise ValueError('Review the RSI development panel description')
-    return dict(version=spec['version'], development_only=True, publishable=False,
-                protocol='docs/benchmarks/' + FEEDBACK, areas=len({r['track'] for r in cases}),
+    data = dict(version=spec['version'], development_only=True, publishable=False,
+                protocol='docs/benchmarks/' + manifest, areas=len({r['track'] for r in cases}),
                 cases=len(cases), cli_cases=formats['mps'] + formats['json'], research_cases=formats['research'])
+    if manifest == FEEDBACK_V2:
+        groups = {}
+        for case in cases:
+            band = case['size_band']
+            if band not in SIZE_BANDS or type(case['boundary']) is not bool or (case['boundary'] and band != 'large'):
+                raise ValueError('Review the development size bands and input limit checks')
+            counts = groups.setdefault(case['track'], dict.fromkeys((*SIZE_BANDS, 'boundary'), 0))
+            counts[band] += 1
+            counts['boundary'] += case['boundary']
+        data.update(by_area=groups, boundary_cases=sum(r['boundary'] for r in cases),
+                    size_bands={k: sum(row[k] for row in groups.values()) for k in SIZE_BANDS})
+    return data
 
 
 def development_note(t, folder):
-    data = development_panel()
+    data = development_panel(FEEDBACK_V2)
     n, areas = data['cases'], data['areas']
     cli, research = data['cli_cases'], data['research_cases']
+    small, medium, large = (data['size_bands'][k] for k in SIZE_BANDS)
+    boundary = data['boundary_cases']
     return f'''<p><a href="{folder}{t('README.md', 'README.zh-CN.md')}">{t(
         f'Run the {n} RSI development cases', f'运行 {n} 道 RSI 开发题')} ↗</a>
-      {t(f'The {areas} development areas differ from the final tracks. Use {cli} cases to compare two CLI builds and {research} to compare research methods for scheduling and black-box optimization. These diagnostics help identify regressions. Final reports still require full tracks.',
-         f'开发集按 {areas} 个方向分组，与终评赛道的划分不同。{cli} 题对比两版 CLI，{research} 题比较调度和黑盒优化的研究方法。这些题仅用于开发诊断，终评仍须跑完相关赛道。')}
-      <a href="../benchmarks/{FEEDBACK}" download>{t('Development case list', '开发题单')} JSON ↓</a></p>'''
+      {t(f'The {areas} development areas differ from the final tracks. Use {cli} cases to compare two CLI builds and {research} to compare scheduling and black-box research methods. Sizes are relative to each area. The set includes {small} small, {medium} medium and {large} large cases. Of the large cases, {boundary} test how the solver handles inputs beyond its limits. Final reports still require full tracks.',
+         f'开发集的 {areas} 个方向与终评赛道划分不同。{cli} 题对比两版 CLI，{research} 题比较调度和黑盒优化的研究方法。各方向分别划分规模，共有小型 {small} 题、中型 {medium} 题、大型 {large} 题。大型题中有 {boundary} 题检查求解器如何处理超限输入。这些题仅用于开发诊断，终评仍须跑完相关赛道。')}
+      <a href="../benchmarks/{FEEDBACK_V2}" download>{t('120 cases', '120 题清单')} JSON ↓</a> ·
+      <a href="../benchmarks/{FEEDBACK}" download>{t('Original 38 cases', '原 38 题清单')} JSON ↓</a></p>'''
+
+
+def development_sizes(t):
+    """The boundary column is a subset of large cases, never a fourth size."""
+    data = development_panel(FEEDBACK_V2)
+    labels = {
+        'lp': t('LP', '线性规划'), 'milp': t('MILP', '混合整数规划'),
+        'knapsack': t('Knapsack', '多维背包'), 'assignment': t('Assignment', '广义指派'),
+        'facility': t('Facility location', '选址'), 'set-cover': t('Set cover', '集合覆盖'),
+        'convex-qp': t('Convex QP', '凸二次规划'), 'nonconvex': t('Nonconvex and<br>integer polynomials', '非凸及整数多项式'),
+        'tsp': t('TSP', '旅行商'), 'cvrp': t('CVRP', '车辆路径'),
+        'scheduling': t('Scheduling', '项目调度'), 'bbob': t('Black-box', '黑盒优化'),
+    }
+    headers = t(('Area', 'Small', 'Medium', 'Large', 'Limit checks', 'Total'),
+                ('开发方向', '小型', '中型', '大型', '其中超限', '总计'))
+    head = ''.join(f'<th scope="col">{label}</th>' for label in headers)
+    rows = []
+    for area, counts in data['by_area'].items():
+        sizes = [counts[k] for k in SIZE_BANDS]
+        cells = ''.join(f'<td>{n}</td>' for n in (*sizes, counts['boundary'], sum(sizes)))
+        rows.append(f'<tr><th scope="row">{labels[area]}</th>{cells}</tr>')
+    totals = [data['size_bands'][band] for band in SIZE_BANDS] + [data['boundary_cases'], data['cases']]
+    return f'''<div class="oa-scroll oa-statistics" tabindex="0" role="region"
+        aria-label="{t('Development cases by size', '开发题规模分布')}">
+      <table class="oa-development"><caption>{t('Large cases include the limit checks', '超限检查已计入大型题')}</caption>
+        <thead><tr>{head}</tr></thead><tbody>{''.join(rows)}</tbody>
+        <tfoot><tr><th scope="row">{headers[-1]}</th>{''.join(f'<td>{n}</td>' for n in totals)}</tr></tfoot>
+      </table>
+    </div>'''
 
 
 def notice(lang):

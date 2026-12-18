@@ -756,15 +756,41 @@ class PublicDocs(unittest.TestCase):
         self.assertEqual(card['development_panel'], {
             'version': spec['version'], 'protocol': path, 'development_only': True,
             'publishable': False, 'cases': 38, 'areas': 12, 'cli_cases': 30, 'research_cases': 8})
+        expanded = 'docs/benchmarks/feedback/protocol-120.json'
+        self.assertEqual((self.site / expanded).read_bytes(), (ROOT / expanded).read_bytes())
+        spec = json.loads((ROOT / expanded).read_bytes())
+        self.assertIs(spec['development_only'], True)
+        self.assertIs(spec['publishable'], False)
+        bands = ('small', 'medium', 'large')
+        groups = {}
+        for key in dict.fromkeys(r['track'] for r in spec['cases']):
+            rows = [r for r in spec['cases'] if r['track'] == key]
+            counts = {band: sum(r['size_band'] == band for r in rows) for band in bands}
+            self.assertTrue(all(counts.values()))
+            groups[key] = dict(counts, boundary=sum(r['boundary'] for r in rows))
+        self.assertEqual(card['development_panel_v2'], {
+            'version': 'rsi-feedback-2', 'protocol': expanded, 'development_only': True,
+            'publishable': False, 'cases': 120, 'areas': 12, 'cli_cases': 90, 'research_cases': 30,
+            'size_bands': {'small': 37, 'medium': 42, 'large': 41}, 'boundary_cases': 4, 'by_area': groups})
         for home, guide in [('index.html', 'README.md'), ('zh.html', 'README.zh-CN.md')]:
             docs = SOURCE + 'blob/main/docs/benchmarks/feedback/' + guide
             evaluation, _, solvers, _ = SITE_PAGES[home][1:]
             for filename, anchor in [(evaluation, 'benchmarks'), (solvers, 'final-eval')]:
                 section = self.site_text(filename).split(f'id="{anchor}"', 1)[1].split('</section>', 1)[0]
-                self.assertTrue({path, docs} <= Page(section).links)
+                self.assertTrue({path, expanded, docs} <= Page(section).links)
+                note = section.split(docs, 1)[1].split('</p>', 1)[0]
+                for number in (120, 90, 30, 37, 42, 41, 4, 38):
+                    self.assertRegex(note, rf'\b{number}\b')
                 self.assertIn('Final reports still require full tracks' if home == 'index.html'
-                              else '仅用于开发诊断，终评仍须跑完相关赛道', section)
-            self.assertIn(path, Page(self.site_text(evaluation).split('id="benchmarks"', 1)[0]).links)
+                              else '仅用于开发诊断，终评仍须跑完相关赛道', note)
+            scorecard, timing = self.site_text(evaluation).split('id="benchmarks"', 1)
+            self.assertTrue({path, expanded} <= Page(scorecard).links)
+            table = timing.split('<table class="oa-development">', 1)[1].split('</table>', 1)[0]
+            values = [list(map(int, re.findall(r'<td>(\d+)</td>', row)))
+                      for row in re.findall(r'<tr><th scope="row">.*?</tr>', table)]
+            self.assertEqual(values[:-1], [[*(g[k] for k in bands), g['boundary'], sum(g[k] for k in bands)]
+                                           for g in groups.values()])
+            self.assertEqual(values[-1], [37, 42, 41, 4, 120])
 
     def test_public_benchmarks(self):
         self.check_routing_benchmark()
@@ -821,7 +847,7 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(SOURCE + 'blob/main/docs/benchmarks/' + guide, Page(block).links)
             for library in ('Netlib', 'MIPLIB', 'TSPLIB', 'CVRPLIB'):
                 self.assertIn(library, block)
-            self.assertNotIn('<table', block)
+            self.assertEqual(re.findall(r'<table\b[^>]*>', block), ['<table class="oa-development">'])
 
     def check_proof_deadlines(self, page, block):
         folder = Path('docs/benchmarks')

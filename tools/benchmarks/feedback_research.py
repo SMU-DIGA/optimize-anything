@@ -46,10 +46,13 @@ def cases():
 
 
 def stage(rows, directory):
+    _stage(rows, directory, cases())
+
+
+def _stage(rows, directory, roster):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     pending = {r['sha256']: r for r in rows}
-    roster = cases()
     require(len(rows) == len(pending) and all(r in roster for r in rows),
             'Unknown, repeated or modified research case')
     suites = {r['suite'] for r in rows if r['track'] == 'scheduling'}
@@ -88,6 +91,9 @@ def _worker(track, method, seed, raw, proof):
         if proof is not None:
             return ps.verify(model, proof)
         return {'restart': schedule_audit.restarts, 'lns': ps.solve}[method](model)
+    if track == 'bbob-v2':
+        from tools.benchmarks.feedback_research_v2 import bbob_trial
+        return bbob_trial(method, seed, raw, proof)
     import track_blackbox as bb
     row = decode(raw)
     require(version('coco-experiment') == row['coco_experiment'], 'Changed COCO version')
@@ -102,7 +108,11 @@ def _worker(track, method, seed, raw, proof):
 def _call(case, path, python, method, seed, env, timeout, proof=None):
     raw = path.read_bytes()
     require(digest(raw) == case['sha256'], 'Changed research input')
-    return subprocess.run([python, '-I', Path(__file__).resolve(), case['track'], method, str(seed)],
+    track = case['track']
+    if track == 'bbob' and 'size_band' in case:
+        require(decode(raw)['id'] == case['name'], 'Changed BBOB identity')
+        track = 'bbob-v2'
+    return subprocess.run([python, '-I', Path(__file__).resolve(), track, method, str(seed)],
                           input=encode([raw.decode('ascii'), proof]), capture_output=True,
                           env=env, timeout=timeout)
 

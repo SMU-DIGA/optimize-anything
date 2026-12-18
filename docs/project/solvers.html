@@ -48,9 +48,10 @@
       <div class="kicker">RSI final evaluation · 2026-12-17</div>
       <h3 id="final-title">12 tracks · 20 suites · 15,885 problems</h3>
       <p>Every final report must cover its entire track, including timeouts and unsupported inputs. Results stay separate by suite. There is no overall score.</p>
-      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.md">Run the 38 RSI development cases ↗</a>
-      The 12 development areas differ from the final tracks. Use 30 cases to compare two CLI builds and 8 to compare research methods for scheduling and black-box optimization. These diagnostics help identify regressions. Final reports still require full tracks.
-      <a href="../benchmarks/feedback/protocol.json" download>Development case list JSON ↓</a></p>
+      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.md">Run the 120 RSI development cases ↗</a>
+      The 12 development areas differ from the final tracks. Use 90 cases to compare two CLI builds and 30 to compare scheduling and black-box research methods. Sizes are relative to each area. The set includes 37 small, 42 medium and 41 large cases. Of the large cases, 4 test how the solver handles inputs beyond its limits. Final reports still require full tracks.
+      <a href="../benchmarks/feedback/protocol-120.json" download>120 cases JSON ↓</a> ·
+      <a href="../benchmarks/feedback/protocol.json" download>Original 38 cases JSON ↓</a></p>
       <p><b>How do the tracks map to public rankings?</b> The MIPLIB track uses the same models as the <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP table</a>, which allows 2 hours on 12 threads. Netlib is outside the <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a> set. 4 OR-Library tracks have no maintained ranking. The other 6 share a library with a ranking under different limits or splits. Counts at 30 s show early progress and are not ranking positions.</p>
       <div id="miplib-standard">
       <h4>RSI v57 · MIPLIB 2017 · All 240 models at 30 s</h4>

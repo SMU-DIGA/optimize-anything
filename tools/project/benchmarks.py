@@ -14,7 +14,8 @@ ROUTING_FILES = ('instances.csv', 'protocol.json', 'summary.json', 'results.csv'
 ASSETS = (*(key+'.csv' for key in SUITES), 'protocol.json', 'summary.json', 'results.csv', 'mip-diagnostics.csv',
           'mip-relaxations.csv', 'reference-check.json', 'coverage.svg', 'coverage.zh-CN.svg',
           'deadlines.csv', 'deadlines.svg', 'deadlines.zh-CN.svg',
-          *('cvrp/'+name for name in ROUTING_FILES), final_standard.FEEDBACK, *final_standard.ASSETS)
+          *('cvrp/'+name for name in ROUTING_FILES), final_standard.FEEDBACK, final_standard.FEEDBACK_V2,
+          *final_standard.ASSETS)
 
 
 BUDGETS = ('0.1', '0.25', '0.5', '1', '2', '5', '10')
@@ -214,8 +215,9 @@ def render(lang, guide, report, families, dashboard):
       <p>{t('v57 looks for groups of binary choices where exactly one must be selected. It tries to satisfy those groups together, fills in the remaining variables and checks every original constraint.',
             'v57 找出要求“每组恰选一项”的二元变量，尝试同时满足各组要求，再补全其余变量，逐条核对原模型的全部约束。')}
         <a href="{report}#round-57">{t('Method and proof scope', '算法与证明范围')} →</a></p>
-      {final_standard.notice(lang)}
       {final_standard.development_note(t, guide.rsplit('/', 1)[0] + '/feedback/')}
+      {final_standard.development_sizes(t)}
+      {final_standard.notice(lang)}
       <h3>RSI v55 · {t('12 new ten-resource knapsacks','12 道新增十资源背包题')} · 2 × 10 s</h3>
       <p>{t(f'Median time fell from {before:.2f} s to <b>{after:.2f} s</b> with <code>--adaptive</code>. The CLI proved {batch["v55"]["optimal"]}/12 optimal, up from {batch["v54"]["optimal"]}/12 at the same profits. HiGHS reported {batch["highs"]["optimal"]}/12 numerical optima in a median {rival55:.2f} s. Timings came from separate sessions.',
            f'开启 <code>--adaptive</code> 后，中位耗时从 {before:.2f} 秒降至 <b>{after:.2f} 秒</b>。方案收益相同，证明最优从 {batch["v54"]["optimal"]}/12 增至 {batch["v55"]["optimal"]}/12。HiGHS 报告数值最优 {batch["highs"]["optimal"]}/12，中位耗时 {rival55:.2f} 秒。各版本分批计时。')}

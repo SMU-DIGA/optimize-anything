@@ -74,7 +74,8 @@
           <p>Failures by cause, the gap to peer solvers and the distance from the reference show where a change would help most. A model can appear under more than one heading.</p>
           <p>The proposer receives the same data, with sizes, stage times and a model-by-model list for development models.</p>
           <a href="../scorecard/scorecard.json">Scorecard data ↓</a>
-          <a href="../benchmarks/feedback/protocol.json" download>RSI development cases JSON ↓</a>
+          <a href="../benchmarks/feedback/protocol-120.json" download>120 RSI development cases JSON ↓</a>
+          <a href="../benchmarks/feedback/protocol.json" download>Original 38 cases JSON ↓</a>
           <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.md#evaluation-scorecard">How each cell is defined ↗</a>
         </div>
         <div><h3>Linear programs · v16 on 98 models</h3><div class="oa-finding"><b>7</b><span><i style="width:7.1%"></i></span>
@@ -118,12 +119,20 @@
         <a href="solvers.html#miplib-study">Compare each model →</a></p>
       <p>v57 looks for groups of binary choices where exactly one must be selected. It tries to satisfy those groups together, fills in the remaining variables and checks every original constraint.
         <a href="../rsi.en.html#round-57">Method and proof scope →</a></p>
+      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.md">Run the 120 RSI development cases ↗</a>
+      The 12 development areas differ from the final tracks. Use 90 cases to compare two CLI builds and 30 to compare scheduling and black-box research methods. Sizes are relative to each area. The set includes 37 small, 42 medium and 41 large cases. Of the large cases, 4 test how the solver handles inputs beyond its limits. Final reports still require full tracks.
+      <a href="../benchmarks/feedback/protocol-120.json" download>120 cases JSON ↓</a> ·
+      <a href="../benchmarks/feedback/protocol.json" download>Original 38 cases JSON ↓</a></p>
+      <div class="oa-scroll oa-statistics" tabindex="0" role="region"
+        aria-label="Development cases by size">
+      <table class="oa-development"><caption>Large cases include the limit checks</caption>
+        <thead><tr><th scope="col">Area</th><th scope="col">Small</th><th scope="col">Medium</th><th scope="col">Large</th><th scope="col">Limit checks</th><th scope="col">Total</th></tr></thead><tbody><tr><th scope="row">LP</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">MILP</th><td>4</td><td>6</td><td>8</td><td>1</td><td>18</td></tr><tr><th scope="row">Knapsack</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">Assignment</th><td>2</td><td>2</td><td>2</td><td>0</td><td>6</td></tr><tr><th scope="row">Facility location</th><td>2</td><td>2</td><td>2</td><td>1</td><td>6</td></tr><tr><th scope="row">Set cover</th><td>2</td><td>2</td><td>2</td><td>0</td><td>6</td></tr><tr><th scope="row">Convex QP</th><td>3</td><td>3</td><td>3</td><td>1</td><td>9</td></tr><tr><th scope="row">Nonconvex and<br>integer polynomials</th><td>3</td><td>3</td><td>3</td><td>1</td><td>9</td></tr><tr><th scope="row">TSP</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">CVRP</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">Scheduling</th><td>3</td><td>6</td><td>3</td><td>0</td><td>12</td></tr><tr><th scope="row">Black-box</th><td>6</td><td>6</td><td>6</td><td>0</td><td>18</td></tr></tbody>
+        <tfoot><tr><th scope="row">Total</th><td>37</td><td>42</td><td>41</td><td>4</td><td>120</td></tr></tfoot>
+      </table>
+    </div>
       <p class="final-notice">
       <a href="solvers.html#final-eval">Full results · MIPLIB and Netlib at 30 s →</a>
       Final reports must include every problem in the track. The v55 and earlier samples below are development diagnostics only.</p>
-      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.md">Run the 38 RSI development cases ↗</a>
-      The 12 development areas differ from the final tracks. Use 30 cases to compare two CLI builds and 8 to compare research methods for scheduling and black-box optimization. These diagnostics help identify regressions. Final reports still require full tracks.
-      <a href="../benchmarks/feedback/protocol.json" download>Development case list JSON ↓</a></p>
       <h3>RSI v55 · 12 new ten-resource knapsacks · 2 × 10 s</h3>
       <p>Median time fell from 7.84 s to <b>0.78 s</b> with <code>--adaptive</code>. The CLI proved 12/12 optimal, up from 0/12 at the same profits. HiGHS reported 1/12 numerical optima in a median 8.74 s. Timings came from separate sessions.
         <a href="solvers.html#batch-study">See all 12 gaps →</a></p>

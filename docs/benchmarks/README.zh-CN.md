@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文** · [逐题结果](results.csv) · [汇总](summary.json) · [评测协议](protocol.json) · [路线图](../plan.zh-CN.md)
 
-**[RSI 开发基准](feedback/README.zh-CN.md)** · 30 题对比两版 CLI，8 题对比研究算法。先定位丢失的证明、解的变化和失败原因，再决定是否进入全量评测。
+**[RSI 开发基准](feedback/README.zh-CN.md)** · 120 题覆盖 12 个方向的小、中、大规模。90 题对比两版 CLI，30 题对比研究算法。保留原 38 题用于快速回归检查。
 
 **[RSI 全量终评标准](final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。下方历轮样本只用于开发诊断。
 

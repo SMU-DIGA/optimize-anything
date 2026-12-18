@@ -74,7 +74,8 @@
           <p>按原因统计的失败、与对照求解器的差距、离参考值的距离，合起来能看出改哪里收益最大。同一道题可能计入多项。</p>
           <p>提议程序收到的是同一份数据，另含按规模的分组、各阶段耗时和开发题的逐题清单。</p>
           <a href="../scorecard/scorecard.json">记分卡数据 ↓</a>
-          <a href="../benchmarks/feedback/protocol.json" download>RSI 开发诊断题单 JSON ↓</a>
+          <a href="../benchmarks/feedback/protocol-120.json" download>RSI 开发诊断 120 题 JSON ↓</a>
+          <a href="../benchmarks/feedback/protocol.json" download>原 38 题清单 JSON ↓</a>
           <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/plan.zh-CN.md#评测记分卡">每一格的定义 ↗</a>
         </div>
         <div><h3>线性规划 · v16，98 道题</h3><div class="oa-finding"><b>7</b><span><i style="width:7.1%"></i></span>
@@ -118,12 +119,20 @@
         <a href="solvers.zh-CN.html#miplib-study">逐题比较 →</a></p>
       <p>v57 找出要求“每组恰选一项”的二元变量，尝试同时满足各组要求，再补全其余变量，逐条核对原模型的全部约束。
         <a href="../rsi.html#round-57">算法与证明范围 →</a></p>
+      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.zh-CN.md">运行 120 道 RSI 开发题 ↗</a>
+      开发集的 12 个方向与终评赛道划分不同。90 题对比两版 CLI，30 题比较调度和黑盒优化的研究方法。各方向分别划分规模，共有小型 37 题、中型 42 题、大型 41 题。大型题中有 4 题检查求解器如何处理超限输入。这些题仅用于开发诊断，终评仍须跑完相关赛道。
+      <a href="../benchmarks/feedback/protocol-120.json" download>120 题清单 JSON ↓</a> ·
+      <a href="../benchmarks/feedback/protocol.json" download>原 38 题清单 JSON ↓</a></p>
+      <div class="oa-scroll oa-statistics" tabindex="0" role="region"
+        aria-label="开发题规模分布">
+      <table class="oa-development"><caption>超限检查已计入大型题</caption>
+        <thead><tr><th scope="col">开发方向</th><th scope="col">小型</th><th scope="col">中型</th><th scope="col">大型</th><th scope="col">其中超限</th><th scope="col">总计</th></tr></thead><tbody><tr><th scope="row">线性规划</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">混合整数规划</th><td>4</td><td>6</td><td>8</td><td>1</td><td>18</td></tr><tr><th scope="row">多维背包</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">广义指派</th><td>2</td><td>2</td><td>2</td><td>0</td><td>6</td></tr><tr><th scope="row">选址</th><td>2</td><td>2</td><td>2</td><td>1</td><td>6</td></tr><tr><th scope="row">集合覆盖</th><td>2</td><td>2</td><td>2</td><td>0</td><td>6</td></tr><tr><th scope="row">凸二次规划</th><td>3</td><td>3</td><td>3</td><td>1</td><td>9</td></tr><tr><th scope="row">非凸及整数多项式</th><td>3</td><td>3</td><td>3</td><td>1</td><td>9</td></tr><tr><th scope="row">旅行商</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">车辆路径</th><td>3</td><td>3</td><td>3</td><td>0</td><td>9</td></tr><tr><th scope="row">项目调度</th><td>3</td><td>6</td><td>3</td><td>0</td><td>12</td></tr><tr><th scope="row">黑盒优化</th><td>6</td><td>6</td><td>6</td><td>0</td><td>18</td></tr></tbody>
+        <tfoot><tr><th scope="row">总计</th><td>37</td><td>42</td><td>41</td><td>4</td><td>120</td></tr></tfoot>
+      </table>
+    </div>
       <p class="final-notice">
       <a href="solvers.zh-CN.html#final-eval">全量终评 · 查看 MIPLIB 和 Netlib 的 30 秒结果 →</a>
       终评必须覆盖对应赛道的全部题目。下方 v55 及历轮抽样结果仅用于开发诊断。</p>
-      <p><a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/feedback/README.zh-CN.md">运行 38 道 RSI 开发题 ↗</a>
-      开发集按 12 个方向分组，与终评赛道的划分不同。30 题对比两版 CLI，8 题比较调度和黑盒优化的研究方法。这些题仅用于开发诊断，终评仍须跑完相关赛道。
-      <a href="../benchmarks/feedback/protocol.json" download>开发题单 JSON ↓</a></p>
       <h3>RSI v55 · 12 道新增十资源背包题 · 2 × 10 s</h3>
       <p>开启 <code>--adaptive</code> 后，中位耗时从 7.84 秒降至 <b>0.78 秒</b>。方案收益相同，证明最优从 0/12 增至 12/12。HiGHS 报告数值最优 1/12，中位耗时 8.74 秒。各版本分批计时。
         <a href="solvers.zh-CN.html#batch-study">查看 12 道题的差距 →</a></p>

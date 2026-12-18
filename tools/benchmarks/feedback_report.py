@@ -14,7 +14,7 @@ INFEASIBLE = {'exact_infeasible', 'exact_integer_infeasible'}
 FAILURES = final_report.FAILURES['oa']
 
 
-def check_record(t, case, expected, path, replay_mps, binaries, python, env):
+def check_record(t, case, expected, path, replay_mps, binaries, python, env, research):
     repeat, engine = expected
     require(isinstance(t, dict) and set(t) == final_report.FIELDS and
             all(t[k] == case[k] for k in ('suite', 'name', 'sha256')) and
@@ -35,8 +35,7 @@ def check_record(t, case, expected, path, replay_mps, binaries, python, env):
     if case['format'] == 'json':
         checked = f.feedback_native.verify(path, proof, binaries['checker'])
     else:
-        values = f.feedback_research.verify(case, path, proof, python, engine=engine,
-                                            repeat=repeat, env=env)
+        values = research.verify(case, path, proof, python, engine=engine, repeat=repeat, env=env)
         checked = ('verified_point', values['objective'], values['bound'])
     require(checked == (status, t['objective'], t['bound']), 'Replayed result differs from journal')
 
@@ -70,14 +69,16 @@ def change(old, new, minimize):
     return 'improved' if (b < a) == minimize else 'worse'
 
 
-def compare(case, records):
+def compare(case, records, research=f.feedback_research):
     minimize = case['sense'] == 'min'
     before, after = [[r for r in records if r['engine'] == e] for e in f.ENGINES]
     a, b = paired(before, case['sense']), paired(after, case['sense'])
-    methods = (f.feedback_research.methods(case['track']) if case['format'] == 'research'
+    methods = (research.methods(case['track']) if case['format'] == 'research'
                else dict(baseline='baseline_cli', candidate='candidate_cli'))
     row = {k: case[k] for k in ('track', 'suite', 'name', 'sha256', 'sense',
                                 'reference_kind', 'reference')}
+    if 'size_band' in case:
+        row.update({k: case[k] for k in ('size_band', 'size', 'difficulty', 'boundary', 'reason')})
     for engine, values in zip(f.ENGINES, (a, b)):
         point = values['objective']
         distance = None
@@ -92,10 +93,6 @@ def compare(case, records):
         row[k+'_change'] = change(a[k], b[k], lower)
         row[k+'_by_repeat'] = '|'.join(change(x[k], y[k], lower)
                                         for x, y in zip(before, after, strict=True))
-    row['time_ratio'] = None
-    if (a['optimal'] and b['optimal'] and row['objective_change'] == 'same'
-            or a['infeasible'] and b['infeasible']):
-        row['time_ratio'] = sum(t['elapsed_ns'] for t in after) / sum(t['elapsed_ns'] for t in before)
     flags = []
     for k in ('optimal', 'infeasible'):
         if a[k] != b[k]:
@@ -115,13 +112,50 @@ def compare(case, records):
         flags.append('conflict')
     if states & {'invalid_proof', 'error'}:
         flags.append('check_failure')
-    if case['reference_kind'] == 'optimal':
+    kind = case['reference_kind']
+    if kind in ('optimal', 'rounded_optimum', 'feasible'):
         ref = Fraction(case['reference'])
-        if any(t['status'] in OPTIMAL and abs(Fraction(t['objective']) - ref) >
-               final_report.TOL * max(1, abs(ref)) for t in records):
+        tol = final_report.TOL * max(1, abs(ref))
+        direction = 1 if minimize else -1
+        differs = any(t['status'] in OPTIMAL and abs(Fraction(t['objective']) - ref) > tol
+                      for t in records)
+        if kind == 'rounded_optimum':
+            if differs:
+                flags.append('reference_differs')
+        elif (kind == 'optimal' and (differs or any(direction * (ref - p) > tol for p in points))
+              or any(direction * (v - ref) > tol for v in bounds)):
             flags.append('reference_conflict')
+    row['time_ratio'] = None
+    same_proof = (a['optimal'] and b['optimal'] and len(set(points)) == 1
+                  or a['infeasible'] and b['infeasible'])
+    if same_proof and not case.get('boundary') and not {'conflict', 'reference_conflict'}.intersection(flags):
+        row['time_ratio'] = sum(t['elapsed_ns'] for t in after) / sum(t['elapsed_ns'] for t in before)
     row['flags'] = '|'.join(flags)
     return row
+
+
+def diagnostics(rows):
+    """Keep failure counts per attempt, but endpoint comparisons per model."""
+    def paired_count(key):
+        return sum(all(r[e+'_'+key] is not None for e in f.ENGINES) for r in rows)
+
+    changes = Counter(flag for r in rows for flag in r['flags'].split('|') if flag)
+    failures = {e: dict(Counter(s for r in rows for s in r[e+'_statuses'].split('|')
+                                if s in FAILURES)) for e in f.ENGINES}
+    return dict(models=len(rows), paired_objectives=paired_count('objective'),
+                paired_bounds=paired_count('bound'), cases_by_change=dict(changes),
+                failed_attempts=failures)
+
+
+def by_size(table):
+    result = {}
+    for band in f.BANDS:
+        rows = [r for r in table if r['size_band'] == band]
+        if rows:
+            result[band] = dict(models=len(rows),
+                                ordinary=diagnostics([r for r in rows if not r['boundary']]),
+                                limit_probes=diagnostics([r for r in rows if r['boundary']]))
+    return result
 
 
 def summarize(rows, table):
@@ -136,6 +170,9 @@ def summarize(rows, table):
         problems = {e: [s for s in row[e+'_statuses'].split('|') if s in FAILURES] for e in f.ENGINES}
         if any(problems.values()):
             group['failures'][case['name']] = problems
+    if 'size_band' in rows[0]:
+        for track, group in groups.items():
+            group['by_size'] = by_size([r for r in table if r['track'] == track])
     return groups
 
 
@@ -149,18 +186,32 @@ def scorecard(summary):
                                     for status in pair[e])) for e in f.ENGINES}
         areas[track] = dict(comparison=group['comparison'], models=group['models'],
                             cases_by_change=dict(flags), failed_attempts=failures)
+        if 'by_size' in group:
+            areas[track]['by_size'] = group['by_size']
     card['development_feedback'] = dict(development_only=True, publishable=False,
                                         scope=summary['meta']['scope'], tracks=areas,
                                         archive_sha256=summary['archive_sha256'])
+    if 'panel' in summary['meta']:
+        for key in ('panel', 'size_band', 'protocol_sha256'):
+            card['development_feedback'][key] = summary['meta'][key]
     return card
 
 
 def report(archive, root, args, env):
     with gzip.open(archive, 'rb') as stream:
         meta = decode(stream.readline())
-        require(isinstance(meta, dict) and meta.get('protocol_sha256') == final_runner.file_sha(f.MANIFEST),
+        require(isinstance(meta, dict), 'Missing journal header')
+        count = meta.get('panel', 38)
+        require(type(count) is int and count in f.MANIFESTS
+                and meta.get('protocol_sha256') == final_runner.file_sha(f.MANIFESTS[count])
+                and ('panel' in meta) == (count == 120) and ('size_band' in meta) == (count == 120),
                 'Protocol mismatch')
-        rows = f.panel(meta.get('scope'))
+        rows = f.panel(meta.get('scope'), count, meta.get('size_band'))
+        environment = meta.get('environment')
+        require(isinstance(environment, dict) and environment.get('packages') == f.dependencies(rows)
+                and all(isinstance(environment.get(k), str) and environment[k]
+                        for k in ('python', 'system', 'machine')), 'Missing or invalid run environment')
+        research = f.adapters(count)['research']
         binaries = f.files(args, rows)
         recorded = meta.get('binaries')
         expected = set(binaries) | ({'candidate'} if 'baseline' in binaries else set())
@@ -169,9 +220,9 @@ def report(archive, root, args, env):
                 and all(recorded.get(k) == v for k, v in f.fingerprints(binaries).items()),
                 'Changed verifier or executable')
         if any(r['format'] == 'research' for r in rows):
-            require(meta.get('research_sources') == f.research_sources(), 'Research methods changed')
+            require(meta.get('research_sources') == f.research_sources(count), 'Research methods changed')
         if args.command == 'replay':
-            f.stage(rows, root)
+            f.stage(rows, root, count)
         pending = {}
         for line in stream:
             records = decode(line)
@@ -189,8 +240,8 @@ def report(archive, root, args, env):
             path = f.source(case, root)
             records = pending[case['sha256']]
             for t, expected in zip(records, f.order(index), strict=True):
-                check_record(t, case, expected, path, replay_mps, binaries, args.python, env)
-            table.append(compare(case, records))
+                check_record(t, case, expected, path, replay_mps, binaries, args.python, env, research)
+            table.append(compare(case, records, research))
     csv_file = StringIO()
     writer = csv.DictWriter(csv_file, fieldnames=list(table[0]), lineterminator='\n')
     writer.writeheader()

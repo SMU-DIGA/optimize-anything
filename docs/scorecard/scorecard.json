@@ -10,6 +10,96 @@
     "cli_cases": 30,
     "research_cases": 8
   },
+  "development_panel_v2": {
+    "version": "rsi-feedback-2",
+    "development_only": true,
+    "publishable": false,
+    "protocol": "docs/benchmarks/feedback/protocol-120.json",
+    "areas": 12,
+    "cases": 120,
+    "cli_cases": 90,
+    "research_cases": 30,
+    "by_area": {
+      "lp": {
+        "small": 3,
+        "medium": 3,
+        "large": 3,
+        "boundary": 0
+      },
+      "milp": {
+        "small": 4,
+        "medium": 6,
+        "large": 8,
+        "boundary": 1
+      },
+      "knapsack": {
+        "small": 3,
+        "medium": 3,
+        "large": 3,
+        "boundary": 0
+      },
+      "assignment": {
+        "small": 2,
+        "medium": 2,
+        "large": 2,
+        "boundary": 0
+      },
+      "facility": {
+        "small": 2,
+        "medium": 2,
+        "large": 2,
+        "boundary": 1
+      },
+      "set-cover": {
+        "small": 2,
+        "medium": 2,
+        "large": 2,
+        "boundary": 0
+      },
+      "convex-qp": {
+        "small": 3,
+        "medium": 3,
+        "large": 3,
+        "boundary": 1
+      },
+      "nonconvex": {
+        "small": 3,
+        "medium": 3,
+        "large": 3,
+        "boundary": 1
+      },
+      "tsp": {
+        "small": 3,
+        "medium": 3,
+        "large": 3,
+        "boundary": 0
+      },
+      "cvrp": {
+        "small": 3,
+        "medium": 3,
+        "large": 3,
+        "boundary": 0
+      },
+      "scheduling": {
+        "small": 3,
+        "medium": 6,
+        "large": 3,
+        "boundary": 0
+      },
+      "bbob": {
+        "small": 6,
+        "medium": 6,
+        "large": 6,
+        "boundary": 0
+      }
+    },
+    "boundary_cases": 4,
+    "size_bands": {
+      "small": 37,
+      "medium": 42,
+      "large": 41
+    }
+  },
   "final_evaluation": {
     "version": "rsi-final-3",
     "models": 15885,

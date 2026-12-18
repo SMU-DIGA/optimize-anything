@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Results by model](results.csv) · [Summary](summary.json) · [Protocol](protocol.json) · [Roadmap](../plan.md)
 
-**[RSI development set](feedback/README.md)** · Compare CLI builds on 30 cases and research methods on 8 more. Inspect lost proofs, changed solutions and failures before committing to a full run.
+**[RSI development set](feedback/README.md)** · Check three sizes across 12 areas. Compare CLI builds on 90 cases and research methods on 30 more. The original 38 cases remain available for quick checks.
 
 **[RSI final evaluation](final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The samples below are for development only.
 
