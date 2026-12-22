@@ -3,6 +3,14 @@
   "status": "frozen",
   "drafted": "2026-12-22",
   "frozen": "2026-12-22",
+  "amended": [
+    {
+      "date": "2026-12-23",
+      "change": "Pool admission asks for 80% of the windows instead of all of them. The recheck before every block and the sentinel gate are unchanged.",
+      "reason": "Measured at load 65 on 2026-12-23: of cores 96 to 143, 1 passed every window of 10 minutes, 7 passed 90% and 17 passed 80%. Unpinned jobs of other accounts migrate across the cores. No registration or session had used the earlier text.",
+      "previous_sha256": "fa2be4940d61015a0a32ccb59d7ca233b9aabf2e78cddc43b121d9ab2fa7a66e"
+    }
+  ],
   "supersedes": "rsi-final-3",
   "inherits": {
     "from": "docs/benchmarks/final/protocol.json",
@@ -143,7 +151,7 @@
     "pool": "Fix a pool of at most 32 physical cores at the start of the session, from the cores admitted then, and record it in the journal. Every process of the session, verification and replay included, stays inside the pool. The pool never changes during a session.",
     "pinning": "Each worker owns one physical core. Every process of a run is confined to one logical CPU of it. The sibling stays unused by the session.",
     "memory": "Bind memory to the NUMA node of the core.",
-    "admission": "A core enters the pool when both siblings stayed under 5% busy in every 10 s window of 10 consecutive minutes. Recheck a pool core over 10 s before every block. When the check fails the worker moves to a free pool core or waits. It never leaves the pool.",
+    "admission": "A core enters the pool when both siblings stayed under 5% busy in at least 80% of the 10 s windows of 10 consecutive minutes. Recheck a pool core over 10 s before every block. When the check fails the worker moves to a free pool core or waits. It never leaves the pool.",
     "workers": "At most 8, on pool cores of one NUMA node. The acceptance pool lies on the node with more cores that pass admission.",
     "own_jobs": "Stop every other job of the operating account before the session starts.",
     "memory_cap_gib": 16,
