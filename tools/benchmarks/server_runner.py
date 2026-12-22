@@ -45,6 +45,7 @@ ADMISSION_SHARE = 0.8
 REFERENCE_RUNS = 30
 SPACING = 30 * 60
 RETRIES = 3
+BACKOFF = 10 * 60
 INVALID_SHARE = 0.25
 PILOT_PAIRS = 500
 TOLERANCE_FLOOR, TOLERANCE_UNFIT = 0.05, 0.15
@@ -413,7 +414,7 @@ def session(args):
     tasks = [(m, r) for r in range(repeats) for m in orders[r]]
 
     lock = threading.Lock()
-    done, attempts, invalid, used = {}, {}, {}, {}
+    done, attempts, invalid, used, held = {}, {}, {}, {}, {}
     for record in journal.records:
         if record['kind'] == 'block':
             key = record['model'], record['repeat']
@@ -423,12 +424,15 @@ def session(args):
                 used.setdefault(record['model'], set()).add(record['cpu'])
             else:
                 invalid[key] = invalid.get(key, 0) + 1
+                held[key] = record['ended'] + BACKOFF
     running, occupied = set(), set()
     state = dict(failure=None)
 
     def eligible(key, cpu, now):
         m, r = key
-        if key in done or key in running or cpu in used.get(m, ()):
+        # An invalid block waits before it is queued again, so one burst of interference
+        # does not spend all its attempts.
+        if key in done or key in running or cpu in used.get(m, ()) or now < held.get(key, 0):
             return False
         return r == 0 or ((m, r - 1) in done and now - done[m, r - 1] >= SPACING)
 
@@ -479,6 +483,8 @@ def session(args):
                         occupied.add(core['cpu'])
                 continue
             with lock:
+                if state['failure']:
+                    return
                 now = time.time()
                 key = next((k for k in tasks if eligible(k, core['cpu'], now)), None)
                 if key:
@@ -509,6 +515,7 @@ def session(args):
                     used.setdefault(key[0], set()).add(record['cpu'])
                 else:
                     invalid[key] = invalid.get(key, 0) + 1
+                    held[key] = record['ended'] + BACKOFF
                     if invalid[key] > RETRIES:
                         state['failure'] = 'environment unfit: block invalid more than 3 times: ' + record['name']
                 statuses = ' '.join(f"{a['arm']}={a['run']['status']}" for a in record['arms'])
