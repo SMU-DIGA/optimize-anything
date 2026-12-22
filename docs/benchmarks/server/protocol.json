@@ -1,0 +1,193 @@
+{
+  "version": "rsi-final-4",
+  "status": "frozen",
+  "drafted": "2026-12-22",
+  "frozen": "2026-12-22",
+  "supersedes": "rsi-final-3",
+  "inherits": {
+    "from": "docs/benchmarks/final/protocol.json",
+    "unchanged": [
+      "tracks",
+      "models",
+      "suites",
+      "sha256",
+      "rules",
+      "metrics",
+      "mps.highs",
+      "mps.threads",
+      "mps.clock",
+      "mps.proof",
+      "mps.checkpoint"
+    ],
+    "replaced": [
+      "mps.repeats",
+      "mps.queues",
+      "mps.schema",
+      "mps.tiers"
+    ]
+  },
+  "host": {
+    "class": "shared-server",
+    "cpu": "2 x AMD EPYC 9654, 192 cores, SMT on, 2 NUMA nodes",
+    "privileges": "No root. No core isolation, governor or boost control.",
+    "pilot": {
+      "date": "2026-12-22",
+      "load_average": 90,
+      "idle_cores": "37 of 192 with both siblings under 2% for 3 s",
+      "fixed_kernel_spread": "9% to 32% between fastest and slowest of 8 pinned runs on an idle core",
+      "cpu_over_wall": "1.000 in every run. Interference is invisible to process accounting.",
+      "pool_check": "2026-12-22 22:20, three 10 s windows: 33, 53 and 39 cores passed a single window, 15 passed all three, 13 of them on node 1. Other users' jobs are not pinned and migrate."
+    },
+    "legacy": "Every archive collected before this protocol is host class pc-legacy."
+  },
+  "claims": {
+    "exact": "A certificate replayed from the original input. Valid on any host. Archived pc-legacy certificates stay valid after replay here.",
+    "timed": "Anything counted under a wall limit. Valid only inside one session on one host. Never compared or tabulated across host classes.",
+    "bridge": "Rerun the frozen baseline builds here before any candidate. Report the pc-legacy and server numbers of the same build side by side as the host effect, without correction."
+  },
+  "scope": {
+    "rule": "A candidate registers the solver class it changes and runs the complete track of that class. Other tracks are not run and keep their last accepted result.",
+    "within_track": "Every listed model. Timeouts and unsupported inputs stay in the denominator.",
+    "tracks": {
+      "lp": 98,
+      "milp": 240,
+      "knapsack": 325,
+      "assignment": 84,
+      "facility": 49,
+      "set-cover": 87,
+      "convex-qp": 138,
+      "qplib": 453,
+      "tsp": 111,
+      "cvrp": 10100,
+      "scheduling": 2040,
+      "bbob": 2160
+    },
+    "regression": {
+      "why": "The MPS classes share one CLI and MILP bounds come from the LP kernel.",
+      "panel": "The MPS models of rsi-feedback-2 in docs/benchmarks/feedback/protocol-120.json.",
+      "lp_change": "Also run the 18 MILP panel models.",
+      "milp_change": "Also run the 27 panel models of knapsack, assignment, facility and set-cover.",
+      "blocks": "Same arms, repeats, isolation and validity as the track.",
+      "verdict": "Any lost stable plan, bound, optimality proof or infeasibility proof rejects the candidate. The panel publishes no score."
+    },
+    "fixed": "The class, the track and the regression panel are written in the registration and cannot change after the first timed run."
+  },
+  "registration": {
+    "when": "Committed and pushed before the first timed run.",
+    "fields": [
+      "protocol_sha256",
+      "track",
+      "tier",
+      "candidate_commit",
+      "candidate_binary_sha256",
+      "baseline_commit",
+      "baseline_binary_sha256",
+      "environment_lock_sha256",
+      "population_sha256",
+      "order_seed",
+      "acceptance",
+      "exposure"
+    ],
+    "order_seed": "sha256 of protocol_sha256, population_sha256 and candidate_commit. Never chosen by hand.",
+    "exposure": "List every model of the track whose results, structure or failures were inspected during development.",
+    "one_shot": "One final session per registration. Any change to code, defaults or parameters after it starts is a new candidate and a new full session.",
+    "stopping": "A session ends only when every block is valid or the environment rule fails it. A stopped session resumes from its journal. An incomplete session publishes nothing, not even as a subset."
+  },
+  "session": {
+    "arms": {
+      "candidate": "The registered build.",
+      "baseline": "The registered previous build.",
+      "baseline_twin": "The same baseline binary under a second label. Its disagreement with baseline is the noise floor.",
+      "highs": "Independent HiGHS 1.10.0, as in rsi-final-3."
+    },
+    "repeats": 3,
+    "block": "One model and one repeat. Sentinel, the four arms back to back on one core, sentinel.",
+    "arm_order": "A permutation per block drawn from order_seed. Each arm takes each position equally often across the track, up to rounding.",
+    "repeat_spacing": "The repeats of one model run on different cores and at least 30 minutes apart.",
+    "wall_seconds": 30,
+    "starts_per_track": {
+      "lp": 1176,
+      "milp": 2880
+    }
+  },
+  "tiers": {
+    "acceptance": {
+      "wall_seconds": 30,
+      "arms": [
+        "candidate",
+        "baseline",
+        "baseline_twin",
+        "highs"
+      ],
+      "repeats": 3,
+      "workers": 8,
+      "when": "Every candidate.",
+      "decides": "Whether the candidate replaces the baseline on the track."
+    },
+    "long": {
+      "wall_seconds": 600,
+      "arms": [
+        "candidate",
+        "highs"
+      ],
+      "repeats": 1,
+      "workers": "At most 12, inside the same 32-core pool limit. The pool may span both NUMA nodes, memory bound to the node of each core.",
+      "block": "One model. Sentinel, the two arms back to back on one core in seeded order, sentinel. The validity rules apply unchanged.",
+      "when": "Before a release, for milp. Any other MPS track may register it.",
+      "decides": "Nothing. It reports how far the build gets with more time and its distance from HiGHS.",
+      "limits": "Registered and complete like any session. Never tabulated with the 30 s tier, with another build's long run from another session, or with a published board.",
+      "cost": "milp: at most 80 core hours, about 6.7 hours with 12 workers."
+    }
+  },
+  "isolation": {
+    "pool": "Fix a pool of at most 32 physical cores at the start of the session, from the cores admitted then, and record it in the journal. Every process of the session, verification and replay included, stays inside the pool. The pool never changes during a session.",
+    "pinning": "Each worker owns one physical core. Every process of a run is confined to one logical CPU of it. The sibling stays unused by the session.",
+    "memory": "Bind memory to the NUMA node of the core.",
+    "admission": "A core enters the pool when both siblings stayed under 5% busy in every 10 s window of 10 consecutive minutes. Recheck a pool core over 10 s before every block. When the check fails the worker moves to a free pool core or waits. It never leaves the pool.",
+    "workers": "At most 8, on pool cores of one NUMA node. The acceptance pool lies on the node with more cores that pass admission.",
+    "own_jobs": "Stop every other job of the operating account before the session starts.",
+    "memory_cap_gib": 16,
+    "inputs": "Copy the inputs of the track to a memory file system before the session and read every input once before its block. The journal and results go to disk.",
+    "environment": "Pinned Rust toolchain, release build with --locked and the default target CPU. Python, highspy 1.10.0 and numpy pinned by hash in one lock file. Record kernel, microcode, governor, boost and SMT state."
+  },
+  "validity": {
+    "sentinel": "A fixed single-thread kernel of about 1 s with an integer loop and a 64 MiB memory walk. No solver code.",
+    "reference": "Per session, the median of 30 sentinel runs on each pool core before the first block.",
+    "rule": "A block is valid when both of its sentinels are within the tolerance of the reference of its core. Outcomes of the arms never enter the rule.",
+    "tolerance": {
+      "pilot": "Once per host and before the first registration, run 500 sentinel pairs on admitted cores with no solver. For each pair take the larger relative deviation from the reference median of its core.",
+      "value": "The 90th percentile of those deviations, rounded up to a whole percent and raised to at least 5%.",
+      "unfit": "A value above 15% makes the host unfit. No session runs on it.",
+      "record": "Publish the pilot data and the value as host.json beside this file. Repeat the pilot only after a hardware or kernel change."
+    },
+    "retry": "An invalid block is queued again as a whole, at most 3 times. All attempts stay in the journal. Only the first valid attempt is scored.",
+    "failure": "More than 3 invalid attempts for any block, or more than 25% invalid blocks overall, fails the session as environment unfit. Nothing is published.",
+    "diagnostics": "Record CPU time over wall time, involuntary context switches, peak memory and the core of every run. They flag but do not invalidate.",
+    "drift": "Repeat the 30-run reference at the end. A median shift above the tolerance on any core fails the session."
+  },
+  "scoring": {
+    "aggregate": "A claim counts for a model only when it holds in all 3 repeats. Use the worst objective and the weakest bound.",
+    "stable": "A terminated claim is stable when every repeat finished within 70% of the limit. Later finishes are marginal and reported in their own column.",
+    "noise_floor": "For every count, the number of models where baseline and baseline_twin disagree.",
+    "comparison": "Exact two-sided sign test on the models where candidate and baseline disagree, at 0.05, without correction inside one registered primary metric. It decides only the word significant.",
+    "improvement": "Report a net gain on a count, with its models listed, when it exceeds the noise floor of that count. Call it significant only when the sign test also passes. A track is a fixed list, so a listed gain is a fact about that list and no more.",
+    "regression": "List every model that loses a plan, a bound, an optimum or an infeasibility proof. A lost stable proof fails acceptance. A lost marginal proof is listed and does not fail it.",
+    "time": "Shifted geometric mean as in rsi-final-3, reported with the same figure for baseline_twin. No speed claim under a 15% difference.",
+    "generalisation": "A claim beyond the track needs a transfer set frozen by hash before development and never inspected per model."
+  },
+  "evidence": {
+    "journal": "Append-only. Every record carries the sha256 of the previous one. Sentinels, invalid attempts and diagnostics included.",
+    "replay": "Every OA certificate is verified in a separate process and replayed from the original input by the scorer and by an independent audit, outside the clock.",
+    "publication": "Registration, journal, per-model table, noise floor, regressions and environment record together or not at all."
+  },
+  "before_first_session": [
+    "Implement the sentinel, pinning, twin arm, hash chain and resume in the collector.",
+    "Install a pinned Rust toolchain and the pinned Python environment in the user account.",
+    "Run the tolerance pilot and publish host.json.",
+    "Run the frozen baselines and HiGHS on this host: v57 for milp, v60 for lp."
+  ],
+  "excluded": {
+    "transfer_set": "Not part of rsi-final-4. Every claim is limited to its track.",
+    "work_limit": "No deterministic work limit. Wall time is the only budget."
+  }
+}
