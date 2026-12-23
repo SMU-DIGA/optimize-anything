@@ -1,0 +1,36 @@
+[package]
+name = "solver-tracks"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Heuristics and bounds for the benchmark tracks that have no native solver yet"
+
+# One feature per scenario, so each can be built and tested on its own.
+[features]
+default = ["tsp", "cvrp", "rcpsp", "qplib", "convex", "mip", "blackbox"]
+tsp = []
+cvrp = []
+rcpsp = []
+qplib = []
+convex = []
+mip = []
+blackbox = []
+
+[[bin]]
+name = "oa-tracks"
+path = "src/main.rs"
+
+[[example]]
+name = "mps_digest"
+required-features = ["mip"]
+
+[dependencies]
+serde_json.workspace = true
+
+[[example]]
+name = "presolve"
+required-features = ["mip"]
+
+[[example]]
+name = "lp_bench"
+required-features = ["mip"]
