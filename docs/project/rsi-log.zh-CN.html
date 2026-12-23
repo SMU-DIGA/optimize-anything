@@ -49,7 +49,7 @@
         <a href="../benchmarks/server/results/v61-milp-acceptance-2/results.csv" download>逐题结果 CSV ↓</a> ·
         <a href="../benchmarks/server/results/v61-milp-acceptance-2/summary.json" download>汇总 JSON ↓</a></p>
       <p><b>增量从哪里来。</b> v57 因规模或语法拒绝的题中，v61 能读入 36 题。新增的 33 个下界全部来自这些题，18 个新可行解中也有 8 个。其余 10 个可行解和全部 6 个新最优都在两版均能读入的题上。这些题中有 3 题下界变强，1 题变弱：<code>dano3_5</code> 从 518.66 降到 496.05。</p>
-      <p>v61 与 HiGHS 在同样 240 题上的 600 秒长时限测试已<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/registrations/v61-milp-long.json">登记</a>，尚无公开结果。跑不完的会话不发布任何成绩。</p>
+      <p>每题 600 秒、各跑一次，v61 有可行解 138 题，证明最优 20 题。HiGHS 分别为 198 题和 96 题。这一档只报告，不与 30 秒的题数比较。 <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/results/v61-milp-long-2/summary.json">汇总 JSON ↗</a></p>
     </section>
     <section id="all-rounds" aria-labelledby="all-title">
       <span class="oa-index">总览</span>

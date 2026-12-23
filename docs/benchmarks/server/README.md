@@ -13,7 +13,24 @@ Tracks, denominators and scoring come from `rsi-final-3`. This page describes th
 | [v61-milp-acceptance](registrations/v61-milp-acceptance.json) | 30 s | Environment unfit after 393 of 801 blocks. Not scored, not published. |
 | [v61-milp-acceptance-2](registrations/v61-milp-acceptance-2.json) | 30 s | Complete. **v61 accepted against v57.** [Summary](results/v61-milp-acceptance-2/summary.json) · [Per model](results/v61-milp-acceptance-2/results.csv) · [Journal](results/v61-milp-acceptance-2/journal.jsonl.xz) |
 | [v61-milp-long](registrations/v61-milp-long.json) | 600 s | Environment unfit after 24 of 240 blocks. Not scored, not published. |
-| [v61-milp-long-2](registrations/v61-milp-long-2.json) | 600 s | Registered on 2026-12-23 under the amended long tier. A result appears here only if the session completes. |
+| [v61-milp-long-2](registrations/v61-milp-long-2.json) | 600 s | Complete. Report only. [Summary](results/v61-milp-long-2/summary.json) · [Per model](results/v61-milp-long-2/results.csv) · [Journal](results/v61-milp-long-2/journal.jsonl.xz) |
+
+### The 600-second result
+
+One run each on the 240 MIPLIB models. Both arms ran on the same core one after the other.
+
+| 600 s, one run | v61 | HiGHS 1.10.0 |
+|---|---:|---:|
+| Feasible solution | 138 | 198 |
+| Finite lower bound | 205 | 215 |
+| Within 1% of the reference | 56 | 148 |
+| Proven gap ≤ 1% | 28 | 114 |
+| Optimal | 20 | 96 |
+| Infeasible | 2 | 2 |
+
+Of the 98 models where both found a solution and the objectives differ, v61 is better on 10 and HiGHS on 88. On 37 more they tie. v61 has the only solution on 3 models and HiGHS on 63. v61 rejects 28 models for their size. Its claims are certificates replayed from the input with exact arithmetic. Those of HiGHS are its own reports within its tolerances.
+
+The session was paused by hand from 16:09 on 2026-12-23 to 01:00 the next day, with 98 of 240 blocks valid and 45 of 143 attempts invalid, because the sentinels showed rising interference. Solver outcomes played no part. Twelve blocks then in progress left no record and ran again. At the end 68 of 308 attempts were invalid (22%, limit 25%), no block failed four times and all 19 cores passed the closing check.
 
 ## Why a new protocol
 
@@ -53,7 +70,7 @@ The long tier runs the track without the regression panel. Its results never sha
 
 ## Known departure
 
-The protocol asks to stop every other job of the operating account. In the published session other long-running jobs of that account kept running. The admission check, the recheck before each block and the sentinels applied to them as to the jobs of other users.
+The protocol asks to stop every other job of the operating account. In the published sessions other long-running jobs of that account kept running. The admission check, the recheck before each block and the sentinels applied to them as to the jobs of other users.
 
 ## Run and score
 
