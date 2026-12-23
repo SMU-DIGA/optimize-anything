@@ -7,13 +7,15 @@ description = "Heuristics and bounds for the benchmark tracks that have no nativ
 
 # One feature per scenario, so each can be built and tested on its own.
 [features]
-default = ["tsp", "cvrp", "rcpsp", "qplib", "convex", "mip", "blackbox"]
-tsp = []
-cvrp = []
+default = ["tsp", "cvrp", "vrp", "rcpsp", "qplib", "convex", "mip", "blackbox", "pdptw"]
+tsp = ["mip"] # its bound uses the simplex
+cvrp = ["mip"] # its bound uses the simplex
 rcpsp = []
-qplib = []
+qplib = ["mip"] # its bound uses the simplex
 convex = []
 mip = []
+vrp = []
+pdptw = ["mip"] # its route pool uses the branch and cut
 blackbox = []
 
 [[bin]]

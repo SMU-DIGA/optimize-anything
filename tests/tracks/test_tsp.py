@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.tracks.check.tsp import check, one_tree_bound, read
+from tools.tracks.check.tsp import check, cut_bound, one_tree_bound, read
 
 ROOT = Path(__file__).resolve().parents[2]
 BINARY = Path(os.environ.get('OA_TRACKS', ROOT/'target/release/oa-tracks'))
@@ -41,6 +41,70 @@ def optimum(raw):
             length = sum(d(a, b) for a, b in edges)
             best = length if best is None else min(best, length)
     return best
+
+
+def comb(n, rng):
+    """A random handle and one or three disjoint teeth that cross its border."""
+    while True:
+        cities = rng.sample(range(1, n + 1), n)
+        handle = cities[:rng.randint(1, n - 1)]
+        inner, outer = [c for c in cities if c in handle], [c for c in cities if c not in handle]
+        t = rng.choice((1, 3))
+        if min(len(inner), len(outer)) >= t:
+            teeth = [[inner.pop(), outer.pop()] for _ in range(t)]
+            for c in inner + outer:
+                if rng.random() < .3:
+                    rng.choice(teeth).append(c)
+            if all(len(s) < n for s in teeth):
+                return [handle, *teeth]
+
+
+def random_evidence(n, rng, depth=2, size=60):
+    """Random prices of random cuts on a random tree of branches."""
+    sets, cuts, nodes = [], [], [None]
+
+    def add(s):
+        sets.append(s)
+        return len(sets) - 1
+    for _ in range(4):
+        cuts.append([add(rng.sample(range(1, n + 1), rng.randint(1, n - 1)))])
+        cuts.append([add(s) for s in comb(n, rng)])
+
+    def fill(at, path):
+        if len(path) < depth and rng.random() < .7:
+            two = len(nodes)
+            nodes.extend((None, None))
+            nodes[at] = [add(rng.sample(range(1, n + 1), rng.randint(1, n - 1))), two, two + 1]
+            fill(two, path + [False])
+            fill(two + 1, path + [True])
+        else:
+            nodes[at] = dict(pi=[rng.randint(-size//3, size) for _ in range(n)],
+                             cuts=[[k, rng.randint(0, size//3)] for k in range(len(cuts)) if rng.random() < .6],
+                             branch=[rng.randint(0 if four else -size, size) for four in path])
+    fill(0, [])
+    return dict(scale=rng.randint(1, 3), sets=sets, cuts=cuts, nodes=nodes)
+
+
+def slow_leaf(n, d, fixed, evidence, node, path):
+    """The bound of a leaf straight from its definition."""
+    sets, cuts = [set(s) for s in evidence['sets']], evidence['cuts']
+    rows = [(cuts[k], 2 if len(cuts[k]) == 1 else 3*len(cuts[k]) - 2, y) for k, y in node['cuts']]
+    rows += [([k], 4 if four else 2, y) for (k, four), y in zip(path, node['branch'])]
+    total = 2*sum(node['pi']) + sum(right*y for _, right, y in rows)
+    for i in range(n):
+        for j in range(i + 1, n):
+            c = evidence['scale']*d(i, j) - node['pi'][i] - node['pi'][j]
+            c -= sum(y*sum((i + 1 in sets[k]) != (j + 1 in sets[k]) for k in row) for row, _, y in rows)
+            total += c if (i, j) in fixed else min(0, c)
+    return -(-total//evidence['scale'])
+
+
+def slow_bound(n, d, fixed, evidence, at=0, path=()):
+    node = evidence['nodes'][at]
+    if isinstance(node, dict):
+        return slow_leaf(n, d, fixed, evidence, node, path)
+    k, two, four = node
+    return min(slow_bound(n, d, fixed, evidence, two, (*path, (k, False))), slow_bound(n, d, fixed, evidence, four, (*path, (k, True))))
 
 
 def solve(raw, method, seconds):
@@ -94,6 +158,53 @@ class Checker(unittest.TestCase):
                 check(SQUARE, {'solution': None, 'evidence': good | wrong})
 
 
+    def test_any_prices_of_cuts_give_a_valid_bound(self):
+        rng = random.Random(6)
+        for seed in range(16):
+            extra = 'FIXED_EDGES_SECTION\n1 2\n4 2\n-1\n' if seed % 2 else ''
+            raw = instance(7, seed=seed, extra=extra)
+            n, d, fixed = read(raw)
+            best = optimum(raw)
+            for size in (3, 10, 30, 90)*10:
+                evidence = random_evidence(n, rng, size=size)
+                bound = cut_bound(n, d, evidence, fixed)
+                self.assertEqual(bound, slow_bound(n, d, fixed, evidence))
+                self.assertLessEqual(bound, best)
+
+    def test_every_tour_satisfies_the_cuts(self):
+        rng = random.Random(7)
+        for _ in range(2000):
+            n = rng.randint(4, 9)
+            tour, sets = rng.sample(range(1, n + 1), n), comb(n, rng)
+            crossed = sum((tour[i - 1] in s) != (tour[i] in s) for s in sets for i in range(n))
+            self.assertGreaterEqual(crossed, 3*len(sets) - 2)
+
+    def test_malformed_cuts(self):
+        raw = instance(9)
+        leaf = dict(pi=[0]*9, cuts=[[0, 1], [1, 2]], branch=[])
+        good = dict(scale=1, sets=[[1, 2], [1, 2, 3], [1, 4], [2, 5], [3, 6], [3, 5], [7, 8]], cuts=[[0], [1, 2, 3, 4]], nodes=[leaf])
+        self.assertIsNotNone(check(raw, {'evidence': good})['bound'])
+        tree = [[0, 1, 2], leaf | dict(branch=[-1]), leaf | dict(branch=[1])]
+        self.assertEqual(check(raw, {'evidence': good | dict(nodes=tree)})['bound_kind'], 'cutting-planes')
+        for wrong in (
+            dict(scale=0), dict(nodes=[leaf | dict(pi=[0]*8)]), dict(nodes=[leaf | dict(cuts=[[0, -1]])]),
+            dict(nodes=[leaf | dict(cuts=[[2, 1]])]), dict(nodes=[leaf | dict(cuts=[[-1, 1]])]), dict(nodes=[leaf | dict(cuts=[[0, .5]])]),
+            dict(nodes=[leaf | dict(branch=[1])]), dict(sets=[[]] + good['sets'][1:]), dict(sets=[[1, 1]] + good['sets'][1:]),
+            dict(sets=[[1, 10]] + good['sets'][1:]), dict(sets=[list(range(1, 10))] + good['sets'][1:]),
+            dict(cuts=[[0], [1, 2, 3]]),        # two teeth
+            dict(cuts=[[0], [1, 2, 3, 5]]),     # teeth 2 and 5 share a city
+            dict(cuts=[[0], [1, 2, 3, 6]]),     # a tooth outside the handle
+            dict(cuts=[[0], [1, 2, 3, 0]]),     # a tooth within the handle
+            dict(nodes=[[0, 0, 0]]), dict(nodes=[[0, 1, 1], leaf | dict(branch=[0])]),
+            dict(nodes=tree[:2]), dict(nodes=[tree[0], tree[1], leaf | dict(branch=[-1])]),
+        ):
+            with self.assertRaises(ValueError, msg=str(wrong)):
+                check(raw, {'evidence': good | wrong})
+        # Prices beyond what the tour allows can only lower the bound, never raise it over the tour.
+        with self.assertRaises(ValueError):
+            check(SQUARE, {'solution': [1, 3, 2, 4], 'evidence': dict(scale=1, sets=[], cuts=[], nodes=[dict(pi=[9]*4, cuts=[], branch=[])]) | dict(scale=-1)})
+
+
 @unittest.skipUnless(BINARY.exists(), 'oa-tracks is not built')
 class Native(unittest.TestCase):
     def test_brute_force(self):
@@ -106,10 +217,35 @@ class Native(unittest.TestCase):
                     self.assertEqual(verdict['objective'], best)
                     self.assertLessEqual(verdict['bound'], best)
 
+    def test_small_instances_are_proven_optimal(self):
+        for n, kind, extra in ((12, 'EUC_2D', ''), (30, 'GEO', ''), (60, 'ATT', ''), (100, 'CEIL_2D', ''), (120, 'EUC_2D', ''),
+                               (60, 'EUC_2D', 'FIXED_EDGES_SECTION\n1 2\n2 3\n7 5\n-1\n')):
+            raw = instance(n, kind, n, extra)
+            result = solve(raw, 'eax', 10)
+            verdict = check(raw, result)
+            self.assertEqual(verdict['objective'], verdict['bound'])
+            self.assertEqual(verdict['bound'], result['bound'])
+
+    def test_tampered_evidence_changes_the_bound_or_fails(self):
+        raw = instance(100, seed=3)
+        result = solve(raw, 'eax', 5)
+        self.assertIn('nodes', result['evidence'])
+        rng = random.Random(1)
+        leaves = [x for x in result['evidence']['nodes'] if isinstance(x, dict)]
+        for _ in range(30):
+            leaf = rng.choice(leaves)
+            c = rng.randrange(100)
+            leaf['pi'][c] += 10**rng.randint(3, 7)
+            try:
+                self.assertLessEqual(check(raw, result)['bound'], result['bound'])
+            except ValueError:
+                pass
+            leaf['pi'][c] -= 1
+
     def test_bound_of_a_larger_instance(self):
         raw = instance(150)
         verdict = check(raw, solve(raw, 'eax', 1))
-        self.assertGreater(verdict['bound'], 0.97*verdict['objective'])
+        self.assertGreater(verdict['bound'], 0.995*verdict['objective'])
 
 
 if __name__ == '__main__':

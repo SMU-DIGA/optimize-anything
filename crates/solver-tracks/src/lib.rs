@@ -15,12 +15,16 @@ pub mod convex;
 pub mod cvrp;
 #[cfg(feature = "mip")]
 pub mod mip;
+#[cfg(feature = "pdptw")]
+pub mod pdptw;
 #[cfg(feature = "qplib")]
 pub mod qplib;
 #[cfg(feature = "rcpsp")]
 pub mod rcpsp;
 #[cfg(feature = "tsp")]
 pub mod tsp;
+#[cfg(feature = "vrp")]
+pub mod vrp;
 
 use serde_json::{json, Value};
 use util::Clock;
@@ -68,6 +72,10 @@ pub fn tracks() -> Vec<(&'static str, &'static [&'static str], Solver)> {
         ("tsp", tsp::METHODS, tsp::run),
         #[cfg(feature = "cvrp")]
         ("cvrp", cvrp::METHODS, cvrp::run),
+        #[cfg(feature = "vrp")]
+        ("vrp", vrp::METHODS, vrp::run),
+        #[cfg(feature = "pdptw")]
+        ("pdptw", pdptw::METHODS, pdptw::run),
         #[cfg(feature = "rcpsp")]
         ("rcpsp", rcpsp::METHODS, rcpsp::run),
         #[cfg(feature = "qplib")]

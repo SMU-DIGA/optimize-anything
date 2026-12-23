@@ -114,6 +114,14 @@ impl PartialEq for Basis {
 }
 impl Eq for Basis {}
 
+impl Basis {
+    /// The same basis after `count` new structural variables, nonbasic at their lower bound, behind the first `n`.
+    pub fn widened(mut self, n: usize, count: usize) -> Self {
+        self.state.splice(n..n, std::iter::repeat_n(LOWER, count));
+        self
+    }
+}
+
 const LOWER: u8 = 0;
 const UPPER: u8 = 1;
 const BASIC: u8 = 2;

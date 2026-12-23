@@ -26,15 +26,35 @@ The first method of a scenario is the default. The module comments name the pape
 
 | Scenario | Native methods | External solvers | Bound that the checker recomputes |
 |---|---|---|---|
-| `tsp` | `eax`, `lin-kernighan`, `or-opt` | LKH through elkai (academic and non-commercial use only), OR-Tools | Held-Karp 1-tree, up to 2500 cities |
-| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools | spanning tree with capacity cuts, up to 1500 customers |
+| `tsp` | `eax`, `lin-kernighan`, `or-opt` | LKH through elkai (academic and non-commercial use only), OR-Tools | `eax`: branch and cut with subtour and comb inequalities, otherwise Held-Karp 1-tree, up to 2500 cities |
+| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools | route prices with capacity cuts, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
+| `vrp` | `auto`, `hgs`, `sisr` | PyVRP | none |
+| `pdptw` | `auto`, `sisr` | OR-Tools | none |
 | `rcpsp` | `hga`, `lns`, `fbi` | CP-SAT | destructive bound with every deduction repeated |
-| `qplib` | `auto`, `relink`, `assignment`, `groups`, `weighted`, `ordering`, `clusters`, `jump`, `mixed`, `vertex` | SCIP, HiGHS, CP-SAT | interval bound, weak |
+| `qplib` | `auto`, `relink`, `assignment`, `groups`, `weighted`, `ordering`, `clusters`, `jump`, `mixed`, `vertex`, `mdt` | SCIP, HiGHS, CP-SAT | branch and bound tree with McCormick prices on every leaf, else the interval bound, which is weak |
 | `convex` | `ipm`, `admm`, `pdhg` | HiGHS, OSQP, Clarabel, PIQP | weak duality in exact arithmetic |
 | `mip` | `auto`, `portfolio`, `branch-and-cut`, `local-mip`, `feasibility-jump`, `fix-propagate-repair`, `dive`, `slope-scaling`, `relaxation`, `structured`, `set-cover`, `mkp`, `gap`, `facility` | HiGHS, SCIP, CP-SAT | Lagrangian over the column box, rounded to a possible objective value |
 | `blackbox` | `hybrid`, `lq-cma-es`, `trust`, `bfgs`, `cma-es`, `lshade` | pycma, SciPy, NLopt | none |
 
 A QPLIB entry `i j v` adds `v/2*x_i*x_j` once, on and off the diagonal. The matrix is not mirrored. Only this reading reproduces the published objective values.
+
+### The `vrp` family
+
+VRPTW, MDVRPTW, SDVRPTW, PCVRPTW, HFVRP and VRPB in the VRPLIB dialect of PyVRP. The TYPE fixes the units: VRPTW and PCVRPTW `floor(10 d)`, MDVRPTW, SDVRPTW and HFVRP `round(1000 d)`, VRPB `round(d)`. The checker finds all 686 published solutions feasible and reproduces their costs, for 60 HFVRP files only up to the two decimals printed there, which come from unrounded distances. A solution is a list of `[vehicle, [nodes]]`.
+
+`pdptw` minimises the total distance and not the number of vehicles first. The fleet of the file is a hard limit. Distances are 1000 times the Euclidean ones, rounded, and the times of the file count 1000 each. This reading reproduces all 354 published costs of the Li and Lim files. The references are the best solutions of the PyVRP authors for this objective, not best known values from the literature.
+
+### Bilinear models in `qplib`
+
+`mdt` is multiparametric disaggregation (Teles, Castro and Matos 2012). It gives points only, and `auto` does not use it. The bound of `auto` and `mdt` comes from a spatial branch and bound. Its evidence is the tree of splits with row prices and McCormick shares for each leaf. The checker derives every box itself and recomputes every leaf in exact arithmetic. Convex models and very large ones keep the interval bound. `python3 -I tools/tracks/water.py` fetches water network, wastewater and pooling models of MINLPLib; some of them are also in QPLIB.
+
+### The `tsp` bound
+
+Once `eax` has settled, a linear program over subtour and comb inequalities with branching on sets raises the 1-tree bound. The evidence lists the sets, the cuts and a tree whose leaves each have integer prices. The checker validates every cut and prices all edges of the complete graph in exact arithmetic. A bound equal to the tour length proves optimality and ends the run. `lin-kernighan` and `or-opt` report the 1-tree bound only.
+
+### The `cvrp` bound
+
+Column generation over ng-routes with rounded capacity cuts, the root of the branch-cut-and-price methods. The evidence is one integer price per customer and per cut, and a list of neighbours per customer. The checker shows by dynamic programming that no route costs less than the prices it collects. That usually takes seconds, and one to two minutes for some inputs with long routes. There is no branching, so the bound proves an optimum only when it rounds up to the cost of the plan. A run spends up to about 30 % of its time on it, between two parts of the search.
 
 ### The `mip` portfolio
 
@@ -51,7 +71,13 @@ python3 -m tools.tracks.data tsp                  # inputs, checked against the 
 python3 -m tools.tracks.run tsp --methods native:eax,base:lkh --names pr1002 --time 10
 nice python3 -m tools.tracks.compare --output artifacts/tracks/compare/t10.jsonl
 artifacts/tracks/env/bin/python -m tools.tracks.bbob --methods native:hybrid,base:lq-cma
-for t in tsp cvrp rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
+for t in tsp cvrp vrp pdptw rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
+```
+
+`routing_duel` compares two methods on files with published costs, from the instance library of PyVRP under `artifacts/tracks/inputs/vrplib`. Its split into development and held-out files is a hash of the path.
+
+```sh
+nice python3 -m tools.tracks.routing_duel vrp --methods native:auto,base:pyvrp --families VRPTW,HFVRP --split dev --count 8 --time 10
 ```
 
 `compare` draws a random sample per track from a fixed seed. **Its tables are development figures from a shared host, not results of the final protocol.** The methods were tuned on the same public libraries, except that the MILP sample leaves out the models used during development.

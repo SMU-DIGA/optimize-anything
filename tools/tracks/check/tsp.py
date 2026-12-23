@@ -1,13 +1,31 @@
-"""Independent checker of tours and 1-tree bounds for TSPLIB95 instances.
+"""Independent checker of tours and lower bounds for TSPLIB95 instances.
 
-A solution lists the 1-based city numbers in visiting order. The evidence of a
-bound is `{"scale": S, "special": v, "pi": [...]}` with integer prices in input
-order. With w(i,j) = S*d(i,j) + pi_i + pi_j, a minimum 1-tree (a minimum
-spanning tree without v plus the two cheapest edges at v) weighs at most
-S*length + 2*sum(pi) for every tour. The checker builds that tree itself on the
-complete graph. This takes quadratic time, so evidence for more than
-`BOUND_LIMIT` cities is ignored and no bound is reported.
+A solution lists the 1-based city numbers in visiting order. A bound comes with
+one of two kinds of evidence. Cities are 1-based and prices are integers.
+
+Prices of cuts: `{"scale": S, "sets": [[city, ...], ...], "cuts": [[k, ...], ...],
+"nodes": [...]}`. A cut names one set (a subtour inequality, `x(delta(A)) >= 2`)
+or a handle and then `t` teeth (a comb, `x(delta(H)) + sum x(delta(T)) >= 3t+1`).
+Teeth are disjoint, `t` is odd, and each meets the handle and its complement.
+Every tour satisfies these. A node is a branch or a leaf, and node 0 is the root.
+A branch `[k, i, j]` says that a tour crosses the border of set `k` twice (node
+`i`) or at least four times (node `j`). Both come later in the list. A leaf is
+`{"pi": [...], "cuts": [[cut, price], ...], "branch": [...]}` with a price per
+city of any sign, prices of cuts of at least zero and one price for each branch
+above it from the root on, at least zero on the side of four. An edge is used at
+most once, so within a leaf S*length is at least the right-hand sides times their
+prices plus the sum of all negative reduced costs, where a fixed edge always
+counts. The bound is the least one of all leaves.
+
+1-tree: `{"scale": S, "special": v, "pi": [...]}` with prices in input order.
+With w(i,j) = S*d(i,j) + pi_i + pi_j, a minimum 1-tree (a minimum spanning tree
+without v plus the two cheapest edges at v) weighs at most S*length + 2*sum(pi)
+for every tour. The checker builds that tree itself on the complete graph.
+
+Both take quadratic time, so evidence for more than `BOUND_LIMIT` cities is
+ignored and no bound is reported.
 """
+from bisect import bisect_left
 from fractions import Fraction
 from math import acos, ceil, cos, sqrt, trunc
 
@@ -144,6 +162,101 @@ def one_tree_bound(n, d, evidence, fixed=frozenset()):
     return ceil(Fraction(total, scale))
 
 
+def cut_bound(n, d, evidence, fixed=frozenset()):
+    """Exact lower bound, the least one over the leaves of the branching tree."""
+    scale, nodes = integer(evidence['scale']), evidence['nodes']
+    sets = [frozenset(integer(c) - 1 for c in s) for s in evidence['sets']]
+    if scale < 1 or n < 3 or any(not s or len(s) != len(t) or len(s) >= n or min(s) < 0 or max(s) >= n
+                                 for s, t in zip(sets, evidence['sets'])):
+        raise ValueError('Malformed bound evidence')
+
+    def chosen(k, items):
+        if not 0 <= integer(k) < len(items):
+            raise ValueError('Unknown number in the evidence')
+        return items[k]
+    cuts = []
+    for cut in evidence['cuts']:
+        parts = [chosen(k, sets) for k in cut]
+        if len(parts) != 1:
+            handle, teeth = parts[0], parts[1:]
+            if len(teeth) % 2 == 0 or sum(map(len, teeth)) != len(frozenset().union(*teeth)):
+                raise ValueError('The teeth of a comb must be disjoint and odd in number')
+            if any(not t & handle or not t - handle for t in teeth):
+                raise ValueError('A tooth must meet the handle and its complement')
+        cuts.append((parts, 3*len(parts) - 2 if len(parts) > 1 else 2))
+    # Row i has the later cities by distance, so that a leaf reads only the short edges.
+    rows = [sorted((d(i, j), j) for j in range(i + 1, n)) for i in range(n)]
+    bounds, stack, seen = [], [(0, [])], set()
+    while stack:
+        at, path = stack.pop()
+        node = chosen(at, nodes)
+        if at in seen:
+            raise ValueError('A node has two parents')
+        seen.add(at)
+        if isinstance(node, list):
+            k, two, four = node
+            if min(integer(two), integer(four)) <= at:
+                raise ValueError('A branch must come before its parts')
+            stack += [(two, path + [(chosen(k, sets), False)]), (four, path + [(sets[k], True)])]
+            continue
+        pi, own = [integer(v) for v in node['pi']], node['branch']
+        if len(pi) != n or len(own) != len(path):
+            raise ValueError('Wrong number of prices')
+        total, priced = 2*sum(pi), []
+        for (s, four), y in zip(path, own):
+            if four and integer(y) < 0:
+                raise ValueError('Negative price')
+            total += integer(y)*(4 if four else 2)
+            priced.append((s, y))
+        for k, y in node['cuts']:
+            parts, right = chosen(k, cuts)
+            if integer(y) < 0:
+                raise ValueError('Negative price')
+            total += y*right
+            priced += [(s, y) for s in parts]
+        bounds.append(ceil(Fraction(total + _reduced(n, d, scale, rows, pi, priced, fixed), scale)))
+    return min(bounds)
+
+
+def _reduced(n, d, scale, rows, pi, priced, fixed):
+    """Sum of min(0, S*d - pi_i - pi_j - prices of the sets the edge leaves), in full for fixed edges."""
+    up, masks = pi[:], [0]*n
+    for k, (s, y) in enumerate(priced):
+        for c in s:
+            masks[c] |= 1 << k
+            if y > 0:
+                up[c] += y
+    # An edge with both ends in a set does not leave it. Few combinations of sets occur, so they are kept.
+    good = sum(1 << k for k, (_, y) in enumerate(priced) if y > 0)
+    bad = sum(1 << k for k, (_, y) in enumerate(priced) if y < 0)
+    known = {0: 0}
+
+    def price(mask):
+        if mask not in known:
+            total, rest = 0, mask
+            while rest:
+                low = rest & -rest
+                total += priced[low.bit_length() - 1][1]
+                rest ^= low
+            known[mask] = total
+        return known[mask]
+
+    def cost(i, j, length):
+        a, b = masks[i], masks[j]
+        return scale*length - up[i] - up[j] + 2*price(a & b & good) - price((a ^ b) & bad)
+    most, total = max(up), 0
+    for i, row in enumerate(rows):
+        base = up[i]
+        # Without the two corrections above, which only add, the cost must be negative.
+        end = bisect_left(row, (-(-(base + most)//scale),))
+        for length, j in row[:end]:
+            if scale*length < base + up[j]:
+                c = cost(i, j, length)
+                if c < 0 and not (fixed and (i, j) in fixed):
+                    total += c
+    return total + sum(cost(i, j, d(i, j)) for i, j in fixed)
+
+
 def check(raw, result):
     n, d, fixed = read(raw)
     tour = result.get('solution')
@@ -155,9 +268,10 @@ def check(raw, result):
         if fixed - {(min(e), max(e)) for e in edges}:
             raise ValueError('The tour misses a fixed edge')
         objective = sum(d(a, b) for a, b in edges) if n > 1 else 0
-    evidence, bound = result.get('evidence'), None
+    evidence, bound, kind = result.get('evidence'), None, None
     if evidence and 3 <= n <= BOUND_LIMIT:
-        bound = one_tree_bound(n, d, evidence, fixed)
+        kind = 'cutting-planes' if 'nodes' in evidence else 'held-karp-1-tree'
+        bound = (cut_bound if 'nodes' in evidence else one_tree_bound)(n, d, evidence, fixed)
         if objective is not None and bound > objective:
             raise ValueError('The bound exceeds the length of the tour')
-    return dict(objective=objective, bound=bound, bound_kind=None if bound is None else 'held-karp-1-tree')
+    return dict(objective=objective, bound=bound, bound_kind=kind)

@@ -198,6 +198,9 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value 
             temperature = width * HOT * (COLD / HOT).powf((clock.elapsed() - begin) / total);
         }
         rounds += 1;
+        if rounds % 512 == 0 && 2.0 * clock.left() < total {
+            best.keep(&s.routes);
+        }
         let used = s.routes.iter().filter(|r| !r.is_empty()).count();
         let longest = LONGEST.min(n as f64 / used as f64);
         let strings = (4.0 * REMOVED / (1.0 + longest) - 1.0).max(1.0);

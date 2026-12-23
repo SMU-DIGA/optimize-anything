@@ -196,7 +196,17 @@ fn crossover(a: &[u32], b: &[u32], rng: &mut Rng) -> Vec<u32> {
     child
 }
 
-pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value {
+/// What a run leaves to the next one on the same problem.
+#[derive(Default)]
+pub struct Memory {
+    good: Population,
+    bad: Population,
+    penalty: i64,
+    fresh: usize,
+    id: u64,
+}
+
+pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &mut Memory) -> Value {
     let n = p.n;
     let near = p.nearest(GRANULAR);
     // Symmetric granular neighbourhoods, as in the published code.
@@ -212,12 +222,13 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value 
     let fleet = ((1.3 * total as f64 / p.capacity.max(1) as f64).ceil() as usize + 3).min(n);
     let widest = (0..=n).map(|c| p.d(0, c)).max().unwrap_or(1);
     let heaviest = p.demand.iter().copied().max().unwrap_or(1).max(1);
-    let mut penalty = (widest / heaviest).clamp(1, 1000);
+    let Memory { mut good, mut bad, mut penalty, mut fresh, mut id } = std::mem::take(memory);
+    if penalty == 0 {
+        penalty = (widest / heaviest).clamp(1, 1000);
+    }
     let mut local = Local::new(p, &both, fleet, penalty);
-    let mut good = Population::default();
-    let mut bad = Population::default();
     let mut history: VecDeque<bool> = VecDeque::from(vec![true, false, false, false, false].repeat(20));
-    let (mut rounds, mut stale, mut fresh, mut restarts, mut id) = (0usize, 0usize, 0usize, 0usize, 0u64);
+    let (mut rounds, mut stale, mut restarts) = (0usize, 0usize, 0usize);
     let stop = || clock.over();
     let mut opening = clock.slice(OPENING);
     while !clock.over() {
@@ -258,6 +269,7 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value 
         history.push_back(feasible);
         let mut improved = feasible && best.offer(clock.elapsed(), new.cost, &new.routes);
         if feasible {
+            best.keep(&new.routes);
             good.add(new, penalty);
         } else {
             let routes = (rng.below(2) == 0).then(|| new.routes.clone());
@@ -292,6 +304,7 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value 
             restarts += 1;
         }
     }
+    *memory = Memory { good, bad, penalty, fresh, id };
     json!({"iterations": rounds, "restarts": restarts, "penalty": penalty})
 }
 

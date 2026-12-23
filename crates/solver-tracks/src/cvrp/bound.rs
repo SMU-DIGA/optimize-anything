@@ -15,6 +15,7 @@ use serde_json::{json, Value};
 
 /// Largest instance with a bound. The checker needs quadratic time.
 pub const LIMIT: usize = 1500;
+pub const SCALE: i64 = 100;
 const NEAR: usize = 12;
 const WORDS: usize = 8;
 const MOST_CUTS: usize = 64 * WORDS;
@@ -224,7 +225,7 @@ impl Prices<'_> {
     }
 }
 
-type Saved = (i64, Vec<i64>, Vec<(Vec<u32>, i64, i64)>);
+pub type Saved = (i64, Vec<i64>, Vec<(Vec<u32>, i64, i64)>);
 
 /// Most rounds between two looks at the edges that the restricted relaxation leaves out.
 const PRICING: usize = 50;
@@ -233,13 +234,25 @@ const WARM: usize = 50;
 
 /// Subgradient ascent. Returns the bound and its evidence.
 pub fn ascend(p: &Problem, upper: i64, clock: &Clock) -> Option<(i64, Value)> {
+    prices(p, upper, clock).map(|s| evidence(p, &s))
+}
+
+pub fn evidence(p: &Problem, (value, pi, cuts): &Saved) -> (i64, Value) {
+    let bound = value.div_euclid(SCALE) + i64::from(value.rem_euclid(SCALE) > 0);
+    let cuts: Vec<Value> = cuts.iter().map(|c| json!([c.0.iter().map(|&a| p.label[a as usize]).collect::<Vec<_>>(), c.2])).collect();
+    let pi: Vec<(u32, i64)> = (1..=p.n).map(|c| (p.label[c], pi[c])).collect();
+    (bound, json!({"scale": SCALE, "pi": pi, "cuts": cuts}))
+}
+
+/// Value, degree prices and priced cuts `(set, edges needed, price)`, all for costs multiplied by `SCALE`.
+pub fn prices(p: &Problem, upper: i64, clock: &Clock) -> Option<Saved> {
     let n = p.n;
     if !(3..=LIMIT).contains(&n) || p.capacity == 0 {
         return None;
     }
     let total: i64 = p.demand.iter().sum();
     let routes = -(-total).div_euclid(p.capacity) as usize;
-    let scale = 100;
+    let scale = SCALE;
     let mut s = Prices { p, scale, routes, pi: vec![0; n + 1], cuts: Vec::new(), node: vec![0; n + 1], member: vec![[0; WORDS]; n + 1] };
     // The depot has at least 2k edges. This is the cut around all customers.
     s.cuts.push(Cut { set: (1..=n as u32).collect(), need: 2 * routes as i64, price: 0, idle: 0 });
@@ -344,9 +357,5 @@ pub fn ascend(p: &Problem, upper: i64, clock: &Clock) -> Option<(i64, Value)> {
             }
         }
     }
-    let (value, pi, cuts) = proved?;
-    let bound = value.div_euclid(scale) + i64::from(value.rem_euclid(scale) > 0);
-    let cuts: Vec<Value> = cuts.iter().map(|c| json!([c.0.iter().map(|&a| p.label[a as usize]).collect::<Vec<_>>(), c.2])).collect();
-    let pi: Vec<(u32, i64)> = (1..=n).map(|c| (p.label[c], pi[c])).collect();
-    Some((bound, json!({"scale": scale, "pi": pi, "cuts": cuts})))
+    proved
 }

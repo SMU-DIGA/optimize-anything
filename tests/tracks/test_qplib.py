@@ -125,6 +125,110 @@ class Checker(unittest.TestCase):
                 qplib.check(text, dict(solution=[2, 0]))
 
 
+# min x*y with x + y >= 1 on [-1, 2]^2: -2 at (-1, 2).
+TREE = write('QCQ', 2, [(0, 1, 1)], [0, 0], [(1, [(0, 1), (1, 1)], [], None)], [(-1, 2)]*2)
+
+
+def tree(nodes, duals, factors=()):
+    return dict(kind='tree', nodes=nodes, duals=duals, factors=list(factors))
+
+
+class Proof(unittest.TestCase):
+    PLAIN = dict(cost=1, rows=[], shares=[])
+
+    def bound(self, evidence, text=TREE, **more):
+        return qplib.check(text, dict(evidence=evidence, **more))['bound']
+
+    def test_planes_by_hand(self):
+        # x*y >= -x - y - 1 is -5 at (2, 2), and x*y >= 2x + 2y - 4 is -8 at (-1, -1).
+        self.assertEqual(self.bound(tree([['d', 0]], [self.PLAIN])), -5)
+        self.assertEqual(self.bound(tree([['d', 0]], [dict(self.PLAIN, shares=[[0, 1, 0]])])), -8)
+        # Halves of both are x/2 + y/2 - 5/2, and half of the row leaves -2.
+        half = dict(cost=1, rows=[[0, 0.5]], shares=[[0, 1, 0.5]])
+        self.assertEqual(self.bound(tree([['d', 0]], [half])), -2)
+        self.assertEqual(self.bound(tree([['s', 0, 0.5], ['d', 0], ['d', 0]], [half]), bound=-2), -2)
+
+    def test_leaves_without_points(self):
+        # x <= -1 leaves only y = 2, and x <= -1.5 is outside.
+        evidence = tree([['s', 0, -1], ['r', -1], ['d', 0]], [dict(cost=1, rows=[[0, 0.5]], shares=[[0, 1, 0.5]])])
+        self.assertEqual(self.bound(evidence), -2)
+        text = TREE.replace(b'-' + INF.encode() + b'\n1\n1 1', b'-' + INF.encode() + b'\n1\n1 3.5')
+        self.assertNotEqual(text, TREE)
+        inner = [['s', 0, 1], ['r', 0], ['d', 0]]
+        self.assertEqual(self.bound(tree(inner, [self.PLAIN]), text), -2)
+        empty = dict(cost=0, rows=[[0, 1]], shares=[])
+        self.assertEqual(self.bound(tree([['s', 0, 1], ['d', 1], ['d', 0]], [self.PLAIN, empty]), text), -2)
+        with self.assertRaises(ValueError):
+            self.bound(tree([['s', 0, 1], ['d', 0], ['d', 1]], [self.PLAIN, empty]), text)
+        with self.assertRaises(ValueError):
+            self.bound(tree([['s', 0, 1], ['d', 0], ['r', 0]], [self.PLAIN]), text)
+
+    def test_rejects_tampered_trees(self):
+        half = dict(cost=1, rows=[[0, 0.5]], shares=[[0, 1, 0.5]])
+        good = tree([['s', 0, 0.5], ['d', 0], ['d', 0]], [half])
+        self.bound(good, bound=-2)
+        for name, bad in dict(
+                missing_leaf=good | dict(nodes=good['nodes'][:2]), extra_leaf=good | dict(nodes=good['nodes'] + [['d', 0]]),
+                outside=good | dict(nodes=[['s', 0, 2.5], ['d', 0], ['d', 0]]), variable=good | dict(nodes=[['s', 2, 0.5], ['d', 0], ['d', 0]]),
+                sign=good | dict(duals=[dict(half, rows=[[0, -0.5]])]), row=good | dict(duals=[dict(half, rows=[[1, 0.5]])]),
+                negative=good | dict(duals=[dict(half, rows=[[-1, 0.5]])]), share=good | dict(duals=[dict(half, shares=[[0, 1, 1.5]])]),
+                weaker=good | dict(duals=[dict(half, rows=[[0, 0.2]])]), nan=good | dict(duals=[dict(half, rows=[[0, math.nan]])]),
+                weight=good | dict(duals=[dict(half, cost=2)]), empty=good | dict(duals=[dict(half, cost=0)]),
+                dual=good | dict(nodes=[['d', 1]]), kind=good | dict(nodes=[['x', 0]]), row_leaf=good | dict(nodes=[['r', 0]]),
+                no_nodes=dict(kind='tree'), factor=good | dict(factors=[[0, 1, 0, 0]])).items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                self.bound(bad, bound=-2)
+
+    def test_splits_of_integers_leave_no_gap(self):
+        text = write('QIN', 2, [(0, 1, 1)], [0, 0], box=[(-1, 2)]*2)
+        self.assertEqual(self.bound(tree([['s', 0, 0], ['d', 0], ['d', 0]], [self.PLAIN]), text), -3)
+        for value in (0.5, 2):
+            with self.assertRaises(ValueError):
+                self.bound(tree([['s', 0, value], ['d', 0], ['d', 0]], [self.PLAIN]), text)
+
+    def test_open_sides(self):
+        text = write('QCQ', 2, [(0, 1, 1)], [0, 0], [(1, [(0, 1), (1, 1)], [], None)], [(0, None)]*2)
+        self.assertEqual(self.bound(tree([['d', 0]], [self.PLAIN]), text), 0)
+        with self.assertRaises(ValueError):
+            self.bound(tree([['d', 0]], [dict(self.PLAIN, shares=[[0, 1, 0.5]])]), text)
+
+    def test_least_value_of_a_parabola(self):
+        # 4x^2 + x is -1/16 at x = -1/8, although all numbers are whole. On the integers it is 0.
+        for code, best in ('QCN', F(-1, 16)), ('QIN', 0):
+            text = write(code, 1, [(0, 0, 4)], [1], box=[(-1, 2)])
+            self.assertAlmostEqual(float(self.bound(tree([['d', 0]], [self.PLAIN]), text)), float(best), places=12)
+
+    def test_bound_factors(self):
+        # (x + y - 1)*(x + 1) >= 0 needs x*x, which the objective has here.
+        text = write('QCQ', 2, [(0, 1, 1), (0, 0, 1)], [0, 0], [(1, [(0, 1), (1, 1)], [], None)], [(-1, 2)]*2)
+        dual = dict(cost=1, rows=[[1, 1]], shares=[])
+        # The objective minus the factor is 1 - y.
+        self.assertEqual(self.bound(tree([['d', 0]], [dual], [[0, 0, 0, 0]]), text), -1)
+        with self.assertRaises(ValueError):
+            self.bound(tree([['d', 0]], [dict(dual, rows=[[1, -1]])], [[0, 0, 0, 0]]), text)
+
+    def test_random_prices_never_pass_the_optimum(self):
+        rng = random.Random(11)
+        for k in range(150):
+            n = 3
+            quad = [(i, j, rng.randint(-4, 4)) for i in range(n) for j in range(i + 1)]
+            c = [rng.randint(-5, 5) for _ in range(n)]
+            rows = [(None, [(j, rng.randint(-2, 3)) for j in range(n)], [], rng.randint(0, 6)),
+                    (-6, [(0, 1)], [(2, 1, 1), (1, 1, -1)], 5)]
+            box = [(a, a + rng.randint(1, 4)) for a in (rng.randint(-3, 1) for _ in range(n))]
+            sense = 1 if k % 2 else -1
+            text = write('QIQ' if k % 3 else 'QCQ', n, quad, c, rows, box, sense='minimize' if k % 2 else 'maximize')
+            best = brute(n, quad, c, rows, [range(a, b + 1) for a, b in box], sense)
+            if best is None:
+                continue
+            duals = [dict(cost=1, rows=[[0, -rng.randint(0, 3)], [1, rng.randint(-2, 2)], [2, -rng.randint(0, 2)]],
+                          shares=[[i, j, rng.randint(0, 4)/4] for i in range(n) for j in range(i)]) for _ in range(2)]
+            j = rng.randrange(n)
+            nodes = [['s', j, box[j][0]], ['d', 0], ['s', (j + 1) % n, box[(j + 1) % n][0]], ['d', 1], ['d', 0]]
+            bound = self.bound(tree(nodes, duals, [[0, 1, 1, 0]]), text)
+            self.assertLessEqual(sense*bound, sense*best)
+
+
 def assignment(n, rng):
     x = lambda i, k: i*n + k
     rows = [(1, [(x(i, k), 1) for k in range(n)], [], 1) for i in range(n)]
@@ -317,6 +421,44 @@ class Native(unittest.TestCase):
         text = write('LGQ', 3, [], [0, 0, 1], rows, [(0, 2), (0, 1), (None, None)], [0, 1, 0])
         self.agree(text, -0.75, 'auto')
 
+    def test_trees_reach_the_optimum(self):
+        rng = random.Random(9)
+        for k in range(12):
+            n = 5
+            quad = [(i, j, rng.randint(-4, 4)) for i in range(n) for j in range(i + 1) if rng.random() < 0.6] if k % 4 else []
+            c = [rng.randint(-9, 9) for _ in range(n)]
+            rows = [(-6, [(j, rng.randint(-2, 3)) for j in range(n)], [], 7), (None, [(0, 1)], [(2, 1, 1), (3, 3, 1)], 5)]
+            box = [(-2, 3)]*n
+            sense = 1 if k % 2 else -1
+            best = brute(n, quad, c, rows, [range(-2, 4)]*n, sense)
+            text = write('QIQ' if quad else 'LIQ', n, quad, c, rows, box, sense='minimize' if k % 2 else 'maximize')
+            with self.subTest(k):
+                out = qplib.check(text, self.agree(text, best, 'mdt', 3))
+                self.assertLessEqual(sense*float(out['bound']), sense*best)
+                self.assertAlmostEqual(float(out['bound']), best, delta=1e-5*max(1, abs(best)))
+
+    def test_pooling(self):
+        # Haverly's first pooling problem, whose optimum is 400: flows a, b, c, to x and y, and the quality p.
+        # Variables: a, b, cx, cy, px, py, p with a + b = px + py.
+        rows = [(0, [(0, 1), (1, 1), (4, -1), (5, -1)], [], 0), (0, [(0, 3), (1, 1)], [(6, 4, -1), (6, 5, -1)], 0),
+                (None, [(2, -0.5), (4, -2.5)], [(6, 4, 1)], 0), (None, [(3, 0.5), (5, -1.5)], [(6, 5, 1)], 0),
+                (None, [(2, 1), (4, 1)], [], 100), (None, [(3, 1), (5, 1)], [], 200)]
+        profit = [-6, -16, -1, 5, 9, 15, 0]
+        text = write('LCQ', 7, [], profit, rows, [(0, 300)]*6 + [(1, 3)], sense='maximize')
+        for method in ('mdt', 'auto'):
+            result = self.agree(text, 400, method, 3)
+            self.assertAlmostEqual(float(qplib.check(text, result)['bound']), 400, delta=1e-3)
+
+    def test_tampered_native_tree(self):
+        result = solve(SMALL, 'mdt', 1)[1]
+        good = result['evidence']
+        self.assertEqual(good['kind'], 'tree')
+        self.assertAlmostEqual(float(qplib.check(SMALL, result)['bound']), -1, places=5)
+        for k in range(len(good['nodes'])):
+            nodes = good['nodes'][:k] + good['nodes'][k + 1:]
+            with self.assertRaises(ValueError):
+                qplib.check(SMALL, dict(result, evidence=dict(good, nodes=nodes)))
+
     def test_same_seed_same_first_point(self):
         parts = cover(12, random.Random(1))
         text = write('QBQ', *parts)
@@ -336,6 +478,37 @@ class Native(unittest.TestCase):
         for bad in (b'', b'T\nQXL\n', SMALL[:60]):
             self.assertNotEqual(solve(bad, 'auto', 0.3)[0], 0)
             self.assertNotIn('panicked', solve(bad, 'auto', 0.3)[1])
+
+
+class Water(unittest.TestCase):
+    def test_conversion(self):
+        text = """\\ comment
+Minimize
+ obj: 2 x1 + 0 x2 + 1e1 b3 + [ 2 x1 * x2 - 4 x1 ^2 ] / 2
+
+Subject To
+ e1: - x1 + 2.5e1 x2
+   + [ 3 x1 * x2 + x2^2 ] >= -1.5
+ e2: x1 + b3 <= 4
+
+Bounds
+ x1 <= 1e2
+ -5 <= x2 <= 7
+
+Binary
+ b3
+
+End
+"""
+        from tools.tracks import water
+        data = water.convert('t', text)
+        # x = (1, 2, 1): 2 + 10 + 2 - 2 = 12.
+        self.assertEqual(qplib.check(data, dict(solution=[1, 2, 1]))['objective'], 12)
+        model = qplib.Model(data)
+        self.assertEqual((model.lb, model.ub, model.integer), ([0, -5, 0], [100, 7, 1], [False, False, True]))
+        self.assertEqual((model.lo, model.hi), ([F(-3, 2), None], [None, 4]))
+        with self.assertRaises(ValueError):
+            qplib.check(data, dict(solution=[1, -1, 1]))
 
 
 @unittest.skipUnless(PYTHON.exists(), 'needs the environment of the baselines')

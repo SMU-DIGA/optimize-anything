@@ -106,3 +106,69 @@ fn degenerate_shapes_are_solved() {
     let line = format!("TYPE: TSP\nDIMENSION: 50\nEDGE_WEIGHT_TYPE: EUC_2D\nNODE_COORD_SECTION\n{line}EOF\n");
     assert_eq!(solve(line.as_bytes(), "eax", 0.3).objective, Some(294.0));
 }
+
+#[test]
+fn cuts_hold_for_every_tour_and_are_violated_as_claimed() {
+    let clock = Clock::new(100.0);
+    let mut kinds = [0; 2];
+    for seed in 0..60 {
+        let n = 9 + seed as usize % 30;
+        let p = parse(&random(n, "EUC_2D", 100, seed, "")).unwrap();
+        let mut rng = Rng::new(seed);
+        let shuffled = |rng: &mut Rng| {
+            let mut t: Vec<u32> = (0..n as u32).collect();
+            rng.shuffle(&mut t);
+            t
+        };
+        // The mean of tours that differ little, or of such with two loops, which violate more.
+        let tour = shuffled(&mut rng);
+        let mut x = std::collections::BTreeMap::new();
+        for _ in 0..3 {
+            let mut t = tour.clone();
+            for _ in 0..3 {
+                let i = rng.below(n - 4);
+                t[i..i + 4].rotate_left(1 + rng.below(3));
+            }
+            let split = 3 + rng.below(n - 6);
+            for part in [&t[..split], &t[split..]] {
+                for i in 0..part.len() {
+                    let (a, b) = (part[i], part[(i + 1) % part.len()]);
+                    *x.entry((a.min(b), a.max(b))).or_insert(0.0) += 1.0 / 3.0;
+                }
+            }
+        }
+        let x: Vec<(u32, u32, f64)> = x.into_iter().map(|((a, b), v)| (a, b, v)).collect();
+        let g = cuts::Graph::new(n, &x);
+        let place = |t: &[u32]| {
+            let mut pos = vec![0; n];
+            t.iter().enumerate().for_each(|(i, &c)| pos[c as usize] = i as u32);
+            pos
+        };
+        let other = cuts::follow(&g, &tour, 0.2, &mut rng);
+        assert_eq!(other.iter().collect::<std::collections::BTreeSet<_>>().len(), n);
+        let mut found = cuts::subtours(&g, &tour, &place(&tour), &clock);
+        for t in [&tour, &other] {
+            found.extend(cuts::combs(&p, &g, t, &place(t), &[], 100, &clock));
+        }
+        for (violation, cut) in found {
+            kinds[usize::from(cut.sets.len() > 1)] += 1;
+            let crossed = |edges: &mut dyn Iterator<Item = (u32, u32, f64)>| {
+                edges.map(|(a, b, v)| v * cut.sets.iter().filter(|s| s.contains(&a) != s.contains(&b)).count() as f64).sum::<f64>()
+            };
+            assert!((cut.rhs as f64 - crossed(&mut x.iter().copied()) - violation).abs() < 1e-4);
+            for _ in 0..20 {
+                let t = shuffled(&mut rng);
+                assert!(crossed(&mut (0..n).map(|i| (t[i], t[(i + 1) % n], 1.0))) >= cut.rhs as f64);
+            }
+            if cut.sets.len() > 1 {
+                let teeth: Vec<u32> = cut.sets[1..].concat();
+                assert_eq!(teeth.iter().collect::<std::collections::BTreeSet<_>>().len(), teeth.len());
+                assert!(cut.sets.len() % 2 == 0 && cut.sets[1..].iter().all(|t| {
+                    let inside = t.iter().filter(|c| cut.sets[0].contains(c)).count();
+                    inside > 0 && inside < t.len()
+                }));
+            }
+        }
+    }
+    assert!(kinds[0] > 40 && kinds[1] > 40, "{kinds:?}");
+}

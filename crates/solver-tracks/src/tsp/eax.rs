@@ -335,18 +335,37 @@ fn cycles(a: &Assembly, other: &[u32], rng: &mut Rng, out: &mut Vec<Vec<u32>>) {
     }
 }
 
-pub fn run(p: &Problem, near: &Near, search: &mut Search, target: i64, clock: &Clock, rng: &mut Rng, trace: &mut Trace) -> Value {
+/// What the calls for one instance have done so far.
+#[derive(Default)]
+pub struct Log {
+    kicks: u64,
+    generations: u64,
+    /// Sizes of all populations.
+    sizes: Vec<usize>,
+}
+
+impl Log {
+    pub fn stats(&self) -> Value {
+        json!({"kicks": self.kicks, "generations": self.generations, "populations": self.sizes.len(), "largest": self.sizes.iter().max()})
+    }
+}
+
+/// Stops at the end of `turn` and, with `settle`, after the second or a later population that finds
+/// nothing better. Populations are sized by the time left on `clock`.
+#[allow(clippy::too_many_arguments)]
+pub fn run(p: &Problem, near: &Near, search: &mut Search, target: i64, clock: &Clock, turn: &Clock, settle: bool, rng: &mut Rng, trace: &mut Trace, log: &mut Log) {
     let n = p.n;
     let mut best = (search.length, search.tour.clone());
-    let (mut generations, mut kicks, mut wanted) = (0, 0, FIRST);
+    let mut wanted = (FIRST << log.sizes.len().min(8)).min(LARGEST);
+    let mut settled = false;
     let mut assembly = Assembly::new(p, near);
     let mut found = Vec::new();
-    let mut sizes = Vec::new();
-    while !clock.over() && best.0 > target {
+    while !turn.over() && best.0 > target && !settled {
         // A population takes at most 40 % of the time left.
         let part = clock.slice(0.4);
+        let before = best.0;
         let opened = clock.elapsed();
-        let mut tours: Vec<Vec<u32>> = if sizes.is_empty() { Vec::new() } else { vec![best.1.clone()] };
+        let mut tours: Vec<Vec<u32>> = if log.sizes.is_empty() { Vec::new() } else { vec![best.1.clone()] };
         while tours.len() < wanted && !part.over() {
             let Ok(tour) = greedy(p, near, Some(rng)) else { break };
             search.tour = tour;
@@ -354,7 +373,7 @@ pub fn run(p: &Problem, near: &Near, search: &mut Search, target: i64, clock: &C
             if !search.descend(near, &part) {
                 break;
             }
-            kicks += search.iterate(near, &part, target, n as u64 / 10, rng, trace);
+            log.kicks += search.iterate(near, &part, target, n as u64 / 10, rng, trace);
             if search.length < best.0 {
                 best = (search.length, search.tour.clone());
                 trace.push(clock.elapsed(), best.0);
@@ -368,18 +387,18 @@ pub fn run(p: &Problem, near: &Near, search: &mut Search, target: i64, clock: &C
         if tours.len() < SMALLEST {
             break;
         }
-        sizes.push(tours.len());
+        log.sizes.push(tours.len());
         let size = tours.len();
         let mut lengths: Vec<i64> = tours.iter().map(|t| p.length(t)).collect();
         let mut counts = Counts::new(n, &tours);
         let mut order: Vec<usize> = (0..size).collect();
         let mut idle = 0;
-        while idle < 5 && best.0 > target && !clock.over() {
-            generations += 1;
+        while idle < 5 && best.0 > target && !turn.over() {
+            log.generations += 1;
             idle += 1;
             rng.shuffle(&mut order);
             for i in 0..size {
-                if clock.over() {
+                if turn.over() {
                     break;
                 }
                 let (a, b) = (order[i], order[(i + 1) % size]);
@@ -414,11 +433,11 @@ pub fn run(p: &Problem, near: &Near, search: &mut Search, target: i64, clock: &C
             }
         }
         wanted = (2 * wanted).min(LARGEST);
+        settled = settle && log.sizes.len() > 1 && best.0 == before;
     }
     search.tour = best.1;
     search.adopt();
-    if best.0 > target {
-        kicks += search.iterate(near, clock, target, u64::MAX, rng, trace);
+    if best.0 > target && !settled {
+        log.kicks += search.iterate(near, turn, target, u64::MAX, rng, trace);
     }
-    json!({"kicks": kicks, "generations": generations, "populations": sizes.len(), "largest": sizes.iter().max()})
 }

@@ -9,17 +9,23 @@
 //! 2-opt and the segment insertion of Or 1976.
 //! Both repeat localized double-bridge kicks (Martin, Otto and Felten 1991;
 //! Applegate, Cook and Rohe 2003) and undo every kick that does not pay.
-//! The bound is the 1-tree ascent of Held and Karp 1970/71 with integer prices.
+//! The first bound is the 1-tree ascent of Held and Karp 1970/71 with integer prices. After
+//! `eax` has settled, branch and cut over subtour and comb inequalities raises it
+//! (`cuts.rs`, `lp.rs`, `tree.rs`). A bound that meets the tour ends the search.
 //!
-//! Solution: 1-based city numbers in visiting order. Evidence of a bound:
-//! `scale`, `special` (1-based) and one integer price `pi` per city.
+//! Solution: 1-based city numbers in visiting order. Evidence of the first bound:
+//! `scale`, `special` (1-based) and one integer price `pi` per city. Evidence of the second:
+//! `scale`, `sets`, `cuts` and `nodes` as in `tools/tracks/check/tsp.py`.
 use crate::{util::Rng, Context, Outcome};
 use serde_json::{json, Value};
 
 mod bound;
+mod cuts;
 mod eax;
+mod lp;
 mod neighbours;
 mod search;
+mod tree;
 
 pub const METHODS: &[&str] = &["eax", "lin-kernighan", "or-opt"];
 
@@ -284,6 +290,8 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let p = parse(data)?;
     let mut trace = Trace::default();
     let mut proof = None;
+    let mut grown: Option<tree::Tree> = None;
+    let mut work = None;
     let mut stats = json!({});
     let tour = if p.n <= 8 {
         enumerate(&p).ok_or("The fixed edges allow no tour")?
@@ -296,14 +304,41 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
         let mut search = search::Search::new(&p, start, if method == "or-opt" { 3 } else { 5 });
         search.descend(&near, clock);
         trace.push(clock.elapsed(), search.length);
+        let cuts = method == "eax" && p.n <= BOUND_LIMIT;
         if p.n <= BOUND_LIMIT && !clock.over() {
-            let ascent = bound::ascend(&p, &near, search.length, &clock.slice(0.12));
+            let ascent = bound::ascend(&p, &near, search.length, &clock.slice(if cuts { 0.06 } else { 0.12 }));
             near.reorder(&p, &ascent.pi, ascent.scale);
             proof = Some(ascent);
         }
-        let proved = proof.as_ref().map_or(i64::MIN, |a| a.bound);
+        let mut proved = proof.as_ref().map_or(i64::MIN, |a| a.bound);
         if method == "eax" {
-            stats = eax::run(&p, &near, &mut search, proved, clock, &mut rng, &mut trace);
+            let mut log = eax::Log::default();
+            if let (true, Some(a)) = (cuts, &proof) {
+                // A population without a better tour rarely leaves anything to find, and the cuts need a good one.
+                let opened = clock.elapsed();
+                eax::run(&p, &near, &mut search, proved, clock, &clock.slice(0.6), true, &mut rng, &mut trace, &mut log);
+                if proved < search.length && !clock.over() {
+                    let start = clock.elapsed();
+                    // The search keeps time for one more population, which takes longer than those before.
+                    let rest = (1.5 * (start - opened) / clock.left().max(1e-9)).clamp(0.2, 0.6);
+                    let tree = tree::grow(&p, &near, &a.pi, a.scale, &search.tour, &clock.slice(1.0 - rest));
+                    if p.length(&tree.tour) < search.length {
+                        search.tour.clone_from(&tree.tour);
+                        search.adopt();
+                        trace.push(clock.elapsed(), search.length);
+                    }
+                    work = Some((tree.root, tree.size(), tree.rounds, clock.elapsed() - start));
+                    if tree.bound > proved {
+                        proved = tree.bound;
+                        grown = Some(tree);
+                    }
+                }
+            }
+            eax::run(&p, &near, &mut search, proved, clock, clock, false, &mut rng, &mut trace, &mut log);
+            stats = log.stats();
+            if let Some((root, nodes, rounds, seconds)) = work {
+                stats["bound"] = json!({"root": root, "nodes": nodes, "rounds": rounds, "seconds": seconds});
+            }
         } else {
             let kicks = search.iterate(&near, clock, proved, u64::MAX, &mut rng, &mut trace);
             stats = json!({"kicks": kicks});
@@ -327,6 +362,10 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
         }
         outcome.bound = Some(a.bound as f64);
         outcome.evidence = json!({"scale": a.scale, "special": p.city[a.special as usize] + 1, "pi": Value::from(pi)});
+    }
+    if let Some(t) = grown {
+        outcome.bound = Some(t.bound as f64);
+        outcome.evidence = t.evidence(&p);
     }
     Ok(outcome)
 }

@@ -1,7 +1,8 @@
 """External solvers for QPLIB models: SCIP, HiGHS and CP-SAT, one thread each.
 
 The parser is the one of the checker. Points are rounded to integers and clamped
-to the bounds before they are printed, nothing else is repaired. Bounds of these
+to the bounds before they are printed. For SCIP the rows that this breaks are repaired by
+least squares, nothing else is. Bounds of these
 solvers come without evidence, so they only appear in `stats`.
 """
 import argparse
@@ -57,6 +58,44 @@ def tidy(p, values):
     return out
 
 
+def restore(p, f, x):
+    """Least change of the continuous values that repairs rows broken by the clamping of `tidy`. Gauss-Newton steps.
+
+    SCIP accepts bounds within its tolerance, the checker does not. A flow of -9e-8 set to zero
+    can break a balance with coefficients of 1000.
+    """
+    import numpy as np
+    if p.n*p.m > 4_000_000 or not p.m:
+        return x
+    x = np.array(x, float)
+    low, high, lo, hi = (np.array(f[k]) for k in ('lb', 'ub', 'lo', 'hi'))
+    weight = np.maximum(1, np.minimum(np.where(np.isfinite(lo), abs(lo), inf), np.where(np.isfinite(hi), abs(hi), inf)))
+    fixed = np.array(p.integer)
+    best, least = x, inf
+    for _ in range(6):
+        rows, slope = np.zeros(p.m), np.zeros((p.m, p.n))
+        for r, j, v in f['linear']:
+            rows[r] += v*x[j]
+            slope[r, j] += v
+        for r, i, j, v in f['row_quad']:
+            rows[r] += v*x[i]*x[j]
+            slope[r, i] += v*x[j]
+            slope[r, j] += v*x[i]
+        miss = np.maximum(lo - rows, 0) - np.maximum(rows - hi, 0)
+        worst = max(abs(miss)/weight)
+        if worst < least:
+            best, least = x, worst
+        if worst < 2e-7 or worst > 1e-2:
+            break
+        # Rows at a side stay there, values at a bound stay as well.
+        active = (abs(rows - lo) < 1e-5*weight) | (abs(rows - hi) < 1e-5*weight) | (miss != 0)
+        free = ~fixed & (x > low) & (x < high)
+        step = np.linalg.lstsq(slope[np.ix_(active, free)], miss[active], rcond=1e-12)[0]
+        x = x.copy()
+        x[free] = np.clip(x[free] + step, low[free], high[free])
+    return [int(v) if i else float(v) for v, i in zip(best, p.integer)]
+
+
 def scip(path, seconds, seed):
     """PySCIPOpt. A quadratic objective moves into a row with one free cost variable."""
     from pyscipopt import Model as Scip
@@ -103,14 +142,15 @@ def scip(path, seconds, seed):
         m.setObjective(z + f['constant'], sense)
     else:
         m.setObjective(Expr(terms) + f['constant'], sense)
-    watch_scip(m, lambda s: tidy(p, [s[v] for v in x]))
+    point = lambda s: restore(p, f, tidy(p, [s[v] for v in x]))
+    watch_scip(m, point)
     m.setParam('limits/time', left(seconds))
     m.optimizeNogil()
     KEEP.append(m)
     found = m.getNSols() > 0
     s = m.getBestSol() if found else None
     bound = m.getDualbound()
-    return dict(objective=m.getObjVal() if found else None, solution=tidy(p, [s[v] for v in x]) if found else None, trace=[],
+    return dict(objective=m.getObjVal() if found else None, solution=point(s) if found else None, trace=[],
                 stats=dict(status=m.getStatus(), version=m.version(), unchecked_bound=bound if abs(bound) < 1e20 else None))
 
 

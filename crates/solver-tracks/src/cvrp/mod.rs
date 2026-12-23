@@ -7,13 +7,17 @@
 //!
 //! Solution: one list per route with the node numbers of the input file, depot
 //! left out. Evidence of a bound: `scale`, pairs `pi` of a node number and its
-//! price, and `cuts` as pairs of a customer list and its price.
-use crate::{util::Rng, Context, Outcome};
+//! price, and `cuts` as pairs of a customer list and its price. Bounds from route
+//! prices (`routes.rs`) also have `kind` and `near`, the neighbours of every node.
+use crate::{util::{Clock, Rng}, Context, Outcome};
 use serde_json::json;
+use std::collections::HashSet;
 
 mod bound;
 mod hgs;
 mod local;
+mod price;
+mod routes;
 mod sisr;
 
 pub const METHODS: &[&str] = &["auto", "hgs", "sisr"];
@@ -30,6 +34,9 @@ pub(crate) struct Problem {
 
 /// `auto` prefers the genetic search up to this many squared customers per second.
 const CROSSOVER: f64 = 7000.0;
+/// Shares of the time that is left for the first search and then for the bound.
+const FIRST: f64 = 0.15;
+const PRICING: f64 = 0.35;
 /// The distance matrix is quadratic in memory.
 const LARGEST: usize = 10_000;
 
@@ -150,9 +157,23 @@ pub(crate) struct Best {
     cost: i64,
     routes: Vec<Vec<u32>>,
     trace: Vec<(f64, f64)>,
+    /// Routes of many good plans, one per customer set, the newest last. They start the column generation.
+    pool: Vec<Vec<u32>>,
+    pooled: HashSet<u64>,
 }
 
 impl Best {
+    fn keep(&mut self, routes: &[Vec<u32>]) {
+        if self.pool.len() > 200_000 {
+            return;
+        }
+        for r in routes.iter().filter(|r| !r.is_empty()) {
+            if self.pooled.insert(r.iter().fold(0, |h, &c| h ^ Rng::new(u64::from(c)).next_u64())) {
+                self.pool.push(r.clone());
+            }
+        }
+    }
+
     fn offer(&mut self, seconds: f64, cost: i64, routes: &[Vec<u32>]) -> bool {
         if cost >= self.cost {
             return false;
@@ -172,17 +193,36 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let p = parse(data)?;
     let mut rng = Rng::new(context.seed);
     let single: Vec<Vec<u32>> = (1..=p.n as u32).map(|c| vec![c]).collect();
-    let mut best = Best { cost: i64::MAX, routes: Vec::new(), trace: Vec::new() };
+    let mut best = Best { cost: i64::MAX, routes: Vec::new(), trace: Vec::new(), pool: Vec::new(), pooled: HashSet::new() };
     best.offer(context.clock.elapsed(), p.cost(&single), &single);
     let mut stats = json!({});
     let mut proof = None;
     if p.n > 0 {
-        // The rest of the time goes to the bound, which needs a good upper estimate.
-        let clock = context.clock.slice(if p.n <= bound::LIMIT { 0.95 } else { 1.0 });
-        let genetic = method == "hgs" || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * clock.left();
-        stats = if genetic { hgs::run(&p, &clock, &mut rng, &mut best) } else { sisr::run(&p, &clock, &mut rng, &mut best) };
-        stats["search"] = json!(if genetic { "hgs" } else { "sisr" });
-        proof = bound::ascend(&p, best.cost, &context.clock);
+        let genetic = method == "hgs" || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * 0.6 * context.clock.left();
+        let mut memory = hgs::Memory::default();
+        let mut search = |clock: &Clock, best: &mut Best| {
+            let mut s = if genetic { hgs::run(&p, clock, &mut rng, best, &mut memory) } else { sisr::run(&p, clock, &mut rng, best) };
+            s["search"] = json!(if genetic { "hgs" } else { "sisr" });
+            s
+        };
+        let mut priced = None;
+        if p.n <= routes::LIMIT {
+            // A short search gives the routes that the bound starts from. The bound comes in between
+            // because it may prove that nothing is left to do.
+            search(&context.clock.slice(FIRST), &mut best);
+            priced = routes::ascend(&p, &best, &context.clock.slice(PRICING));
+        }
+        if priced.as_ref().is_none_or(|b| b.value < best.cost) {
+            let last = if priced.is_none() && p.n <= bound::LIMIT { 0.95 } else { 1.0 };
+            stats = search(&context.clock.slice(last), &mut best);
+        }
+        proof = match priced {
+            Some(b) => {
+                stats["bound"] = b.stats;
+                Some((b.value, b.evidence))
+            }
+            None => bound::ascend(&p, best.cost, &context.clock),
+        };
     }
     let routes: Vec<Vec<u32>> =
         best.routes.iter().map(|r| r.iter().map(|&c| p.label[c as usize]).collect()).collect();

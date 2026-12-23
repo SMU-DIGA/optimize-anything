@@ -9,6 +9,11 @@
 //! - `jump`, weighted one-variable moves on any model (`jump`),
 //! - `vertex`, coordinate tabu search over a finite box (`boxes`).
 //!
+//! `mdt` is multiparametric disaggregation, mixed-integer programs with digits for one factor
+//! of each product (`mdt`). `auto` and `mdt` end with a branch and bound whose tree the checker
+//! repeats (`tree`), unless the model is convex or too large. The other methods report the
+//! interval bound only.
+//!
 //! `parse` only evaluates the model at a pseudo-random point, for comparing the
 //! parser with the one of the checker.
 mod binary;
@@ -17,20 +22,24 @@ mod boxes;
 mod clusters;
 mod jump;
 mod ldl;
+mod mdt;
 mod mixed;
 mod model;
 mod nlp;
 mod ordering;
+mod tree;
 
 use crate::{util::Clock, util::Rng, Context, Outcome};
 use binary::Binary;
 use model::{Model, INF};
 use serde_json::{json, Value};
 
-pub const METHODS: &[&str] = &["auto", "relink", "assignment", "groups", "weighted", "ordering", "clusters", "jump", "mixed", "vertex", "parse"];
+pub const METHODS: &[&str] = &["auto", "relink", "assignment", "groups", "weighted", "ordering", "clusters", "jump", "mixed", "vertex", "mdt", "parse"];
 
 /// Largest relative row violation of an accepted point. The checker allows 1e-6.
 const ACCEPT: f64 = 8e-7;
+/// Most products of a binary model whose bound `auto` spends time on. Beyond, not even the root ends.
+const PRODUCTS: usize = 12_000;
 /// A point within this violation replaces any looser one, whatever its value. Models
 /// with large multipliers would otherwise be won by using up the tolerance.
 const TIGHT: f64 = 1e-8;
@@ -275,6 +284,14 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let need = |ok: bool, what: &str| if ok { Ok(()) } else { Err(format!("Method {method} needs {what}")) };
     let mut used = method.to_string();
     let mut stats = json!({});
+    let mut tree_stats = Value::Null;
+    let mut found = None;
+    // Convex models keep the interval bound, because the tree knows no convexity beyond squares.
+    let dense = binary && p.q.index.len() > 2 * PRODUCTS;
+    let mut proof = if p.convex || dense || method != "auto" && method != "mdt" { None } else { tree::Tree::new(&original) };
+    let whole = clock;
+    // Searches over binaries stop improving late, so the tree gets little of their time.
+    let clock = if proof.is_some() { clock.slice(0.9) } else { clock };
     // Orders are integral by themselves, so continuous variables may take part.
     let unit_box = (0..p.n).all(|j| p.lb[j] == 0.0 && p.ub[j] == 1.0);
     if unit_box && p.m > 0 && (method == "ordering" || method == "auto") {
@@ -337,13 +354,45 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
             boxes::vertex(p, &clock, &mut rng, &mut |x| best.offer(x));
         }
         _ => {
-            used = "mixed".into();
-            let mut m = mixed::Mixed::new(p, lb, ub, &mut best, clock, rng);
+            used = method.replace("auto", "mixed");
+            let share = if method == "mdt" { 0.1 } else if proof.is_some() { 0.75 } else { 1.0 };
+            let clock = whole;
+            let mut m = mixed::Mixed::new(p, lb, ub, &mut best, clock.slice(share), rng);
             m.search();
-            stats = json!({"solves": m.solves, "dives": m.dives});
+            if method == "mdt" {
+                let part = whole.slice(if proof.is_some() { 0.5 } else { 1.0 });
+                stats["programs"] = mdt::search(&mut m, &part, &mut Rng::new(context.seed));
+                if stats["programs"].get("skipped").is_some() {
+                    m.clock = part;
+                    m.search();
+                }
+            }
+            if let Some(t) = &mut proof.take() {
+                let start = m.best.value;
+                t.run(&whole.slice(0.97), start, &mut |x, clock| {
+                    if !x.is_empty() {
+                        m.polish(x, clock);
+                    }
+                    m.best.value
+                });
+                tree_stats = t.stats();
+                found = t.proof();
+            }
+            (stats["solves"], stats["dives"]) = (json!(m.solves), json!(m.dives));
         }
     }
-    let bound = if original.q.index.len() < 20_000_000 { bounds::interval(&original) } else { None };
+    if let Some(t) = &mut proof {
+        let value = best.value;
+        t.run(&whole.slice(0.97), value, &mut |_, _| value);
+        tree_stats = t.stats();
+        found = t.proof();
+    }
+    stats["tree"] = tree_stats;
+    let mut bound = if original.q.index.len() < 20_000_000 { bounds::interval(&original) } else { None };
+    let mut evidence = if bound.is_some() { json!({"kind": "interval"}) } else { Value::Null };
+    if let Some((v, tree)) = found.filter(|t| t.0.is_finite() && bound.is_none_or(|b| t.0 > b)) {
+        (bound, evidence) = (Some(v), tree);
+    }
     stats["used"] = json!(used);
     stats["violation"] = json!(if best.miss.is_finite() { Some(best.miss) } else { None });
     let solution = best.x.as_ref().map_or(Value::Null, |x| {
@@ -365,7 +414,7 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
         objective: best.x.is_some().then_some(original.sign * best.value),
         bound: bound.map(|v| original.sign * v),
         solution,
-        evidence: if bound.is_some() { json!({"kind": "interval"}) } else { Value::Null },
+        evidence,
         trace: best.trace,
         stats,
     })

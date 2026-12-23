@@ -43,7 +43,11 @@ pub const METHODS: &[&str] = &ALL;
 /// The search runs in a second thread and publishes its best point, so that one long
 /// step on a huge model cannot delay the answer. The first thread only waits.
 pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
-    let model = mps::parse(data)?;
+    solve(mps::parse(data)?, context)
+}
+
+/// `run` for a model in memory.
+pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
     let mut method = context.method.as_deref().unwrap_or(METHODS[0]).to_string();
     if method == "auto" {
         if structured::detect(&model).is_some() {

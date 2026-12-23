@@ -152,6 +152,18 @@ impl<'a, 'b> Mixed<'a, 'b> {
         false
     }
 
+    /// Turns the point of a relaxation into a feasible one near it. True if it is the best so far.
+    pub fn polish(&mut self, x: &[f64], clock: &Clock) -> bool {
+        let mut x = x.to_vec();
+        self.p.snap(&mut x);
+        if !self.ints.is_empty() {
+            return self.complete(&x, clock);
+        }
+        let (lb, ub) = (self.lb.clone(), self.ub.clone());
+        let options = Options { mu: 1e-3, ..Options::default() };
+        self.local(&lb, &ub, &x, options, clock).is_some_and(|(x, _)| self.best.offer(&x))
+    }
+
     pub fn continuous(&mut self) {
         let p = self.p;
         let (lb, ub) = (self.lb.clone(), self.ub.clone());
