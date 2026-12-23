@@ -32,12 +32,13 @@ HOST = PUBLIC/'host.json'
 SENTINEL_SOURCE = HERE/'server_sentinel.c'
 SENTINEL_SUM = '0e710038591e1ba5'
 SOURCES = ('server_runner.py', 'server_arm.py', 'server_sentinel.c', 'final_runner.py', 'final_worker.py')
+# The closing drift check covers every pool core, so spare cores the workers never
+# need only add ways to fail. The protocol allows at most 32.
 TIERS = {
     'acceptance': dict(wall=30, arms=('candidate', 'baseline', 'baseline_twin', 'highs'),
-                       repeats=3, workers=8, one_node=True),
-    'long': dict(wall=600, arms=('candidate', 'highs'), repeats=1, workers=12, one_node=False),
+                       repeats=3, workers=8, one_node=True, pool=32),
+    'long': dict(wall=600, arms=('candidate', 'highs'), repeats=1, workers=12, one_node=False, pool=16),
 }
-POOL_LIMIT = 32
 BUSY = 0.05
 WINDOW = 10
 ADMISSION_WINDOWS = 60
@@ -91,7 +92,7 @@ def quiet(core, cores, share):
     return all(share[cpu] < BUSY for cpu in cores[core][0])
 
 
-def choose_pool(one_node, log=print):
+def choose_pool(one_node, limit, log=print):
     """Cores whose siblings stayed quiet in the required share of the admission windows."""
     cores = topology()
     misses = dict.fromkeys(cores, 0)
@@ -116,13 +117,13 @@ def choose_pool(one_node, log=print):
     else:
         chosen = sorted(alive, key=lambda core: (misses[core], core))
     return [dict(cpu=core, siblings=list(cores[core][0]), node=cores[core][1])
-            for core in chosen[:POOL_LIMIT]]
+            for core in chosen[:limit]]
 
 
-def admitted(one_node, need, wait, log=print):
+def admitted(one_node, need, limit, wait, log=print):
     """A pool of at least `need` cores. With `wait`, admission repeats until the host is quiet enough."""
     while True:
-        pool = choose_pool(one_node, log=log)
+        pool = choose_pool(one_node, limit, log=log)
         if len(pool) >= need or not wait:
             require(len(pool) >= need, f'Only {len(pool)} cores passed admission, {need} needed')
             return pool
@@ -200,7 +201,7 @@ def pilot(args):
     require(not HOST.exists(), 'This host already has a tolerance. Repeat only after a hardware or kernel change.')
     binary = sentinel_binary(args.work/'bin')
     workers = TIERS['acceptance']['workers']
-    pool = admitted(True, workers, args.wait)
+    pool = admitted(True, workers, TIERS['acceptance']['pool'], args.wait)
     ref = reference(binary, pool, workers)
     lock = threading.Lock()
     pairs = []
@@ -234,11 +235,15 @@ def pilot(args):
 
 # Population
 
-def population(track):
-    """Track rows in catalog order, then the regression panel of the changed class."""
+def population(track, tier='acceptance'):
+    """Track rows in catalog order, then the regression panel of the changed class.
+
+    The panel guards acceptance. The long tier decides nothing and has no baseline
+    arm to lose a claim against, so it runs the track alone.
+    """
     rows = [dict(row, role='track') for row in c.catalog(track)]
     panel = []
-    if track in REGRESSION:
+    if tier == 'acceptance' and track in REGRESSION:
         from . import feedback_mps_v2
         for case, row in feedback_mps_v2._selected():
             if case['track'] in REGRESSION[track]:
@@ -280,7 +285,8 @@ def stage(track, rows, panel, directory):
 
 def register(args):
     tier = TIERS[args.tier]
-    rows, panel = population(args.track)
+    require(bool(args.primary) == (args.tier == 'acceptance'), 'Primary metrics belong to the acceptance tier')
+    rows, panel = population(args.track, args.tier)
     require(HOST.is_file(), 'Run the tolerance pilot first')
     host = decode(HOST.read_bytes())
     require(host['fit'], 'Host is unfit')
@@ -376,7 +382,7 @@ def session(args):
             and registration['baseline_binary_sha256'] == file_sha(binaries['baseline']), 'Binary differs from registration')
     require(registration['host_sha256'] == file_sha(HOST), 'Host record changed since registration')
     tolerance = registration['tolerance']
-    rows, panel = population(track)
+    rows, panel = population(track, registration['tier'])
     require(registration['population_sha256'] ==
             digest(encode([{k: v for k, v in r.items() if k != 'role'} for r in rows]))
             and registration['regression_panel'] == [r['name'] for r in panel], 'Population differs from registration')
@@ -402,7 +408,7 @@ def session(args):
         pool, ref = head['pool'], head['reference']
         journal.append(dict(kind='resume', at=time.time(), environment=env))
     else:
-        pool = admitted(tier['one_node'], tier['workers'], args.wait, log)
+        pool = admitted(tier['one_node'], tier['workers'], tier['pool'], args.wait, log)
         log('pool', [core['cpu'] for core in pool])
         ref = reference(binary, pool, min(tier['workers'], len(pool)))
         journal.append(dict(kind='session', at=time.time(), registration_sha256=registration_sha,
@@ -568,7 +574,7 @@ def main(argv=None):
             for key in ('candidate-name', 'candidate-commit', 'baseline-name', 'baseline-commit',
                         'acceptance', 'exposure'):
                 sub.add_argument('--' + key, required=True)
-            sub.add_argument('--primary', nargs='+', required=True)
+            sub.add_argument('--primary', nargs='*', default=[], help='Empty for the long tier, which decides nothing')
             sub.add_argument('--output', type=Path, required=True)
         else:
             sub.add_argument('--registration', type=Path, required=True)

@@ -1,0 +1,56 @@
+{
+  "acceptance": "None. The long tier reports and decides nothing. v61 was accepted on the 30 s tier in session v61-milp-acceptance-2. The baseline build is recorded for reference and does not run.",
+  "arms": [
+    "candidate",
+    "highs"
+  ],
+  "baseline": "v57",
+  "baseline_binary_sha256": "cd5213eab291e051971f76f6f40274ae3a0fa2b9f9f326cee136b80716a18606",
+  "baseline_commit": "57095e7",
+  "candidate": "v61",
+  "candidate_binary_sha256": "bbd9f30a067b4f18f671e74004c524385c536d2f613ac92893fdaba88e613cd0",
+  "candidate_commit": "12c8963",
+  "environment": {
+    "boost": "1",
+    "cargo_lock_sha256": "91dd4db06003df18ecc4c988064d68db7eba29fe325858508b11297f7f7865dd",
+    "gcc": "gcc (Ubuntu 11.4.0-1ubuntu1~22.04.2) 11.4.0",
+    "governor": "schedutil",
+    "kernel": "5.15.0-153-generic",
+    "machine": "x86_64",
+    "microcode": "0xa101148",
+    "packages": [
+      "highspy==1.10.0",
+      "numpy==2.2.6",
+      "packaging==26.4"
+    ],
+    "python": "3.10.12",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "sentinel_sha256": "281b4fc5c1184707a2e8de37b234f93b8681c8b2ca64cf114d9c60048c767afd",
+    "smt": "1",
+    "sources": {
+      "final_runner.py": "ab7abb982145eda9162503fb062a44b049c9094807270e27540ee47057a839be",
+      "final_worker.py": "cf6d62d0a3e33808e45ca5a65a319ab862bfd141c133521da8b68d616b77c711",
+      "server_arm.py": "cd395620e013a44ad789b8ee417cfaa8a10a35c6f0e56440cf7417f988992e76",
+      "server_runner.py": "20cc45ddf4cb095fe9d99b90267e410195b0f66d348405c77a1e416dfff2388e",
+      "server_sentinel.c": "db2353921b57cc831bb62dace5064367be6b9c2bb43ea7e170cf78ee46f96d69"
+    }
+  },
+  "environment_lock_sha256": "9e0916db907b44924bf766a96677fdf74164b5f8f92a952b255a3842263192d8",
+  "exposure": "Public regression study, no holdout claim. v61 was developed on this population, see v61-milp-acceptance-2.json. The per-model outcomes of the 30 s acceptance session on this host are published and were seen before this registration. No 600 s run of v61 or HiGHS on this population has been made on this host. Collector changes since the acceptance session: the long tier runs the 240 track models without the regression panel, as its cost in the protocol assumes, and fixes a pool of at most 16 cores. The long path was self-tested on three Netlib LPs with relaxed admission. Departure from isolation.own_jobs: other long-running jobs of the operating account were not stopped. The admission check, the recheck before each block and the sentinel gate apply to them as to the jobs of other accounts.",
+  "highs": "1.10.0",
+  "host_sha256": "7e6e5b4db1bb0ea688127292591c027144f5be566d2d4406a89347f528bb1c35",
+  "models": 240,
+  "order_seed": "c368fe7084ad11f4b7ca1eb0cd1f28a5b87486683f1b1f808a2a98c3d3c0d8d2",
+  "population_sha256": "9a9c238cf55e0ece2a51738d80e1ba06aa121cc5413165101951acee4a5d461c",
+  "primary_metrics": [],
+  "protocol": "rsi-final-4",
+  "protocol_sha256": "88a3522dc6cb9cda0aa2375187211d3eb3d3c2748237326a449a134b706126db",
+  "regression_panel": [],
+  "regression_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "repeats": 1,
+  "solver_class": "milp",
+  "tier": "long",
+  "tolerance": 0.07,
+  "track": "milp",
+  "wall_seconds": 600
+}

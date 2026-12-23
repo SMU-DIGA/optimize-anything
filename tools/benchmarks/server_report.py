@@ -79,7 +79,7 @@ def load(journal_path, inputs, checker):
     require(records[-1]['kind'] == 'end' and records[-1]['verdict'] == 'complete',
             'Session is incomplete or unfit. Nothing is published.')
     tier = TIERS[registration['tier']]
-    rows, panel = population(registration['track'])
+    rows, panel = population(registration['track'], registration['tier'])
     models = rows + panel
     cap = tier['wall']*10**9
     first = {}
