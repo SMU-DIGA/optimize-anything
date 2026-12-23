@@ -1,4 +1,5 @@
 /target/
+/crates/solver-tracks/target/
 /.local/
 /artifacts/
 **/.DS_Store

@@ -8,7 +8,6 @@ members = [
   "crates/solver-global",
   "crates/prototype-api",
   "crates/prototype-server",
-  "crates/solver-tracks",
   "crates/optimize-cli",
 ]
 default-members = ["crates/optimize-cli"]

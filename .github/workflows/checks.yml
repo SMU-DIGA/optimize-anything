@@ -24,6 +24,11 @@ jobs:
         run: cargo build --locked -p optimize-cli -p solver-checker -p solver-lab --bins
       - name: Test Rust workspace
         run: cargo test --locked --workspace
+      - name: Test the solvers for the benchmark tracks and their checkers
+        run: |
+          cargo test --locked --release --manifest-path crates/solver-tracks/Cargo.toml --target-dir target
+          cargo build --locked --release --manifest-path crates/solver-tracks/Cargo.toml --target-dir target
+          for t in tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
       - name: Test terminal and bounded RSI processes
         run: |
           python3 tests/cli/terminal_smoke.py

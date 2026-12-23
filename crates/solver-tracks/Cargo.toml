@@ -1,8 +1,16 @@
+# A workspace of its own, so that the lock file of the product stays as the archived rebuilds expect it.
+[workspace]
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
 [package]
 name = "solver-tracks"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
 description = "Heuristics and bounds for the benchmark tracks that have no native solver yet"
 
 # One feature per scenario, so each can be built and tested on its own.
@@ -27,7 +35,7 @@ name = "mps_digest"
 required-features = ["mip"]
 
 [dependencies]
-serde_json.workspace = true
+serde_json = "1.0.154"
 
 [[example]]
 name = "presolve"

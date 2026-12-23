@@ -74,7 +74,7 @@ Presolve, then the root relaxation with cuts, then time slots for a branch and c
 ## Run
 
 ```sh
-cargo build --release -p solver-tracks --all-features
+cargo build --release --manifest-path crates/solver-tracks/Cargo.toml --target-dir target
 python3 -m tools.tracks.data tsp                  # inputs, checked against the frozen catalog
 python3 -m tools.tracks.run tsp --methods native:eax,base:lkh --names pr1002 --time 10
 nice python3 -m tools.tracks.compare --output artifacts/tracks/compare/t10.jsonl
