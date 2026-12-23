@@ -13,6 +13,7 @@ Tracks, denominators and scoring come from `rsi-final-3`. This page describes th
 | [v61-milp-acceptance](registrations/v61-milp-acceptance.json) | 30 s | Environment unfit after 393 of 801 blocks. Not scored, not published. |
 | [v61-milp-acceptance-2](registrations/v61-milp-acceptance-2.json) | 30 s | Complete. **v61 accepted against v57.** [Summary](results/v61-milp-acceptance-2/summary.json) · [Per model](results/v61-milp-acceptance-2/results.csv) · [Journal](results/v61-milp-acceptance-2/journal.jsonl.xz) |
 | [v61-milp-long](registrations/v61-milp-long.json) | 600 s | Environment unfit after 24 of 240 blocks. Not scored, not published. |
+| [v61-milp-long-2](registrations/v61-milp-long-2.json) | 600 s | Registered on 2026-12-23 under the amended long tier. A result appears here only if the session completes. |
 
 ## Why a new protocol
 

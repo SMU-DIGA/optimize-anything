@@ -11,6 +11,7 @@
 | [v61-milp-acceptance](registrations/v61-milp-acceptance.json) | 30 秒 | 跑到 393/801 个区组时判为环境不合格，未计分，未发布 |
 | [v61-milp-acceptance-2](registrations/v61-milp-acceptance-2.json) | 30 秒 | 跑完，**v61 以 v57 为基线通过验收**。[汇总](results/v61-milp-acceptance-2/summary.json) · [逐题](results/v61-milp-acceptance-2/results.csv) · [日志](results/v61-milp-acceptance-2/journal.jsonl.xz) |
 | [v61-milp-long](registrations/v61-milp-long.json) | 600 秒 | 跑到 24/240 个区组时判为环境不合格，未计分，未发布 |
+| [v61-milp-long-2](registrations/v61-milp-long-2.json) | 600 秒 | 2026 年 12 月 23 日按修订后的长时限档登记，跑完才会在这里发布结果 |
 
 **已知偏离。** 协议要求停掉本账号的其他任务。已发布的会话运行期间，本账号另有长期任务没有停。入池检查、区组前复查和哨兵对它们与对别人的任务一视同仁。
 
