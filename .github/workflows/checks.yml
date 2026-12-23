@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'solver-tracks/**', 'tools/tracks/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'solver-tracks/**', 'tools/tracks/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -26,9 +26,10 @@ jobs:
         run: cargo test --locked --workspace
       - name: Test the solvers for the benchmark tracks and their checkers
         run: |
-          cargo test --locked --release --manifest-path crates/solver-tracks/Cargo.toml --target-dir target
-          cargo build --locked --release --manifest-path crates/solver-tracks/Cargo.toml --target-dir target
-          for t in tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
+          cargo test --locked --release --manifest-path solver-tracks/Cargo.toml --target-dir target
+          cargo build --locked --release --manifest-path solver-tracks/Cargo.toml --target-dir target
+          printf '%s\n' tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox |
+            xargs -P 4 -I{} python3 -m unittest tests.tracks.test_{}
       - name: Test terminal and bounded RSI processes
         run: |
           python3 tests/cli/terminal_smoke.py

@@ -1,7 +1,7 @@
 """Independent checker of single-mode project schedules and destructive lower bounds.
 
 A bound of T + 1 needs a refutation of length T: a list of deductions on the
-windows of the start times, described in `crates/solver-tracks/src/rcpsp/bound.rs`.
+windows of the start times, described in `solver-tracks/src/rcpsp/bound.rs`.
 Every deduction is repeated here with exact integers. A row that is not an
 original resource must follow from one, which a subset sum or a test of all
 pairs decides. Nothing in the evidence is taken on trust.

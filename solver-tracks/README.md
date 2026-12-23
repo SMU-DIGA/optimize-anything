@@ -8,7 +8,7 @@ Published heuristics and bounding methods for the tracks of the final evaluation
 
 | File | Role |
 |---|---|
-| `crates/solver-tracks/src/SCENARIO.rs` or `SCENARIO/mod.rs` | `METHODS`, default first, and `run(data, context)`. Only `serde_json` and `std`. |
+| `solver-tracks/src/SCENARIO.rs` or `SCENARIO/mod.rs` | `METHODS`, default first, and `run(data, context)`. Only `serde_json` and `std`. |
 | `tools/tracks/check/SCENARIO.py` | `check(raw: bytes, result: dict) -> dict` with `objective` and `bound` as exact numbers or `None`, plus `bound_kind`. Raises `ValueError` for a wrong solution or wrong evidence. Standard library only. |
 | `tools/tracks/baselines/SCENARIO.py` | One function per external solver, single thread, same time limit. |
 | `tests/tracks/test_SCENARIO.py` | The checker accepts a hand-made optimum and rejects tampered ones. Small native runs agree with brute force. |
@@ -74,7 +74,7 @@ Presolve, then the root relaxation with cuts, then time slots for a branch and c
 ## Run
 
 ```sh
-cargo build --release --manifest-path crates/solver-tracks/Cargo.toml --target-dir target
+cargo build --release --manifest-path solver-tracks/Cargo.toml --target-dir target
 python3 -m tools.tracks.data tsp                  # inputs, checked against the frozen catalog
 python3 -m tools.tracks.run tsp --methods native:eax,base:lkh --names pr1002 --time 10
 nice python3 -m tools.tracks.compare --output artifacts/tracks/compare/t10.jsonl
