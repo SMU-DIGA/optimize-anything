@@ -123,6 +123,8 @@ v57 · 30 秒 · [逐题结果](netlib-v57-30s.csv) · [环境和汇总](netlib-
 
 Netlib 的 `rounded_optimum` 来自历史主表，误差可能超过末位舍入，STANDGUB 无参考值。按 `|v-r|/max(1,|r|) ≤ 1e-6` 检查两次最优值，OA 有 82/90 符合，HiGHS 有 84/95 符合。双方在 80bau3b、e226、ganges、greenbea、greenbeb、nesm、pilot.we、scrs8 都与主表有偏差。HiGHS 另有 pilot、pilot87 和 stocfor3。原参考值保留，逐题标注 `differs`。可对照 [Netlib 附注](https://netlib.org/lp/data/readme)的不同求解器结果及目标常数约定。
 
+**参考值订正。** 题单中有 17 个参考值有误：Netlib 11 个，Maros–Mészáros 3 个，QPLIB 2 个，TSPLIB 1 个。[corrections.csv](corrections.csv) 逐项列出原值、订正值、原因和依据。题单和已发布的报告保留原值，表格仍可复现。此后的新报告改用订正值。订正不涉及 MIPLIB。
+
 ## 从仓库根目录复现
 
 Python 3.10 及以上。首条命令只核验已提交清单、协议、归档摘要及重建的试跑表，无需网络。完整准备需要 NumPy、COCO 和能读取 XML100 的 bsdtar（macOS 系统 tar 或 Linux 的 libarchive-tools）。核验的输入共 10,043,880,475 字节，含生成描述符。请为压缩缓存、导出及日志另留空间。
