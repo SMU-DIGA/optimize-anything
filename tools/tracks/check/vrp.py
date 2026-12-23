@@ -17,12 +17,18 @@ free within the depot's window, and the time from start to return is at most the
 maximum duration. Clients with a positive prize are optional. In VRPB no linehaul
 client follows a backhaul client, a route does not begin with a backhaul client,
 and the linehaul and the backhaul load each respect the capacity.
+
+A bound has evidence of kind `route-prices`, see `pricing.py`. Its `fleet` lists `[vehicle, price,
+width]` with one vehicle of every group of equal ones.
 """
 from decimal import Decimal
 from fractions import Fraction
 from math import isqrt
 from types import SimpleNamespace
 
+from .pricing import integer, no_cheap_route, terms
+
+CLIENT_LIMIT = 1000
 SCALE = {'VRPTW': (10, False), 'CVRPTW': (10, False), 'PCVRPTW': (10, False), 'MDVRPTW': (1000, True),
          'SDVRPTW': (1000, True), 'HFVRP': (1000, True), 'VRPB': (1, True)}
 HEAD = {'NAME', 'COMMENT', 'TYPE', 'DIMENSION', 'VEHICLES', 'CAPACITY', 'SERVICE_TIME', 'EDGE_WEIGHT_TYPE', 'VEHICLES_MAX_DURATION'}
@@ -201,6 +207,97 @@ def reference(raw, text):
     return value
 
 
+def groups(p):
+    """Vehicles that differ in nothing, by their common properties."""
+    out = {}
+    for k in range(1, p.fleet + 1):
+        key = p.capacity[k], p.depot[k], p.fixed[k], p.unit[k], None if p.allowed is None else frozenset(p.allowed[k])
+        out.setdefault(key, []).append(k)
+    return out
+
+
+def network(p, group, scale, pi, crossing):
+    """Arguments of `no_cheap_route` for one group: everything about its routes but neighbours and triples.
+
+    The position is the time when there are windows or a maximum duration. With windows the
+    duration is ignored, without them it ends the day. Otherwise the position is the load, and a
+    vehicle that has begun to collect counts as full of linehaul, which keeps it from delivering.
+    """
+    capacity, depot, fixed, unit, allowed = group
+    v, n = p.clients, len(p.clients)
+    free = all(w is None for w in p.windows.values())
+    timed = not free or p.duration is not None
+    ok = [allowed is None or c in allowed for c in v]
+    collects = [p.backhaul[c] > 0 for c in v]
+    if timed:
+        if any(p.backhaul.values()):
+            raise ValueError('No bound for backhaul with time windows')
+        windows = {c: (0, p.duration) if free else p.windows[c] for c in p.windows}
+        early, late, load = [windows[c][0] for c in v], [windows[c][1] for c in v], [p.demand[c] for c in v]
+        begin, end = windows[depot]
+        if min(early, default=0) < 0 or begin < 0 or min(p.service.values()) < 0 or min(load, default=0) < 0:
+            raise ValueError('Negative times or demands')
+        service, limit = [p.service[c] for c in v], capacity
+    else:
+        size = [p.demand[c] + p.backhaul[c] for c in v]
+        if any((p.demand[c] > 0) == (p.backhaul[c] > 0) or min(p.demand[c], p.backhaul[c]) < 0 for c in v):
+            raise ValueError('Every client needs one kind of demand')
+        early = [q + capacity*b for q, b in zip(size, collects)]
+        late = [capacity*(1 + b) for b in collects]
+        load, limit, end = [0]*n, 0, 2*capacity
+    reach = [[distance(p, a, b) for b in v] for a in v]
+    out, home = [distance(p, depot, b) for b in v], [distance(p, a, depot) for a in v]
+    first, arcs, back = [], [], []
+    for i in range(n):
+        links = []
+        if ok[i]:
+            at = max(begin + p.service[depot] + out[i], early[i]) if timed else early[i]
+            if at <= late[i] and load[i] <= limit and not (collects[i] and not timed):
+                first.append((i, at, scale*unit*out[i] - crossing[n][i] - pi[i]))
+            for k in range(n):
+                if k != i and ok[k] and load[i] + load[k] <= limit:
+                    grows = service[i] + reach[i][k] if timed else size[k]
+                    if early[i] + grows <= late[k]:
+                        links.append((k, grows, scale*unit*reach[i][k] - crossing[i][k] - pi[k]))
+        arcs.append(links)
+        back.append((service[i] + home[i] if timed else 0, scale*unit*home[i] - crossing[i][n]))
+    return dict(base=scale*fixed, first=first, arcs=arcs, back=back, early=early, late=late, end=end, load=load, capacity=limit)
+
+
+def route_bound(p, evidence):
+    kinds = groups(p)
+    largest = max(p.capacity.values(), default=0)
+
+    def need(members):
+        if largest < 1 or any(p.prize[v] > 0 or p.demand[v] < 0 or p.backhaul[v] < 0 for v in members):
+            raise ValueError('A cut has a client that is optional or without demand')
+        return max(-(-sum(q[v] for v in members)//largest) for q in (p.demand, p.backhaul))
+    scale, pi, crossing, member, triple, near, total = terms(evidence, p.clients, need)
+    if any(p.prize[v] > 0 and x > scale*p.prize[v] for v, x in zip(p.clients, pi)):
+        raise ValueError('A client is priced above its prize')
+    fleet = {integer(k): (integer(y), integer(w)) for k, y, w in evidence['fleet']}
+    work = 0
+    for group, vehicles in kinds.items():
+        price, width = next((fleet[k] for k in vehicles if k in fleet), (None, None))
+        if price is None or price < 0:
+            raise ValueError('A kind of vehicle has no price')
+        total -= price*len(vehicles)
+        graph = network(p, group, scale, pi, crossing)
+        graph['base'] += price
+        if evidence.get('loads') is False:
+            graph['load'] = [0]*len(p.clients)
+        work = no_cheap_route(**graph, near=near, width=width, member=member, triple=triple, work=work)
+    return -(-total//scale)
+
+
 def check(raw, result):
-    p, routes = read(raw), result.get('solution')
-    return dict(objective=None if routes is None else cost(p, routes), bound=None, bound_kind=None)
+    p, routes, evidence = read(raw), result.get('solution'), result.get('evidence')
+    objective = None if routes is None else cost(p, routes)
+    if not evidence:
+        return dict(objective=objective, bound=None, bound_kind=None)
+    if evidence.get('kind') != 'route-prices' or len(p.clients) > CLIENT_LIMIT:
+        raise ValueError('Unknown evidence, or too many clients')
+    bound = route_bound(p, evidence)
+    if objective is not None and bound > objective:
+        raise ValueError('The bound exceeds the cost of the routes')
+    return dict(objective=objective, bound=bound, bound_kind='route-prices')

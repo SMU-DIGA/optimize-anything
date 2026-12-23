@@ -59,11 +59,17 @@ def one(scenario, name, path, method, seconds, seed, binary):
     checker = importlib.import_module(f'tools.tracks.check.{scenario}')
     try:
         result = json.loads(done.stdout)
-        value = checker.check(path.read_bytes(), result)['objective']
+        began = time.monotonic()
+        checked = checker.check(path.read_bytes(), result)
+        record['check_seconds'] = round(time.monotonic() - began, 3)
+        value, bound = checked['objective'], checked['bound']
     except Exception as exc:  # A proposal that cannot be checked is a rejected proposal.
         return record | dict(status='rejected', message=f'{type(exc).__name__}: {exc}'[:300])
+    # The checked bound and what it leaves open below the cost of the same run, in percent of that cost.
+    record['bound'] = None if bound is None else str(bound)
     if value is None:
         return record | dict(status='none', stats=result.get('stats'))
+    record['open'] = float(100*(F(value) - bound)/abs(F(value))) if bound is not None and value else None
     reference = published(checker, path)
     gap = None if not reference else float(100*(F(value) - reference)/abs(reference))
     return record | dict(status='ok', objective=str(value), reference=None if reference is None else str(reference),
@@ -84,8 +90,10 @@ def summary(rows, first, second):
     parts = [f'{first} better {better} worse {worse} same {same}']
     for k, method in enumerate((first, second)):
         gaps = [r[k]['gap'] for r in rows if r[k].get('gap') is not None]
+        left = [r[k]['open'] for r in rows if r[k].get('open') is not None]
         failed = sum(r[k]['status'] != 'ok' for r in rows)
         parts.append(f'{method} median gap ' + (f'{statistics.median(gaps):+.3f}% mean {statistics.fmean(gaps):+.3f}%' if gaps else 'none')
+                     + (f' bounds {len(left)} median open {statistics.median(left):.3f}% closed {sum(x == 0 for x in left)}' if left else '')
                      + (f' failed {failed}' if failed else ''))
     return ' | '.join(parts)
 

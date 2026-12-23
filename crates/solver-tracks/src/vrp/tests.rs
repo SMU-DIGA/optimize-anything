@@ -85,7 +85,7 @@ fn searches_return_consistent_costs() {
         for seed in 0..3 {
             let p = sample(kind, 30, seed);
             let mut rng = Rng::new(seed);
-            let mut best = Best { cost: i64::MAX, routes: Vec::new(), trace: Vec::new() };
+            let mut best = Best { cost: i64::MAX, routes: Vec::new(), pool: Vec::new(), trace: Vec::new() };
             sisr::run(&p, &Clock::new(0.05), &mut rng, &mut best);
             if best.cost == i64::MAX {
                 continue; // a random input may have no solution

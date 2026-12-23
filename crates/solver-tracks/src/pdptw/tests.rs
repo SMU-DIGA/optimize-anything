@@ -131,7 +131,7 @@ fn a_late_insertion_is_noticed() {
 fn search_keeps_its_books() {
     for seed in 0..4 {
         let p = parse(random(25, 25, seed).as_bytes()).unwrap();
-        let mut best = Best { cost: i64::MAX, routes: Vec::new(), trace: Vec::new() };
+        let mut best = Best { cost: i64::MAX, routes: Vec::new(), pool: Vec::new(), trace: Vec::new() };
         sisr::run(&p, &Clock::new(0.2), &mut Rng::new(seed), &mut best).unwrap();
         let mut seen: Vec<u32> = best.routes.concat();
         seen.sort_unstable();

@@ -14,7 +14,7 @@ rcpsp = []
 qplib = ["mip"] # its bound uses the simplex
 convex = []
 mip = []
-vrp = []
+vrp = ["mip"] # its bound uses the simplex
 pdptw = ["mip"] # its route pool uses the branch and cut
 blackbox = []
 

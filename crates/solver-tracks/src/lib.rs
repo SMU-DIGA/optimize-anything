@@ -5,6 +5,8 @@
 //! original input. The checkers share no code with this crate.
 #[cfg(any(feature = "convex", feature = "mip"))]
 pub mod mps;
+#[cfg(any(feature = "vrp", feature = "pdptw"))]
+pub mod routes;
 pub mod util;
 
 #[cfg(feature = "blackbox")]

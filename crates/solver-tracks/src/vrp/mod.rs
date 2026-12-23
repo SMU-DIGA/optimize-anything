@@ -17,6 +17,7 @@ use crate::{util::Rng, Context, Outcome};
 use serde_json::json;
 use std::collections::HashMap;
 
+mod bound;
 mod hgs;
 mod local;
 mod sisr;
@@ -31,6 +32,9 @@ const EVER: i64 = 1 << 28;
 const PHASES: [(f64, f64); 2] = [(20_000.0, 0.6), (60_000.0, 0.8)];
 /// The distance matrix is quadratic in memory.
 const LARGEST: usize = 10_000;
+/// Share of the time for the bound, after the search.
+const BOUND: f64 = 0.25;
+const MOST_POOL: usize = 20_000;
 
 /// Vehicles that differ in nothing.
 #[derive(Clone, Debug, PartialEq)]
@@ -352,6 +356,8 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
 pub(crate) struct Best {
     cost: i64,
     routes: Vec<Route>,
+    /// Routes of earlier plans, for the bound.
+    pool: Vec<Route>,
     trace: Vec<(f64, f64)>,
 }
 
@@ -361,7 +367,11 @@ impl Best {
             return false;
         }
         self.cost = cost;
-        self.routes = routes.filter(|r| !r.1.is_empty()).collect();
+        let old = std::mem::replace(&mut self.routes, routes.filter(|r| !r.1.is_empty()).collect());
+        if self.pool.len() > MOST_POOL {
+            self.pool.drain(..MOST_POOL / 2);
+        }
+        self.pool.extend(old);
         if self.trace.last().is_some_and(|l| seconds < l.0 + 0.02) {
             self.trace.pop();
         }
@@ -374,24 +384,34 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let method = context.method.as_deref().unwrap_or(METHODS[0]);
     let p = parse(data)?;
     let mut rng = Rng::new(context.seed);
-    let mut best = Best { cost: i64::MAX, routes: Vec::new(), trace: Vec::new() };
+    let mut best = Best { cost: i64::MAX, routes: Vec::new(), pool: Vec::new(), trace: Vec::new() };
     let mut stats = json!({});
+    let graphs = bound::graphs(&p);
+    let bounded = !graphs.is_empty();
     if p.n() > 0 {
-        let pace = (p.n() * p.n()) as f64 / context.clock.left().max(1e-9);
+        let clock = if bounded { context.clock.slice(1.0 - BOUND) } else { context.clock };
+        let pace = (p.n() * p.n()) as f64 / clock.left().max(1e-9);
         let share = match method {
             "sisr" => 1.0,
             "hgs" => 0.05,
             _ => PHASES.iter().find(|s| pace <= s.0).map_or(1.0, |s| s.1),
         };
-        stats["sisr"] = sisr::run(&p, &context.clock.slice(share), &mut rng, &mut best);
+        stats["sisr"] = sisr::run(&p, &clock.slice(share), &mut rng, &mut best);
         if share < 1.0 {
-            stats["hgs"] = hgs::run(&p, &context.clock, &mut rng, &mut best);
+            stats["hgs"] = hgs::run(&p, &clock, &mut rng, &mut best);
         }
     } else {
         best.cost = 0;
     }
     if best.cost == i64::MAX {
         return Err("No feasible solution found within the limit".into());
+    }
+    let mut proved = (None, serde_json::Value::Null);
+    if bounded {
+        if let Some((value, evidence, how)) = bound::ascend(&p, &graphs, &best, &context.clock) {
+            proved = (Some(value as f64), evidence);
+            stats["bound"] = how;
+        }
     }
     let mut free: Vec<_> = p.kinds.iter().map(|k| k.vehicles.iter()).collect();
     let mut routes = Vec::new();
@@ -402,6 +422,8 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     Ok(Outcome {
         method: method.into(),
         objective: Some(p.cost(&best.routes) as f64),
+        bound: proved.0,
+        evidence: proved.1,
         solution: json!(routes),
         trace: best.trace,
         stats,

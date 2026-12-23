@@ -28,8 +28,8 @@ The first method of a scenario is the default. The module comments name the pape
 |---|---|---|---|
 | `tsp` | `eax`, `lin-kernighan`, `or-opt` | LKH through elkai (academic and non-commercial use only), OR-Tools | `eax`: branch and cut with subtour and comb inequalities, otherwise Held-Karp 1-tree, up to 2500 cities |
 | `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools | route prices with capacity cuts, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
-| `vrp` | `auto`, `hgs`, `sisr` | PyVRP | none |
-| `pdptw` | `auto`, `sisr` | OR-Tools | none |
+| `vrp` | `auto`, `hgs`, `sisr` | PyVRP | route prices, up to 1000 customers and not for every input, see below |
+| `pdptw` | `auto`, `sisr` | OR-Tools | route prices, the same |
 | `rcpsp` | `hga`, `lns`, `fbi` | CP-SAT | destructive bound with every deduction repeated |
 | `qplib` | `auto`, `relink`, `assignment`, `groups`, `weighted`, `ordering`, `clusters`, `jump`, `mixed`, `vertex`, `mdt` | SCIP, HiGHS, CP-SAT | branch and bound tree with McCormick prices on every leaf, else the interval bound, which is weak |
 | `convex` | `ipm`, `admm`, `pdhg` | HiGHS, OSQP, Clarabel, PIQP | weak duality in exact arithmetic |
@@ -43,6 +43,14 @@ A QPLIB entry `i j v` adds `v/2*x_i*x_j` once, on and off the diagonal. The matr
 VRPTW, MDVRPTW, SDVRPTW, PCVRPTW, HFVRP and VRPB in the VRPLIB dialect of PyVRP. The TYPE fixes the units: VRPTW and PCVRPTW `floor(10 d)`, MDVRPTW, SDVRPTW and HFVRP `round(1000 d)`, VRPB `round(d)`. The checker finds all 686 published solutions feasible and reproduces their costs, for 60 HFVRP files only up to the two decimals printed there, which come from unrounded distances. A solution is a list of `[vehicle, [nodes]]`.
 
 `pdptw` minimises the total distance and not the number of vehicles first. The fleet of the file is a hard limit. Distances are 1000 times the Euclidean ones, rounded, and the times of the file count 1000 each. This reading reproduces all 354 published costs of the Li and Lim files. The references are the best solutions of the PyVRP authors for this objective, not best known values from the literature.
+
+### The `vrp` and `pdptw` bound
+
+Column generation with one price per customer, per kind of vehicle and per cut: rounded capacity cuts (not for `pdptw`) and subset-row cuts on three customers. Pricing begins with walks that ignore the load and may return to a customer, and goes on with ng-routes. Where steps are shorter than a cell of the time grid, they are stretched and all time windows end later by the total that a route can gain, which keeps the bound valid. A limit on the duration of routes is left out when there are time windows. A pricing run that stops early still proves a bound, because the price of a vehicle absorbs what a route is short of. The checker repeats the proof in integers, which took 3 s in the median and 25 s at most in the test below. There is no branching.
+
+The bound takes the last quarter of the time. Inputs whose tables are too large for the checker get none, and the search keeps all the time: large files with wide windows, many kinds of vehicles or many depots. Backhaul with time windows has none either.
+
+Held-out test on 2026-12-24, 68 files not used before (4 per folder), 60 s, one thread on a shared host: 54 files with a checked bound, the median distance to the cost of the plan is 9.5 %, on 11 it is at most 1 %, and 5 plans are proved optimal. Tight windows give good bounds. Long routes with wide windows give weak ones, up to 82 %. Against the version without a bound the plans were better on 18 files, worse on 26 and the same on 24. The mean distance from the published costs went from 0.44 % to 0.52 %.
 
 ### Bilinear models in `qplib`
 
@@ -71,10 +79,10 @@ python3 -m tools.tracks.data tsp                  # inputs, checked against the 
 python3 -m tools.tracks.run tsp --methods native:eax,base:lkh --names pr1002 --time 10
 nice python3 -m tools.tracks.compare --output artifacts/tracks/compare/t10.jsonl
 artifacts/tracks/env/bin/python -m tools.tracks.bbob --methods native:hybrid,base:lq-cma
-for t in tsp cvrp vrp pdptw rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
+for t in tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
 ```
 
-`routing_duel` compares two methods on files with published costs, from the instance library of PyVRP under `artifacts/tracks/inputs/vrplib`. Its split into development and held-out files is a hash of the path.
+`routing_duel` compares two methods on files with published costs, from the [instance library of PyVRP](https://github.com/PyVRP/Instances) at commit `7474b068a8effa7f39448b241314b615c9271525`, placed under `artifacts/tracks/inputs/vrplib`. Its split into development and held-out files is a hash of the path.
 
 ```sh
 nice python3 -m tools.tracks.routing_duel vrp --methods native:auto,base:pyvrp --families VRPTW,HFVRP --split dev --count 8 --time 10

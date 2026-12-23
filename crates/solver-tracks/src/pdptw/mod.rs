@@ -12,6 +12,7 @@
 use crate::{util::Rng, Context, Outcome};
 use serde_json::json;
 
+mod bound;
 mod pool;
 mod route;
 mod sisr;
@@ -21,6 +22,9 @@ pub const METHODS: &[&str] = &["auto", "sisr"];
 const SCALE: i64 = 1000;
 /// The distance matrix is quadratic in memory.
 const LARGEST: usize = 5000;
+/// Share of the time for the bound, after the search.
+const BOUND: f64 = 0.25;
+const MOST_POOL: usize = 20_000;
 /// Times stay below this, so that the sum of a few of them fits into `i32`.
 const HORIZON: i64 = 500_000_000;
 /// A detour of three distances stays below `route::NEVER`.
@@ -199,6 +203,8 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
 pub(crate) struct Best {
     cost: i64,
     routes: Vec<Vec<u32>>,
+    /// Routes of earlier plans, for the bound.
+    pool: Vec<Vec<u32>>,
     trace: Vec<(f64, f64)>,
 }
 
@@ -207,7 +213,11 @@ impl Best {
         if cost >= self.cost {
             return;
         }
-        (self.cost, self.routes) = (cost, routes);
+        if self.pool.len() > MOST_POOL {
+            self.pool.drain(..MOST_POOL / 2);
+        }
+        self.pool.extend(std::mem::replace(&mut self.routes, routes));
+        self.cost = cost;
         if self.trace.last().is_some_and(|l| seconds < l.0 + 0.02) {
             self.trace.pop();
         }
@@ -219,21 +229,32 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let method = context.method.as_deref().unwrap_or(METHODS[0]);
     let p = parse(data)?;
     let mut rng = Rng::new(context.seed);
-    let mut best = Best { cost: i64::MAX, routes: Vec::new(), trace: Vec::new() };
+    let mut best = Best { cost: i64::MAX, routes: Vec::new(), pool: Vec::new(), trace: Vec::new() };
     let mut stats = json!({});
+    let graph = if p.requests > 0 { bound::graph(&p) } else { None };
     if p.requests == 0 {
         best.offer(context.clock.elapsed(), 0, Vec::new());
     } else {
-        stats = sisr::run(&p, &context.clock, &mut rng, &mut best)?;
+        let clock = if graph.is_some() { context.clock.slice(1.0 - BOUND) } else { context.clock };
+        stats = sisr::run(&p, &clock, &mut rng, &mut best)?;
     }
     if best.cost == i64::MAX {
         return Err("No feasible routes for the fleet found within the limit".into());
+    }
+    let mut proved = (None, serde_json::Value::Null);
+    if let Some(graph) = &graph {
+        if let Some((value, evidence, how)) = bound::ascend(&p, graph, &best, &context.clock) {
+            proved = (Some(value as f64), evidence);
+            stats["bound"] = how;
+        }
     }
     let routes: Vec<Vec<u32>> =
         best.routes.iter().map(|r| r.iter().map(|&v| p.label[v as usize]).collect()).collect();
     Ok(Outcome {
         method: method.into(),
         objective: Some(p.cost(&best.routes) as f64),
+        bound: proved.0,
+        evidence: proved.1,
         solution: json!(routes),
         trace: best.trace,
         stats,
