@@ -440,11 +440,14 @@ def measure():
     batch = release.batch_core()
     full_mip = release.miplib('v56-package', 'v57')
     full_lp = release.netlib()
+    v61 = release.server.acceptance()
     latest = max(int(panel['version'][1:]) for panel in (*families.values(), cli, challenge, support, recourse, cover, tree, adaptive, core, batch, full_mip, full_lp)
                  if 'version' in panel)
     return {'families': families, 'release': cli, 'challenge': challenge,
             'support': support, 'recourse': recourse, 'cover': cover, 'tree': tree, 'adaptive': adaptive, 'core': core, 'batch': batch,
             'miplib': full_mip, 'miplib_v56': release.miplib(), 'netlib': full_lp,
+            'miplib_v61': {k: v61[k] for k in ('candidate', 'baseline', 'protocol', 'models', 'repeats', 'wall_seconds',
+                                                'counts', 'comparison', 'objectives_vs_highs', 'acceptance')},
             'miplib_v61_development': final_standard.MIPLIB_V61_DEVELOPMENT.copy(),
             'netlib_v59': release.netlib59(), 'latest_round': max(latest, 61),
             'full': totals['full'], 'part': totals['part'], 'none': totals['none'],
@@ -652,8 +655,8 @@ def render(lang, plan, data):
             f'v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. Both v56 and v57 covered all 240 MIPLIB benchmarks. v58 remains a development experiment. Both v59 and v60 covered all {data["netlib"]["models"]} Netlib LPs.',
             'v39 在 42 道 MIPLIB 题上与 HiGHS 对照。v40–v42 每轮测试 20 道不同的应用题。'
             f'v43 和 v53 分别测试 16 道和 25 道 OR-Library 公开题，v54 和 v55 每轮测试 12 道新背包题。v56 和 v57 都跑完了 MIPLIB 全部 240 题。v58 仅作开发诊断，v59 和 v60 都跑完了 Netlib 线性规划全部 {data["netlib"]["models"]} 题。')}
-        {t('The v61 MIPLIB subset is for development only. Its final evaluation is incomplete.',
-           'v61 的 MIPLIB 子集仅用于开发诊断，终评未完成。')}
+        {t('v61 covered all 240 MIPLIB benchmarks on the shared server and was accepted against v57.',
+           'v61 在共用服务器上跑完 MIPLIB 全部 240 题，以 v57 为基线通过验收。')}
         <a href="#progress">{t('Results by round', '查看逐轮结果')} →</a></p>
       <p>{t(f'The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: '
             f'solution quality for integer programs is fully measured, and {quality["done"]} of {quality["total"]} solutions are within 1% of the reference.',

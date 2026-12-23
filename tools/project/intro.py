@@ -5,6 +5,10 @@ from pathlib import Path
 import re
 
 from . import benchmarks, scorecard, vision
+if __package__.startswith('tools.'):
+    from ..rsi.reports import ledger
+else:
+    from rsi.reports import ledger
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
@@ -250,7 +254,7 @@ def render(lang, rounds, comparison, upcoming, dashboard):
             t(f'Follow the algorithm changes, the baseline for each comparison and which evaluations remain open. The <a href="{report}">full report</a> gives the evidence for each round.',
               f'这里记录每一轮改了什么算法、用哪一版作对照，哪些评测还没完成。逐轮证据见<a href="{report}">完整报告</a>。'),
             f'''<div class="progress-story">
-    {rounds}
+    {ledger.render(lang, report)}{rounds}
   </div>''',
             t(f'What each of the {latest} RSI rounds changed, how it was tested and what the results were.',
               f'{latest} 轮 RSI 实验分别改了什么、怎样测试、结果如何。')),

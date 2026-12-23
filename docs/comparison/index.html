@@ -17,9 +17,10 @@
       <a href="../benchmarks/feedback/protocol-120.json" download>120 cases JSON ↓</a> ·
       <a href="../benchmarks/feedback/protocol.json" download>Original 38 cases JSON ↓</a></p>
       <p><b>How do the tracks map to public rankings?</b> The MIPLIB track uses the same models as the <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP table</a>, which allows 2 hours on 12 threads. Netlib is outside the <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt</a> set. 4 OR-Library tracks have no maintained ranking. The other 6 share a library with a ranking under different limits or splits. Counts at 30 s show early progress and are not ranking positions.</p>
-      <h4>RSI v61 · MIPLIB 2017 · Development diagnostics</h4>
-      <p>We stopped after the first 81 models in the fixed roster (81/240). OA and HiGHS each ran twice per model, for 324 runs in total. The final evaluation is incomplete. The latest full MIPLIB results remain those of v57.
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.md">v61 diagnostic notes ↗</a></p>
+      <h4>RSI v61 · MIPLIB 2017 · All 240 models · 3 × 30 s</h4>
+      <p>v61 replaced v57 on this track. On the same server and in all three runs, OA has feasible solutions on <b>128/240</b> models, up from 110, finite bounds on 205, up from 172, and proves <b>20/240</b> optimal, up from 14. HiGHS reports 159 feasible solutions, 203 bounds and 32 numerical optima. Within 1% of the reference objective, OA has 43 plans and HiGHS 75.
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/README.md">Server protocol ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.md">v61 method and results ↗</a></p>
       <div id="miplib-standard">
       <h4>RSI v57 · MIPLIB 2017 · All 240 models at 30 s</h4>
       <table id="mip-standard" aria-label="MIPLIB results at 10 s and 30 s">
@@ -103,7 +104,7 @@
           <tbody><tr><th scope="rowgroup" rowspan="2">
             <a href="../benchmarks/final/linear.csv" download>Linear ↓</a></th><th scope="row">Netlib LP</th>
               <td>98</td><td><b>v60 · 30 s</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
-              <td>240</td><td><b>v57 · 30 s</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+              <td>240</td><td><b>v61 · 30 s</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
             <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">Knapsack</th>
               <td>325</td><td>Untested</td></tr><tr><th scope="row">Generalized assignment</th>
               <td>84</td><td>Untested</td></tr><tr><th scope="row">Facility location</th>

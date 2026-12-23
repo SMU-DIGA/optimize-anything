@@ -114,6 +114,22 @@ main.wrap .progress-story>section:first-child {padding-top:0}
 .progress-story .oa-statistics td:nth-of-type(2) {color:inherit; font-weight:400}
 .progress-story .oa-statistics td:nth-of-type(5) {color:var(--accent); font-weight:650}
 .progress-story .oa-statistics tbody tr:nth-child(even) {background:var(--light)}
+.progress-story .oa-ledger {max-height:min(78vh,860px)}
+.progress-story .oa-ledger table {white-space:normal; font-size:15px}
+.progress-story .oa-ledger :is(th,td) {text-align:left; vertical-align:top; line-height:1.45}
+.progress-story .oa-ledger thead th {position:sticky; top:0; z-index:1; background:#eff5f3; color:var(--soft); font-size:14px}
+.progress-story .oa-ledger thead th:first-child {z-index:2}
+.progress-story .oa-ledger tbody th {font:600 15px/1.45 ui-monospace,monospace}
+.progress-story .oa-ledger td:nth-of-type(1) {color:var(--soft); white-space:nowrap}
+.progress-story .oa-ledger td:nth-of-type(2) {color:var(--dark); font-weight:550}
+.progress-story .oa-ledger .oa-verdict {white-space:nowrap; font-size:14px; font-weight:600; color:var(--soft)}
+.progress-story .oa-ledger .oa-passed .oa-verdict {color:var(--accent)}
+.progress-story .oa-ledger .oa-missed .oa-verdict {color:#994521}
+@media (max-width:640px) {
+  .progress-story .oa-ledger :is(td:nth-of-type(1), thead th:nth-child(2)) {display:none}
+  .progress-story .oa-ledger table {font-size:14px}
+  .progress-story .oa-ledger :is(th,td) {padding:8px 6px}
+}
 .progress-story .oa-back {margin-top:8px; font-size:15px}
 .progress-story .oa-history {max-width:580px}
 .progress-story ol {list-style:none; padding:0; margin:24px 0; counter-reset:priority}

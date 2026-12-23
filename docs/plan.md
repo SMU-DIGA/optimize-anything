@@ -122,7 +122,7 @@ Updated 2026-12-17. Commit `325ac2b` is the baseline from before the LP expansio
 
 **[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
 
-Under the 30-second protocol, [v60](rsi-v60/README.md) delivered feasible solutions and bounds on [all 98 Netlib LPs](benchmarks/final/netlib-v60-30s.json), proved 96 optimal and certified gaps below 0.000001% on the other two. The latest full run on [all 240 MIPLIB models](benchmarks/final/miplib-v57-30s.json) used v57. It returned verified feasible solutions on 112, proved 14 optimal and certified 2 infeasible. The remaining ten tracks await full evaluation.
+Under the 30-second protocol, [v60](rsi-v60/README.md) delivered feasible solutions and bounds on [all 98 Netlib LPs](benchmarks/final/netlib-v60-30s.json), proved 96 optimal and certified gaps below 0.000001% on the other two. On [all 240 MIPLIB models](benchmarks/server/results/v61-milp-acceptance-2/summary.json), v61 returned verified feasible solutions on 128, proved 20 optimal and certified 2 infeasible in all three runs of the [server protocol](benchmarks/server/README.md). In the same session v57 reached 110, 14 and 2. The remaining ten tracks await full evaluation.
 
 ### Earlier experiments and their original budgets
 

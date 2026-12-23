@@ -1,8 +1,18 @@
 # 服务器终评协议 · `rsi-final-4`
 
-[机器可读版本](protocol.json) · [上一版 `rsi-final-3`](../final/README.zh-CN.md)
+[English](README.md) · [机器可读版本](protocol.json) · [上一版 `rsi-final-3`](../final/README.zh-CN.md) · [主机记录](host.json)
 
-**状态：2026 年 12 月 22 日冻结，12 月 23 日修订了入池标准。尚无按本协议产生的结果。** `protocol.json` 的 SHA-256 为 `88a3522dc6cb9cda0aa2375187211d3eb3d3c2748237326a449a134b706126db`，登记文件引用这个值。修订前的值是 `fa2be4940d61015a0a32ccb59d7ca233b9aabf2e78cddc43b121d9ab2fa7a66e`，没有登记或会话引用过它。
+**状态：2026 年 12 月 22 日冻结，12 月 23 日修订了入池标准。** `protocol.json` 的 SHA-256 为 `88a3522dc6cb9cda0aa2375187211d3eb3d3c2748237326a449a134b706126db`，登记文件引用这个值。修订前的值是 `fa2be4940d61015a0a32ccb59d7ca233b9aabf2e78cddc43b121d9ab2fa7a66e`，没有登记或会话引用过它。
+
+## 会话
+
+| 登记 | 档 | 结果 |
+|---|---|---|
+| [v61-milp-acceptance](registrations/v61-milp-acceptance.json) | 30 秒 | 跑到 393/801 个区组时判为环境不合格，未计分，未发布 |
+| [v61-milp-acceptance-2](registrations/v61-milp-acceptance-2.json) | 30 秒 | 跑完，**v61 以 v57 为基线通过验收**。[汇总](results/v61-milp-acceptance-2/summary.json) · [逐题](results/v61-milp-acceptance-2/results.csv) · [日志](results/v61-milp-acceptance-2/journal.jsonl.xz) |
+| [v61-milp-long](registrations/v61-milp-long.json) | 600 秒 | 2026 年 12 月 23 日登记，跑完才会在这里发布结果 |
+
+**已知偏离。** 协议要求停掉本账号的其他任务。已发布的会话运行期间，本账号另有长期任务没有停。入池检查、区组前复查和哨兵对它们与对别人的任务一视同仁。
 
 题单、赛道、分母和计分口径沿用 `rsi-final-3`，下面只写改动。
 
@@ -123,14 +133,7 @@
 
 长时限档回答的是给足时间后求解器能走多远、与 HiGHS 相差多少。一个区组是一道题：哨兵、两方按种子顺序在同一个核上连续运行、哨兵，有效性规则不变。工作进程最多 12 个，同样受 32 核的核池上限约束，核池可以跨两个 NUMA 节点，内存仍绑定到各自的节点。它同样要先登记、跑完才发布。
 
-长时限档的结果不与 30 秒档同表，不与其他会话中别的构建的长时限结果比较，也不与公开榜单比较。MIPLIB 一次最多 80 核时，12 个工作进程约 6.7 小时。
-
-## 第一次会话前要做的事
-
-1. 在采集器中实现哨兵、绑核、基线副本、哈希链日志和续跑。
-2. 在用户目录安装固定版本的 Rust 工具链和 Python 依赖。目前这台机器上没有 `cargo`、`highspy` 和 `numpy`。
-3. 做容差预试验，发布 `host.json`。
-4. 在这台机器上重跑冻结的基线和 HiGHS：MILP 为 v57，LP 为 v60。
+长时限档只跑赛道，不带回归题。结果不与 30 秒档同表，不与其他会话中别的构建的长时限结果比较，也不与公开榜单比较。MIPLIB 一次最多 80 核时，12 个工作进程约 6.7 小时。
 
 ## 不在本协议内
 

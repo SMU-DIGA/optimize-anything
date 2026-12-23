@@ -8,7 +8,7 @@ The runner measures a baseline, evaluates proposals on training cases and checks
 
 **[RSI final evaluation](benchmarks/final/README.md)** · 12 tracks, 20 suites and 15,885 problems. Final reports must cover the entire relevant track, including timeouts and unsupported inputs. The earlier sample studies are development diagnostics.
 
-**[RSI v61 · MILP development diagnostics](rsi-v61/README.md)** · We stopped after 324 trials on the first 81/240 models. The final evaluation is incomplete. v57 remains the latest full MIPLIB result.
+**[RSI v61 · Integer packing and sparse MILP](rsi-v61/README.md)** · Accepted against v57 on all 240 MIPLIB models under the [server protocol](benchmarks/server/README.md), with 30 seconds per run and three runs each. Verified feasible solutions rose from 110 to 128, finite bounds from 172 to 205 and proved optima from 14 to 20, with no claim lost. HiGHS reported 159, 203 and 32.
 
 **[RSI v60 · Linear programming](rsi-v60/README.md)** · On the full Netlib LP track, exact optima within 30 seconds rose from 93 to 96 of 98. The additions are `pilot`, `qap12` and `qap15`. Both remaining gaps are below 0.000001%. The count proved twice within one second rose from 78 to 84.
 

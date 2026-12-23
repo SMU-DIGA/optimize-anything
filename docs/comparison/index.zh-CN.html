@@ -17,9 +17,10 @@
       <a href="../benchmarks/feedback/protocol-120.json" download>120 题清单 JSON ↓</a> ·
       <a href="../benchmarks/feedback/protocol.json" download>原 38 题清单 JSON ↓</a></p>
       <p><b>这些赛道对应哪些公开榜单？</b> MIPLIB 赛道与 <a href="https://plato.asu.edu/ftp/milp.html">Mittelmann MILP 榜</a>是同一组题，但榜单每题给 2 小时、12 线程。Netlib 不在 <a href="https://plato.asu.edu/ftp/lpopt.html">LPopt 榜</a>的题集内。OR-Library 的 4 个赛道没有在维护的榜单。其余 6 个赛道只与榜单共用题库，时限或分组不同。30 秒内的题数只反映早期进展，不等于榜单名次。</p>
-      <h4>RSI v61 · MIPLIB 2017 · 开发诊断</h4>
-      <p>按固定题单顺序跑完前 81 题（81/240）后停止。OA 和 HiGHS 每题各运行两次，共 324 次。v61 终评未完成，子集仅用于开发诊断。MIPLIB 最新全量成绩仍为 v57。
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.zh-CN.md">v61 诊断记录 ↗</a></p>
+      <h4>RSI v61 · MIPLIB 2017 · 全量 240 题 · 3 × 30 s</h4>
+      <p>v61 在这条赛道上取代了 v57。同一台服务器上三次运行都成立的，OA 有可行解 <b>128/240</b> 题，此前 110 题。有有限下界 205 题，此前 172 题。证明最优 <b>20/240</b> 题，此前 14 题。HiGHS 报告可行解 159 题、下界 203 题、数值最优 32 题。成本与参考值相差不超过 1% 的，OA 有 43 题，HiGHS 有 75 题。
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/README.zh-CN.md">服务器评测协议 ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.zh-CN.md">v61 算法与结果 ↗</a></p>
       <div id="miplib-standard">
       <h4>RSI v57 · MIPLIB 2017 · 全量 240 题 · 30 秒</h4>
       <table id="mip-standard" aria-label="MIPLIB 10 秒与 30 秒评测结果">
@@ -103,7 +104,7 @@
           <tbody><tr><th scope="rowgroup" rowspan="2">
             <a href="../benchmarks/final/linear.csv" download>线性 ↓</a></th><th scope="row">Netlib LP</th>
               <td>98</td><td><b>v60 · 30 秒</b></td></tr><tr><th scope="row">MIPLIB 2017</th>
-              <td>240</td><td><b>v57 · 30 秒</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
+              <td>240</td><td><b>v61 · 30 秒</b></td></tr></tbody><tbody><tr><th scope="rowgroup" rowspan="4">
             <a href="../benchmarks/final/or.csv" download>OR-Library ↓</a></th><th scope="row">多维背包</th>
               <td>325</td><td>未测</td></tr><tr><th scope="row">广义指派</th>
               <td>84</td><td>未测</td></tr><tr><th scope="row">设施选址</th>

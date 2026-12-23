@@ -5,6 +5,8 @@ from html import escape
 import json
 from pathlib import Path
 
+from . import ledger, server
+
 DIRECTORY = Path(__file__).resolve().parents[3] / 'docs/rsi-v31'
 COMMON = ('summary.json', 'results.csv', 'protocol.json')
 ASSETS = {'v31': COMMON, 'v34': COMMON, 'v38': COMMON + ('expanded.csv',), 'v39': COMMON,
@@ -309,6 +311,52 @@ def _mps_row(t, report, previous, current, title, data, metric, detail):
         <strong{loss}>{new-old:+}</strong>
         <span class="oa-cost">{peer} / {n}<small>{reference}</small></span>
         <span aria-hidden="true">↗</span></a>'''
+
+
+def _server_row(t, report):
+    """v61 against v57 on the shared server, three repeats, a v57 copy as noise floor."""
+    data = server.acceptance()
+    n, counts = data['models'], data['counts']
+    old, new, peer = (counts[k]['feasible'] for k in ('baseline', 'candidate', 'highs'))
+    return f'''<div class="oa-row oa-proof oa-labels">
+        <h3>{t('MIPLIB 2017 · Feasible in all three runs', 'MIPLIB 2017 · 三次均有可行解')}
+        <small class="oa-compact-note">v57 → v61 · {t('Change', '增量')} · HiGHS</small></h3>
+        <span>v57 → v61</span><span>{t('Change', '增量')}</span><span>HiGHS</span></div>
+      <a class="oa-row oa-proof" data-round="61" href="{report}#round-61">
+        <span class="oa-version">v61</span><span><b>{t('Integer packing and sparse MILP', '整数装箱与稀疏混合整数规划')}</b>
+        <small>{t(f'Passed · Full track · 3 × {data["wall_seconds"]} s · {counts["candidate"]["bounded"]} finite bounds and {counts["candidate"]["optimal"]} verified optima',
+                  f'达标 · 全量终评 · 三次各 {data["wall_seconds"]} 秒 · {counts["candidate"]["bounded"]} 题有有限下界，{counts["candidate"]["optimal"]} 题证明最优')}</small></span>
+        <span class="oa-bar">{old} → {new} / {n}
+          <span aria-hidden="true"><i style="width:{100*new/n:.3f}%"></i></span></span>
+        <strong>{new-old:+}</strong>
+        <span class="oa-cost">{peer} / {n}<small>{t('Numerical solutions', '数值可行解')}</small></span>
+        <span aria-hidden="true">↗</span></a>'''
+
+
+def _server_evidence(t):
+    data = server.acceptance()
+    n, counts, change = data['models'], data['counts'], data['comparison']
+    order = data['objectives_vs_highs']
+    base = data['objectives_vs_baseline']
+    if set(base) != {'candidate', 'candidate_only', 'tie', 'neither'}:
+        raise ValueError('v61 has a worse plan than v57 on some model. Reword the summary.')
+    names = ', '.join(f'<code>{name}</code>' for name in change['optimal']['gained'])
+    readme = t('README.md', 'README.zh-CN.md')
+    return f'''<h3 id="round-61">v61 · {t('Packing and repeated capacities', '装箱与重复容量约束')}</h3>
+      <p><strong>{t('Passed', '达标')} · MIPLIB 2017</strong> · {t(
+          f'v61 and v57 ran all {n} models on a shared server with a second copy of v57 and HiGHS 1.10.0 on the same core. Each had three single-threaded cold starts of {data["wall_seconds"]} seconds per model. All three must qualify. The target was more feasible solutions and more finite bounds than v57 beyond the disagreement of the two v57 copies, which was zero.',
+          f'v61 与 v57 在共用服务器上跑完 {n} 题，同一个核上还有另一份 v57 和 HiGHS 1.10.0 同场运行。各方每题单线程冷启动三次，每次 {data["wall_seconds"]} 秒，三次都成立才计入。目标是可行解数和有限下界数都比 v57 多，且超过两份 v57 之间的差异，这个差异为零。')}</p>
+      <div class="table-wrap" id="v61-comparison">{ledger.table(t, data, (('baseline', 'v57'), ('candidate', 'v61'), ('highs', 'HiGHS'), ('baseline_twin', t('v57 copy', 'v57 副本'))))}</div>
+      <p>{t(f'v61 lost no claim of v57. New proofs of optimality cover {names}. Its plans cost less on {base["candidate"]} models, tie on {base["tie"]} and are the only ones on {base["candidate_only"]}. Against HiGHS, plans cost less on {order["candidate"]} models and more on {order["highs"]}, with {order["tie"]} ties. HiGHS alone has a plan on {order["highs_only"]} and OA alone on {order["candidate_only"]}. The {abs(100*data["time"]["candidate_vs_baseline"]):.1f}% shorter mean time is below the 15% needed for a speed claim.',
+            f'v57 的结论 v61 一项未失。新增的最优证明为 {names}。与 v57 相比，{base["candidate"]} 题成本更低，{base["tie"]} 题持平，{base["candidate_only"]} 题只有 v61 有方案。与 HiGHS 相比，{order["candidate"]} 题成本更低，{order["highs"]} 题更高，{order["tie"]} 题持平。只有 HiGHS 有方案的 {order["highs_only"]} 题，只有 OA 有的 {order["candidate_only"]} 题。平均耗时少 {abs(100*data["time"]["candidate_vs_baseline"]):.1f}%，不到 15% 的门槛，不作快慢结论。')}</p>
+      <p>{t('v61 supports larger sparse matrices and builds candidates from binary implications, time differences and repeated blocks. A new packing bound checks the price of every legal load on the original model. The gains also include the randomized rounding of v58. v61 was developed on this public track.',
+            'v61 支持更大的稀疏矩阵，利用二元变量间的蕴含关系、时间差与重复区块构造方案。新的装箱下界证明会逐项核对原模型中每种合法装法的总价。增量也包含 v58 的随机舍入。v61 就是在这份公开题单上开发的。')}</p>
+      <p>{ledger.origins(t)}</p>
+      <p>{ledger.long_status(t)}</p>
+      <p><a href="benchmarks/server/results/{server.ACCEPTANCE}/results.csv">{t('Per model', '逐题结果')} CSV ↓</a> ·
+         <a href="benchmarks/server/results/{server.ACCEPTANCE}/summary.json">{t('Summary', '汇总')} JSON ↓</a> ·
+         <a href="{server.SOURCE}{readme}">{t('Server protocol', '服务器评测协议')} ↗</a> ·
+         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/{readme}">{t('Method and reproduction', '算法与复现')} ↗</a></p>'''
 
 
 def _mps_table(t, previous, current, data, seconds=10, suite='MIPLIB 2017'):
@@ -969,11 +1017,7 @@ def overview(t, report):
         detail = t(f'Full track · 2 × {lp["wall_seconds"]} s · {open_count} unresolved',
                    f'全量终评 · 每次 {lp["wall_seconds"]} 秒 · {open_count} 题未终结')
         rows.append(_mps_row(t, report, lp['baseline'], latest, title, lp, 'optimal', detail))
-    rows.append(f'''<a class="oa-row oa-proof" data-round="61" href="{report}#round-61">
-        <span class="oa-version">v61</span><span><b>{t('Integer packing and sparse MILP', '整数装箱与稀疏混合整数规划')}</b>
-        <small>{t('Development only · Full MIPLIB evaluation incomplete', '仅作开发诊断 · MIPLIB 全量终评未完成')}</small></span>
-        <span aria-hidden="true">—</span><strong aria-hidden="true">—</strong>
-        <span class="oa-cost" aria-hidden="true">—</span><span aria-hidden="true">↗</span></a>''')
+    rows.append(_server_row(t, report))
     return ''.join(rows) + f'<p class="oa-foot">{note} {downloads(t, "../" if report else "")}</p>'
 
 
@@ -1341,11 +1385,6 @@ def evidence(lang):
       {_projection_evidence(t)}
       {_netlib_evidence(t)}
       {_equitable_evidence(t)}
-      <h3 id="round-61">v61 · {t('Packing and repeated capacities', '装箱与重复容量约束')}</h3>
-      <p>{t('Development only. We stopped after 81/240 MIPLIB models in roster order. Each solver had two 30-second runs per model. The 324 trials include failures and timeouts. The final evaluation is incomplete. v57 remains the latest complete comparison.',
-            '仅作开发诊断。按固定题单顺序完成 MIPLIB 的 81/240 题后停止。每题每个求解器运行两次，每次限时 30 秒。324 次运行保留所有失败与超时。全量终评未完成，最近一次完整对照仍为 v57。')}</p>
-      <p>{t('v61 supports larger sparse matrices and builds candidates from binary implications, time differences and repeated blocks. A new packing bound checks the price of every legal load on the original model.',
-            'v61 支持更大的稀疏矩阵，利用二元变量间的蕴含关系、时间差与重复区块构造方案。新的装箱下界证明会逐项核对原模型中每种合法装法的总价。')}
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/{t('README.md', 'README.zh-CN.md')}">{t('Development evidence', '开发记录与复验')} ↗</a></p>
+      {_server_evidence(t)}
       <p>{downloads(t, '')}</p>
     </section>'''

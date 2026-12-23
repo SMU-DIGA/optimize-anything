@@ -1,8 +1,26 @@
-# RSI v61 · MIPLIB development subset
+# RSI v61 · Integer packing and sparse MILP
 
 [简体中文](README.zh-CN.md) · [Per model](development.csv) · [Summary and changes](development.json) · [324 trials and certificates](development.jsonl.xz) · [Original plan](protocol.json)
 
-**The final evaluation is incomplete.** We switched to a subset during the run and kept every completed model at the cutoff. The 81 models form the fixed roster prefix from `30n20b8` through `mas74`. Its composition may be biased by ordering. The remaining 159 models lack complete paired trials. We leave them unscored and make no full-track estimate. [v57](../benchmarks/final/miplib-v57-30s.json) remains the latest complete 240-model result.
+**v61 was accepted on 2026-12-23.** The complete 240-model track ran on a shared server under [rsi-final-4](../benchmarks/server/README.md) with v57, a second copy of v57 and HiGHS on the same core. Each had three cold starts of 30 seconds per model and all three had to qualify. v61 lost no claim of v57 and the two v57 copies agreed on every count. [Per model](../benchmarks/server/results/v61-milp-acceptance-2/results.csv) · [Summary](../benchmarks/server/results/v61-milp-acceptance-2/summary.json)
+
+| All 240 models, three runs qualifying | v57 | v61 | Standalone HiGHS 1.10.0 |
+|---|---:|---:|---:|
+| Feasible | 110 | 128 | 159 |
+| Finite lower bound | 172 | 205 | 203 |
+| Gap ≤ 1% | 17 | 24 | 50 |
+| Optimal | 14 | 20 | 32 |
+| Infeasible | 2 | 2 | 1 |
+| Within 1% of reference | 32 | 43 | 75 |
+| Within 10% of reference | 58 | 70 | 113 |
+
+The six new optima are `decomp2`, `neos-1122047`, `neos-1171448`, `neos-1171737`, `neos-3381206-awhea` and `neos-960392`. **Where the gains come from.** v61 reads 36 models that v57 rejected for size or syntax. All 33 new bounds and 8 of the 18 new solutions come from these. The other 10 solutions and all six optima are on the 176 models both versions read. On those, three bounds got stronger and `dano3_5` got weaker (518.66 to 496.05). No ablation separates the individual methods.
+
+The shorter mean time (3.7%) is below the 15% needed for a speed claim.
+
+## Earlier diagnostic on 81 models
+
+This run came first, on a PC. Its counts cannot be compared with the table above. We switched to a subset during the run and kept every completed model at the cutoff. The 81 models form the fixed roster prefix from `30n20b8` through `mas74`. Its composition may be biased by ordering. The remaining 159 models lack complete paired trials. We leave them unscored and make no full-track estimate.
 
 | Same subset, both runs qualifying | Archived v57 | v61 | Standalone HiGHS 1.10.0 |
 |---|---:|---:|---:|

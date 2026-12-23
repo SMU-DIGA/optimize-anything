@@ -122,7 +122,7 @@
 
 **[RSI 全量终评标准](benchmarks/final/README.zh-CN.md)** · 12 个赛道、20 组基准、15,885 道题。开发时可以抽样，最终汇报必须跑完对应赛道，超时和不支持的题一并计入。早期抽样结果只用于开发诊断。
 
-按当前 30 秒终评协议，[v60](rsi-v60/README.zh-CN.md) 在 [Netlib 全部 98 题](benchmarks/final/netlib-v60-30s.json)上均交付可行解和下界，96 题证明最优，另两题的可证差距均低于 0.000001%。[MIPLIB 全部 240 题](benchmarks/final/miplib-v57-30s.json)的最近一次全量结果来自 v57，112 题有经核验的可行解，14 题证明最优，2 题证明不可行。其余十个赛道尚待全量评测。
+按当前 30 秒终评协议，[v60](rsi-v60/README.zh-CN.md) 在 [Netlib 全部 98 题](benchmarks/final/netlib-v60-30s.json)上均交付可行解和下界，96 题证明最优，另两题的可证差距均低于 0.000001%。在 [MIPLIB 全部 240 题](benchmarks/server/results/v61-milp-acceptance-2/summary.json)上，按[服务器协议](benchmarks/server/README.zh-CN.md)三次运行都成立的，v61 有可行解 128 题，证明最优 20 题，证明不可行 2 题。同场的 v57 依次为 110、14 和 2 题。其余十个赛道尚待全量评测。
 
 ### 历史实验与当时的预算
 

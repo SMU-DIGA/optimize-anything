@@ -61,7 +61,7 @@ Rankings outside the standard include Mittelmann's LPfeas and network LP, MILP f
 
 ## Full MIPLIB comparison
 
-**[v61 development diagnostics](../../rsi-v61/README.md)** · Collection stopped after the first 81/240 models and 324 trials. The final evaluation is incomplete. The full v57 results remain in effect.
+**[RSI v61 · Integer packing and sparse MILP](../../rsi-v61/README.md)** · Accepted against v57 on all 240 MIPLIB models under the [server protocol](../server/README.md), with 30 seconds per run and three runs each. Verified feasible solutions rose from 110 to 128, finite bounds from 172 to 205 and proved optima from 14 to 20, with no claim lost. HiGHS reported 159, 203 and 32. The 30-second v57 results below come from the earlier PC and are not comparable with that session.
 
 **30 seconds · the v57 search** · All 240 MIPLIB 2017 Benchmark v2 models, run with `--time-limit 30`. OA found feasible points twice on **112** models and proved **14** optima. Standalone HiGHS reached **165** and **37** in the same run. All 352 OA certificates passed replay from the original files.
 

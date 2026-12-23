@@ -26,7 +26,7 @@ LOCAL_PAGES = {HOMEPAGES[0]: tuple(f'docs/project/{stem}.html' for stem in STEMS
 SITE_PAGES = {'index.html': tuple(f'{stem}.html' for stem in STEMS),
               'zh.html': ('zh.html', *(f'{stem}.zh.html' for stem in STEMS[1:]))}
 SECTIONS = (['vision', 'guarantees', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
-            ['progress'], ['gap'], ['next'])
+            ['latest-round', 'all-rounds', 'progress'], ['gap'], ['next'])
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
@@ -35,6 +35,7 @@ PAIRS = [
     ('docs/rsi-v39/README.md', 'docs/rsi-v39/README.zh-CN.md'),
     ('docs/rsi-v40/README.md', 'docs/rsi-v40/README.zh-CN.md'),
     ('docs/rsi-v59/README.md', 'docs/rsi-v59/README.zh-CN.md'),
+    ('docs/benchmarks/server/README.md', 'docs/benchmarks/server/README.zh-CN.md'),
     ('docs/rsi-v61/README.md', 'docs/rsi-v61/README.zh-CN.md'),
     ('docs/rsi-v60/README.md', 'docs/rsi-v60/README.zh-CN.md'),
     ('docs/rsi-v57/README.md', 'docs/rsi-v57/README.zh-CN.md'),
@@ -195,7 +196,7 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn(token,standard)
                 self.assertIn(SOURCE + 'blob/main/docs/rsi-v61/' + ('README.md' if lang=='en' else 'README.zh-CN.md'),
                               Page(standard).links)
-                for token in ('RSI v61', '81/240', '324'):
+                for token in ('RSI v61', '128/240', '20/240', '205'):
                     self.assertIn(token, standard)
                 netlib = standard.split('id="netlib-standard"', 1)[1]
                 self.assertEqual(re.findall(r'<strong>(\d+/98)</strong>', netlib), goals)
@@ -207,7 +208,7 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(solvers + '#final-eval', document(self.site / SITE_PAGES[home][1]).links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
-            for token in ('RSI v61', '81/240', '324', 'RSI v60', *goals, f'href="{solvers}#netlib-standard"'):
+            for token in ('RSI v61', '128/240', '20/240', 'RSI v60', *goals, f'href="{solvers}#netlib-standard"'):
                 self.assertIn(token, timing)
             self.assertIn(f'v59 proved {prev_second} optima and v60 proved {now_second}' if lang == 'en'
                           else f'v59 为 {prev_second} 题，v60 为 {now_second} 题', timing)
@@ -346,8 +347,8 @@ class PublicDocs(unittest.TestCase):
                                   'netlib-v60-30s.json', 'netlib-v60-30s.csv'):
                         self.assertIn(token, release)
                     self.assertNotIn('id="v58-comparison"', release)
-                    self.assertNotIn('id="v61-comparison"', release)
-                    self.assertIn('81/240', release)
+                    self.assertIn('id="v61-comparison"', release)
+                    self.assertIn('128/240', release)
                     self.assertNotIn('cannot certify infeasibility', release)
                     self.assertNotIn('无法证明模型不可行', release)
                     for asset in ('results.csv', 'summary.json', 'protocol.json', 'run.json',
@@ -541,6 +542,10 @@ class PublicDocs(unittest.TestCase):
         self.assertFalse(diagnostic['final_evaluation_complete'])
         self.assertEqual(card['miplib_v61_development'],
                          {k: diagnostic[k] for k in ('models','population','trials','final_evaluation_complete')})
+        server = json.loads((ROOT/'docs/benchmarks/server/results/v61-milp-acceptance-2/summary.json').read_bytes())
+        self.assertTrue(server['acceptance']['accepted'])
+        for key in ('counts', 'comparison', 'acceptance'):
+            self.assertEqual(card['miplib_v61'][key], server[key])
         self.assertEqual(card['miplib']['version'], 'v57')
         self.assertEqual(card['miplib_v56']['version'], 'v56')
         self.assertEqual(card['miplib']['v56-package'], card['final_evaluation']['milp_retest']['results']['oa'])
@@ -1171,6 +1176,23 @@ class PublicDocs(unittest.TestCase):
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
                 self.assertIn(token, content)
 
+    def test_round_ledger(self):
+        """The overview lists every round once, newest first, and states the accepted session."""
+        rounds = json.loads((ROOT/'docs/rsi-history/rounds.json').read_text())
+        counts = json.loads((ROOT/'docs/benchmarks/server/results/v61-milp-acceptance-2/summary.json').read_bytes())['counts']
+        for lang, name in (('en', 'docs/project/rsi-log.html'), ('zh', 'docs/project/rsi-log.zh-CN.html')):
+            page = (ROOT/name).read_text()
+            table = page.split('id="all-rounds"', 1)[1].split('</section>', 1)[0]
+            listed = [int(n) for n in re.findall(r'<a href="[^"]*#round-(\d+)">v\d+</a>', table)]
+            self.assertEqual(listed, list(range(len(rounds), 0, -1)))
+            for r in rounds:
+                self.assertIn(r['change'][lang], table)
+                self.assertIn(r['result'][lang], table)
+            latest = page.split('id="latest-round"', 1)[1].split('</section>', 1)[0]
+            for arm in ('baseline', 'candidate', 'highs'):
+                for key in ('feasible', 'bounded', 'optimal', 'near_reference'):
+                    self.assertIn(f'<td>{counts[arm][key]}/240</td>', latest)
+
     def test_progress_story(self):
         # Each timing is relative to the previous version. The proof sets differ by round.
         changes = [('−20.79%', '−19.16%'), ('−16.83%', '−15.68%'),
@@ -1507,7 +1529,9 @@ class PublicDocs(unittest.TestCase):
                 for k in ('feasible','bounded','within_1pct','optimal','infeasible','unresolved')
                 for entry in columns]
 
-        changes.append(['v61'])
+        server = json.loads((ROOT/'docs/benchmarks/server/results/v61-milp-acceptance-2/summary.json').read_bytes())['counts']
+        old, current, peer = (server[k]['feasible'] for k in ('baseline', 'candidate', 'highs'))
+        changes.append([f'{old}→{current}/240', f'{current-old:+}', f'{peer}/240'])
         def verified(rows, engine):
             return sum(int(r['proved']) for r in rows if r['engine'] == engine)
 
@@ -1577,8 +1601,7 @@ class PublicDocs(unittest.TestCase):
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))
                 self.assertIn('Development only' if name in ('index.html','docs/rsi.html') else '仅作开发诊断', rows[57])
-                self.assertIn('Development only' if name in ('index.html','docs/rsi.html') else '仅作开发诊断', rows[60])
-                self.assertNotRegex(visible_numbers(rows[60]), r'\d+/\d+')
+                self.assertIn('Passed' if name in ('index.html','docs/rsi.html') else '达标', rows[60])
                 self.assertNotRegex(visible_numbers(rows[57]), r'\d+/\d+')
                 choices = ('Missed', 'Passed') if name in ('index.html', 'docs/rsi.html') else ('未通过', '通过')
                 self.assertIn('Synthetic' if choices[0] == 'Missed' else '合成题', rows[39])

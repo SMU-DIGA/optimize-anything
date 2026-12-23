@@ -47,7 +47,7 @@
       <p>Rounds 24–37 tested the Release CLI on 93 LPs and 38 MILPs that COPT ran. We score the 31 additional v38 MILPs separately.
         <a href="solvers.html#mps-comparison">See the MPS comparison →</a></p>
       <p>v39 compared default search with HiGHS on 42 MIPLIB models. v40–v42 each tested 20 different applications. v43 and v53 tested 16 and 25 OR-Library models respectively. v54 and v55 each tested 12 new knapsacks. Both v56 and v57 covered all 240 MIPLIB benchmarks. v58 remains a development experiment. Both v59 and v60 covered all 98 Netlib LPs.
-        The v61 MIPLIB subset is for development only. Its final evaluation is incomplete.
+        v61 covered all 240 MIPLIB benchmarks on the shared server and was accepted against v57.
         <a href="rsi-log.html#progress">Results by round →</a></p>
       <p>The thick bar shows how complete a measurement is. The figure and the thin bar show the result. A complete cell can hold a low score: solution quality for integer programs is fully measured, and 13 of 64 solutions are within 1% of the reference.</p>
       <div class="oa-grid-scroll">
@@ -112,14 +112,16 @@
     <section id="benchmarks" aria-labelledby="benchmarks-title">
       <span class="oa-index">03 / Time</span>
       <h2 id="benchmarks-title">How many problems can we prove optimal in time?</h2>
-      <h3>RSI v61 · MIPLIB 2017 · Development diagnostics</h3>
-      <p>We stopped after the first 81 models in the fixed roster (81/240). OA and HiGHS each ran twice per model, for 324 runs in total. The final evaluation is incomplete. The latest full MIPLIB results remain those of v57.
-        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.md">v61 diagnostic notes ↗</a></p>
+      <h3>RSI v61 · MIPLIB 2017 · All 240 models · 3 × 30 s</h3>
+      <p>v61 replaced v57 on this track. On the same server and in all three runs, OA has feasible solutions on <b>128/240</b> models, up from 110, finite bounds on 205, up from 172, and proves <b>20/240</b> optimal, up from 14. HiGHS reports 159 feasible solutions, 203 bounds and 32 numerical optima. Within 1% of the reference objective, OA has 43 plans and HiGHS 75.
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/README.md">Server protocol ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/rsi-v61/README.md">v61 method and results ↗</a></p>
       <h3>RSI v60 · Netlib LP · All 98 models · 2 × 30 s</h3>
       <p>In both runs, v60 proved <b>96/98</b> models optimal, compared with 93/98 for v59 at the same limit. Within one second in both runs, v59 proved 78 optima and v60 proved 84. Standalone HiGHS reported 96/98 numerical optima.
         <a href="solvers.html#netlib-standard">See the proofs and timing →</a></p>
       <h3>RSI v57 · MIPLIB 2017 · All 240 models · 2 × 30 s</h3>
       <p>With 30 s per run, OA proved <b>14/240</b> optima and found feasible solutions on <b>112/240</b> models in both runs. Standalone HiGHS reported 37 numerical optima and 165 feasible solutions. Within 1% of the reference objective, OA has 35 plans and HiGHS 77.
+        This run used the earlier PC. Its counts cannot be compared with the v61 session on the server.
         <a href="solvers.html#miplib-standard">Compare with 10 s →</a></p>
       <h3>RSI v57 · MIPLIB 2017 · All 240 models · 2 × 10 s</h3>
       <p>The default CLI proved <b>14/240</b> optima and found feasible solutions on <b>104/240</b> models. The packaged v56 rerun reached 13 and 95 respectively. Standalone HiGHS reported 19 numerical optima and 124 feasible solutions alongside v57. Both single-threaded runs must qualify.

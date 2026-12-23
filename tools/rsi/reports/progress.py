@@ -5,7 +5,7 @@ from html import escape
 import json
 from pathlib import Path
 
-from . import milp_rounds, peer_comparison, public_rounds, release, round_chart, timing
+from . import ledger, milp_rounds, peer_comparison, public_rounds, release, round_chart, timing
 
 DOCS = Path(__file__).resolve().parents[3] / 'docs'
 
@@ -299,6 +299,8 @@ def rounds(lang, homepage, panels, generated, measurements):
     n, first, second = tree['models'], tree['v42']['optimal'], tree['v43']['optimal']
     track = release.miplib('v56-package', 'v57')
     earlier, netlib = release.netlib59(), release.netlib()
+    server = release.server.acceptance()
+    base61, now61, peer61 = (server['counts'][k] for k in ('baseline', 'candidate', 'highs'))
     before, after, highs = (track[k]['feasible'] for k in ('v56-package', 'v57', 'highs'))
     batch = release.batch_core()
     core = release.binary_core()
@@ -318,9 +320,9 @@ def rounds(lang, homepage, panels, generated, measurements):
       <p>{intro}</p>
       <p><b>{t('RSI v24–v61 develop sparse MPS solving in the Release CLI.', 'RSI v24–v61 研究了命令行 Release 构建中的稀疏 MPS 求解。')}</b></p>
       <p><b>RSI v61 · MIPLIB 2017</b> · {t(
-          'Development only. The first 81 models in the fixed roster completed both runs per solver. The 240-model final evaluation is incomplete.',
-          '仅作开发诊断。固定题单前 81 题完成双方各两次运行。240 题全量终评未完成。')}
-        <a href="{report}#round-61">{t('v61 diagnostic notes', 'v61 诊断记录')} →</a></p>
+          f'Accepted against v57 on all {server["models"]} models. With {server["wall_seconds"]} seconds per run and three runs each on a shared server, verified feasible solutions rose from {base61["feasible"]} to {now61["feasible"]}, finite bounds from {base61["bounded"]} to {now61["bounded"]} and proved optima from {base61["optimal"]} to {now61["optimal"]}. HiGHS reported {peer61["feasible"]}, {peer61["bounded"]} and {peer61["optimal"]}.',
+          f'在全部 {server["models"]} 题上以 v57 为基线通过验收。共用服务器上每次限时 {server["wall_seconds"]} 秒，各跑三次。经核验的可行解从 {base61["feasible"]} 题增至 {now61["feasible"]} 题，有限下界从 {base61["bounded"]} 题增至 {now61["bounded"]} 题，最优证明从 {base61["optimal"]} 题增至 {now61["optimal"]} 题。HiGHS 依次为 {peer61["feasible"]}、{peer61["bounded"]} 和 {peer61["optimal"]} 题。')}
+        <a href="{report}#round-61">{t('v61 results and method', 'v61 完整结果与算法')} →</a></p>
       <p><b>RSI v60 · Netlib LP</b> · {t(
           f'On LPs with repeated structure, v60 can group rows and columns, solve a smaller LP and verify the proof on the original model. With {netlib["wall_seconds"]} seconds per run, it proved {netlib["v60"]["optimal"]}/{netlib["models"]} optimal twice. Standalone HiGHS reported {netlib["highs"]["optimal"]}/{netlib["models"]} numerical optima twice.',
           f'对于结构重复的线性规划，v60 可以合并同类行列，求解缩小后的问题，再回到原模型核验证明。每次限时 {netlib["wall_seconds"]} 秒，v60 两次都证明最优的有 {netlib["v60"]["optimal"]}/{netlib["models"]} 题。独立运行的 HiGHS 两次都报告数值最优的有 {netlib["highs"]["optimal"]}/{netlib["models"]} 题。')}

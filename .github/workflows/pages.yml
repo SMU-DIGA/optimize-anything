@@ -40,7 +40,7 @@ jobs:
           python3 -S tools/rsi/reports/timing.py --check
           python3 tools/rsi/html_report.py --check
           python3 tools/rsi/html_report_en.py --check
-          python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site PublicDocs.test_solver_dashboard PublicDocs.test_public_benchmarks PublicDocs.test_quality_time PublicDocs.test_cli_integration
+          python3 tests/public_docs_smoke.py PublicDocs.test_document_pairs PublicDocs.test_site PublicDocs.test_solver_dashboard PublicDocs.test_public_benchmarks PublicDocs.test_quality_time PublicDocs.test_cli_integration PublicDocs.test_round_ledger
           python3 -S -m unittest discover -s tests/comparison
           python3 -S -m tools.benchmarks.final_eval check
           python3 -S -m tools.benchmarks.audit59 --check

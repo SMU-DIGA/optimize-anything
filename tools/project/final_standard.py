@@ -14,11 +14,11 @@ else:
     from rsi.reports import release
 
 REPORT = final_catalog.PUBLIC / 'netlib-v60-30s.json'
-ASSETS = tuple('final/' + name for name in (
+ASSETS = (*('final/' + name for name in (
     *(k + '.csv' for k in final_catalog.PINS), 'protocol.json',
     *(f'{name}.{ext}' for name in ('netlib', 'netlib-v57-30s', 'netlib-v59-30s', REPORT.stem, 'miplib-v57-30s',
                                    *(f'miplib-v{v}' for v in ('55', '56', '56-package', '57')))
-      for ext in ('csv','json'))))
+      for ext in ('csv','json')))), *release.server.FILES)
 BASE = '../benchmarks/final/'  # Both project and comparison pages live one level below docs.
 QUICK = final_catalog.PUBLIC / 'netlib.json'
 FEEDBACK = 'feedback/protocol.json'
@@ -128,7 +128,7 @@ def roster(t, protocol):
             <a href="{BASE}{filename}" download>{name} ↓</a></th>'''
         rows = []
         for key, count in tracks:
-            version = {'lp': 'v60', 'milp': 'v57'}.get(key)
+            version = {'lp': 'v60', 'milp': 'v61'}.get(key)
             state = f'<b>{version} · {seconds} {t("s","秒")}</b>' if version else t('Untested','未测')
             rows.append(f'''<tr>{cells}<th scope="row">{labels[key]}</th>
               <td>{count:,}</td><td>{state}</td></tr>''')
@@ -169,15 +169,15 @@ def quality(t, n, new, peer):
         f'{listed} 题有参考目标值。成本与参考值相差不超过 1% 的，v57 有 {new["near_reference"]} 题，HiGHS 有 {peer["near_reference"]} 题。放宽到 10%，分别为 {new["reference_10pct"]} 题和 {peer["reference_10pct"]} 题。双方都有方案的 {both} 题中，HiGHS 成本更低 {order["highs"]} 题，OA 更低 {order["oa"]} 题，持平 {order["tie"]} 题。偏移几何平均耗时 OA 为 {a} 秒，HiGHS 为 {b} 秒。终结的题很少，所以两者都接近时限。')}</p>'''
 
 
-def development61(t, level, src='https://github.com/SMU-DIGA/optimize-anything/blob/main/'):
-    """Keep the stopped prefix outside both the scores and the full-track table."""
-    info = MIPLIB_V61_DEVELOPMENT
-    count = f'{info["models"]}/{info["population"]}'
-    trials = info['trials']
-    return f'''<{level}>RSI v61 · MIPLIB 2017 · {t('Development diagnostics', '开发诊断')}</{level}>
-      <p>{t(f'We stopped after the first {info["models"]} models in the fixed roster ({count}). OA and HiGHS each ran twice per model, for {trials} runs in total. The final evaluation is incomplete. The latest full MIPLIB results remain those of v57.',
-            f'按固定题单顺序跑完前 {info["models"]} 题（{count}）后停止。OA 和 HiGHS 每题各运行两次，共 {trials} 次。v61 终评未完成，子集仅用于开发诊断。MIPLIB 最新全量成绩仍为 v57。')}
-        <a href="{src}docs/rsi-v61/{t('README.md', 'README.zh-CN.md')}">{t('v61 diagnostic notes', 'v61 诊断记录')} ↗</a></p>'''
+def acceptance61(t, level, src='https://github.com/SMU-DIGA/optimize-anything/blob/main/'):
+    """The accepted server session, apart from the runs collected on the earlier PC."""
+    data = release.server.acceptance()
+    n, old, new, peer = data['models'], *(data['counts'][k] for k in ('baseline', 'candidate', 'highs'))
+    return f'''<{level}>RSI v61 · MIPLIB 2017 · {t(f'All {n} models', f'全量 {n} 题')} · {data['repeats']} × {data['wall_seconds']} s</{level}>
+      <p>{t(f'v61 replaced v57 on this track. On the same server and in all three runs, OA has feasible solutions on <b>{new["feasible"]}/{n}</b> models, up from {old["feasible"]}, finite bounds on {new["bounded"]}, up from {old["bounded"]}, and proves <b>{new["optimal"]}/{n}</b> optimal, up from {old["optimal"]}. HiGHS reports {peer["feasible"]} feasible solutions, {peer["bounded"]} bounds and {peer["optimal"]} numerical optima. Within 1% of the reference objective, OA has {new["near_reference"]} plans and HiGHS {peer["near_reference"]}.',
+            f'v61 在这条赛道上取代了 v57。同一台服务器上三次运行都成立的，OA 有可行解 <b>{new["feasible"]}/{n}</b> 题，此前 {old["feasible"]} 题。有有限下界 {new["bounded"]} 题，此前 {old["bounded"]} 题。证明最优 <b>{new["optimal"]}/{n}</b> 题，此前 {old["optimal"]} 题。HiGHS 报告可行解 {peer["feasible"]} 题、下界 {peer["bounded"]} 题、数值最优 {peer["optimal"]} 题。成本与参考值相差不超过 1% 的，OA 有 {new["near_reference"]} 题，HiGHS 有 {peer["near_reference"]} 题。')}
+        <a href="{src}docs/benchmarks/server/{t('README.md', 'README.zh-CN.md')}">{t('Server protocol', '服务器评测协议')} ↗</a> ·
+        <a href="{src}docs/rsi-v61/{t('README.md', 'README.zh-CN.md')}">{t('v61 method and results', 'v61 算法与结果')} ↗</a></p>'''
 
 
 def headline(t):
@@ -187,7 +187,7 @@ def headline(t):
     run = json.loads((final_catalog.PUBLIC/'miplib-v57-30s.json').read_bytes())
     n, s = run['models'], run['meta']['wall_seconds']
     oa, peer = run['results']['oa'], run['results']['highs']
-    return f'''{development61(t, 'h3')}
+    return f'''{acceptance61(t, 'h3')}
       <h3>RSI v60 · Netlib LP · {t(f'All {m} models', f'全量 {m} 题')} · 2 × {lp["wall_seconds"]} s</h3>
       <p>{t(f'In both runs, v60 proved <b>{now["optimal"]}/{m}</b> models optimal, compared with {before["optimal"]}/{m} for v59 at the same limit. Within one second in both runs, v59 proved {before["solved_within_ms"]["1000"]} optima and v60 proved {now["solved_within_ms"]["1000"]}. Standalone HiGHS reported {highs["optimal"]}/{m} numerical optima.',
             f'相同时限下，v60 两次都证明最优的有 <b>{now["optimal"]}/{m}</b> 题，v59 为 {before["optimal"]}/{m} 题。两次都在 1 秒内完成证明的题数，v59 为 {before["solved_within_ms"]["1000"]} 题，v60 为 {now["solved_within_ms"]["1000"]} 题。独立运行的 HiGHS 报告数值最优 {highs["optimal"]}/{m} 题。')}
@@ -195,6 +195,8 @@ def headline(t):
       <h3>RSI v57 · MIPLIB 2017 · {t(f'All {n} models', f'全量 {n} 题')} · 2 × {s} s</h3>
       <p>{t(f'With {s} s per run, OA proved <b>{oa["optimal"]}/{n}</b> optima and found feasible solutions on <b>{oa["feasible"]}/{n}</b> models in both runs. Standalone HiGHS reported {peer["optimal"]} numerical optima and {peer["feasible"]} feasible solutions. Within 1% of the reference objective, OA has {oa["near_reference"]} plans and HiGHS {peer["near_reference"]}.',
             f'每次限时 {s} 秒，OA 两次均证明最优的有 <b>{oa["optimal"]}/{n}</b> 题，均找到可行解的有 <b>{oa["feasible"]}/{n}</b> 题。独立运行的 HiGHS 报告数值最优 {peer["optimal"]} 题，有可行解 {peer["feasible"]} 题。成本与参考值相差不超过 1% 的，OA 有 {oa["near_reference"]} 题，HiGHS 有 {peer["near_reference"]} 题。')}
+        {t('This run used the earlier PC. Its counts cannot be compared with the v61 session on the server.',
+           '这一轮在旧的个人电脑上完成，题数不能与服务器上的 v61 会话比较。')}
         <a href="#miplib-standard">{t('Compare with 10 s', '与 10 秒对照')} →</a></p>'''
 
 
@@ -481,7 +483,7 @@ def render(lang, src):
             '终评必须跑完整个赛道，超时和不支持的输入也计入分母。各题组分别报告，不合并成总分。')}</p>
       {development_note(t, src + 'docs/benchmarks/feedback/')}
       {boards(t, protocol)}
-      {development61(t, 'h4', src)}
+      {acceptance61(t, 'h4', src)}
       {standard(t, protocol)}
       {miplib(t, src)}
       <div class="final-grid">

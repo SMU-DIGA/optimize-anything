@@ -4,7 +4,7 @@
 
 **[RSI development set](feedback/README.md)** · Check three sizes across 12 areas. Compare CLI builds on 90 cases and research methods on 30 more. The original 38 cases remain available for quick checks.
 
-**[RSI v61 · MILP development diagnostics](../rsi-v61/README.md)** · We stopped after 324 trials on the first 81/240 models. The final evaluation is incomplete. v57 remains the latest full MIPLIB result.
+**[RSI v61 · Integer packing and sparse MILP](../rsi-v61/README.md)** · Accepted against v57 on all 240 MIPLIB models under the [server protocol](server/README.md), with 30 seconds per run and three runs each. Verified feasible solutions rose from 110 to 128, finite bounds from 172 to 205 and proved optima from 14 to 20, with no claim lost. HiGHS reported 159, 203 and 32.
 
 **[RSI v60 · Linear programming](../rsi-v60/README.md)** · On the full Netlib LP track, exact optima within 30 seconds rose from 93 to 96 of 98. The additions are `pilot`, `qap12` and `qap15`. Both remaining gaps are below 0.000001%. The count proved twice within one second rose from 78 to 84.
 
