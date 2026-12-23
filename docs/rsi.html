@@ -1580,7 +1580,7 @@ main.wrap .progress-story>section:first-child {padding-top:0}
       <p>v57 的结论 v61 一项未失。新增的最优证明为 <code>decomp2</code>, <code>neos-1122047</code>, <code>neos-1171448</code>, <code>neos-1171737</code>, <code>neos-3381206-awhea</code>, <code>neos-960392</code>。与 v57 相比，21 题成本更低，89 题持平，18 题只有 v61 有方案。与 HiGHS 相比，24 题成本更低，73 题更高，22 题持平。只有 HiGHS 有方案的 40 题，只有 OA 有的 9 题。平均耗时少 3.7%，不到 15% 的门槛，不作快慢结论。</p>
       <p>v61 支持更大的稀疏矩阵，利用二元变量间的蕴含关系、时间差与重复区块构造方案。新的装箱下界证明会逐项核对原模型中每种合法装法的总价。增量也包含 v58 的随机舍入。v61 就是在这份公开题单上开发的。</p>
       <p>v57 因规模或语法拒绝的题中，v61 能读入 36 题。新增的 33 个下界全部来自这些题，18 个新可行解中也有 8 个。其余 10 个可行解和全部 6 个新最优都在两版均能读入的题上。这些题中有 3 题下界变强，1 题变弱：<code>dano3_5</code> 从 518.66 降到 496.05。</p>
-      <p>v61 与 HiGHS 在同样 240 题上的 600 秒长时限测试已<a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/registrations/v61-milp-long.json">登记</a>，尚无公开结果。跑不完的会话不发布任何成绩。</p>
+      <p>每题 600 秒、各跑一次，v61 有可行解 138 题，证明最优 20 题。HiGHS 分别为 198 题和 96 题。这一档只报告，不与 30 秒的题数比较。 <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/results/v61-milp-long-2/summary.json">汇总 JSON ↗</a></p>
       <p><a href="benchmarks/server/results/v61-milp-acceptance-2/results.csv">逐题结果 CSV ↓</a> ·
          <a href="benchmarks/server/results/v61-milp-acceptance-2/summary.json">汇总 JSON ↓</a> ·
          <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/README.zh-CN.md">服务器评测协议 ↗</a> ·

@@ -1,0 +1,73 @@
+{
+  "baseline": "v57",
+  "blocks": {
+    "attempts": 308,
+    "invalid": 68
+  },
+  "candidate": "v61",
+  "counts": {
+    "candidate": {
+      "bounded": 205,
+      "feasible": 138,
+      "infeasible": 2,
+      "near_reference": 56,
+      "optimal": 20,
+      "reference_10pct": 87,
+      "shifted_geomean_ms": 420329,
+      "stable_proofs": 22,
+      "unresolved": 218,
+      "within_1pct": 28
+    },
+    "highs": {
+      "bounded": 215,
+      "feasible": 198,
+      "infeasible": 2,
+      "near_reference": 148,
+      "optimal": 96,
+      "reference_10pct": 180,
+      "shifted_geomean_ms": 256875,
+      "stable_proofs": 89,
+      "unresolved": 142,
+      "within_1pct": 114
+    }
+  },
+  "journal_sha256": "af2ffc1fe17d44daf2999122d90544110184e032536ed7f85e8b7195fa8b6a17",
+  "models": 240,
+  "objectives_vs_highs": {
+    "candidate": 10,
+    "candidate_only": 3,
+    "highs": 88,
+    "highs_only": 63,
+    "neither": 39,
+    "tie": 37
+  },
+  "panel_models": 0,
+  "pool": [
+    127,
+    143,
+    142,
+    130,
+    137,
+    138,
+    134,
+    124,
+    119,
+    97,
+    139,
+    101,
+    136,
+    116,
+    117,
+    125,
+    115,
+    109,
+    100
+  ],
+  "protocol": "rsi-final-4",
+  "registration_sha256": "29162dcf0f05bad44d23320b0e5a4b66f193151af910c8d3e8cb5e0b31ec8e13",
+  "repeats": 1,
+  "tier": "long",
+  "tolerance": 0.07,
+  "track": "milp",
+  "wall_seconds": 600
+}

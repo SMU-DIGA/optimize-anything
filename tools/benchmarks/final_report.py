@@ -18,6 +18,7 @@ import re
 import sys
 
 from . import final_catalog as c, final_runner as runner
+from .final_corrections import corrected
 from .peers import decode, digest, encode, require
 
 MODEL_LIMIT = 64 * 1024**2
@@ -242,6 +243,8 @@ def report(track, archive, *, replay=True, checker=None):
     published = ((track,sha) in STANDARD.values() or
                  (sha==ARCHIVE_SHA if track=='lp' else sha in MIPLIB_ARCHIVES.values()))
     require(replay or published,'Unverified journal')
+    # Published archives keep the references they were scored with.
+    judged = rows if published else corrected(rows)
     sources = c.sources(track) if replay else None
     entries = []
     with (lzma.open if archive.suffix=='.xz' else gzip.open)(archive,'rb') as fh, verifier(checker) as verify:
@@ -262,6 +265,7 @@ def report(track, archive, *, replay=True, checker=None):
             pair = {e:[] for e in ENGINES}
             for rep,e in runner.order(i):
                 pair[e].append(trial(record(fh),row,rep,e,verify_proof if replay else None,cap,kept))
+            row = judged[i]
             a,b = (summarize_pair(row,e,pair[e],cap) for e in ENGINES)
             entries.append(dict(suite=row['suite'],name=row['name'],sha256=row['sha256'],
                                 reference_kind=row['reference_kind'],reference=row['reference'],

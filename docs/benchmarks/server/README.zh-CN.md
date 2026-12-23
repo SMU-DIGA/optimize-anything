@@ -11,7 +11,24 @@
 | [v61-milp-acceptance](registrations/v61-milp-acceptance.json) | 30 秒 | 跑到 393/801 个区组时判为环境不合格，未计分，未发布 |
 | [v61-milp-acceptance-2](registrations/v61-milp-acceptance-2.json) | 30 秒 | 跑完，**v61 以 v57 为基线通过验收**。[汇总](results/v61-milp-acceptance-2/summary.json) · [逐题](results/v61-milp-acceptance-2/results.csv) · [日志](results/v61-milp-acceptance-2/journal.jsonl.xz) |
 | [v61-milp-long](registrations/v61-milp-long.json) | 600 秒 | 跑到 24/240 个区组时判为环境不合格，未计分，未发布 |
-| [v61-milp-long-2](registrations/v61-milp-long-2.json) | 600 秒 | 2026 年 12 月 23 日按修订后的长时限档登记，跑完才会在这里发布结果 |
+| [v61-milp-long-2](registrations/v61-milp-long-2.json) | 600 秒 | 跑完，只报告，不做验收判定。[汇总](results/v61-milp-long-2/summary.json) · [逐题](results/v61-milp-long-2/results.csv) · [日志](results/v61-milp-long-2/journal.jsonl.xz) |
+
+### 600 秒档结果
+
+240 道 MIPLIB 题各跑一次，两方在同一个核上先后运行。
+
+| 600 秒，一次运行 | v61 | HiGHS 1.10.0 |
+|---|---:|---:|
+| 有可行解 | 138 | 198 |
+| 有有限下界 | 205 | 215 |
+| 距参考值 ≤ 1% | 56 | 148 |
+| 自证差距 ≤ 1% | 28 | 114 |
+| 最优 | 20 | 96 |
+| 不可行 | 2 | 2 |
+
+双方都有解且目标值不同的有 98 题，v61 较好 10 题，HiGHS 较好 88 题；另有 37 题持平。只有 v61 有解的 3 题，只有 HiGHS 有解的 63 题。v61 因规模拒绝 28 题。v61 的结论都是从原始输入用精确算术复验过的证书，HiGHS 的结论是它在自身容差内的报告。
+
+会话在 2026 年 12 月 23 日 16:09 人工暂停，次日 01:00 从日志续跑。暂停时 98/240 个区组有效，143 次尝试中 45 次无效。暂停是因为哨兵显示干扰加重，与求解结果无关。当时正在运行的 12 个区组没有留下记录，已重跑。结束时 308 次尝试中 68 次无效（22%，上限 25%），没有区组无效 4 次，19 个核全部通过收尾检查。
 
 **已知偏离。** 协议要求停掉本账号的其他任务。已发布的会话运行期间，本账号另有长期任务没有停。入池检查、区组前复查和哨兵对它们与对别人的任务一视同仁。
 

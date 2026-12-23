@@ -123,6 +123,8 @@ We used the v55 Release CLI with default settings. OA proved **91/98** optima on
 
 Netlib's `rounded_optimum` uses the historical primary table. Discrepancies may exceed rounding error. STANDGUB has no reference. Both attempts met `|v-r|/max(1,|r|) ≤ 1e-6` for 82/90 comparable OA optima and 84/95 comparable HiGHS optima. Both differed from the historical values on 80bau3b, e226, ganges, greenbea, greenbeb, nesm, pilot.we and scrs8. HiGHS also differed on pilot, pilot87 and stocfor3. We retained the original values and flagged these rows as `differs`. The [Netlib notes](https://netlib.org/lp/data/readme) discuss alternative solver outputs and objective constants.
 
+**Corrected references.** Seventeen listed values are wrong: 11 of Netlib, three of Maros–Mészáros, two of QPLIB and one of TSPLIB. [corrections.csv](corrections.csv) gives the listed value, the corrected one, the reason and the evidence for each. The rosters and every report published so far keep the listed values, so their tables stay reproducible. Reports made from now on compare with the corrected ones. None of the corrections concerns MIPLIB.
+
 ## Reproduce from the repository root
 
 Use Python 3.10 or later. The first command checks the committed rosters, protocol, archive digest and reconstructed tables offline. Full preparation needs NumPy, COCO and bsdtar for XML100 (system tar on macOS or libarchive-tools on Linux). The inputs total 10,043,880,475 bytes including descriptors. Allow additional space for compressed sources, exports and journals.

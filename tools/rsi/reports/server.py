@@ -7,10 +7,21 @@ from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parents[3] / 'docs/benchmarks/server'
 ACCEPTANCE = 'v61-milp-acceptance-2'
-LONG = 'v61-milp-long'
+LONG = 'v61-milp-long-2'
 METRICS = ('feasible', 'bounded', 'within_1pct', 'optimal', 'infeasible', 'near_reference', 'reference_10pct')
 FILES = tuple(f'server/results/{ACCEPTANCE}/{name}' for name in ('summary.json', 'results.csv'))
 SOURCE = 'https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/server/'
+
+
+def protocols(tier):
+    """Digests of the protocol texts whose rules for this tier are the current ones, as in server_report."""
+    data = (FOLDER / 'protocol.json').read_bytes()
+    out = [sha256(data).hexdigest()]
+    for change in reversed(json.loads(data)['amended']):
+        if tier in change.get('tiers', (tier,)):
+            break
+        out.append(change['previous_sha256'])
+    return out
 
 
 def session(name):
@@ -21,11 +32,10 @@ def session(name):
     if not (folder / 'summary.json').is_file():
         return None
     data = json.loads((folder / 'summary.json').read_bytes())
-    protocol = sha256((FOLDER / 'protocol.json').read_bytes()).hexdigest()
     with (folder / 'results.csv').open(newline='') as stream:
         rows = [r for r in csv.DictReader(stream) if r['role'] == 'track']
     if (data['registration_sha256'] != sha256(path.read_bytes()).hexdigest()
-            or registration['protocol_sha256'] != protocol
+            or registration['protocol_sha256'] not in protocols(registration['tier'])
             or any(data[k] != registration[k] for k in ('track', 'tier', 'candidate', 'wall_seconds', 'repeats', 'models'))
             or len(rows) != data['models'] or set(data['counts']) != set(registration['arms'])):
         raise ValueError('Session differs from its registration: ' + name)

@@ -14,6 +14,7 @@ from math import comb, exp, fsum, log
 from pathlib import Path
 
 from . import final_catalog as c, final_report as fr
+from .final_corrections import corrected
 from .final_runner import file_sha
 from .peers import decode, require
 from .server_runner import PROTOCOL, TIERS, Journal, population
@@ -94,7 +95,7 @@ def load(journal_path, inputs, checker):
             'Session is incomplete or unfit. Nothing is published.')
     tier = TIERS[registration['tier']]
     rows, panel = population(registration['track'], registration['tier'])
-    models = rows + panel
+    models = corrected(rows + panel)
     cap = tier['wall']*10**9
     first = {}
     for record in records:
