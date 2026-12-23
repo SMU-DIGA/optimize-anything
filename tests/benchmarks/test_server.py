@@ -42,6 +42,62 @@ class Server(unittest.TestCase):
             with self.assertRaises(ValueError):
                 runner.Journal(path)
 
+    def test_watch(self):
+        """One admitted core is enough. Pool cores come first and the pool limit holds."""
+        cores = {cpu: ((cpu, cpu + 10), 0) for cpu in range(4)}
+        watch = runner.Watch(cores)
+        idle = {cpu: 0.0 for cpu in range(20)}
+        # Core 1 misses 12 windows, core 2 misses 13, core 3 is busy on its sibling at the end.
+        for i in range(runner.ADMISSION_WINDOWS):
+            self.assertEqual(watch.candidates([], set(), 32), [])
+            last = i == runner.ADMISSION_WINDOWS - 1
+            watch.observe(idle | {1: 0.5 * (i < 12), 2: 0.5 * (i < 13), 13: 0.5 * last})
+        self.assertEqual(watch.candidates([], set(), 32), [0, 1])
+        self.assertEqual(watch.candidates([2], set(), 32), [2, 0, 1])
+        self.assertEqual(watch.candidates([2], {0}, 32), [2, 1])
+        self.assertEqual(watch.candidates([2], {0}, 2), [2])
+        self.assertEqual(watch.candidates([3], set(), 1), [])
+
+    def test_close(self):
+        """Only failing cores are measured again, at most three times, and a resume keeps the count."""
+        pool = [dict(cpu=1), dict(cpu=2)]
+        for slow, rounds, failing in ((0, 1, []), (2, 3, []), (9, 4, ['2'])):
+            with TemporaryDirectory() as td:
+                path, seen, naps = Path(td)/'journal.jsonl', [], []
+
+                def measure(cores):
+                    seen.append([core['cpu'] for core in cores])
+                    if len(seen) == 2 and slow == 9:
+                        raise KeyboardInterrupt
+                    late = sum(2 in cpus for cpus in seen) <= slow
+                    return {str(core['cpu']): dict(median_ns=1100 if core['cpu'] == 2 and late else 1000)
+                            for core in cores}
+
+                journal = runner.Journal(path)
+                args = pool, measure, lambda cpu: 1000, 0.07, lambda *x: None, naps.append
+                try:
+                    closing, drift = runner.close(journal, *args)
+                except KeyboardInterrupt:
+                    journal.stream.close()
+                    journal = runner.Journal(path)
+                    closing, drift = runner.close(journal, *args)
+                journal.stream.close()
+                self.assertEqual(sum(r['kind'] == 'closing' for r in journal.records), rounds)
+                self.assertEqual((list(drift), set(closing)), (failing, {'1', '2'}))
+                self.assertEqual(seen[0], [1, 2])
+                self.assertTrue(all(cpus == [2] for cpus in seen[1:]))
+                self.assertTrue(all(0 < nap <= runner.BACKOFF for nap in naps))
+
+    def test_protocol(self):
+        """The published acceptance session follows rules that are still current. The failed long one does not."""
+        path = ROOT/'docs/benchmarks/server/registrations'
+        cited = {name: json.loads((path/f'{name}.json').read_text())['protocol_sha256']
+                 for name in ('v61-milp-acceptance-2', 'v61-milp-long')}
+        self.assertIn(cited['v61-milp-acceptance-2'], report.protocols('acceptance'))
+        self.assertNotIn(cited['v61-milp-long'], report.protocols('long'))
+        self.assertEqual(len(report.protocols('acceptance')), 2)
+        self.assertEqual(runner.host_reference(json.loads(runner.HOST.read_text())), 993012342)
+
     def test_summary(self):
         """The worst objective and the weakest bound count, and one miss voids a claim."""
         row = dict(name='x', reference_kind='optimal', reference='100')

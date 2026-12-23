@@ -9,6 +9,15 @@
       "change": "Pool admission asks for 80% of the windows instead of all of them. The recheck before every block and the sentinel gate are unchanged.",
       "reason": "Measured at load 65 on 2026-12-23: of cores 96 to 143, 1 passed every window of 10 minutes, 7 passed 90% and 17 passed 80%. Unpinned jobs of other accounts migrate across the cores. No registration or session had used the earlier text.",
       "previous_sha256": "fa2be4940d61015a0a32ccb59d7ca233b9aabf2e78cddc43b121d9ab2fa7a66e"
+    },
+    {
+      "date": "2026-12-23",
+      "tiers": [
+        "long"
+      ],
+      "change": "Long tier only. No minimum number of cores: the session starts with the first admitted core and later ones may join, see tiers.long.pool. Sentinels are judged against the pilot median of the host instead of a reference measured at the start, see tiers.long.reference. The closing check uses the same value and may be repeated like a block, see tiers.long.drift. The 7% tolerance, the recheck before every block, the limit of 3 repeats per block and the 25% limit are unchanged. The acceptance tier is unchanged.",
+      "reason": "Made after session v61-milp-long failed as environment unfit with 24 of 240 blocks valid. All 68 invalid blocks had a sentinel faster than the opening reference by more than the tolerance and none had a slower one. The opening reference fell into a slow spell: median 1048 ms, against 993 ms in the pilot and 953 and 966 ms in the two acceptance sessions. Against the pilot median 75 of the same 92 attempts would have been valid. That estimate comes from the failed session itself. The amendment rests on sentinel times and core admission only, no solver outcome was used. The failed session stays failed and is not rescored.",
+      "previous_sha256": "88a3522dc6cb9cda0aa2375187211d3eb3d3c2748237326a449a134b706126db"
     }
   ],
   "supersedes": "rsi-final-3",
@@ -139,12 +148,15 @@
         "highs"
       ],
       "repeats": 1,
-      "workers": "At most 12, inside the same 32-core pool limit. The pool may span both NUMA nodes, memory bound to the node of each core.",
-      "block": "One model. Sentinel, the two arms back to back on one core in seeded order, sentinel. The validity rules apply unchanged.",
+      "workers": "At most 12, one per pool core. No minimum. The pool may span both NUMA nodes, memory bound to the node of each core.",
+      "pool": "Replaces the fixed pool of isolation.pool for this tier. Admission runs all session long as a sliding window of 10 minutes under the rule of isolation.admission. An admitted core joins the pool with its first block and never leaves it. At most 32 physical cores join. Each join is journaled. Free pool cores are used before new ones, and every block still needs the 10 s recheck.",
+      "reference": "Replaces validity.reference for this tier. One value for every core: the median of the core medians in host.json, 993.012342 ms. It is written in the registration.",
+      "drift": "Replaces validity.drift for this tier. After the last block, 30 sentinel runs on every pool core. The median must be within the tolerance of the reference. A core that fails is measured again after 10 minutes, at most 3 times, and a core that still fails then fails the session. Every measurement is journaled.",
+      "block": "One model. Sentinel, the two arms back to back on one core in seeded order, sentinel. The rule, tolerance, retry and failure entries of validity apply unchanged.",
       "when": "Before a release, for milp. Any other MPS track may register it.",
       "decides": "Nothing. It reports how far the build gets with more time and its distance from HiGHS.",
       "limits": "Registered and complete like any session. Never tabulated with the 30 s tier, with another build's long run from another session, or with a published board.",
-      "cost": "milp: at most 80 core hours, about 6.7 hours with 12 workers."
+      "cost": "milp: at most 80 core hours, about 52 at the pace of v61-milp-long. The wall time depends on how many cores qualify."
     }
   },
   "isolation": {

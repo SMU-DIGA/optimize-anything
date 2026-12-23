@@ -6,6 +6,7 @@ journal is append-only and hash chained, and a stopped session resumes from it.
 Rules: docs/benchmarks/server/protocol.json.
 """
 import argparse
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from itertools import permutations
@@ -34,10 +35,12 @@ SENTINEL_SUM = '0e710038591e1ba5'
 SOURCES = ('server_runner.py', 'server_arm.py', 'server_sentinel.c', 'final_runner.py', 'final_worker.py')
 # The closing drift check covers every pool core, so spare cores the workers never
 # need only add ways to fail. The protocol allows at most 32.
+# A rolling tier starts with the first admitted core. A core joins the pool with its
+# first block, and every sentinel is judged against the pilot median of this host.
 TIERS = {
     'acceptance': dict(wall=30, arms=('candidate', 'baseline', 'baseline_twin', 'highs'),
-                       repeats=3, workers=8, one_node=True, pool=32),
-    'long': dict(wall=600, arms=('candidate', 'highs'), repeats=1, workers=12, one_node=False, pool=16),
+                       repeats=3, workers=8, one_node=True, pool=32, rolling=False),
+    'long': dict(wall=600, arms=('candidate', 'highs'), repeats=1, workers=12, one_node=False, pool=32, rolling=True),
 }
 BUSY = 0.05
 WINDOW = 10
@@ -120,6 +123,37 @@ def choose_pool(one_node, limit, log=print):
             for core in chosen[:limit]]
 
 
+class Watch(threading.Thread):
+    """Admission as a sliding window over every core, for a rolling pool."""
+
+    def __init__(self, cores):
+        super().__init__(daemon=True)
+        self.cores, self.lock, self.stopped = cores, threading.Lock(), threading.Event()
+        self.history = {core: deque(maxlen=ADMISSION_WINDOWS) for core in cores}
+
+    def run(self):
+        while not self.stopped.is_set():
+            self.observe(busy(WINDOW))
+
+    def observe(self, share):
+        with self.lock:
+            for core, seen in self.history.items():
+                seen.append(quiet(core, self.cores, share))
+
+    def candidates(self, pool, occupied, limit):
+        """Free cores quiet in the last window: pool cores first, then admitted ones, quietest first."""
+        with self.lock:
+            free = {core: sum(seen) for core, seen in self.history.items()
+                    if core not in occupied and seen and seen[-1]}
+            full = {core for core, seen in self.history.items() if len(seen) == ADMISSION_WINDOWS}
+        inside = [core for core in pool if core in free]
+        if len(set(pool) | set(occupied)) >= limit:
+            return inside
+        need = ceil(ADMISSION_SHARE * ADMISSION_WINDOWS - 1e-9)
+        return inside + sorted((core for core in free if core in full and core not in pool and free[core] >= need),
+                               key=lambda core: (-free[core], core))
+
+
 def admitted(one_node, need, limit, wait, log=print):
     """A pool of at least `need` cores. With `wait`, admission repeats until the host is quiet enough."""
     while True:
@@ -156,6 +190,17 @@ def reference(binary, pool, workers):
     with ThreadPoolExecutor(workers) as executor:
         runs = dict(executor.map(one, pool))
     return {str(cpu): dict(median_ns=int(median(values)), runs_ns=values) for cpu, values in runs.items()}
+
+
+def host_reference(host):
+    """One reference for every core: the median of the core medians of the pilot."""
+    return int(median(core['median_ns'] for core in host['reference'].values()))
+
+
+def drifted(ref, closing, tolerance):
+    """Cores whose closing median left the tolerance."""
+    shift = {cpu: closing[cpu]['median_ns'] / ref(cpu) - 1 for cpu in closing}
+    return {cpu: x for cpu, x in shift.items() if abs(x) > tolerance}
 
 
 def environment(python, sentinel_path):
@@ -308,6 +353,8 @@ def register(args):
         regression_sha256=digest(encode([{k: v for k, v in r.items() if k != 'role'} for r in panel])),
         order_seed=seed, tolerance=host['tolerance'], host_sha256=file_sha(HOST),
         acceptance=args.acceptance, primary_metrics=args.primary, exposure=args.exposure)
+    if tier['rolling']:
+        registration['reference_ns'] = host_reference(host)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('xb') as stream:
         stream.write(c.formatted(registration))
@@ -371,6 +418,23 @@ def run_arm(arm, engine, model, binary, python, wall, core):
     return dict(answer, arm=arm, engine=engine)
 
 
+def close(journal, pool, measure, base_ns, tolerance, log=print, sleep=time.sleep):
+    """Closing check of a rolling pool. A core outside the tolerance is measured again
+    after the back-off of a block, at most RETRIES times. Every round is journaled."""
+    rounds = [r for r in journal.records if r['kind'] == 'closing']
+    while True:
+        closing = {cpu: values for r in rounds for cpu, values in r['reference'].items()}
+        drift = drifted(base_ns, closing, tolerance)
+        left = [core for core in pool if str(core['cpu']) not in closing or str(core['cpu']) in drift]
+        if not left or len(rounds) > RETRIES:
+            return closing, drift
+        if rounds:
+            sleep(max(0, rounds[-1]['at'] + BACKOFF - time.time()))
+        journal.append(dict(kind='closing', at=time.time(), round=len(rounds), reference=measure(left)))
+        rounds.append(journal.records[-1])
+        log(f'closing check {len(rounds)}: {len(left)} cores measured')
+
+
 def session(args):
     registration = decode(args.registration.read_bytes())
     tier = TIERS[registration['tier']]
@@ -395,6 +459,11 @@ def session(args):
     args.output.mkdir(parents=True, exist_ok=True)
     journal = Journal(args.output/'journal.jsonl')
     log_lock = threading.Lock()
+    cores = topology()
+    rolling = tier['rolling']
+    if rolling:
+        require(registration['reference_ns'] == host_reference(decode(HOST.read_bytes())),
+                'Reference differs from the host record')
 
     def log(*parts):
         with log_lock:
@@ -405,16 +474,24 @@ def session(args):
         head = journal.records[0]
         require(head['kind'] == 'session' and head['registration_sha256'] == registration_sha, 'Journal belongs to another registration')
         require(not any(r['kind'] == 'end' for r in journal.records), 'Session already ended')
-        pool, ref = head['pool'], head['reference']
+        pool, ref = head['pool'] + [r['core'] for r in journal.records if r['kind'] == 'join'], head['reference']
         journal.append(dict(kind='resume', at=time.time(), environment=env))
+    elif rolling:
+        pool, ref = [], None
+        journal.append(dict(kind='session', at=time.time(), registration_sha256=registration_sha,
+                            registration=registration, pool=[], reference=None, environment=env))
+        log('rolling pool, first cores after', ADMISSION_WINDOWS * WINDOW, 'seconds of admission')
     else:
         pool = admitted(tier['one_node'], tier['workers'], tier['pool'], args.wait, log)
         log('pool', [core['cpu'] for core in pool])
         ref = reference(binary, pool, min(tier['workers'], len(pool)))
         journal.append(dict(kind='session', at=time.time(), registration_sha256=registration_sha,
                             registration=registration, pool=pool, reference=ref, environment=env))
-    workers = min(tier['workers'], len(pool))
-    cores = topology()
+    workers = tier['workers'] if rolling else min(tier['workers'], len(pool))
+
+    def base_ns(cpu):
+        return registration['reference_ns'] if rolling else ref[str(cpu)]['median_ns']
+
     arms, repeats, wall = tier['arms'], tier['repeats'], tier['wall']
     orders, arm_orders = plan(registration['order_seed'], len(models), arms, repeats)
     tasks = [(m, r) for r in range(repeats) for m in orders[r]]
@@ -463,7 +540,7 @@ def session(args):
         second = sentinel(binary, core)
         require(file_sha(model) == row['sha256'], 'A solver changed its input: ' + row['name'])
         shutil.rmtree(directory, ignore_errors=True)
-        base = ref[str(core['cpu'])]['median_ns']
+        base = base_ns(core['cpu'])
         deviation = [first/base - 1, second/base - 1]
         return dict(kind='block', model=m, role=row['role'], suite=row['suite'], name=row['name'],
                     sha256=row['sha256'], repeat=r, attempt=attempts.get(key, 0), cpu=core['cpu'],
@@ -506,32 +583,85 @@ def session(args):
             if not key:
                 time.sleep(5)
                 continue
+            settle(key, core)
+
+    def rolling_worker(index):
+        while True:
+            with lock:
+                if state['failure'] or len(done) == len(tasks):
+                    return
+                if not watch.is_alive():
+                    state['failure'] = 'collector error: the core watch stopped'
+                    return
+                inside = [x['cpu'] for x in pool]
+                cpu = next(iter(watch.candidates(inside, occupied, tier['pool'])), None)
+                if cpu is not None:
+                    occupied.add(cpu)
+            if cpu is None:
+                time.sleep(5)
+                continue
             try:
-                record = block(key, core)
+                if not quiet(cpu, cores, busy(WINDOW)):
+                    continue
+                with lock:
+                    if state['failure']:
+                        return
+                    now = time.time()
+                    key = next((k for k in tasks if eligible(k, cpu, now)), None)
+                    if key:
+                        running.add(key)
+                        core = next((x for x in pool if x['cpu'] == cpu), None)
+                        if core is None:
+                            core = dict(cpu=cpu, siblings=list(cores[cpu][0]), node=cores[cpu][1])
+                            journal.append(dict(kind='join', at=now, core=core))
+                            pool.append(core)
+                            log(f'cpu{cpu} joins, pool of {len(pool)}')
+                if key:
+                    settle(key, core)
+                else:
+                    time.sleep(5)
             except Exception as exc:
                 with lock:
-                    state['failure'] = f'collector error on {models[key[0]]["name"]}: {exc!r}'
+                    state['failure'] = state['failure'] or f'collector error on cpu{cpu}: {exc!r}'
                 return
-            with lock:
-                journal.append(record)
-                running.discard(key)
-                attempts[key] = attempts.get(key, 0) + 1
-                if record['valid']:
-                    done[key] = record['ended']
-                    used.setdefault(key[0], set()).add(record['cpu'])
-                else:
-                    invalid[key] = invalid.get(key, 0) + 1
-                    held[key] = record['ended'] + BACKOFF
-                    if invalid[key] > RETRIES:
-                        state['failure'] = 'environment unfit: block invalid more than 3 times: ' + record['name']
-                statuses = ' '.join(f"{a['arm']}={a['run']['status']}" for a in record['arms'])
-                log(f'{len(done)}/{len(tasks)}', record['name'], f'r{key[1]}', f'cpu{record["cpu"]}',
-                    'valid' if record['valid'] else 'INVALID',
-                    '%+.1f%% %+.1f%%' % tuple(100 * (x/record['reference_ns'] - 1) for x in record['sentinel_ns']),
-                    statuses)
+            finally:
+                with lock:
+                    occupied.discard(cpu)
 
+    def settle(key, core):
+        """Run one block and record it."""
+        try:
+            record = block(key, core)
+        except Exception as exc:
+            with lock:
+                state['failure'] = f'collector error on {models[key[0]]["name"]}: {exc!r}'
+            return
+        with lock:
+            journal.append(record)
+            running.discard(key)
+            attempts[key] = attempts.get(key, 0) + 1
+            if record['valid']:
+                done[key] = record['ended']
+                used.setdefault(key[0], set()).add(record['cpu'])
+            else:
+                invalid[key] = invalid.get(key, 0) + 1
+                held[key] = record['ended'] + BACKOFF
+                if invalid[key] > RETRIES:
+                    state['failure'] = 'environment unfit: block invalid more than 3 times: ' + record['name']
+            statuses = ' '.join(f"{a['arm']}={a['run']['status']}" for a in record['arms'])
+            log(f'{len(done)}/{len(tasks)}', record['name'], f'r{key[1]}', f'cpu{record["cpu"]}',
+                'valid' if record['valid'] else 'INVALID',
+                '%+.1f%% %+.1f%%' % tuple(100 * (x/record['reference_ns'] - 1) for x in record['sentinel_ns']),
+                statuses)
+
+    if rolling:
+        watch = Watch(cores)
+        watch.start()
     with ThreadPoolExecutor(workers) as executor:
-        list(executor.map(worker, range(workers)))
+        list(executor.map(rolling_worker if rolling else worker, range(workers)))
+    if rolling:
+        watch.stopped.set()
+        watch.join()
 
     verdict = state['failure']
     total = sum(attempts.values())
@@ -540,13 +670,17 @@ def session(args):
         verdict = 'stopped'
     closing = None
     if not verdict:
-        closing = reference(binary, pool, workers)
-        drift = {cpu: closing[cpu]['median_ns'] / ref[cpu]['median_ns'] - 1 for cpu in ref}
+        if rolling:
+            closing, drift = close(journal, pool, lambda cores: reference(binary, cores, workers),
+                                   base_ns, tolerance, log)
+        else:
+            closing = reference(binary, pool, workers)
+            drift = drifted(base_ns, closing, tolerance)
         if bad > INVALID_SHARE * total:
             verdict = f'environment unfit: {bad} of {total} block attempts invalid'
-        elif any(abs(x) > tolerance for x in drift.values()):
+        elif drift:
             verdict = 'environment unfit: reference drift ' + ', '.join(
-                f'cpu{cpu} {100*x:+.1f}%' for cpu, x in drift.items() if abs(x) > tolerance)
+                f'cpu{cpu} {100*x:+.1f}%' for cpu, x in drift.items())
         else:
             verdict = 'complete'
     if verdict != 'stopped' and not verdict.startswith('collector error'):

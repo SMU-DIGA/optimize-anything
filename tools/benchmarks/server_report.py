@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import final_catalog as c, final_report as fr
 from .final_runner import file_sha
-from .peers import require
+from .peers import decode, require
 from .server_runner import PROTOCOL, TIERS, Journal, population
 
 METRICS = ('feasible', 'bounded', 'within_1pct', 'optimal', 'infeasible', 'near_reference', 'reference_10pct')
@@ -69,13 +69,27 @@ def geomean(entries, repeats, cap):
     return round((exp(mean)*1e9 - fr.SHIFT)/1e6)
 
 
+def protocols(tier):
+    """Digests of the protocol texts whose rules for this tier are the current ones.
+
+    An amendment that names other tiers leaves this one unchanged, so a journal
+    that follows the text before it can still be scored.
+    """
+    out = [file_sha(PROTOCOL)]
+    for change in reversed(decode(PROTOCOL.read_bytes())['amended']):
+        if tier in change.get('tiers', (tier,)):
+            break
+        out.append(change['previous_sha256'])
+    return out
+
+
 def load(journal_path, inputs, checker):
     journal = Journal(journal_path)
     records = journal.records
     require(records and records[0]['kind'] == 'session', 'Missing session record')
     head = records[0]
     registration = head['registration']
-    require(registration['protocol_sha256'] == file_sha(PROTOCOL), 'Journal follows another protocol')
+    require(registration['protocol_sha256'] in protocols(registration['tier']), 'Journal follows another protocol')
     require(records[-1]['kind'] == 'end' and records[-1]['verdict'] == 'complete',
             'Session is incomplete or unfit. Nothing is published.')
     tier = TIERS[registration['tier']]
@@ -184,7 +198,8 @@ def report(journal_path, inputs, checker):
                    journal_sha256=file_sha(journal_path), track=registration['track'], tier=registration['tier'],
                    candidate=registration['candidate'], baseline=registration['baseline'],
                    models=len(track), panel_models=len(panel), wall_seconds=tier['wall'],
-                   repeats=tier['repeats'], pool=[core['cpu'] for core in head['pool']],
+                   repeats=tier['repeats'], pool=[core['cpu'] for core in head['pool']] +
+                   [r['core']['cpu'] for r in records if r['kind'] == 'join'],
                    tolerance=registration['tolerance'],
                    blocks=dict(attempts=len(blocks), invalid=sum(not b['valid'] for b in blocks)))
     arms = tier['arms']

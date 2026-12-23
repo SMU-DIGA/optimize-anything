@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Machine-readable version](protocol.json) · [Previous version `rsi-final-3`](../final/README.md) · [Host record](host.json)
 
-**Status.** Frozen on 2026-12-22 and amended on 2026-12-23 before any registration (pool admission). The SHA-256 of `protocol.json` is `88a3522dc6cb9cda0aa2375187211d3eb3d3c2748237326a449a134b706126db`. Registrations cite this value. `protocol.json` decides wherever this page is shorter.
+**Status.** Frozen on 2026-12-22 and amended twice on 2026-12-23: pool admission before any registration, and the long tier after its first session failed. The SHA-256 of `protocol.json` is `ea8d8d9d846a2d540d757d210851c0676b8050c87f922d7ee08c8d4fd42e28e5`. Registrations cite the value current at the time. The first three cite `88a3522dc6cb9cda0aa2375187211d3eb3d3c2748237326a449a134b706126db`, whose acceptance rules are the same. `protocol.json` decides wherever this page is shorter.
 
 Tracks, denominators and scoring come from `rsi-final-3`. This page describes the changes.
 
@@ -12,7 +12,7 @@ Tracks, denominators and scoring come from `rsi-final-3`. This page describes th
 |---|---|---|
 | [v61-milp-acceptance](registrations/v61-milp-acceptance.json) | 30 s | Environment unfit after 393 of 801 blocks. Not scored, not published. |
 | [v61-milp-acceptance-2](registrations/v61-milp-acceptance-2.json) | 30 s | Complete. **v61 accepted against v57.** [Summary](results/v61-milp-acceptance-2/summary.json) · [Per model](results/v61-milp-acceptance-2/results.csv) · [Journal](results/v61-milp-acceptance-2/journal.jsonl.xz) |
-| [v61-milp-long](registrations/v61-milp-long.json) | 600 s | Registered on 2026-12-23. A result appears here only if the session completes. |
+| [v61-milp-long](registrations/v61-milp-long.json) | 600 s | Environment unfit after 24 of 240 blocks. Not scored, not published. |
 
 ## Why a new protocol
 
@@ -38,7 +38,15 @@ A candidate runs the complete track of the solver class it changes. Other tracks
 | Tier | Limit | Arms and repeats | Purpose |
 |---|---:|---|---|
 | Acceptance | 30 s | Four arms, three repeats, 8 workers | Decides whether the candidate replaces the baseline |
-| Long | 600 s | Candidate and HiGHS, one run each, at most 12 workers | Reports only. Required on MIPLIB before a release |
+| Long | 600 s | Candidate and HiGHS, one run each, 1 to 12 workers | Reports only. Required on MIPLIB before a release |
+
+The long tier runs for many hours, so three rules differ from the acceptance tier:
+
+- **No minimum number of cores.** It starts with the first core that passes admission. Others join as they qualify, up to 32 in total, and never leave the pool.
+- **A fixed reference.** Sentinels are compared with the pilot median of this host, 993 ms, not with a reference measured at the start.
+- **A closing check that can be repeated.** Every pool core is compared with the same 993 ms at the end. A core that fails is measured again after 10 minutes, at most three times.
+
+These rules were amended after `v61-milp-long` failed. All 68 of its invalid blocks had sentinels faster than the opening reference, which had been measured in a slow spell (median 1048 ms). Only sentinel times and core admission informed the change, no solver outcome did. The failed session is not rescored.
 
 The long tier runs the track without the regression panel. Its results never share a table with the 30-second tier, with another session or with a public ranking.
 
