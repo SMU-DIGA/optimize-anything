@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Exercise native v20–v23 routes, certificate replay and the original small TSP path."""
+"""Exercise routes and tours, certificate replay, certificates of v23 and the original small TSP path."""
 from copy import deepcopy
 from functools import lru_cache
 from itertools import combinations, islice, permutations
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -12,6 +13,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 BINARY = Path(os.environ.get('OA_BIN', ROOT / 'target/debug/oa')).resolve()
+# Written by the product before the routing searches of solver-tracks were connected.
+V23 = json.loads((ROOT / 'tests/cli/route-certificates-v23.json').read_text())
 
 
 def example(name):
@@ -100,12 +103,12 @@ class RouteTests(unittest.TestCase):
                     successor[i - 1] = j
         self.assertEqual(sorted(visits), list(range(1, len(d))))
         if model['type'] == 'vehicle_routing':
-            self.assertEqual(result['algorithm'], 'capacitated_vehicle_routing')
+            self.assertIn(result['algorithm'], ('route_search_with_route_prices', 'route_search_with_flow_prices'))
             self.assertEqual(replay['solution'], list(map(str, successor)))
             for route in routes:
                 self.assertLessEqual(sum(model['demands'][i] for i in route), model['capacity'])
         else:
-            self.assertEqual(result['algorithm'], 'symmetric_tsp_one_tree')
+            self.assertIn(result['algorithm'], ('edge_assembly_with_cut_prices', 'symmetric_tsp_one_tree'))
             self.assertEqual(len(routes), 1)
             self.assertEqual(replay['solution'], list(map(str, routes[0][:-1])))
         exact = optimum(model, d) if expected is None else expected
@@ -168,8 +171,66 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(replay['claim'], 'certified_global_gap')
         self.assertGreater(int(replay['absolute_gap']), 0)
 
-    def test_vehicle_routes_and_prices(self):
-        bundle = self.checked(example('cvrp'))
+    def test_new_evidence(self):
+        bundle = self.checked(example('cvrp'), 308)
+        cert = bundle['evidence']['certificate']
+        self.assertEqual(bundle['evidence']['type'], 'routes')
+        self.assertEqual(self.invoke('verify', bundle)['claim'], 'exact_integer_optimal')
+        routes, evidence = cert['routes'], cert['evidence']
+        self.tamper(bundle, routes=routes[1:])  # customers left out
+        self.tamper(bundle, routes=routes + [routes[0]])
+        self.tamper(bundle, routes=[sum(routes, [])])  # over capacity
+        self.tamper(bundle, routes=[[0, *routes[0]], *routes[1:]])  # the depot as a customer
+        self.tamper(bundle, evidence=None)
+        customer, price = evidence['pi'][0]
+        raised = [[customer, price + 100 * evidence['scale']], *evidence['pi'][1:]]
+        self.tamper(bundle, evidence=dict(evidence, pi=raised))
+        cheaper = deepcopy(bundle)
+        d = cheaper['problem']['model']['distances']
+        for i in range(len(d)):
+            for j in range(len(d)):
+                d[i][j] //= 2
+        self.invoke('verify', cheaper, reject=True)
+        bundle = self.checked(example('tour'))
+        self.assertEqual(bundle['evidence']['type'], 'routes')
+        tour = bundle['evidence']['certificate']['routes'][0]
+        self.tamper(bundle, routes=[tour[:-1]])
+        self.tamper(bundle, routes=[tour, tour])
+        self.tamper(bundle, evidence=None)
+
+    def test_route_files(self):
+        for name, best in (('depot.vrp', 4481), ('cities.tsp', None)):
+            source, proof = ROOT / 'examples' / name, self.work / 'file.json'
+            run = subprocess.run([BINARY, 'solve', source, '--time-limit', '20', '--json', '--output', proof],
+                                 text=True, capture_output=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            out = json.loads(run.stdout)
+            self.assertEqual(out['claim'], 'exact_integer_optimal')
+            self.assertEqual(out['objective'], best or out['global_bound'])
+            verify = lambda model: subprocess.run([BINARY, 'verify', proof, '--model', model, '--json'],
+                                                  text=True, capture_output=True, timeout=60)
+            replay = verify(source)
+            self.assertEqual((replay.returncode, json.loads(replay.stdout)), (0, out))
+            other = self.work / name
+            moved = re.sub(r'\n5(\s)', r'\n5\g<1>9', source.read_text(), count=1)  # one stop elsewhere
+            self.assertNotEqual(moved, source.read_text())
+            other.write_text(moved)
+            # The plan may stay valid there, but its length comes from the new file.
+            replay = verify(other)
+            if replay.returncode == 0:
+                self.assertNotEqual(json.loads(replay.stdout)['objective'], out['objective'])
+        proof.write_text(json.dumps(dict(json.loads(proof.read_text()), track='cvrp')))
+        self.assertEqual(verify(source).returncode, 1)
+        for flags in (['--time-limit', '0'], ['--time-limit', '3601'], ['--trees'], ['--joint']):
+            run = subprocess.run([BINARY, 'solve', ROOT / 'examples/depot.vrp', *flags], capture_output=True, timeout=30)
+            self.assertNotEqual(run.returncode, 0)
+
+    def test_tour_certificate_of_v23(self):
+        self.assertEqual(self.invoke('verify', V23['tour'])['claim'], 'exact_integer_optimal')
+
+    def test_vehicle_certificate_of_v23(self):
+        bundle = V23['cvrp']
+        self.assertEqual(self.invoke('verify', bundle)['objective'], '308')
         self.tamper(bundle, routes=[[i] for i in range(1, 8)])  # missing customer 8
         self.tamper(bundle, routes=[[i] for i in range(1, 9)] + [[1]])
         self.tamper(bundle, routes=[list(range(1, 9))])  # over capacity
@@ -181,6 +242,8 @@ class RouteTests(unittest.TestCase):
         wrong_model = deepcopy(bundle)
         wrong_model['problem'] = example('tour')
         self.invoke('verify', wrong_model, reject=True)
+
+    def test_one_customer(self):
         self.checked(dict(kind='combinatorial', model=dict(type='vehicle_routing', name='singleton',
                           demands=[0, 1], capacity=1, distances=[[0, 9], [9, 0]])))
 

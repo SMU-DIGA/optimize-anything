@@ -1,0 +1,9 @@
+[package]
+name = "route-checker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Checks tours, routes and lower bounds from the original input, without any solver code"
+
+[dependencies]
+serde_json.workspace = true

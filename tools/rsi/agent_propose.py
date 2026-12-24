@@ -52,7 +52,7 @@ def inventory(directory):
 def copy_source(source, destination):
     """Copy source manifests/code/fixtures only, never git/config/keys/builds."""
     files = [source / 'Cargo.toml', source / 'Cargo.lock']
-    for directory in ('crates', 'examples'):
+    for directory in ('crates', 'examples', 'solver-tracks'):
         for path in sorted((source / directory).rglob('*')):
             relative = path.relative_to(source)
             if any(part.startswith('.') or part in ('target', 'node_modules', 'artifacts') for part in relative.parts):

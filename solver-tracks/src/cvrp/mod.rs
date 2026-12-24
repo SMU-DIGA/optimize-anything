@@ -1,4 +1,6 @@
-//! Capacitated vehicle routing in the CVRPLIB format, rounded EUC_2D, any number of routes.
+//! Capacitated vehicle routing in the CVRPLIB format, any number of routes. Distances are rounded
+//! EUC_2D, or `EXPLICIT` as a symmetric `FULL_MATRIX`, for which points in the plane are fitted to
+//! the distances. The searches use the points only to choose routes that lie close together.
 //!
 //! `hgs`: hybrid genetic search with SWAP* (Vidal 2022).
 //! `sisr`: slack induction by string removals (Christiaens and Vanden Berghe 2020).
@@ -89,6 +91,7 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     let text = std::str::from_utf8(data).map_err(|_| "Input is not UTF-8 text")?;
     let (mut n, mut capacity) = (0usize, -1i64);
     let (mut coordinates, mut demands, mut depots) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut explicit, mut weights) = (false, Vec::new());
     let mut section = String::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if line.starts_with(|c: char| c.is_ascii_alphabetic()) {
@@ -97,7 +100,9 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
             match key {
                 "EOF" => break,
                 "TYPE" if value != "CVRP" => return Err(format!("Unsupported TYPE {value}")),
+                "EDGE_WEIGHT_TYPE" if value == "EXPLICIT" => explicit = true,
                 "EDGE_WEIGHT_TYPE" if value != "EUC_2D" => return Err(format!("Unsupported EDGE_WEIGHT_TYPE {value}")),
+                "EDGE_WEIGHT_FORMAT" if value != "FULL_MATRIX" => return Err(format!("Unsupported EDGE_WEIGHT_FORMAT {value}")),
                 "DISTANCE" | "SERVICE_TIME" | "VEHICLES" => return Err(format!("Unsupported restriction {key}")),
                 "DIMENSION" => n = value.parse().map_err(|_| "Invalid DIMENSION")?,
                 "CAPACITY" => capacity = value.parse().map_err(|_| "Invalid CAPACITY")?,
@@ -110,6 +115,7 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
             "NODE_COORD_SECTION" => &mut coordinates,
             "DEMAND_SECTION" => &mut demands,
             "DEPOT_SECTION" => &mut depots,
+            "EDGE_WEIGHT_SECTION" => &mut weights,
             _ => continue,
         };
         for token in line.split_whitespace() {
@@ -122,6 +128,9 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     }
     if n == 0 || n > LARGEST {
         return Err(format!("DIMENSION must lie in 1..={LARGEST}"));
+    }
+    if explicit {
+        coordinates = fitted(n, &weights)?.iter().enumerate().flat_map(|(i, q)| [i as f64 + 1.0, q[0], q[1]]).collect();
     }
     if capacity < 0 || coordinates.len() != 3 * n || demands.len() != 2 * n {
         return Err("Missing CAPACITY, or sections that do not match DIMENSION".into());
@@ -150,7 +159,10 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
         return Err("A demand exceeds the capacity".into());
     }
     let mut matrix = Vec::with_capacity(n * n);
-    for a in &xy {
+    for &a in order.iter().filter(|_| explicit) {
+        matrix.extend(order.iter().map(|&b| weights[a * n + b] as i32));
+    }
+    for a in xy.iter().filter(|_| !explicit) {
         matrix.extend(xy.iter().map(|b: &[f64; 2]| {
             let (x, y) = (a[0] - b[0], a[1] - b[1]);
             ((x * x + y * y).sqrt() + 0.5) as i32
@@ -158,6 +170,47 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     }
     let label = order.iter().map(|&i| i as u32 + 1).collect();
     Ok(Problem { n: n - 1, capacity, demand, xy, matrix, label })
+}
+
+/// Points in the plane whose distances come close to a matrix, by classical scaling (Torgerson 1952):
+/// the two largest eigenvectors of the centred squares, found by repeated multiplication.
+fn fitted(n: usize, weights: &[f64]) -> Result<Vec<[f64; 2]>, String> {
+    if weights.len() != n * n || n > 2000 {
+        return Err("The matrix of distances does not match DIMENSION, or has more than 2000 rows".into());
+    }
+    if (0..n).any(|i| (0..n).any(|j| {
+        let d = weights[i * n + j];
+        d.fract() != 0.0 || !(0.0..=1e8).contains(&d) || d != weights[j * n + i] || i == j && d != 0.0
+    })) {
+        return Err("Distances must be symmetric integers from 0 to 100000000 with zeros on the diagonal".into());
+    }
+    let mean: Vec<f64> = weights.chunks(n).map(|r| r.iter().map(|d| d * d).sum::<f64>() / n as f64).collect();
+    let all = mean.iter().sum::<f64>() / n as f64;
+    let mut form: Vec<f64> = (0..n * n).map(|k| -0.5 * (weights[k] * weights[k] - mean[k / n] - mean[k % n] + all)).collect();
+    let (mut points, mut rng) = (vec![[0.0; 2]; n], Rng::new(1));
+    for axis in 0..2 {
+        let mut v: Vec<f64> = (0..n).map(|_| rng.unit() - 0.5).collect();
+        let mut size = 0.0;
+        for _ in 0..60 {
+            let next: Vec<f64> = form.chunks(n).map(|r| r.iter().zip(&v).map(|(a, b)| a * b).sum()).collect();
+            size = next.iter().map(|x| x * x).sum::<f64>().sqrt();
+            if size < 1e-9 {
+                break;
+            }
+            v = next.iter().map(|x| x / size).collect();
+        }
+        let value: f64 = form.chunks(n).zip(&v).map(|(r, a)| a * r.iter().zip(&v).map(|(x, b)| x * b).sum::<f64>()).sum();
+        if size < 1e-9 || value <= 0.0 {
+            break;
+        }
+        for i in 0..n {
+            points[i][axis] = v[i] * value.sqrt();
+            for j in 0..n {
+                form[i * n + j] -= value * v[i] * v[j];
+            }
+        }
+    }
+    Ok(points)
 }
 
 /// Best feasible routes so far with their improvement trace.

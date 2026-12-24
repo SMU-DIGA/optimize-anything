@@ -57,6 +57,22 @@ BEFORE_EXACT = {
 # Reconstruct the CLI as it stood at 811530c first. New files have no
 # historical counterpart, so leave them out of the isolated source copy.
 BATCH_ENTRY = PATCH.with_name('batch-entry.patch')
+# The connection of the routing searches, which is undone before everything else.
+ROUTES = PATCH.with_name('route-entry.patch')
+ROUTES_FILES = {
+    'Cargo.lock',
+    'Cargo.toml',
+    'crates/optimize-cli/src/lib.rs',
+    'crates/optimize-cli/src/voice.rs',
+    'crates/prototype-api/Cargo.toml',
+    'crates/prototype-api/src/optimization.rs',
+    'crates/prototype-server/src/cli_provider.rs',
+}
+ROUTES_ADDITIONS = {
+    'crates/optimize-cli/src/routes.rs',
+    'crates/prototype-api/src/optimization/proof.rs',
+}
+ROUTES_CRATES = ('crates/route-checker', 'solver-tracks')
 COVER_ENTRY = PATCH.with_name('cover-entry.patch')
 PROJECT_ENTRY = PATCH.with_name('project-entry.patch')
 MPS = PATCH.with_name('mps-cli.patch')
@@ -96,6 +112,7 @@ RELEASE_ADDITIONS = {
     'examples/tour.json',
 }
 PATCH_HASHES = {
+    ROUTES: '75668359366a2b638d8c0ba9d6c4a2286c587ead721203687201d83c7b3dc14b',
     PROJECT_ENTRY: 'aa8d89a911812fa35d77c48ba20d527d41556376614a64a33e5481ed644f3147',
     COVER_ENTRY: '0aac96cba9defdf4110b7b475d5ae7aee772d88232bfa5ebde48621111532406',
     BATCH_ENTRY: '7e85ec5d4305f2808bc38aa0a241f4280dbee64a810ccb993739cffa33a7b707',
@@ -149,6 +166,11 @@ def original_sources(work, with_defaults):
             if (ROOT / path).is_symlink() or not (ROOT / path).is_file():
                 raise ValueError(f'missing regular source file: {path}')
             shutil.copy2(ROOT / path, work / path)
+    for name in ROUTES_ADDITIONS:
+        (work / name).unlink()
+    for name in ROUTES_CRATES:
+        shutil.rmtree(work / name)
+    apply_stage(work, inventory(work), ROUTES, ROUTES_FILES, reverse=True)
     (work / EXACT_ADDITION).unlink()
     prior = apply_stage(work, inventory(work), EXACT, BEFORE_EXACT.keys(), reverse=True)
     for path, expected in BEFORE_EXACT.items():

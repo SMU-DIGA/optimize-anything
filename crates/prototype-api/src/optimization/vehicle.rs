@@ -67,6 +67,15 @@ pub(super) fn solve(p: &VehicleRouting, cancel: &AtomicBool) -> Result<VehicleCe
     prices::propose(p, plan, cancel)
 }
 
+/// Prices for given routes. They are quick to find and to check, and weaker than route prices.
+pub(super) fn priced(
+    p: &VehicleRouting,
+    plan: Vec<Vec<usize>>,
+    cancel: &AtomicBool,
+) -> Result<VehicleCertificate, String> {
+    prices::propose(p, plan, cancel)
+}
+
 pub(super) fn verify(
     p: &VehicleRouting,
     c: &VehicleCertificate,

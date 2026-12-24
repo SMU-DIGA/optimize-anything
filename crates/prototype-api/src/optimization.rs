@@ -6,6 +6,7 @@ mod exclusion;
 mod integer;
 mod integer_bound;
 pub use integer::IntegerBound;
+mod proof;
 mod routing;
 mod tour;
 mod vehicle;
@@ -18,6 +19,7 @@ use solver_core::{Model, Rational, Variable};
 use solver_global::{PolynomialConstraint, PolynomialProblem, Term};
 use solver_quadratic::QpProblem;
 use std::sync::atomic::{AtomicBool, Ordering};
+pub use proof::{FileCheck, FileProof, RouteProof};
 pub use tour::TourCertificate;
 pub use vehicle::{VehicleCertificate, VehicleRouting};
 
@@ -81,6 +83,10 @@ impl Problem {
             }
         }
     }
+    /// Routes and tours that go to the searches with a time limit.
+    pub fn is_routing(&self) -> bool {
+        matches!(self, Self::Extended(ExtendedProblem::Combinatorial(c)) if c.routing())
+    }
     pub fn family(&self) -> &'static str {
         match self {
             Self::Linear(m) if solver_checker::has_discrete(m) => "mixed_integer_linear",
@@ -143,6 +149,7 @@ pub enum Evidence {
     IntegerBound(IntegerBound),
     Tour(TourCertificate),
     VehicleRouting(VehicleCertificate),
+    Routes(RouteProof),
 }
 
 #[derive(Debug, Serialize)]
@@ -181,7 +188,10 @@ fn verify_evidence_details_with_cancel(
         if matches!(b.evidence, Evidence::IntegerBound(_)) {
             return integer::replay(b, cancel);
         }
-        if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
+        if matches!(
+            b.evidence,
+            Evidence::Tour(_) | Evidence::VehicleRouting(_) | Evidence::Routes(_)
+        ) {
             return routing::replay(b, cancel);
         }
     }
@@ -244,6 +254,7 @@ fn verify_evidence_details_with_cancel(
             Evidence::ReducedLinear(_)
             | Evidence::Tour(_)
             | Evidence::VehicleRouting(_)
+            | Evidence::Routes(_)
             | Evidence::IntegerBound(_) => unreachable!(),
         }
     }
@@ -334,6 +345,18 @@ pub fn solve_problem_with_cancellation(
     problem: &Problem,
     cancel: Option<&AtomicBool>,
 ) -> OptimizationResult {
+    solve_problem_within(problem, cancel, ROUTE_SECONDS)
+}
+
+/// Seconds for routes and tours unless the user sets another limit.
+pub const ROUTE_SECONDS: f64 = 10.0;
+
+/// `seconds` limits the search for routes and tours. Other models have limits of their own.
+pub fn solve_problem_within(
+    problem: &Problem,
+    cancel: Option<&AtomicBool>,
+    seconds: f64,
+) -> OptimizationResult {
     if let Err(error) = validate_problem(problem) {
         return unresolved("unsupported", &error);
     }
@@ -360,7 +383,7 @@ pub fn solve_problem_with_cancellation(
         }
         Problem::Extended(ExtendedProblem::Combinatorial(c)) => {
             if c.routing() {
-                return routing::solve(problem, c, cancel);
+                return routing::solve(problem, c, cancel, seconds);
             }
             let reduced = c.reduce().expect("validated reduction");
             let value = crate::solve_model_with_cancellation(&reduced, None, Some(cancel));
@@ -493,7 +516,10 @@ fn verify_evidence_with_cancel(
     if matches!(b.evidence, Evidence::IntegerBound(_)) {
         return integer::replay(b, cancel).map(|v| v.verification);
     }
-    if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
+    if matches!(
+            b.evidence,
+            Evidence::Tour(_) | Evidence::VehicleRouting(_) | Evidence::Routes(_)
+        ) {
         return routing::replay(b, cancel).map(|v| v.verification);
     }
     if b.schema_version != 3 {

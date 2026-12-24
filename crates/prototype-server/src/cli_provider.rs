@@ -29,7 +29,96 @@ pub async fn generate_json(
     schema: &Value,
 ) -> Result<Value, String> {
     let run_dir = create_run_directory()?;
-    run_agent(provider, &run_dir.path, system, user, schema).await
+    let chosen = std::env::var("OA_AGENT_MODEL")
+        .ok()
+        .filter(|m| !m.trim().is_empty());
+    let first = run_agent(
+        provider,
+        &run_dir.path,
+        system,
+        user,
+        schema,
+        chosen.as_deref(),
+    )
+    .await;
+    match first {
+        // The settings of Codex can name a model that the account no longer has. The account's own
+        // default then serves the request, unless the user chose the model for this program.
+        Err(e) if provider == "codex" && chosen.is_none() && unsupported_model(&e) => {
+            let model = codex_default_model(&run_dir.path).await.ok_or(e)?;
+            run_agent(provider, &run_dir.path, system, user, schema, Some(&model)).await
+        }
+        other => other,
+    }
+}
+
+fn unsupported_model(error: &str) -> bool {
+    error.contains("model is not supported") || error.contains("model does not exist")
+}
+
+/// Asks the app server of Codex for the default model of the account.
+async fn codex_default_model(directory: &Path) -> Option<String> {
+    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+    let mut command = Command::new("codex");
+    #[cfg(unix)]
+    command.process_group(0);
+    let mut child = command
+        .args(["app-server", "--stdio"])
+        .current_dir(directory)
+        .env_remove("LLM_API_KEY")
+        .env_remove("OPENAI_BASE_URL")
+        .kill_on_drop(true)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    #[cfg(unix)]
+    let _process_group = child.id().map(AgentProcessGroup);
+    let mut stdin = child.stdin.take()?;
+    let mut lines = BufReader::new(child.stdout.take()?.take(4 << 20)).lines();
+    let ask = async {
+        let client = serde_json::json!({"name": "optimize_anything", "title": "Optimize Anything", "version": env!("CARGO_PKG_VERSION")});
+        for message in [
+            serde_json::json!({"id": 1, "method": "initialize", "params": {"clientInfo": client}}),
+            serde_json::json!({"method": "initialized"}),
+            serde_json::json!({"id": 2, "method": "model/list", "params": {}}),
+        ] {
+            stdin.write_all(format!("{message}\n").as_bytes()).await.ok()?;
+        }
+        stdin.flush().await.ok()?;
+        while let Some(line) = lines.next_line().await.ok()? {
+            let reply: Value = serde_json::from_str(&line).ok()?;
+            if reply["id"] == 2 {
+                return default_model(&reply["result"]);
+            }
+        }
+        None
+    };
+    tokio::time::timeout(Duration::from_secs(20), ask)
+        .await
+        .ok()?
+}
+
+fn default_model(list: &Value) -> Option<String> {
+    let models = list["data"].as_array()?;
+    let model = models.iter().find(|m| m["isDefault"] == true)?;
+    model["model"].as_str().map(str::to_owned)
+}
+
+/// The last error line of a program, short and without control characters.
+fn reason(stderr: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(stderr);
+    let line = text
+        .lines()
+        .rev()
+        .find_map(|l| l.trim().strip_prefix("ERROR:"))?;
+    let line: String = line
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(300)
+        .collect();
+    Some(line.trim().to_owned()).filter(|l| !l.is_empty())
 }
 
 struct RunDirectory {
@@ -96,6 +185,7 @@ async fn run_agent(
     system: &str,
     user: &str,
     schema: &Value,
+    model: Option<&str>,
 ) -> Result<Value, String> {
     let prompt = format!(
         "{system}\n\nYou are producing one declarative JSON candidate for a local prototype. \
@@ -126,7 +216,7 @@ async fn run_agent(
         .env_remove("LLM_API_KEY")
         .env_remove("OPENAI_BASE_URL")
         .stdin(Stdio::piped())
-        .stderr(Stdio::null());
+        .stderr(Stdio::piped());
     if provider == "codex" {
         command
             .args([
@@ -158,16 +248,15 @@ async fn run_agent(
             .arg(serde_json::to_string(schema).map_err(|e| e.to_string())?)
             .stdout(Stdio::piped());
     }
-    if let Ok(model) = std::env::var("OA_AGENT_MODEL") {
-        if !model.trim().is_empty() {
-            command.arg("--model").arg(model);
-        }
+    if let Some(model) = model {
+        command.arg("--model").arg(model);
     }
     let mut child = command.spawn().map_err(|e| format!("Cannot start {provider}: {e}. Install and sign in to the CLI, or configure an OpenAI-compatible provider."))?;
     #[cfg(unix)]
     let _process_group = child.id().map(AgentProcessGroup);
     let mut stdin = child.stdin.take().ok_or("Agent stdin unavailable")?;
     let stdout = child.stdout.take();
+    let mut stderr = child.stderr.take().ok_or("Agent stderr unavailable")?;
     let timeout_seconds = std::env::var("OA_AGENT_TIMEOUT_SECONDS")
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
@@ -194,11 +283,28 @@ async fn run_agent(
             }
             Ok(bytes)
         };
-        let (status, stdout) = tokio::try_join!(
+        // Read to the end, so that a full pipe cannot block the program, and keep the last part.
+        let read_errors = async {
+            let (mut tail, mut part) = (Vec::new(), [0u8; 4096]);
+            loop {
+                let n = stderr.read(&mut part).await.map_err(|e| e.to_string())?;
+                if n == 0 {
+                    return Ok(tail);
+                }
+                tail.extend_from_slice(&part[..n]);
+                let extra = tail.len().saturating_sub(16 * 1024);
+                tail.drain(..extra);
+            }
+        };
+        let (status, stdout, errors) = tokio::try_join!(
             async { child.wait().await.map_err(|e| e.to_string()) },
             read_output,
+            read_errors,
         )?;
         if !status.success() {
+            if let Some(reason) = reason(&errors) {
+                return Err(format!("{provider}: {reason}"));
+            }
             return Err(format!("{provider} exited with {status}. Check CLI login, model access, and local permissions; no candidate was published."));
         }
         let bytes = if provider == "codex" {
@@ -255,6 +361,20 @@ mod tests {
             "target_balance"
         );
         assert!(decode_output("codex", b"```json\n{}\n```").is_err());
+    }
+    #[test]
+    fn a_failed_program_gives_its_reason_and_an_unknown_model_is_recognised() {
+        let log = b"user\nERROR: old\nERROR: The 'x' model is not supported when using Codex with a ChatGPT account.\x1b\n\n";
+        let found = reason(log).unwrap();
+        assert!(found.starts_with("The 'x' model") && !found.contains('\x1b'));
+        assert!(unsupported_model(&found));
+        assert!(!unsupported_model("network unreachable"));
+        assert_eq!(reason(b"no error line"), None);
+        assert_eq!(
+            default_model(&serde_json::json!({"data": [{"model": "a"}, {"model": "b", "isDefault": true}]})).as_deref(),
+            Some("b")
+        );
+        assert_eq!(default_model(&serde_json::json!({"data": []})), None);
     }
     #[test]
     fn claude_wrappers_and_errors_are_distinguished() {

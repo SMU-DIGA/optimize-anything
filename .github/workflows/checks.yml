@@ -28,7 +28,8 @@ jobs:
         run: |
           cargo test --locked --release --manifest-path solver-tracks/Cargo.toml --target-dir target
           cargo build --locked --release --manifest-path solver-tracks/Cargo.toml --target-dir target
-          printf '%s\n' tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox unseen |
+          cargo build --locked --release -p route-checker --example route_check
+          printf '%s\n' tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox unseen route_checker |
             xargs -P 4 -I{} python3 -m unittest tests.tracks.test_{}
       - name: Test terminal and bounded RSI processes
         run: |

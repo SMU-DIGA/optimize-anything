@@ -635,6 +635,7 @@ dependencies = [
 name = "prototype-api"
 version = "0.1.0"
 dependencies = [
+ "route-checker",
  "serde",
  "serde_json",
  "solver-checker",
@@ -642,6 +643,7 @@ dependencies = [
  "solver-global",
  "solver-mip",
  "solver-quadratic",
+ "solver-tracks",
 ]
 
 [[package]]
@@ -807,6 +809,13 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "route-checker"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -1020,6 +1029,13 @@ dependencies = [
  "serde",
  "serde_json",
  "solver-core",
+]
+
+[[package]]
+name = "solver-tracks"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

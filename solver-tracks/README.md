@@ -1,8 +1,8 @@
 # solver-tracks
 
-Published heuristics and bounding methods for the tracks of the final evaluation, next to the external solvers they are compared with. Nothing here is wired into the released CLI.
+Published heuristics and bounding methods for the tracks of the final evaluation, next to the external solvers they are compared with. The CLI uses `tsp` and `cvrp` from here for `oa solve FILE.tsp`, `oa solve FILE.vrp` and route models in JSON. The other tracks are not connected yet.
 
-`oa-tracks TRACK INPUT --time S --seed N --method M` prints one JSON object. The external solvers print the same object from `python -m tools.tracks.baselines.SCENARIO METHOD INPUT --time S --seed N`. **Both are proposals.** `tools/tracks/check/SCENARIO.py` recomputes feasibility, the objective and, where the evidence allows it, a bound from the original input. The checkers share no code with the solvers.
+`oa-tracks TRACK INPUT --time S --seed N --method M` prints one JSON object. The external solvers print the same object from `python -m tools.tracks.baselines.SCENARIO METHOD INPUT --time S --seed N`. **Both are proposals.** `tools/tracks/check/SCENARIO.py` recomputes feasibility, the objective and, where the evidence allows it, a bound from the original input. The checkers share no code with the solvers. The CLI checks routes and tours with `crates/route-checker`, a second implementation of the same rules in Rust. `tests/tracks/test_route_checker.py` compares both on proposals and on damaged copies.
 
 ## Contract of a scenario
 
@@ -125,6 +125,17 @@ At 60 s on 40 random CVRP instances with 100 to 1000 customers (seed 3, on which
 | `mix` against HGS-CVRP in C++ | 28 | 3 | 9 | −0.35 % |
 
 Our `hgs` makes 1.5 times as many generations. This is not due to compiler options: with link-time optimisation and `-march=native` the C++ program was as fast as before on 8 of the instances. We think that it is due to the code: integers in flat arrays and no route durations, against linked records of floating-point numbers that also carry durations. That could be written in C++ as well, so it is no evidence for the language itself.
+
+At 300 s on the same instances no difference between two methods is significant (sign test):
+
+| Comparison | Better | Same | Worse | Mean difference in cost | p |
+|---|---|---|---|---|---|
+| our `hgs` against HGS-CVRP in C++ | 20 | 5 | 15 | −0.03 % | 0.50 |
+| `sisr` against HGS-CVRP in C++ | 19 | 2 | 19 | −0.03 % | 1.00 |
+| `mix` against HGS-CVRP in C++ | 22 | 5 | 13 | −0.09 % | 0.18 |
+| `mix` against HGS-CVRP in C++, more than 400 customers | 16 | 0 | 8 | −0.18 % | 0.15 |
+
+So the lead at 60 s is a lead in speed. With five times the time the C++ program catches up, although our `hgs` still makes 1.3 times as many generations.
 
 `records` looks for plans below the published costs and keeps them as `.sol` files. Such a plan can be checked by anyone, but a search on public inputs is not a comparison of solvers.
 

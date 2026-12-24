@@ -4,6 +4,7 @@ mod metrics;
 mod mps;
 mod presentation;
 mod resources;
+mod routes;
 mod session;
 mod terminal;
 mod visual;
@@ -31,7 +32,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
   optimize-anything solve MODEL.mps [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
-  optimize-anything verify CERT.json --model MODEL.mps [--json]
+  optimize-anything solve ROUTES.vrp|TOUR.tsp [--time-limit SECONDS] [--json] [--output CERT.json]
+  optimize-anything verify CERT.json --model MODEL.mps|ROUTES.vrp|TOUR.tsp [--json]
   optimize-anything verify CERT.json [--json]
   optimize-anything --no-color               禁用颜色
   optimize-anything --inline                 使用滚动对话模式
@@ -40,6 +42,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
 符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
 MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
+路线文件采用 CVRPLIB（CVRP）和 TSPLIB（TSP）格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
+JSON 路线模型默认最多搜索 10 秒，也可用 --time-limit 调整。证明最优后会提前结束。
 
 不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
 交互终端按 F8 或输入 /voice 录音，停止后由 Codex 转写，核对文字后再提交。
@@ -413,8 +417,8 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
                 limit = Some(
                     args.get(index)
                         .and_then(|s| s.parse::<u32>().ok())
-                        .filter(|s| (10..=600).contains(s))
-                        .ok_or("--time-limit 需要 10 到 600 之间的整数秒数。")?,
+                        .filter(|s| (1..=3600).contains(s))
+                        .ok_or("--time-limit 需要 1 到 3600 之间的整数秒数。")?,
                 );
             }
             "--output" if operation == "solve" && output.is_none() => {
@@ -433,13 +437,25 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         if hybrid || trace || joint || tree.is_some() {
             return Err("复验时不接受搜索选项。".into());
         }
+        if let Some(track) = routes::track(model) {
+            return routes::verify(track, model, path, json);
+        }
         return mps::run(model, Some(path), None, json, mps::Options::default());
+    }
+    if let Some(track) = routes::track(path).filter(|_| operation == "solve") {
+        if hybrid || trace || joint || tree.is_some() {
+            return Err("路线文件只接受 --time-limit、--json 和 --output。".into());
+        }
+        return routes::solve(track, path, output.as_deref(), json, limit, terminal);
     }
     if operation == "solve"
         && path
             .extension()
             .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
     {
+        if limit.is_some_and(|s| !(10..=600).contains(&s)) {
+            return Err("MPS 求解的 --time-limit 需要 10 到 600 之间的整数秒数。".into());
+        }
         return mps::run(
             path,
             None,
@@ -455,9 +471,9 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             },
         );
     }
-    if hybrid || trace || joint || tree.is_some() || limit.is_some() {
+    if hybrid || trace || joint || tree.is_some() {
         return Err(
-            "--hybrid、--joint、--adaptive、--tree、--no-tree、--time-limit 和 --rsi-trace 仅适用于 MPS 求解。"
+            "--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
                 .into(),
         );
     }
@@ -482,8 +498,15 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             }
         }
         prototype_api::optimization::validate_problem(&model)?;
+        if limit.is_some() && !model.is_routing() {
+            return Err("--time-limit 适用于 MPS、路线文件和 JSON 路线模型。".into());
+        }
         let progress = (!json).then(|| terminal.progress("正在求解并独立核验证书"));
-        let result = prototype_api::optimization::solve_problem(&model);
+        let result = prototype_api::optimization::solve_problem_within(
+            &model,
+            None,
+            limit.map_or(prototype_api::optimization::ROUTE_SECONDS, f64::from),
+        );
         drop(progress);
         if json {
             print_json(&result)?;

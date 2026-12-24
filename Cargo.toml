@@ -9,8 +9,10 @@ members = [
   "crates/prototype-api",
   "crates/prototype-server",
   "crates/optimize-cli",
+  "crates/route-checker",
 ]
 default-members = ["crates/optimize-cli"]
+exclude = ["solver-tracks"]
 resolver = "2"
 
 [workspace.package]
@@ -26,3 +28,14 @@ serde_json = "1.0.154"
 lto = true
 codegen-units = 1
 strip = true
+
+# The routing searches count on optimised code, also in a development build.
+[profile.dev.package.solver-tracks]
+opt-level = 3
+
+[profile.dev.package.route-checker]
+opt-level = 3
+
+# A checker must stop at an overflow and not go on with a wrong number.
+[profile.release.package.route-checker]
+overflow-checks = true

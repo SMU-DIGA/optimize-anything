@@ -176,7 +176,7 @@ A recognized `OA_AGENT` takes precedence over the HTTP settings. The adapter req
 
 | Optional variable | Effect |
 | --- | --- |
-| `OA_AGENT_MODEL` | Override the CLI’s default model. |
+| `OA_AGENT_MODEL` | Override the CLI’s default model. If the model in the Codex settings is not available to the account, the account’s default is used. |
 | `OA_AGENT_TIMEOUT_SECONDS` | Timeout per CLI request, 180 seconds by default, clamped to 5–600. |
 | `OA_AGENT_RUNS_DIR` | Parent of temporary request directories, normally the system temporary directory. |
 | `OA_KEEP_AGENT_RUNS=1` | Keep request and response files for debugging. These may include sensitive input. Normally they are removed after the call. |
@@ -204,6 +204,24 @@ Dictation requires an interactive terminal, a microphone and the Codex CLI signe
 4. **Esc** or **Ctrl-C** cancels recording or transcription. Canceling after transmission cannot retract audio already sent. The app cleans up the temporary WAV after completion, cancellation or failure. A saved session retains the submitted text.
 
 For a custom recorder, set `OA_VOICE_RECORDER` to the absolute path of a trusted executable. It is called without arguments and must stream raw 16 kHz mono signed 16-bit little-endian PCM to stdout.
+
+To use another transcriber, for example an offline model, set `OA_VOICE_TRANSCRIBER` to the absolute path of a trusted executable. It receives the path of a WAV file as its only argument, prints the transcript as UTF-8 text and must exit successfully within 90 seconds. The recording is then not sent to Codex, and no ChatGPT login is needed.
+
+When you dictate a routing problem, say how much a vehicle holds, what each customer needs, all pairwise distances, whether they are the same in both directions, and whether vehicles return to the depot. For example:
+
+> Each van holds ten parcels. I can use any number of vans, and all start at the depot and return to it. Anna needs four parcels and Ben needs five. The depot is seven kilometers from Anna and nine from Ben. Anna to Ben is three. Distances are the same in both directions. Minimize the total distance.
+
+## Solve route files
+
+`oa solve` reads `.vrp` files in the CVRPLIB format (equal vehicles, EUC_2D distances) and `.tsp` files in the TSPLIB format.
+
+```sh
+oa solve examples/depot.vrp --time-limit 30 --output depot.cert.json
+oa verify depot.cert.json --model examples/depot.vrp
+oa solve examples/cities.tsp
+```
+
+The result gives the length of the plan and a bound that no plan can beat. If both are equal, the plan is proved optimal and the search stops early. Otherwise you see how much could still be saved at most. The checker is a separate implementation without solver code and recomputes everything from the original file. The limit is 30 seconds by default and can be 1 to 3600 seconds. Checking takes a little extra time. Bounds cover CVRP files with up to 1500 customers and TSP files with up to 2500 cities. For larger files only the plan is checked. Time windows, pickups with deliveries, a limit on the number of vehicles and asymmetric distances are not supported yet and give an error.
 
 ## Write a model
 

@@ -1,13 +1,41 @@
 //! Route evidence is always replayed against the input matrix. No cost,
 //! bound, gap or optimality flag supplied by a search is accepted on trust.
 use super::{
-    finish, report, tour, unresolved, vehicle, AdvancedBundle, CombinatorialProblem as Model,
+    finish, proof, report, tour, unresolved, vehicle, AdvancedBundle, CombinatorialProblem as Model,
     Evidence, ExtendedProblem, OptimizationResult, Problem, VerifiedDetails,
 };
 use serde_json::json;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-pub(super) fn solve(problem: &Problem, model: &Model, cancel: &AtomicBool) -> OptimizationResult {
+pub(super) fn solve(
+    problem: &Problem,
+    model: &Model,
+    cancel: &AtomicBool,
+    seconds: f64,
+) -> OptimizationResult {
+    // The current searches come first. Their proposal counts once the checker accepts it.
+    let found = match model {
+        Model::TravelingSalesperson {
+            name,
+            cities,
+            distances,
+        } => tour::matrix(name, cities, distances).and_then(|d| proof::tour(&d, cancel, seconds)),
+        Model::VehicleRouting(p) => {
+            vehicle::validate(p).and_then(|()| proof::vehicles(p, cancel, seconds))
+        }
+        _ => Err("路线模型类型不匹配".into()),
+    };
+    if let Ok((algorithm, evidence)) = found {
+        return finish(
+            problem,
+            json!({ "algorithm": algorithm }),
+            Some(evidence),
+            cancel,
+        );
+    }
+    if cancel.load(Ordering::Relaxed) {
+        return unresolved("cancelled", "求解已取消");
+    }
     let (algorithm, proof) = match model {
         Model::TravelingSalesperson {
             name,
@@ -30,6 +58,22 @@ pub(super) fn solve(problem: &Problem, model: &Model, cancel: &AtomicBool) -> Op
         Err(reason) if cancel.load(Ordering::Relaxed) => unresolved("cancelled", &reason),
         Err(reason) => unresolved("unknown", &reason),
     }
+}
+
+/// The next stop of every customer, and the routes with the depot at both ends.
+fn stops(p: &vehicle::VehicleRouting, plan: &[Vec<usize>]) -> (Vec<usize>, Vec<Vec<usize>>) {
+    let mut solution = vec![0; p.demands.len() - 1];
+    let mut routes = Vec::new();
+    for route in plan {
+        for pair in route.windows(2) {
+            solution[pair[0] - 1] = pair[1];
+        }
+        let mut stops = vec![0];
+        stops.extend_from_slice(route);
+        stops.push(0);
+        routes.push(stops);
+    }
+    (solution, routes)
 }
 
 struct RouteDetails {
@@ -66,17 +110,40 @@ fn check(model: &Model, evidence: &Evidence, cancel: &AtomicBool) -> Result<Rout
         (Model::VehicleRouting(p), Evidence::VehicleRouting(c)) => {
             vehicle::validate(p)?;
             let (cost, lower) = vehicle::verify(p, c, cancel)?;
-            let mut solution = vec![0; p.demands.len() - 1];
-            let mut routes = Vec::new();
-            for route in &c.routes {
-                for pair in route.windows(2) {
-                    solution[pair[0] - 1] = pair[1];
-                }
-                let mut stops = vec![0];
-                stops.extend_from_slice(route);
-                stops.push(0);
-                routes.push(stops);
-            }
+            let (solution, routes) = stops(p, &c.routes);
+            Ok(RouteDetails {
+                cost,
+                lower,
+                solution,
+                routes,
+            })
+        }
+        (
+            Model::TravelingSalesperson {
+                name,
+                cities,
+                distances,
+            },
+            Evidence::Routes(c),
+        ) => {
+            let d = tour::matrix(name, cities, distances)?;
+            let (cost, lower) = proof::check_tour(&d, c)?;
+            let mut path = c.routes[0].clone();
+            let start = path.iter().position(|&i| i == 0).ok_or("缺少起点")?;
+            path.rotate_left(start);
+            let solution = path.clone();
+            path.push(0);
+            Ok(RouteDetails {
+                cost,
+                lower,
+                solution,
+                routes: vec![path],
+            })
+        }
+        (Model::VehicleRouting(p), Evidence::Routes(c)) => {
+            vehicle::validate(p)?;
+            let (cost, lower) = proof::check_vehicles(p, c)?;
+            let (solution, routes) = stops(p, &c.routes);
             Ok(RouteDetails {
                 cost,
                 lower,

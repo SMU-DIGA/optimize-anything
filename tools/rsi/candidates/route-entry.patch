@@ -1,0 +1,570 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..3eed0a0e01a64929df041fab8d57c707638e5e2c 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -635,6 +635,7 @@ dependencies = [
+ name = "prototype-api"
+ version = "0.1.0"
+ dependencies = [
++ "route-checker",
+  "serde",
+  "serde_json",
+  "solver-checker",
+@@ -642,6 +643,7 @@ dependencies = [
+  "solver-global",
+  "solver-mip",
+  "solver-quadratic",
++ "solver-tracks",
+ ]
+ 
+ [[package]]
+@@ -809,6 +811,13 @@ dependencies = [
+  "windows-sys 0.52.0",
+ ]
+ 
++[[package]]
++name = "route-checker"
++version = "0.1.0"
++dependencies = [
++ "serde_json",
++]
++
+ [[package]]
+ name = "rustc-hash"
+ version = "2.1.3"
+@@ -1022,6 +1031,13 @@ dependencies = [
+  "solver-core",
+ ]
+ 
++[[package]]
++name = "solver-tracks"
++version = "0.1.0"
++dependencies = [
++ "serde_json",
++]
++
+ [[package]]
+ name = "stable_deref_trait"
+ version = "1.2.1"
+diff --git a/Cargo.toml b/Cargo.toml
+index 3b3f48cc137d5046420289b2e08555276f83434a..9014ac04f4e9e18d4d05befed156905ede66c3e9 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -9,8 +9,10 @@ members = [
+   "crates/prototype-api",
+   "crates/prototype-server",
+   "crates/optimize-cli",
++  "crates/route-checker",
+ ]
+ default-members = ["crates/optimize-cli"]
++exclude = ["solver-tracks"]
+ resolver = "2"
+ 
+ [workspace.package]
+@@ -26,3 +28,14 @@ serde_json = "1.0.154"
+ lto = true
+ codegen-units = 1
+ strip = true
++
++# The routing searches count on optimised code, also in a development build.
++[profile.dev.package.solver-tracks]
++opt-level = 3
++
++[profile.dev.package.route-checker]
++opt-level = 3
++
++# A checker must stop at an overflow and not go on with a wrong number.
++[profile.release.package.route-checker]
++overflow-checks = true
+diff --git a/crates/optimize-cli/src/lib.rs b/crates/optimize-cli/src/lib.rs
+index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..801901e881f341764106dbcb842b281a0fb89d17 100644
+--- a/crates/optimize-cli/src/lib.rs
++++ b/crates/optimize-cli/src/lib.rs
+@@ -4,6 +4,7 @@ mod metrics;
+ mod mps;
+ mod presentation;
+ mod resources;
++mod routes;
+ mod session;
+ mod terminal;
+ mod visual;
+@@ -31,7 +32,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
+   optimize-anything --load PATH              恢复会话或导入模型
+   optimize-anything solve MODEL.json [--json] [--output CERT.json]
+   optimize-anything solve MODEL.mps [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
+-  optimize-anything verify CERT.json --model MODEL.mps [--json]
++  optimize-anything solve ROUTES.vrp|TOUR.tsp [--time-limit SECONDS] [--json] [--output CERT.json]
++  optimize-anything verify CERT.json --model MODEL.mps|ROUTES.vrp|TOUR.tsp [--json]
+   optimize-anything verify CERT.json [--json]
+   optimize-anything --no-color               禁用颜色
+   optimize-anything --inline                 使用滚动对话模式
+@@ -40,6 +42,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
+ 符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
+ MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
+ MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
++路线文件采用 CVRPLIB（CVRP）和 TSPLIB（TSP）格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
++JSON 路线模型默认最多搜索 10 秒，也可用 --time-limit 调整。证明最优后会提前结束。
+ 
+ 不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
+ 交互终端按 F8 或输入 /voice 录音，停止后由 Codex 转写，核对文字后再提交。
+@@ -413,8 +417,8 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+                 limit = Some(
+                     args.get(index)
+                         .and_then(|s| s.parse::<u32>().ok())
+-                        .filter(|s| (10..=600).contains(s))
+-                        .ok_or("--time-limit 需要 10 到 600 之间的整数秒数。")?,
++                        .filter(|s| (1..=3600).contains(s))
++                        .ok_or("--time-limit 需要 1 到 3600 之间的整数秒数。")?,
+                 );
+             }
+             "--output" if operation == "solve" && output.is_none() => {
+@@ -433,13 +437,25 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+         if hybrid || trace || joint || tree.is_some() {
+             return Err("复验时不接受搜索选项。".into());
+         }
++        if let Some(track) = routes::track(model) {
++            return routes::verify(track, model, path, json);
++        }
+         return mps::run(model, Some(path), None, json, mps::Options::default());
+     }
++    if let Some(track) = routes::track(path).filter(|_| operation == "solve") {
++        if hybrid || trace || joint || tree.is_some() {
++            return Err("路线文件只接受 --time-limit、--json 和 --output。".into());
++        }
++        return routes::solve(track, path, output.as_deref(), json, limit, terminal);
++    }
+     if operation == "solve"
+         && path
+             .extension()
+             .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
+     {
++        if limit.is_some_and(|s| !(10..=600).contains(&s)) {
++            return Err("MPS 求解的 --time-limit 需要 10 到 600 之间的整数秒数。".into());
++        }
+         return mps::run(
+             path,
+             None,
+@@ -455,9 +471,9 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+             },
+         );
+     }
+-    if hybrid || trace || joint || tree.is_some() || limit.is_some() {
++    if hybrid || trace || joint || tree.is_some() {
+         return Err(
+-            "--hybrid、--joint、--adaptive、--tree、--no-tree、--time-limit 和 --rsi-trace 仅适用于 MPS 求解。"
++            "--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
+                 .into(),
+         );
+     }
+@@ -482,8 +498,15 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+             }
+         }
+         prototype_api::optimization::validate_problem(&model)?;
++        if limit.is_some() && !model.is_routing() {
++            return Err("--time-limit 适用于 MPS、路线文件和 JSON 路线模型。".into());
++        }
+         let progress = (!json).then(|| terminal.progress("正在求解并独立核验证书"));
+-        let result = prototype_api::optimization::solve_problem(&model);
++        let result = prototype_api::optimization::solve_problem_within(
++            &model,
++            None,
++            limit.map_or(prototype_api::optimization::ROUTE_SECONDS, f64::from),
++        );
+         drop(progress);
+         if json {
+             print_json(&result)?;
+diff --git a/crates/optimize-cli/src/voice.rs b/crates/optimize-cli/src/voice.rs
+index c41d11b16ed13d8d34b458d1d42248a2ed890379..8c9bb5c90af4b25d14ffecf8d76b7fbf3fd0f0c9 100644
+--- a/crates/optimize-cli/src/voice.rs
++++ b/crates/optimize-cli/src/voice.rs
+@@ -63,6 +63,11 @@ impl Dictation {
+             return Err("录音过长，请分段口述。".into());
+         }
+         self.phase.set(Phase::Transcribing);
++        if let Some(program) = std::env::var_os("OA_VOICE_TRANSCRIBER") {
++            return timeout(Duration::from_secs(90), own(Path::new(&program), &path))
++                .await
++                .map_err(|_| "转写程序超时，请缩短录音或检查 OA_VOICE_TRANSCRIBER。")?;
++        }
+         timeout(Duration::from_secs(90), codex::transcribe(&path))
+             .await
+             .map_err(|_| "Codex 转写超时，请检查网络或缩短录音。")?
+@@ -142,6 +147,48 @@ impl Dictation {
+     }
+ }
+ 
++/// A program of the user's choice, for example an offline one. It gets the path of the WAV file as
++/// its only argument and prints the transcript as UTF-8 text.
++async fn own(program: &Path, wav: &Path) -> Result<String, String> {
++    const TEXT_LIMIT: u64 = 64 * 1024;
++    if !program.is_absolute() {
++        return Err("OA_VOICE_TRANSCRIBER 需要指向转写程序的绝对路径。".into());
++    }
++    let mut child = Command::new(program)
++        .arg(wav)
++        .process_group(0)
++        .kill_on_drop(true)
++        .stdin(Stdio::null())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::null())
++        .spawn()
++        .map_err(|_| "无法启动转写程序，请检查 OA_VOICE_TRANSCRIBER。")?;
++    let _group = child.id().map(ProcessGroup);
++    let mut bytes = Vec::new();
++    let output = child.stdout.take().ok_or("未打开转写结果。")?;
++    output
++        .take(TEXT_LIMIT + 1)
++        .read_to_end(&mut bytes)
++        .await
++        .map_err(|_| "无法读取转写结果。")?;
++    if bytes.len() as u64 > TEXT_LIMIT {
++        return Err("转写结果过长。".into());
++    }
++    let status = child.wait().await.map_err(|_| "转写程序异常退出。")?;
++    if !status.success() {
++        return Err("转写程序未能完成转写。".into());
++    }
++    let text = String::from_utf8(bytes).map_err(|_| "转写结果不是 UTF-8 文本。")?;
++    let text = text.trim();
++    if text.is_empty() {
++        return Err("没有听清录音，请再说一次。".into());
++    }
++    if text.chars().any(|c| c.is_control() && !c.is_whitespace()) {
++        return Err("转写结果含有控制字符。".into());
++    }
++    Ok(text.to_owned())
++}
++
+ fn wave(samples: &[u8]) -> Vec<u8> {
+     let len = samples.len() as u32;
+     let mut wav = Vec::with_capacity(44 + samples.len());
+@@ -188,3 +235,28 @@ impl Drop for ProcessGroup {
+         }
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::os::unix::fs::PermissionsExt;
++
++    #[tokio::test]
++    async fn own_transcriber_gets_the_file_and_failures_are_reported() {
++        let dir = Scratch::new().unwrap();
++        let program = |name: &str, body: &str| {
++            let path = dir.0.join(name);
++            fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
++            fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
++            path
++        };
++        let wav = dir.0.join("clip.wav");
++        fs::write(&wav, "四个客户").unwrap();
++        let good = program("good", "cat \"$1\"; echo");
++        assert_eq!(own(&good, &wav).await.unwrap(), "四个客户");
++        for body in ["exit 3", "echo text; exit 1", "echo", "printf 'a\\033[2J'"] {
++            assert!(own(&program("bad", body), &wav).await.is_err(), "{body}");
++        }
++        assert!(own(Path::new("relative"), &wav).await.is_err());
++    }
++}
+diff --git a/crates/prototype-api/Cargo.toml b/crates/prototype-api/Cargo.toml
+index 2a327614b3a11542fa2d58ff339502ad1459d259..0bd07265ce5fcf9d277974a42e4d80e08dcec031 100644
+--- a/crates/prototype-api/Cargo.toml
++++ b/crates/prototype-api/Cargo.toml
+@@ -9,5 +9,7 @@ solver-checker = { path = "../solver-checker" }
+ solver-mip = { path = "../solver-mip" }
+ solver-quadratic = { path = "../solver-quadratic" }
+ solver-global = { path = "../solver-global" }
++route-checker = { path = "../route-checker" }
++solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp"] }
+ serde = { version = "1", features = ["derive"] }
+ serde_json = "1"
+diff --git a/crates/prototype-api/src/optimization.rs b/crates/prototype-api/src/optimization.rs
+index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..178215b4c83a2348295e4cc06deef6fe414542b4 100644
+--- a/crates/prototype-api/src/optimization.rs
++++ b/crates/prototype-api/src/optimization.rs
+@@ -6,6 +6,7 @@ mod exclusion;
+ mod integer;
+ mod integer_bound;
+ pub use integer::IntegerBound;
++mod proof;
+ mod routing;
+ mod tour;
+ mod vehicle;
+@@ -18,6 +19,7 @@ use solver_core::{Model, Rational, Variable};
+ use solver_global::{PolynomialConstraint, PolynomialProblem, Term};
+ use solver_quadratic::QpProblem;
+ use std::sync::atomic::{AtomicBool, Ordering};
++pub use proof::{FileCheck, FileProof, RouteProof};
+ pub use tour::TourCertificate;
+ pub use vehicle::{VehicleCertificate, VehicleRouting};
+ 
+@@ -81,6 +83,10 @@ impl Problem {
+             }
+         }
+     }
++    /// Routes and tours that go to the searches with a time limit.
++    pub fn is_routing(&self) -> bool {
++        matches!(self, Self::Extended(ExtendedProblem::Combinatorial(c)) if c.routing())
++    }
+     pub fn family(&self) -> &'static str {
+         match self {
+             Self::Linear(m) if solver_checker::has_discrete(m) => "mixed_integer_linear",
+@@ -143,6 +149,7 @@ pub enum Evidence {
+     IntegerBound(IntegerBound),
+     Tour(TourCertificate),
+     VehicleRouting(VehicleCertificate),
++    Routes(RouteProof),
+ }
+ 
+ #[derive(Debug, Serialize)]
+@@ -181,7 +188,10 @@ fn verify_evidence_details_with_cancel(
+         if matches!(b.evidence, Evidence::IntegerBound(_)) {
+             return integer::replay(b, cancel);
+         }
+-        if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
++        if matches!(
++            b.evidence,
++            Evidence::Tour(_) | Evidence::VehicleRouting(_) | Evidence::Routes(_)
++        ) {
+             return routing::replay(b, cancel);
+         }
+     }
+@@ -244,6 +254,7 @@ fn verify_evidence_details_with_cancel(
+             Evidence::ReducedLinear(_)
+             | Evidence::Tour(_)
+             | Evidence::VehicleRouting(_)
++            | Evidence::Routes(_)
+             | Evidence::IntegerBound(_) => unreachable!(),
+         }
+     }
+@@ -333,6 +344,18 @@ pub fn solve_problem(problem: &Problem) -> OptimizationResult {
+ pub fn solve_problem_with_cancellation(
+     problem: &Problem,
+     cancel: Option<&AtomicBool>,
++) -> OptimizationResult {
++    solve_problem_within(problem, cancel, ROUTE_SECONDS)
++}
++
++/// Seconds for routes and tours unless the user sets another limit.
++pub const ROUTE_SECONDS: f64 = 10.0;
++
++/// `seconds` limits the search for routes and tours. Other models have limits of their own.
++pub fn solve_problem_within(
++    problem: &Problem,
++    cancel: Option<&AtomicBool>,
++    seconds: f64,
+ ) -> OptimizationResult {
+     if let Err(error) = validate_problem(problem) {
+         return unresolved("unsupported", &error);
+@@ -360,7 +383,7 @@ pub fn solve_problem_with_cancellation(
+         }
+         Problem::Extended(ExtendedProblem::Combinatorial(c)) => {
+             if c.routing() {
+-                return routing::solve(problem, c, cancel);
++                return routing::solve(problem, c, cancel, seconds);
+             }
+             let reduced = c.reduce().expect("validated reduction");
+             let value = crate::solve_model_with_cancellation(&reduced, None, Some(cancel));
+@@ -493,7 +516,10 @@ fn verify_evidence_with_cancel(
+     if matches!(b.evidence, Evidence::IntegerBound(_)) {
+         return integer::replay(b, cancel).map(|v| v.verification);
+     }
+-    if matches!(b.evidence, Evidence::Tour(_) | Evidence::VehicleRouting(_)) {
++    if matches!(
++            b.evidence,
++            Evidence::Tour(_) | Evidence::VehicleRouting(_) | Evidence::Routes(_)
++        ) {
+         return routing::replay(b, cancel).map(|v| v.verification);
+     }
+     if b.schema_version != 3 {
+diff --git a/crates/prototype-server/src/cli_provider.rs b/crates/prototype-server/src/cli_provider.rs
+index 3c992b8e13a63f0ff6b8afc6edd28f9632d2a55d..e1992814ced347f25f4f54e7ff4c531ef752fe97 100644
+--- a/crates/prototype-server/src/cli_provider.rs
++++ b/crates/prototype-server/src/cli_provider.rs
+@@ -29,7 +29,96 @@ pub async fn generate_json(
+     schema: &Value,
+ ) -> Result<Value, String> {
+     let run_dir = create_run_directory()?;
+-    run_agent(provider, &run_dir.path, system, user, schema).await
++    let chosen = std::env::var("OA_AGENT_MODEL")
++        .ok()
++        .filter(|m| !m.trim().is_empty());
++    let first = run_agent(
++        provider,
++        &run_dir.path,
++        system,
++        user,
++        schema,
++        chosen.as_deref(),
++    )
++    .await;
++    match first {
++        // The settings of Codex can name a model that the account no longer has. The account's own
++        // default then serves the request, unless the user chose the model for this program.
++        Err(e) if provider == "codex" && chosen.is_none() && unsupported_model(&e) => {
++            let model = codex_default_model(&run_dir.path).await.ok_or(e)?;
++            run_agent(provider, &run_dir.path, system, user, schema, Some(&model)).await
++        }
++        other => other,
++    }
++}
++
++fn unsupported_model(error: &str) -> bool {
++    error.contains("model is not supported") || error.contains("model does not exist")
++}
++
++/// Asks the app server of Codex for the default model of the account.
++async fn codex_default_model(directory: &Path) -> Option<String> {
++    use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
++    let mut command = Command::new("codex");
++    #[cfg(unix)]
++    command.process_group(0);
++    let mut child = command
++        .args(["app-server", "--stdio"])
++        .current_dir(directory)
++        .env_remove("LLM_API_KEY")
++        .env_remove("OPENAI_BASE_URL")
++        .kill_on_drop(true)
++        .stdin(Stdio::piped())
++        .stdout(Stdio::piped())
++        .stderr(Stdio::null())
++        .spawn()
++        .ok()?;
++    #[cfg(unix)]
++    let _process_group = child.id().map(AgentProcessGroup);
++    let mut stdin = child.stdin.take()?;
++    let mut lines = BufReader::new(child.stdout.take()?.take(4 << 20)).lines();
++    let ask = async {
++        let client = serde_json::json!({"name": "optimize_anything", "title": "Optimize Anything", "version": env!("CARGO_PKG_VERSION")});
++        for message in [
++            serde_json::json!({"id": 1, "method": "initialize", "params": {"clientInfo": client}}),
++            serde_json::json!({"method": "initialized"}),
++            serde_json::json!({"id": 2, "method": "model/list", "params": {}}),
++        ] {
++            stdin.write_all(format!("{message}\n").as_bytes()).await.ok()?;
++        }
++        stdin.flush().await.ok()?;
++        while let Some(line) = lines.next_line().await.ok()? {
++            let reply: Value = serde_json::from_str(&line).ok()?;
++            if reply["id"] == 2 {
++                return default_model(&reply["result"]);
++            }
++        }
++        None
++    };
++    tokio::time::timeout(Duration::from_secs(20), ask)
++        .await
++        .ok()?
++}
++
++fn default_model(list: &Value) -> Option<String> {
++    let models = list["data"].as_array()?;
++    let model = models.iter().find(|m| m["isDefault"] == true)?;
++    model["model"].as_str().map(str::to_owned)
++}
++
++/// The last error line of a program, short and without control characters.
++fn reason(stderr: &[u8]) -> Option<String> {
++    let text = String::from_utf8_lossy(stderr);
++    let line = text
++        .lines()
++        .rev()
++        .find_map(|l| l.trim().strip_prefix("ERROR:"))?;
++    let line: String = line
++        .chars()
++        .filter(|c| !c.is_control())
++        .take(300)
++        .collect();
++    Some(line.trim().to_owned()).filter(|l| !l.is_empty())
+ }
+ 
+ struct RunDirectory {
+@@ -96,6 +185,7 @@ async fn run_agent(
+     system: &str,
+     user: &str,
+     schema: &Value,
++    model: Option<&str>,
+ ) -> Result<Value, String> {
+     let prompt = format!(
+         "{system}\n\nYou are producing one declarative JSON candidate for a local prototype. \
+@@ -126,7 +216,7 @@ async fn run_agent(
+         .env_remove("LLM_API_KEY")
+         .env_remove("OPENAI_BASE_URL")
+         .stdin(Stdio::piped())
+-        .stderr(Stdio::null());
++        .stderr(Stdio::piped());
+     if provider == "codex" {
+         command
+             .args([
+@@ -158,16 +248,15 @@ async fn run_agent(
+             .arg(serde_json::to_string(schema).map_err(|e| e.to_string())?)
+             .stdout(Stdio::piped());
+     }
+-    if let Ok(model) = std::env::var("OA_AGENT_MODEL") {
+-        if !model.trim().is_empty() {
+-            command.arg("--model").arg(model);
+-        }
++    if let Some(model) = model {
++        command.arg("--model").arg(model);
+     }
+     let mut child = command.spawn().map_err(|e| format!("Cannot start {provider}: {e}. Install and sign in to the CLI, or configure an OpenAI-compatible provider."))?;
+     #[cfg(unix)]
+     let _process_group = child.id().map(AgentProcessGroup);
+     let mut stdin = child.stdin.take().ok_or("Agent stdin unavailable")?;
+     let stdout = child.stdout.take();
++    let mut stderr = child.stderr.take().ok_or("Agent stderr unavailable")?;
+     let timeout_seconds = std::env::var("OA_AGENT_TIMEOUT_SECONDS")
+         .ok()
+         .and_then(|s| s.parse::<u64>().ok())
+@@ -194,11 +283,28 @@ async fn run_agent(
+             }
+             Ok(bytes)
+         };
+-        let (status, stdout) = tokio::try_join!(
++        // Read to the end, so that a full pipe cannot block the program, and keep the last part.
++        let read_errors = async {
++            let (mut tail, mut part) = (Vec::new(), [0u8; 4096]);
++            loop {
++                let n = stderr.read(&mut part).await.map_err(|e| e.to_string())?;
++                if n == 0 {
++                    return Ok(tail);
++                }
++                tail.extend_from_slice(&part[..n]);
++                let extra = tail.len().saturating_sub(16 * 1024);
++                tail.drain(..extra);
++            }
++        };
++        let (status, stdout, errors) = tokio::try_join!(
+             async { child.wait().await.map_err(|e| e.to_string()) },
+             read_output,
++            read_errors,
+         )?;
+         if !status.success() {
++            if let Some(reason) = reason(&errors) {
++                return Err(format!("{provider}: {reason}"));
++            }
+             return Err(format!("{provider} exited with {status}. Check CLI login, model access, and local permissions; no candidate was published."));
+         }
+         let bytes = if provider == "codex" {
+@@ -257,6 +363,20 @@ mod tests {
+         assert!(decode_output("codex", b"```json\n{}\n```").is_err());
+     }
+     #[test]
++    fn a_failed_program_gives_its_reason_and_an_unknown_model_is_recognised() {
++        let log = b"user\nERROR: old\nERROR: The 'x' model is not supported when using Codex with a ChatGPT account.\x1b\n\n";
++        let found = reason(log).unwrap();
++        assert!(found.starts_with("The 'x' model") && !found.contains('\x1b'));
++        assert!(unsupported_model(&found));
++        assert!(!unsupported_model("network unreachable"));
++        assert_eq!(reason(b"no error line"), None);
++        assert_eq!(
++            default_model(&serde_json::json!({"data": [{"model": "a"}, {"model": "b", "isDefault": true}]})).as_deref(),
++            Some("b")
++        );
++        assert_eq!(default_model(&serde_json::json!({"data": []})), None);
++    }
++    #[test]
+     fn claude_wrappers_and_errors_are_distinguished() {
+         assert_eq!(
+             decode_output("claude", br#"{"structured_output":{"a":1}}"#).unwrap()["a"],
