@@ -10,6 +10,6 @@ solver-mip = { path = "../solver-mip" }
 solver-quadratic = { path = "../solver-quadratic" }
 solver-global = { path = "../solver-global" }
 route-checker = { path = "../route-checker" }
-solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp"] }
+solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp", "vrp", "pdptw"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

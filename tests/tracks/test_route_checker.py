@@ -11,7 +11,8 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.tracks.check import cvrp, tsp
+from tools.tracks import routing_random
+from tools.tracks.check import cvrp, pdptw, tsp, vrp
 from tools.tracks.cvrp_random import generate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -74,6 +75,34 @@ class Agreement(unittest.TestCase):
             with self.subTest(seed=seed):
                 raw, _ = generate(12 + 4*seed, random.Random(seed))
                 self.compare('cvrp', cvrp, raw.encode(), 2, 25, seed)
+
+    def test_time_windows(self):
+        for kind, track, module in (('VRPTW', 'vrp', vrp), ('PDPTW', 'pdptw', pdptw)):
+            for seed in range(3):
+                with self.subTest(kind=kind, seed=seed):
+                    raw, _ = routing_random.generate(kind, 16 + 4*seed, random.Random(seed))
+                    self.compare(track, module, raw.encode(), 2, 25, seed)
+
+    def test_kinds_of_vehicles_depots_prizes_and_backhaul(self):
+        rng, n = random.Random(5), 14
+        points = [(rng.randint(0, 99), rng.randint(0, 99) + .5) for _ in range(n)]
+        table = lambda name, rows: f'{name}\n' + ''.join(f'{i} {r}\n' for i, r in enumerate(rows, 1))
+        head = lambda kind, extra: (f'TYPE : {kind}\nDIMENSION : {n}\nEDGE_WEIGHT_TYPE : EUC_2D\n{extra}'
+                                    + table('NODE_COORD_SECTION', [f'{x} {y}' for x, y in points]))
+        load = [0, 0] + [rng.randint(1, 9) for _ in range(n - 2)]
+        fleet = 'VEHICLES : 8\n'
+        two = (head('HFVRP', fleet) + table('DEMAND_SECTION', load) + table('CAPACITY_SECTION', [15]*4 + [30]*4)
+               + table('VEHICLES_DEPOT_SECTION', [1, 2]*4) + table('VEHICLES_FIXED_COST_SECTION', [20]*4 + [35]*4)
+               + table('VEHICLES_UNIT_DISTANCE_COST_SECTION', [1]*4 + [2]*4) + 'DEPOT_SECTION\n1\n2\n-1\nEOF\n')
+        prizes = (head('PCVRPTW', fleet + 'CAPACITY : 25\n') + table('DEMAND_SECTION', [0, 3, *load[2:]])
+                  + table('TIME_WINDOW_SECTION', ['0 900'] + [f'{a} {a + 200}' for a in (rng.randint(0, 300) for _ in range(n - 1))])
+                  + table('PRIZE_SECTION', [0] + [rng.choice((0, 15, 60)) for _ in range(n - 1)]) + 'DEPOT_SECTION\n1\n-1\nEOF\n')
+        turns = [i % 3 == 0 for i in range(n)]
+        backhaul = (head('VRPB', fleet + 'CAPACITY : 25\n') + table('DEMAND_SECTION', [0] + [0 if b else 5 for b in turns[1:]])
+                    + table('BACKHAUL_SECTION', [0] + [4 if b else 0 for b in turns[1:]]) + 'DEPOT_SECTION\n1\n-1\nEOF\n')
+        for name, text in (('vehicles', two), ('prizes', prizes), ('backhaul', backhaul)):
+            with self.subTest(name):
+                self.compare('vrp', vrp, text.encode(), 2, 40, 1)
 
     def test_tours(self):
         for seed in range(6):

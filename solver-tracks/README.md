@@ -1,6 +1,6 @@
 # solver-tracks
 
-Published heuristics and bounding methods for the tracks of the final evaluation, next to the external solvers they are compared with. The CLI uses `tsp` and `cvrp` from here for `oa solve FILE.tsp`, `oa solve FILE.vrp` and route models in JSON. The other tracks are not connected yet.
+Published heuristics and bounding methods for the tracks of the final evaluation, next to the external solvers they are compared with. The CLI uses `tsp`, `cvrp`, `vrp` and `pdptw` from here for `oa solve FILE.tsp`, `oa solve FILE.vrp` and route models in JSON. The other tracks are not connected yet.
 
 `oa-tracks TRACK INPUT --time S --seed N --method M` prints one JSON object. The external solvers print the same object from `python -m tools.tracks.baselines.SCENARIO METHOD INPUT --time S --seed N`. **Both are proposals.** `tools/tracks/check/SCENARIO.py` recomputes feasibility, the objective and, where the evidence allows it, a bound from the original input. The checkers share no code with the solvers. The CLI checks routes and tours with `crates/route-checker`, a second implementation of the same rules in Rust. `tests/tracks/test_route_checker.py` compares both on proposals and on damaged copies.
 

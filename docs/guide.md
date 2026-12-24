@@ -213,7 +213,7 @@ When you dictate a routing problem, say how much a vehicle holds, what each cust
 
 ## Solve route files
 
-`oa solve` reads `.vrp` files in the CVRPLIB format (equal vehicles, EUC_2D distances) and `.tsp` files in the TSPLIB format.
+`oa solve` reads `.tsp` files in the TSPLIB format and `.vrp` files in the CVRPLIB and VRPLIB formats with EUC_2D distances. The TYPE of a `.vrp` file decides: CVRP, VRPTW (time windows), PCVRPTW (customers that can be left out), MDVRPTW (several depots), SDVRPTW (customers tied to vehicles), HFVRP (kinds of vehicles), VRPB (collections on the way back) and PDPTW (pickups with deliveries).
 
 ```sh
 oa solve examples/depot.vrp --time-limit 30 --output depot.cert.json
@@ -221,7 +221,7 @@ oa verify depot.cert.json --model examples/depot.vrp
 oa solve examples/cities.tsp
 ```
 
-The result gives the length of the plan and a bound that no plan can beat. If both are equal, the plan is proved optimal and the search stops early. Otherwise you see how much could still be saved at most. The checker is a separate implementation without solver code and recomputes everything from the original file. The limit is 30 seconds by default and can be 1 to 3600 seconds. Checking takes a little extra time. Bounds cover CVRP files with up to 1500 customers and TSP files with up to 2500 cities. For larger files only the plan is checked. Time windows, pickups with deliveries, a limit on the number of vehicles and asymmetric distances are not supported yet and give an error.
+The result gives the length of the plan and a bound that no plan can beat. If both are equal, the plan is proved optimal and the search stops early. Otherwise you see how much could still be saved at most. The checker is a separate implementation without solver code and recomputes everything from the original file. The limit is 30 seconds by default and can be 1 to 3600 seconds. Checking takes a little extra time. Bounds cover CVRP files with up to 1500 customers and TSP files with up to 2500 cities. For larger files only the plan is checked. For the other kinds of `.vrp` files bounds cover up to 1000 customers. Wide time windows and long routes often give weak bounds, so the gap that remains does not mean that the plan is bad. Unsupported fields give an error and are never ignored.
 
 ## Write a model
 
@@ -260,7 +260,7 @@ Use `--demo NAME` or `/demo NAME` with the filename stem. Built-in demos are ava
 | Bounded polynomial · [nonconvex](../examples/nonconvex.json), [integer-quadratic](../examples/integer-quadratic.json) | 8 variables, 64 constraints, degree 8, 128 terms per expression and 1,024 total, 2,047 nodes, depth 48, target absolute gap `1/1000` |
 | [Knapsack](../examples/knapsack.json), [assignment](../examples/assignment.json) | 64 items, up to 8 × 8 assignments |
 | Traveling salesperson · [four cities](../examples/tsp.json), [ten cities](../examples/tour.json) | Complete directed graph for 2–7 cities, symmetric integer distances for 8–150 cities |
-| Capacitated vehicle routing · [depot deliveries](../examples/cvrp.json) | One depot, 1–256 customers, equal vehicle capacities, no fleet limit |
+| Capacitated vehicle routing · [depot deliveries](../examples/cvrp.json) | One depot, 1–256 customers, equal vehicle capacities, optional fleet limit and time windows |
 
 The solver chooses the algorithm. Discrete or nonconvex quadratic models and continuous quadratic models lacking a KKT certificate can take the polynomial path. Polynomial search and verification each have a limit of 2,000,000 counted arithmetic steps. Checked `i128` rational arithmetic can reach its limit before the search budget. Input limits describe accepted sizes. See [scaling evidence](scaling/expanded/README.en.md) for measured success rates.
 
@@ -282,7 +282,7 @@ optimize-anything verify cvrp.cert.json --json
 Both examples use `kind` set to `combinatorial`. The ten-city tour has minimum distance **391**. The depot deliveries have minimum total distance **308**. Both return `exact_integer_optimal`. On other inputs, a `certified_global_gap` claim means `absolute_gap` bounds how much distance you could still save.
 
 - **Traveling salesperson** uses `type: "traveling_salesperson"`. Write `distances` in the order of `cities`, with numbers encoded as strings. For 8–150 cities the matrix must be symmetric with a zero diagonal and integer entries from 0 to 1,000,000,000. The checker recomputes a lower bound using minimum 1-trees and any branch evidence.
-- **Vehicle routing** uses `type: "vehicle_routing"`. Use JSON integers for `capacity`, `demands` and `distances`. Capacity ranges from 1 to 1,000,000. The first demand is zero for the depot. Each customer demand ranges from zero to capacity. Supply a symmetric distance matrix in the same order, with a zero diagonal and entries from 0 to 1,000,000. Each customer must be visited exactly once. Each route must fit the vehicle capacity.
+- **Vehicle routing** uses `type: "vehicle_routing"`. Use JSON integers for `capacity`, `demands` and `distances`. Capacity ranges from 1 to 1,000,000. The first demand is zero for the depot. Each customer demand ranges from zero to capacity. Supply a symmetric distance matrix in the same order, with a zero diagonal and entries from 0 to 1,000,000. Each customer must be visited exactly once. Each route must fit the vehicle capacity. Optional fields are `customers` (names, for display only), `vehicles` (a limit on the number of routes), `windows` (`[earliest, latest]` start of the service at each stop, with the earliest start and latest return for the depot) and `service` (time spent at each stop). With time windows the distances are travel times, and all times share one unit. A vehicle may wait and drives at most one route.
 
 Inspect `result.routes` after solving and top-level `routes` after verification. The lists use zero-based indices and start and end at 0, the first city or the depot. The 2–7 city TSP still uses the MILP reduction and returns a decision vector.
 

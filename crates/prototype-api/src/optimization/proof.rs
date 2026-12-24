@@ -3,7 +3,7 @@
 use super::{vehicle, Evidence, VehicleRouting};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use solver_tracks::{cvrp, tsp, util::Clock, Context, Solver};
+use solver_tracks::{cvrp, pdptw, tsp, util::Clock, vrp, Context, Solver};
 use std::fmt::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -102,12 +102,17 @@ fn numbered(route: &[usize]) -> Value {
     json!(route.iter().map(|v| v + 1).collect::<Vec<_>>())
 }
 
+/// The track of a `.vrp` file, and how many units of the objective make one unit of the file.
+pub fn route_family(raw: &[u8]) -> Result<(&'static str, i64), String> {
+    route_checker::family(raw)
+}
+
 /// Plan and evidence for a CVRPLIB or TSPLIB file, with the node numbers of the file.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FileProof {
     pub schema_version: u32,
-    /// `cvrp` or `tsp`.
+    /// `cvrp`, `vrp`, `pdptw` or `tsp`.
     pub track: String,
     pub solution: Value,
     pub evidence: Value,
@@ -135,6 +140,8 @@ impl FileProof {
         let solver: Solver = match track {
             "cvrp" => cvrp::run,
             "tsp" => tsp::run,
+            "vrp" => vrp::run,
+            "pdptw" => pdptw::run,
             _ => return Err(format!("不支持的路线类型：{track}")),
         };
         let text = std::str::from_utf8(raw).map_err(|_| "路线文件不是 UTF-8 文本。")?;
@@ -212,6 +219,81 @@ pub(super) fn vehicles(
     cancel: &AtomicBool,
     seconds: f64,
 ) -> Result<(&'static str, Evidence), String> {
+    if !p.restricted() {
+        return unrestricted(p, cancel, seconds);
+    }
+    // Without the restrictions there are more plans, so a plan that respects them anyway and its
+    // bound also serve the restricted problem.
+    let share = if p.windows.is_some() { 0.0 } else { 0.4 };
+    if share > 0.0 {
+        if let Ok(found) = unrestricted(p, cancel, share * seconds) {
+            let routes = match &found.1 {
+                Evidence::Routes(proof) => &proof.routes,
+                Evidence::VehicleRouting(c) => &c.routes,
+                _ => return Err("路线证据类型不匹配".into()),
+            };
+            if vehicle::respects(p, routes).is_ok() {
+                return Ok(found);
+            }
+        }
+    }
+    let (plan, evidence) = search(vrp::run, &restricted(p), p.demands.len(), cancel, (1.0 - share) * seconds)?;
+    let routes = plan
+        .as_array()
+        .ok_or("路线搜索没有返回方案")?
+        .iter()
+        .map(|route| stops(&route[1]))
+        .collect::<Result<Vec<_>, _>>()?;
+    let proof = RouteProof { routes, evidence };
+    if check_vehicles(p, &proof).is_ok() {
+        return Ok(("route_search_with_time_windows", Evidence::Routes(proof)));
+    }
+    vehicle::respects(p, &proof.routes)?;
+    let certificate = vehicle::priced(p, proof.routes, cancel)?;
+    Ok((
+        "route_search_with_flow_prices",
+        Evidence::VehicleRouting(certificate),
+    ))
+}
+
+/// The model as an input file for the search with time windows.
+fn restricted(p: &VehicleRouting) -> String {
+    let n = p.demands.len();
+    let mut text = format!(
+        "TYPE : VRPTW\nDIMENSION : {n}\nVEHICLES : {}\nCAPACITY : {}\nEDGE_WEIGHT_TYPE : EXPLICIT\nEDGE_WEIGHT_FORMAT : FULL_MATRIX\nEDGE_WEIGHT_SECTION\n{}DEMAND_SECTION\n",
+        fleet(p),
+        p.capacity,
+        lines(&p.distances)
+    );
+    for (i, q) in p.demands.iter().enumerate() {
+        let _ = writeln!(text, "{} {q}", i + 1);
+    }
+    if let Some(windows) = &p.windows {
+        text.push_str("TIME_WINDOW_SECTION\n");
+        for (i, w) in windows.iter().enumerate() {
+            let _ = writeln!(text, "{} {} {}", i + 1, w[0], w[1]);
+        }
+        text.push_str("SERVICE_TIME_SECTION\n");
+        for i in 0..n {
+            let time = p.service.as_ref().map_or(0, |s| s[i]);
+            let _ = writeln!(text, "{} {time}", i + 1);
+        }
+    }
+    text.push_str("DEPOT_SECTION\n1\n-1\nEOF\n");
+    text
+}
+
+/// More vehicles than customers are never of use.
+fn fleet(p: &VehicleRouting) -> usize {
+    let customers = p.demands.len() - 1;
+    p.vehicles.map_or(customers, |k| customers.min(k as usize))
+}
+
+fn unrestricted(
+    p: &VehicleRouting,
+    cancel: &AtomicBool,
+    seconds: f64,
+) -> Result<(&'static str, Evidence), String> {
     let mut text = format!(
         "TYPE : CVRP\nDIMENSION : {}\nCAPACITY : {}\nEDGE_WEIGHT_TYPE : EXPLICIT\nEDGE_WEIGHT_FORMAT : FULL_MATRIX\nEDGE_WEIGHT_SECTION\n{}DEMAND_SECTION\n",
         p.demands.len(),
@@ -230,7 +312,7 @@ pub(super) fn vehicles(
         .map(stops)
         .collect::<Result<Vec<_>, _>>()?;
     let proof = RouteProof { routes, evidence };
-    if check_vehicles(p, &proof).is_ok() {
+    if check_capacity(p, &proof).is_ok() {
         return Ok(("route_search_with_route_prices", Evidence::Routes(proof)));
     }
     // Without a usable bound the routes still count, with prices that are always available.
@@ -245,6 +327,25 @@ pub(super) fn check_vehicles(
     p: &VehicleRouting,
     proof: &RouteProof,
 ) -> Result<(i64, i64), String> {
+    if proof.evidence["kind"] != "route-prices" {
+        vehicle::respects(p, &proof.routes)?;
+        return check_capacity(p, proof);
+    }
+    let problem = route_checker::vrp::Problem::matrix(
+        p.capacity,
+        &p.demands,
+        &p.distances,
+        fleet(p),
+        p.windows.as_deref(),
+        p.service.as_deref(),
+    )?;
+    let routes = proof.routes.iter().enumerate();
+    let plan = Value::Array(routes.map(|(k, r)| json!([k + 1, numbered(r)])).collect());
+    bounds(problem.check(&plan, &proof.evidence)?)
+}
+
+/// The bound of the problem without the restrictions beyond the capacity.
+fn check_capacity(p: &VehicleRouting, proof: &RouteProof) -> Result<(i64, i64), String> {
     let problem = route_checker::cvrp::Problem::matrix(p.capacity, &p.demands, &p.distances)?;
     let plan = Value::Array(proof.routes.iter().map(|r| numbered(r)).collect());
     bounds(problem.check(&plan, &proof.evidence)?)
@@ -278,6 +379,7 @@ mod tests {
             capacity: 7,
             demands,
             distances,
+            ..Default::default()
         }
     }
 

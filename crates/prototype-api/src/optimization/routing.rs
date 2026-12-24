@@ -13,6 +13,11 @@ pub(super) fn solve(
     cancel: &AtomicBool,
     seconds: f64,
 ) -> OptimizationResult {
+    if let Model::VehicleRouting(p) = model {
+        if let Some(reason) = vehicle::validate(p).ok().and_then(|()| vehicle::impossible(p)) {
+            return unresolved("unknown", &reason);
+        }
+    }
     // The current searches come first. Their proposal counts once the checker accepts it.
     let found = match model {
         Model::TravelingSalesperson {
@@ -35,6 +40,13 @@ pub(super) fn solve(
     }
     if cancel.load(Ordering::Relaxed) {
         return unresolved("cancelled", "求解已取消");
+    }
+    // The earlier search knows only the capacity.
+    if matches!(model, Model::VehicleRouting(p) if p.restricted()) {
+        return unresolved(
+            "unknown",
+            "限时内没有找到满足全部限制的方案。这不能证明方案不存在，可延长时限或放宽限制。",
+        );
     }
     let (algorithm, proof) = match model {
         Model::TravelingSalesperson {
@@ -110,6 +122,7 @@ fn check(model: &Model, evidence: &Evidence, cancel: &AtomicBool) -> Result<Rout
         (Model::VehicleRouting(p), Evidence::VehicleRouting(c)) => {
             vehicle::validate(p)?;
             let (cost, lower) = vehicle::verify(p, c, cancel)?;
+            vehicle::respects(p, &c.routes)?;
             let (solution, routes) = stops(p, &c.routes);
             Ok(RouteDetails {
                 cost,

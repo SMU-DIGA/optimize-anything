@@ -77,7 +77,7 @@ index 3b3f48cc137d5046420289b2e08555276f83434a..9014ac04f4e9e18d4d05befed156905e
 +[profile.release.package.route-checker]
 +overflow-checks = true
 diff --git a/crates/optimize-cli/src/lib.rs b/crates/optimize-cli/src/lib.rs
-index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..801901e881f341764106dbcb842b281a0fb89d17 100644
+index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..eebe35f94bf5b5df42107492e6bcdd5f4f24f779 100644
 --- a/crates/optimize-cli/src/lib.rs
 +++ b/crates/optimize-cli/src/lib.rs
 @@ -4,6 +4,7 @@ mod metrics;
@@ -102,7 +102,7 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..801901e881f341764106dbcb842b281a
  符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
  MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
  MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
-+路线文件采用 CVRPLIB（CVRP）和 TSPLIB（TSP）格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
++路线文件采用 CVRPLIB、VRPLIB（含时间窗、取送货）和 TSPLIB 格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
 +JSON 路线模型默认最多搜索 10 秒，也可用 --time-limit 调整。证明最优后会提前结束。
  
  不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
@@ -122,16 +122,16 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..801901e881f341764106dbcb842b281a
          if hybrid || trace || joint || tree.is_some() {
              return Err("复验时不接受搜索选项。".into());
          }
-+        if let Some(track) = routes::track(model) {
-+            return routes::verify(track, model, path, json);
++        if routes::is_file(model) {
++            return routes::verify(model, path, json);
 +        }
          return mps::run(model, Some(path), None, json, mps::Options::default());
      }
-+    if let Some(track) = routes::track(path).filter(|_| operation == "solve") {
++    if operation == "solve" && routes::is_file(path) {
 +        if hybrid || trace || joint || tree.is_some() {
 +            return Err("路线文件只接受 --time-limit、--json 和 --output。".into());
 +        }
-+        return routes::solve(track, path, output.as_deref(), json, limit, terminal);
++        return routes::solve(path, output.as_deref(), json, limit, terminal);
 +    }
      if operation == "solve"
          && path
@@ -173,6 +173,86 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..801901e881f341764106dbcb842b281a
          drop(progress);
          if json {
              print_json(&result)?;
+diff --git a/crates/optimize-cli/src/presentation.rs b/crates/optimize-cli/src/presentation.rs
+index 358029e5fbcdb87beca6cb3abc7bd664b71dceb6..a31d0b6243af6b57a24ec4110189546a7b759cef 100644
+--- a/crates/optimize-cli/src/presentation.rs
++++ b/crates/optimize-cli/src/presentation.rs
+@@ -80,9 +80,18 @@ pub(crate) fn route_lines(problem: &Problem, routes: &[Vec<usize>]) -> Vec<Strin
+         )) => cities
+             .get(*i)
+             .map_or_else(|| i.to_string(), |city| format!("{city} [{i}]")),
+-        _ if *i == 0 => "仓库".to_owned(),
++        Problem::Extended(ExtendedProblem::Combinatorial(CombinatorialProblem::VehicleRouting(
++            p,
++        ))) => p.label(*i),
+         _ => i.to_string(),
+     };
++    // Arrival at every stop after the depot, and the start of the service after waiting.
++    let times = |path: &[usize]| match problem {
++        Problem::Extended(ExtendedProblem::Combinatorial(CombinatorialProblem::VehicleRouting(
++            p,
++        ))) if path.len() > 2 => p.schedule(&path[1..path.len() - 1]),
++        _ => None,
++    };
+     routes
+         .iter()
+         .enumerate()
+@@ -90,7 +99,20 @@ pub(crate) fn route_lines(problem: &Problem, routes: &[Vec<usize>]) -> Vec<Strin
+             format!(
+                 "路线 {} · {}",
+                 i + 1,
+-                path.iter().map(label).collect::<Vec<_>>().join(" → ")
++                match times(path) {
++                    Some(times) => std::iter::once(label(&path[0]))
++                        .chain(path[1..].iter().zip(times).map(|(stop, [arrival, start])| {
++                            let wait = if start > arrival {
++                                format!("，等到 {start}")
++                            } else {
++                                String::new()
++                            };
++                            format!("{}（{arrival} 到{wait}）", label(stop))
++                        }))
++                        .collect::<Vec<_>>(),
++                    None => path.iter().map(label).collect(),
++                }
++                .join(" → ")
+             )
+         })
+         .collect()
+@@ -261,11 +283,30 @@ pub(crate) fn review_lines(problem: &Problem) -> Vec<String> {
+             }
+             CombinatorialProblem::VehicleRouting(p) => {
+                 lines.push(format!(
+-                    "MIN 总距离 · 仓库 0 · 每位客户恰好访问一次 · 每车容量 {} · 不限车数",
+-                    p.capacity
++                    "MIN 总距离 · 仓库 0 · 每位客户恰好访问一次 · 每车容量 {} · {}",
++                    p.capacity,
++                    p.vehicles
++                        .map_or("不限车数".into(), |k| format!("最多 {k} 辆车"))
+                 ));
++                if p.windows.is_some() {
++                    lines.push(
++                        "时间窗 [最早开始, 最晚开始] · 距离即行驶时间 · 早到须等待 · 仓库为出发与返回时限"
++                            .into(),
++                    );
++                }
+                 for (i, (q, row)) in p.demands.iter().zip(&p.distances).enumerate() {
+-                    lines.push(format!("站点 {i} · 需求 {q} · 距离 {row:?}"));
++                    let window = p
++                        .windows
++                        .as_ref()
++                        .map_or(String::new(), |w| format!(" · 时间窗 {:?}", w[i]));
++                    let service = p
++                        .service
++                        .as_ref()
++                        .map_or(String::new(), |s| format!(" · 服务 {}", s[i]));
++                    lines.push(format!(
++                        "{} · 需求 {q}{window}{service} · 距离 {row:?}",
++                        if i == 0 { "仓库 0".into() } else { format!("站点 {}", p.label(i)) }
++                    ));
+                 }
+             }
+         },
 diff --git a/crates/optimize-cli/src/voice.rs b/crates/optimize-cli/src/voice.rs
 index c41d11b16ed13d8d34b458d1d42248a2ed890379..8c9bb5c90af4b25d14ffecf8d76b7fbf3fd0f0c9 100644
 --- a/crates/optimize-cli/src/voice.rs
@@ -268,7 +348,7 @@ index c41d11b16ed13d8d34b458d1d42248a2ed890379..8c9bb5c90af4b25d14ffecf8d76b7fbf
 +    }
 +}
 diff --git a/crates/prototype-api/Cargo.toml b/crates/prototype-api/Cargo.toml
-index 2a327614b3a11542fa2d58ff339502ad1459d259..0bd07265ce5fcf9d277974a42e4d80e08dcec031 100644
+index 2a327614b3a11542fa2d58ff339502ad1459d259..9fde04bb7cf152161565a94e7e3cbff8c4145ffe 100644
 --- a/crates/prototype-api/Cargo.toml
 +++ b/crates/prototype-api/Cargo.toml
 @@ -9,5 +9,7 @@ solver-checker = { path = "../solver-checker" }
@@ -276,11 +356,11 @@ index 2a327614b3a11542fa2d58ff339502ad1459d259..0bd07265ce5fcf9d277974a42e4d80e0
  solver-quadratic = { path = "../solver-quadratic" }
  solver-global = { path = "../solver-global" }
 +route-checker = { path = "../route-checker" }
-+solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp"] }
++solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp", "vrp", "pdptw"] }
  serde = { version = "1", features = ["derive"] }
  serde_json = "1"
 diff --git a/crates/prototype-api/src/optimization.rs b/crates/prototype-api/src/optimization.rs
-index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..178215b4c83a2348295e4cc06deef6fe414542b4 100644
+index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..6ee02e824777b04a66ab930a649608958e0e8345 100644
 --- a/crates/prototype-api/src/optimization.rs
 +++ b/crates/prototype-api/src/optimization.rs
 @@ -6,6 +6,7 @@ mod exclusion;
@@ -295,7 +375,7 @@ index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..178215b4c83a2348295e4cc06deef6fe
  use solver_global::{PolynomialConstraint, PolynomialProblem, Term};
  use solver_quadratic::QpProblem;
  use std::sync::atomic::{AtomicBool, Ordering};
-+pub use proof::{FileCheck, FileProof, RouteProof};
++pub use proof::{route_family, FileCheck, FileProof, RouteProof};
  pub use tour::TourCertificate;
  pub use vehicle::{VehicleCertificate, VehicleRouting};
  
@@ -568,3 +648,29 @@ index 3c992b8e13a63f0ff6b8afc6edd28f9632d2a55d..e1992814ced347f25f4f54e7ff4c531e
      fn claude_wrappers_and_errors_are_distinguished() {
          assert_eq!(
              decode_output("claude", br#"{"structured_output":{"a":1}}"#).unwrap()["a"],
+diff --git a/crates/prototype-server/src/planning.rs b/crates/prototype-server/src/planning.rs
+index 3a58a7a18c24920a0ff29e1b1b9f55b4a4cc02d5..b59d4c439dfb452f2c8f10a386016ec70508b6e6 100644
+--- a/crates/prototype-server/src/planning.rs
++++ b/crates/prototype-server/src/planning.rs
+@@ -22,7 +22,7 @@ const SYSTEM: &str = r#"你帮人把拿不准的现实决定说清楚，再建
+ quadratic 为对称 Q 的 1/2*x^T Q x+c^T x，c 是 linear.objective，至多8变量，约束线性。
+ polynomial 为有界多项式目标和约束，至多8变量、64约束，每式128项，合计1024项，总次数8。每项为 coefficient 乘各变量按 powers 指定的非负整数次幂。
+ combinatorial 支持0/1背包（至多64物品）、矩形指派（每人恰好一个任务，每任务至多一人，至多8×8）、旅行商（2至7城市有向完整矩阵，8至150城市须为对称非负整数距离字符串且对角为0）。
+-vehicle_routing 为同容量、不限车辆数、每位客户恰好访问一次的车辆路径。1至256个客户，编号从1开始，仓库为0且需求为0。此类用 JSON 整数填写 capacity、含仓库的 demands 和对称非负零对角 distances 矩阵。不可忽略车数限制、时间窗等额外条件。
++vehicle_routing 为同容量、从仓库出发并回到仓库、每位客户恰好访问一次的车辆路径。1至256个客户，编号从1开始，仓库为0且需求为0。此类用 JSON 整数填写 capacity、含仓库的 demands 和对称非负零对角 distances 矩阵。用户给了客户名字时按编号顺序填 customers（不含仓库），否则为 null。有车辆数上限时填 vehicles，否则为 null。有到达时间要求时填 windows，每站一对 [最早开始服务, 最晚开始服务]，首项是仓库的最早出发和最晚返回，早到可以等待，每辆车至多走一趟；否则为 null。service 是每站停留时间，首项为0，只能与 windows 一起用，否则为 null。有 windows 时 distances 必须是行驶时间，全部时间用同一起点和同一单位的整数，目标是总行驶时间；用户只给了公里数时要问车速或行驶时间，目标是总公里数而另有不成比例的行驶时间时说明不支持。车辆是否要回仓库没说清时先问。不支持不同容量、取送货、不返回仓库和非对称距离，不可忽略这些条件。
+ 不支持任意锥规划、半正定规划、超越函数、随机规划和无界变量。超出能力时说明具体障碍，询问是否接受一项明确的简化，不得直接近似、替换或删条件。"#;
+ 
+ #[derive(Clone, Debug, Serialize, Deserialize)]
+@@ -194,7 +194,11 @@ fn planning_schema() -> Value {
+     let integers = array(json!({"type":"integer"}));
+     let vehicle = object(json!({
+         "type":{"type":"string","enum":["vehicle_routing"]},
+-        "name":string,"capacity":{"type":"integer"},"demands":integers,"distances":array(integers.clone())
++        "name":string,"capacity":{"type":"integer"},"demands":integers,"distances":array(integers.clone()),
++        "customers":{"anyOf":[strings.clone(),{"type":"null"}]},
++        "vehicles":{"type":["integer","null"]},
++        "windows":{"anyOf":[array(integers.clone()),{"type":"null"}]},
++        "service":{"anyOf":[integers.clone(),{"type":"null"}]}
+     }));
+     let combinatorial = json!({"anyOf": [knapsack, assignment, tsp, vehicle]});
+     object(json!({

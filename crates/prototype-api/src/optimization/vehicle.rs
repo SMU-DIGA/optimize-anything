@@ -1,5 +1,6 @@
 //! Capacitated vehicle routing. The depot is index zero and both visits
-//! to it are implicit. Vehicles have identical capacity and no fleet limit.
+//! to it are implicit. Vehicles have identical capacity. A limit on their number, time windows and
+//! service times are optional. With time windows the distances are travel times.
 mod prices;
 mod routes;
 #[cfg(test)]
@@ -8,13 +9,97 @@ mod tests;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct VehicleRouting {
     pub name: String,
     pub capacity: i64,
     pub demands: Vec<i64>,
     pub distances: Vec<Vec<i64>>,
+    /// Names of the customers without the depot, for display only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub customers: Option<Vec<String>>,
+    /// Most routes with a customer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vehicles: Option<i64>,
+    /// Earliest and latest start of the service. For the depot the earliest start and latest return.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub windows: Option<Vec<[i64; 2]>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub service: Option<Vec<i64>>,
+}
+
+const LAST: i64 = 100_000_000;
+
+impl VehicleRouting {
+    pub fn label(&self, stop: usize) -> String {
+        match (stop, &self.customers) {
+            (0, _) => "仓库".into(),
+            (i, Some(names)) if i <= names.len() => format!("{} [{i}]", names[i - 1]),
+            (i, _) => i.to_string(),
+        }
+    }
+
+    pub fn restricted(&self) -> bool {
+        self.vehicles.is_some() || self.windows.is_some()
+    }
+
+    /// Arrival and start of the service at every customer of a route, and the return. None when a
+    /// window is missed.
+    pub fn schedule(&self, route: &[usize]) -> Option<Vec<[i64; 2]>> {
+        let windows = self.windows.as_ref()?;
+        let (mut at, mut now, mut out) = (0, windows[0][0], Vec::new());
+        for &i in route.iter().chain(&[0]) {
+            let arrival = now + self.distances[at][i];
+            let start = if i == 0 { arrival } else { arrival.max(windows[i][0]) };
+            if start > windows[i][1] {
+                return None;
+            }
+            out.push([arrival, start]);
+            now = start + self.service.as_ref().map_or(0, |s| s[i]);
+            at = i;
+        }
+        Some(out)
+    }
+}
+
+/// Checks the restrictions beyond the capacity.
+pub(super) fn respects(p: &VehicleRouting, routes: &[Vec<usize>]) -> Result<(), String> {
+    if p.vehicles.is_some_and(|k| routes.len() as i64 > k) {
+        return Err("路线数超过车辆数".into());
+    }
+    if p.windows.is_some() && routes.iter().any(|r| p.schedule(r).is_none()) {
+        return Err("有路线错过时间窗".into());
+    }
+    Ok(())
+}
+
+/// A simple reason why no plan can exist.
+pub(super) fn impossible(p: &VehicleRouting) -> Option<String> {
+    let demand: i64 = p.demands.iter().sum();
+    if let Some(k) = p.vehicles.filter(|k| demand > k * p.capacity) {
+        return Some(format!(
+            "无可行方案：总需求 {demand} 超过 {k} 辆车的总容量 {}。",
+            k * p.capacity
+        ));
+    }
+    let windows = p.windows.as_ref()?;
+    // The quickest way to every customer may lead through others.
+    let n = p.demands.len();
+    let mut time = p.distances[0].clone();
+    let mut open: Vec<usize> = (1..n).collect();
+    while let Some(k) = (0..open.len()).min_by_key(|&k| time[open[k]]) {
+        let at = open.swap_remove(k);
+        for &i in &open {
+            time[i] = time[i].min(time[at] + p.distances[at][i]);
+        }
+    }
+    (1..n)
+        .find(|&i| windows[0][0] + time[i] > windows[i][1])
+        .map(|i| {
+            let name = p.label(i);
+            format!("无可行方案：从仓库最早出发也赶不上 {name} 的时间窗。")
+        })
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -48,6 +133,28 @@ pub(super) fn validate(p: &VehicleRouting) -> Result<(), String> {
                 .any(|(j, &d)| !(0..=1_000_000).contains(&d) || d != p.distances[j][i])
         {
             return Err("距离必须是零对角线对称矩阵，值为 0–1,000,000 的整数".into());
+        }
+    }
+    if let Some(names) = &p.customers {
+        if names.len() != n - 1
+            || names
+                .iter()
+                .any(|c| c.trim().is_empty() || c.len() > 200 || c.chars().any(char::is_control))
+        {
+            return Err("客户名称须与客户数一致，每个为 1–200 字节".into());
+        }
+    }
+    if p.vehicles.is_some_and(|k| !(1..=256).contains(&k)) {
+        return Err("车辆数须为 1–256".into());
+    }
+    if let Some(w) = &p.windows {
+        if w.len() != n || w.iter().any(|w| w[0] < 0 || w[0] > w[1] || w[1] > LAST) {
+            return Err("时间窗须含仓库和每位客户，形如 [最早, 最晚]，值为 0–100,000,000".into());
+        }
+    }
+    if let Some(s) = &p.service {
+        if p.windows.is_none() || s.len() != n || s[0] != 0 || s.iter().any(|t| !(0..=LAST).contains(t)) {
+            return Err("服务时间需要与时间窗一起给出，仓库为零，其余为非负整数".into());
         }
     }
     Ok(())

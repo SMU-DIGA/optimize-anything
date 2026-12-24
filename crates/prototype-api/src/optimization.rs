@@ -19,7 +19,7 @@ use solver_core::{Model, Rational, Variable};
 use solver_global::{PolynomialConstraint, PolynomialProblem, Term};
 use solver_quadratic::QpProblem;
 use std::sync::atomic::{AtomicBool, Ordering};
-pub use proof::{FileCheck, FileProof, RouteProof};
+pub use proof::{route_family, FileCheck, FileProof, RouteProof};
 pub use tour::TourCertificate;
 pub use vehicle::{VehicleCertificate, VehicleRouting};
 

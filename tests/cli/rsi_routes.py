@@ -4,9 +4,11 @@ from copy import deepcopy
 from functools import lru_cache
 from itertools import combinations, islice, permutations
 import json
+import math
 import os
 import re
 from pathlib import Path
+import random
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -51,6 +53,41 @@ def optimum(model, d):
         return best
 
     return visit(0, 0, frozenset(range(1, n)))
+
+
+def restricted_optimum(model):
+    """Least total distance by trying all routes and all ways to combine them, or None."""
+    d, n = model['distances'], len(model['demands'])
+    windows, service = model.get('windows'), model.get('service', [0] * n)
+    best = {}
+    for size in range(1, n):
+        for path in permutations(range(1, n), size):
+            if sum(model['demands'][i] for i in path) > model['capacity']:
+                continue
+            at = now = cost = 0
+            for i in (*path, 0):
+                now += service[at] + d[at][i]
+                cost += d[at][i]
+                if windows:
+                    now = max(now, windows[i][0]) if i else now
+                    if now > windows[i][1]:
+                        break
+                at = i
+            else:
+                key = frozenset(path)
+                best[key] = min(cost, best.get(key, cost))
+
+    def plan(rest, vehicles):
+        if not rest:
+            return 0
+        if not vehicles:
+            return math.inf
+        first = min(rest)
+        return min((cost + plan(rest - part, vehicles - 1) for part, cost in best.items()
+                    if first in part and part <= rest), default=math.inf)
+
+    found = plan(frozenset(range(1, n)), model.get('vehicles', n))
+    return None if found == math.inf else found
 
 
 class RouteTests(unittest.TestCase):
@@ -197,6 +234,49 @@ class RouteTests(unittest.TestCase):
         self.tamper(bundle, routes=[tour[:-1]])
         self.tamper(bundle, routes=[tour, tour])
         self.tamper(bundle, evidence=None)
+
+    def test_vehicle_limit_and_time_windows(self):
+        rng = random.Random(3)
+        for case in range(8):
+            n = rng.randint(4, 6)
+            points = [(rng.randint(0, 60), rng.randint(0, 60)) for _ in range(n)]
+            d = [[round(math.dist(a, b)) for b in points] for a in points]
+            model = dict(type='vehicle_routing', name='small', capacity=14, distances=d,
+                         demands=[0] + [rng.randint(1, 8) for _ in range(n - 1)])
+            if case % 4 != 1:
+                model['vehicles'] = rng.randint(2, 3)
+            if case % 4 != 2:
+                early = [rng.randint(0, 150) for _ in range(n - 1)]
+                model.update(windows=[[0, 300]] + [[a, a + rng.randint(10, 80)] for a in early],
+                             service=[0] + [rng.randint(0, 15) for _ in range(n - 1)])
+            best = restricted_optimum(model)
+            problem = dict(kind='combinatorial', model=model)
+            with self.subTest(case=case):
+                path, proof = self.work / 'small.json', self.work / 'small.cert.json'
+                path.write_text(json.dumps(problem))
+                proof.unlink(missing_ok=True)
+                run = subprocess.run([BINARY, 'solve', path, '--json', '--time-limit', '3', '--output', proof],
+                                     text=True, capture_output=True, timeout=60)
+                if best is None:
+                    self.assertFalse(proof.exists())
+                    continue
+                self.assertEqual(run.returncode, 0, run.stderr)
+                replay = self.invoke('verify', json.loads(proof.read_text()))
+                self.assertLessEqual(int(replay['global_bound']), best)
+                self.assertEqual(int(replay['objective']), best)
+                # One route per customer breaks the limit, and a window in the past is missed.
+                bundle = json.loads(proof.read_text())
+                if 'vehicles' in model:
+                    self.tamper(bundle, routes=[[i] for i in range(1, n)] + [[1]])
+                if 'windows' in model:
+                    late = deepcopy(bundle)
+                    late['problem']['model']['windows'][1] = [0, 0]
+                    late['problem']['model']['distances'][0][1] = late['problem']['model']['distances'][1][0] = 500
+                    self.invoke('verify', late, reject=True)
+        for field, value in (('vehicles', 0), ('windows', [[0, 1]]), ('service', [0] * 9), ('customers', ['a'])):
+            problem = example('cvrp')
+            problem['model'][field] = value
+            self.invoke('solve', problem, reject=True)
 
     def test_route_files(self):
         for name, best in (('depot.vrp', 4481), ('cities.tsp', None)):

@@ -12,8 +12,11 @@ use serde_json::Value;
 pub mod cvrp;
 mod input;
 mod listing;
+pub mod pdptw;
 mod set;
+mod timed;
 pub mod tsp;
+pub mod vrp;
 
 /// What the checker computed. A bound holds for every plan of the input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,7 +35,19 @@ pub fn check(track: &str, raw: &[u8], solution: &Value, evidence: &Value) -> Res
     match track {
         "cvrp" => cvrp::Problem::read(raw)?.check(solution, evidence),
         "tsp" => tsp::Problem::read(raw)?.check(solution, evidence),
+        "vrp" => vrp::Problem::read(raw)?.check(solution, evidence),
+        "pdptw" => pdptw::Problem::read(raw)?.check(solution, evidence),
         _ => Err(format!("No checker for {track}")),
+    }
+}
+
+/// The track that reads a `.vrp` file, and how many units of the objective make one unit of the file.
+pub fn family(raw: &[u8]) -> Result<(&'static str, i64), String> {
+    let file = input::File::read(raw)?;
+    match file.value("TYPE")? {
+        "CVRP" => Ok(("cvrp", 1)),
+        "PDPTW" => Ok(("pdptw", pdptw::SCALE)),
+        kind => Ok(("vrp", vrp::units(kind)?.0)),
     }
 }
 

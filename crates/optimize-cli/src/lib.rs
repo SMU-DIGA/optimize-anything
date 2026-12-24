@@ -42,7 +42,7 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
 符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
 MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
-路线文件采用 CVRPLIB（CVRP）和 TSPLIB（TSP）格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
+路线文件采用 CVRPLIB、VRPLIB（含时间窗、取送货）和 TSPLIB 格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
 JSON 路线模型默认最多搜索 10 秒，也可用 --time-limit 调整。证明最优后会提前结束。
 
 不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
@@ -437,16 +437,16 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         if hybrid || trace || joint || tree.is_some() {
             return Err("复验时不接受搜索选项。".into());
         }
-        if let Some(track) = routes::track(model) {
-            return routes::verify(track, model, path, json);
+        if routes::is_file(model) {
+            return routes::verify(model, path, json);
         }
         return mps::run(model, Some(path), None, json, mps::Options::default());
     }
-    if let Some(track) = routes::track(path).filter(|_| operation == "solve") {
+    if operation == "solve" && routes::is_file(path) {
         if hybrid || trace || joint || tree.is_some() {
             return Err("路线文件只接受 --time-limit、--json 和 --output。".into());
         }
-        return routes::solve(track, path, output.as_deref(), json, limit, terminal);
+        return routes::solve(path, output.as_deref(), json, limit, terminal);
     }
     if operation == "solve"
         && path

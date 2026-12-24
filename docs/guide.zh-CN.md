@@ -213,7 +213,7 @@ optimize-anything
 
 ## 求解路线文件
 
-`oa solve` 直接读取 CVRPLIB 格式的 `.vrp`（同容量车辆，EUC_2D 距离）和 TSPLIB 格式的 `.tsp`。
+`oa solve` 直接读取 TSPLIB 格式的 `.tsp`，以及 CVRPLIB 和 VRPLIB 格式的 `.vrp`（EUC_2D 距离）。`.vrp` 按文件中的 TYPE 处理：CVRP、VRPTW（时间窗）、PCVRPTW（可放弃的客户）、MDVRPTW（多仓库）、SDVRPTW（限定车辆）、HFVRP（不同车型）、VRPB（回程取货）和 PDPTW（取送货）。
 
 ```sh
 oa solve examples/depot.vrp --time-limit 30 --output depot.cert.json
@@ -221,7 +221,7 @@ oa verify depot.cert.json --model examples/depot.vrp
 oa solve examples/cities.tsp
 ```
 
-结果给出方案的总长，以及任何方案都无法低于的下界。两者相等时方案已证明最优，搜索会提前结束，否则会显示最多还能缩短多少。核验器独立实现，不使用求解器的代码，每次都从原始文件重新计算。时限默认 30 秒，可设为 1 到 3600 秒，核验另需少量时间。下界覆盖最多 1500 位客户的 CVRP 和 2500 座城市的 TSP，更大的文件只核验方案可行。时间窗、取送货、车辆数上限和非对称距离尚不支持，遇到时会报错。
+结果给出方案的总长，以及任何方案都无法低于的下界。两者相等时方案已证明最优，搜索会提前结束，否则会显示最多还能缩短多少。核验器独立实现，不使用求解器的代码，每次都从原始文件重新计算。时限默认 30 秒，可设为 1 到 3600 秒，核验另需少量时间。下界覆盖最多 1500 位客户的 CVRP 和 2500 座城市的 TSP，更大的文件只核验方案可行。其他 `.vrp` 类型的下界最多覆盖 1000 位客户。时间窗宽、路线长时下界往往较弱，留下的差距不代表方案差。不支持的字段会报错，不会被忽略。
 
 ## 编写模型
 
@@ -260,7 +260,7 @@ oa solve examples/cities.tsp
 | 有界多项式 · [非凸双阱](../examples/nonconvex.json)、[整数二次](../examples/integer-quadratic.json) | 8 个变量，64 条约束，总次数 8，每式 128 项、合计 1,024 项，2,047 个节点，深度 48，绝对误差目标 `1/1000` |
 | [背包](../examples/knapsack.json)、[指派](../examples/assignment.json) | 64 个物品，指派最大 8 × 8 |
 | 旅行商 · [四城](../examples/tsp.json)、[十城](../examples/tour.json) | 2–7 城支持有向完整图，8–150 城支持对称整数距离 |
-| 容量受限车辆路径 · [仓库配送](../examples/cvrp.json) | 1 个仓库，1–256 个客户，车辆容量相同，车辆数不限 |
+| 容量受限车辆路径 · [仓库配送](../examples/cvrp.json) | 1 个仓库，1–256 个客户，车辆容量相同，可选车辆数上限和时间窗 |
 
 求解器自动选择算法。带离散变量的二次模型、非凸二次模型，以及未获得 KKT 证书的连续二次模型，都可能进入多项式路径。多项式搜索和核验各限 2,000,000 个计数算术步骤。采用溢出检查的 `i128` 有理数运算有时会先于搜索预算到达上限。维度上限描述能接收的输入规模，实际成功率见[规模评测](scaling/expanded/README.md)。
 
@@ -282,7 +282,7 @@ optimize-anything verify cvrp.cert.json --json
 两个输入的 `kind` 都是 `combinatorial`。十城示例的最短总距离是 **391**，仓库配送示例为 **308**。这两个示例都返回 `exact_integer_optimal`。自定义模型可能只获得 `certified_global_gap`，此时 `absolute_gap` 是最多还能缩短的距离。
 
 - **旅行商**使用 `type: "traveling_salesperson"`。距离矩阵 `distances` 按 `cities` 排列，用字符串表示数字。8–150 城的矩阵必须对称，对角线为零，距离为 0 到 1,000,000,000 的整数。核验器用最小 1 树和分支证据复算下界。
-- **车辆路径**使用 `type: "vehicle_routing"`。用 JSON 整数填写 `capacity`、`demands` 和 `distances`。容量为 1 到 1,000,000。需求数组首项是仓库，值为零，其余各项为 0 到容量之间的客户需求。对称距离矩阵按相同顺序排列，对角线为零，距离为 0 到 1,000,000。每个客户恰好访问一次，每条路线的总需求不能超过容量。
+- **车辆路径**使用 `type: "vehicle_routing"`。用 JSON 整数填写 `capacity`、`demands` 和 `distances`。容量为 1 到 1,000,000。需求数组首项是仓库，值为零，其余各项为 0 到容量之间的客户需求。对称距离矩阵按相同顺序排列，对角线为零，距离为 0 到 1,000,000。每个客户恰好访问一次，每条路线的总需求不能超过容量。可选字段有 `customers`（客户名称，仅供显示）、`vehicles`（车辆数上限）、`windows`（每站 `[最早, 最晚]` 开始服务的时间，首项为仓库的最早出发和最晚返回）和 `service`（每站停留时间）。使用时间窗时，距离即行驶时间，所有时间用同一单位。早到可以等待，每辆车至多走一趟。
 
 查看 `result.routes`，复验时查看顶层 `routes`。路线按从零开始的下标列出，首尾均为 0，代表第一座城市或仓库。2–7 城旅行商仍使用整数规划转换，返回决策变量向量。
 

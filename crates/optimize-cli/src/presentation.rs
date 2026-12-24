@@ -80,8 +80,17 @@ pub(crate) fn route_lines(problem: &Problem, routes: &[Vec<usize>]) -> Vec<Strin
         )) => cities
             .get(*i)
             .map_or_else(|| i.to_string(), |city| format!("{city} [{i}]")),
-        _ if *i == 0 => "仓库".to_owned(),
+        Problem::Extended(ExtendedProblem::Combinatorial(CombinatorialProblem::VehicleRouting(
+            p,
+        ))) => p.label(*i),
         _ => i.to_string(),
+    };
+    // Arrival at every stop after the depot, and the start of the service after waiting.
+    let times = |path: &[usize]| match problem {
+        Problem::Extended(ExtendedProblem::Combinatorial(CombinatorialProblem::VehicleRouting(
+            p,
+        ))) if path.len() > 2 => p.schedule(&path[1..path.len() - 1]),
+        _ => None,
     };
     routes
         .iter()
@@ -90,7 +99,20 @@ pub(crate) fn route_lines(problem: &Problem, routes: &[Vec<usize>]) -> Vec<Strin
             format!(
                 "路线 {} · {}",
                 i + 1,
-                path.iter().map(label).collect::<Vec<_>>().join(" → ")
+                match times(path) {
+                    Some(times) => std::iter::once(label(&path[0]))
+                        .chain(path[1..].iter().zip(times).map(|(stop, [arrival, start])| {
+                            let wait = if start > arrival {
+                                format!("，等到 {start}")
+                            } else {
+                                String::new()
+                            };
+                            format!("{}（{arrival} 到{wait}）", label(stop))
+                        }))
+                        .collect::<Vec<_>>(),
+                    None => path.iter().map(label).collect(),
+                }
+                .join(" → ")
             )
         })
         .collect()
@@ -261,11 +283,30 @@ pub(crate) fn review_lines(problem: &Problem) -> Vec<String> {
             }
             CombinatorialProblem::VehicleRouting(p) => {
                 lines.push(format!(
-                    "MIN 总距离 · 仓库 0 · 每位客户恰好访问一次 · 每车容量 {} · 不限车数",
-                    p.capacity
+                    "MIN 总距离 · 仓库 0 · 每位客户恰好访问一次 · 每车容量 {} · {}",
+                    p.capacity,
+                    p.vehicles
+                        .map_or("不限车数".into(), |k| format!("最多 {k} 辆车"))
                 ));
+                if p.windows.is_some() {
+                    lines.push(
+                        "时间窗 [最早开始, 最晚开始] · 距离即行驶时间 · 早到须等待 · 仓库为出发与返回时限"
+                            .into(),
+                    );
+                }
                 for (i, (q, row)) in p.demands.iter().zip(&p.distances).enumerate() {
-                    lines.push(format!("站点 {i} · 需求 {q} · 距离 {row:?}"));
+                    let window = p
+                        .windows
+                        .as_ref()
+                        .map_or(String::new(), |w| format!(" · 时间窗 {:?}", w[i]));
+                    let service = p
+                        .service
+                        .as_ref()
+                        .map_or(String::new(), |s| format!(" · 服务 {}", s[i]));
+                    lines.push(format!(
+                        "{} · 需求 {q}{window}{service} · 距离 {row:?}",
+                        if i == 0 { "仓库 0".into() } else { format!("站点 {}", p.label(i)) }
+                    ));
                 }
             }
         },
