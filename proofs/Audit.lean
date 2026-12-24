@@ -659,3 +659,23 @@ example {α δ : Type} (e : PythonTranslation.Expr true α) (k : α → δ) (err
   PythonTranslation.emit_eq e k err
 
 end OptimizeProofs
+
+#print axioms OptimizeProofs.RouteBound.total_perm
+#print axioms OptimizeProofs.RouteBound.visits
+#print axioms OptimizeProofs.RouteBound.crossFrom_even
+#print axioms OptimizeProofs.RouteBound.touch_cross
+#print axioms OptimizeProofs.RouteBound.cross_even
+#print axioms OptimizeProofs.RouteBound.load_touch
+#print axioms OptimizeProofs.RouteBound.enough_routes
+#print axioms OptimizeProofs.RouteBound.capacity_cut
+#print axioms OptimizeProofs.RouteBound.split_covers
+#print axioms OptimizeProofs.RouteBound.seconds_half
+#print axioms OptimizeProofs.RouteBound.subset_row
+#print axioms OptimizeProofs.RouteBound.rank_one
+#print axioms OptimizeProofs.RouteBound.same_route
+#print axioms OptimizeProofs.RouteBound.pair_split
+#print axioms OptimizeProofs.RouteBound.collects
+#print axioms OptimizeProofs.RouteBound.price_bound
+#print axioms OptimizeProofs.RouteBound.within_gap
+#print axioms OptimizeProofs.RouteBound.tree_bound
+#print axioms OptimizeProofs.RouteBound.tree_optimal

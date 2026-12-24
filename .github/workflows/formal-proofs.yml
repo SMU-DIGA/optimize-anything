@@ -53,6 +53,7 @@ on:
       - 'tools/rsi/advance/support40.py'
       - 'tools/rsi/milp/verify.py'
       - 'scripts/export-lean-certificate.py'
+      - 'tools/tracks/check/**'
       - 'tests/proofs/**'
       - '.github/workflows/formal-proofs.yml'
   pull_request:
@@ -108,6 +109,7 @@ on:
       - 'tools/rsi/advance/support40.py'
       - 'tools/rsi/milp/verify.py'
       - 'scripts/export-lean-certificate.py'
+      - 'tools/tracks/check/**'
       - 'tests/proofs/**'
       - '.github/workflows/formal-proofs.yml'
   workflow_dispatch:
@@ -163,6 +165,8 @@ jobs:
         env:
           OA_BIN: target/debug/optimize-anything
         run: python3 -S tests/proofs/project57_smoke.py
+      - name: Compare route evidence in Lean and the CVRP checker
+        run: python3 -S tests/proofs/route_bound_smoke.py
       - name: Check JSON reductions, rejection cases and altered input
         run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs
