@@ -427,6 +427,138 @@ theorem rows_home (positive : ∀ v ∈ p.customers, 0 < p.load v) (r : Nat) :
 
 end Prices
 
+/-! ### Sweeps over loads -/
+
+/- Items are handled by load, the lowest rank first. One is dropped when a kept one beats it. Kept ones
+with a load within the reach are followed by their next items, which load more. -/
+namespace Sweep
+
+variable {α : Type} (load : α → Nat) (beats : α → α → Bool) (rank : α → Int) (next : α → List α) (reach : Nat)
+
+def sift (kept : List α) : List α → List α
+  | [] => kept
+  | l :: g => if kept.any (fun a => beats a l) then sift kept g else sift (l :: kept) g
+
+/-- All items of load `q`. The state has the kept items and those that wait. -/
+def round (q : Nat) (s : List α × List α) : List α × List α :=
+  let kept := sift beats s.1 ((s.2.filter fun l => load l == q).mergeSort fun a b => decide (rank a ≤ rank b))
+  let fresh := kept.filter fun l => load l == q && decide (q ≤ reach)
+  (kept, s.2.filter (fun l => load l != q) ++ fresh.flatMap next)
+
+def run (first : List α) : Nat → List α × List α
+  | 0 => ([], first)
+  | q + 1 => round load beats rank next reach q (run first q)
+
+theorem sift_keeps (g kept : List α) : ∀ a ∈ kept, a ∈ sift beats kept g := by
+  induction g generalizing kept with
+  | nil => intro a h; exact h
+  | cons l g ih =>
+    intro a h; simp only [sift]; split
+    · exact ih kept a h
+    · exact ih (l :: kept) a (by simp [h])
+
+theorem sift_beats (self : ∀ a, beats a a = true) (g kept : List α) : ∀ l ∈ g, ∃ a ∈ sift beats kept g, beats a l = true := by
+  induction g generalizing kept with
+  | nil => intro l h; simp at h
+  | cons x g ih =>
+    intro l h; simp only [sift]
+    rcases List.mem_cons.mp h with rfl | h <;> split
+    · rename_i any
+      obtain ⟨a, ha, hb⟩ := List.any_eq_true.mp any
+      exact ⟨a, sift_keeps beats g kept a ha, hb⟩
+    · exact ⟨l, sift_keeps beats g _ l (by simp), self l⟩
+    · exact ih kept l h
+    · exact ih _ l h
+
+theorem sift_from (g kept : List α) : ∀ a ∈ sift beats kept g, a ∈ kept ∨ a ∈ g := by
+  induction g generalizing kept with
+  | nil => intro a h; exact Or.inl h
+  | cons l g ih =>
+    intro a h; simp only [sift] at h; split at h
+    · rcases ih kept a h with h | h <;> simp [h]
+    · rcases ih _ a h with h | h
+      · rcases List.mem_cons.mp h with h | h <;> simp [h]
+      · simp [h]
+
+/-- What holds for the first items and carries over to next ones holds for all kept ones. -/
+theorem run_from (good : α → Prop) (first : List α) (h₀ : ∀ l ∈ first, good l) (h₁ : ∀ l, good l → ∀ m ∈ next l, good m)
+    (q : Nat) : (∀ l ∈ (run load beats rank next reach first q).1, good l) ∧
+      ∀ l ∈ (run load beats rank next reach first q).2, good l := by
+  induction q with
+  | zero => exact ⟨by simp [run], h₀⟩
+  | succ q ih =>
+    have kept : ∀ l ∈ (run load beats rank next reach first (q + 1)).1, good l := by
+      intro l hl
+      rcases sift_from beats _ _ l hl with h | h
+      · exact ih.1 l h
+      · exact ih.2 l (by simp at h; exact h.1)
+    refine ⟨kept, ?_⟩
+    intro l hl
+    simp only [run, round, List.mem_append, List.mem_filter, List.mem_flatMap] at hl
+    rcases hl with ⟨h, _⟩ | ⟨a, ⟨ha, _⟩, h⟩
+    · exact ih.2 l h
+    · exact h₁ a (kept a ha) l h
+
+/-- An item is beaten by a kept one, or waits. -/
+def Seen (s : List α × List α) (l : α) : Prop := (∃ a ∈ s.1, beats a l = true) ∨ l ∈ s.2
+
+structure Inv (first : List α) (q : Nat) (s : List α × List α) : Prop where
+  done : ∀ l ∈ s.1, load l < q
+  waits : ∀ l ∈ s.2, q ≤ load l
+  starts : ∀ l ∈ first, Seen beats s l
+  steps : ∀ l ∈ s.1, load l ≤ reach → ∀ m ∈ next l, Seen beats s m
+
+theorem round_seen (self : ∀ a, beats a a = true) (q : Nat) (s : List α × List α) (l : α) (h : Seen beats s l) :
+    Seen beats (round load beats rank next reach q s) l := by
+  rcases h with ⟨a, ha, hb⟩ | h
+  · exact Or.inl ⟨a, sift_keeps beats _ _ a ha, hb⟩
+  · by_cases e : load l = q
+    · left; exact sift_beats beats self _ _ l (by simp [h, e])
+    · right; simp only [round, List.mem_append]; left; simp [h, e]
+
+theorem run_inv (self : ∀ a, beats a a = true) (grows : ∀ l, ∀ m ∈ next l, load l < load m) (first : List α) (q : Nat) :
+    Inv load beats next reach first q (run load beats rank next reach first q) := by
+  induction q with
+  | zero => exact ⟨by simp [run], fun _ _ => Nat.zero_le _, fun l hl => Or.inr hl, by simp [run]⟩
+  | succ q ih =>
+    simp only [run]
+    generalize run load beats rank next reach first q = s at ih
+    refine ⟨?_, ?_, fun l hl => round_seen load beats rank next reach self _ _ _ (ih.starts l hl), ?_⟩
+    · intro l hl
+      rcases sift_from beats _ _ l hl with h | h
+      · have := ih.done l h; omega
+      · simp at h; omega
+    · intro l hl
+      simp only [round, List.mem_append, List.mem_filter, List.mem_flatMap] at hl
+      rcases hl with ⟨h, ne⟩ | ⟨a, ⟨_, ha⟩, h⟩
+      · have := ih.waits l h; simp at ne; omega
+      · have := grows a l h; simp at ha; omega
+    · intro l hl small m hm
+      rcases sift_from beats _ _ l hl with h | h
+      · exact round_seen load beats rank next reach self _ _ _ (ih.steps l h small m hm)
+      · right
+        have e : load l = q := by simp at h; exact h.2
+        simp only [round, List.mem_append, List.mem_flatMap, List.mem_filter]
+        exact Or.inr ⟨l, ⟨hl, by simp [e]; omega⟩, hm⟩
+
+/-- First items and next items below the limit are beaten by a kept one. -/
+theorem run_table (self : ∀ a, beats a a = true) (grows : ∀ l, ∀ m ∈ next l, load l < load m) (first : List α) (limit : Nat) :
+    (∀ l ∈ first, load l < limit → ∃ a ∈ (run load beats rank next reach first limit).1, beats a l = true) ∧
+      ∀ l ∈ (run load beats rank next reach first limit).1, load l ≤ reach → ∀ m ∈ next l, load m < limit →
+        ∃ a ∈ (run load beats rank next reach first limit).1, beats a m = true := by
+  have inv := run_inv load beats rank next reach self grows first limit
+  constructor
+  · intro l hl fits
+    rcases inv.starts l hl with h | h
+    · exact h
+    · have := inv.waits _ h; omega
+  · intro l hl small m hm fits
+    rcases inv.steps l hl small m hm with h | h
+    · exact h
+    · have := inv.waits _ h; omega
+
+end Sweep
+
 /-! ### Partial routes with dominance -/
 
 structure Label where
@@ -456,19 +588,10 @@ def allowed (home : Nat → Nat → Int) (gap : Int) (l : Label) (k : Nat) : Boo
   !l.memory.contains k && k != l.last && decide (l.load + p.load k ≤ p.capacity)
     && decide ((p.extend l k).cost + home (p.capacity - (l.load + p.load k)) k ≤ gap)
 
-def sift (kept : List Label) : List Label → List Label
-  | [] => kept
-  | l :: g => if kept.any (fun a => p.beats a l) then sift kept g else sift (l :: kept) g
-
-/-- All partial routes of load `q`, cheapest first. -/
-def round (home : Nat → Nat → Int) (gap : Int) (reach q : Nat) (s : List Label × List Label) : List Label × List Label :=
-  let kept := p.sift s.1 ((s.2.filter fun l => l.load == q).mergeSort fun a b => decide (a.cost ≤ b.cost))
-  let fresh := kept.filter fun l => l.load == q && decide (q ≤ reach)
-  (kept, s.2.filter (fun l => l.load != q) ++ fresh.flatMap fun l => (p.customers.filter (p.allowed home gap l)).map (p.extend l))
-
-def sweep (home : Nat → Nat → Int) (gap : Int) (reach : Nat) : Nat → List Label × List Label
-  | 0 => ([], p.customers.map p.start)
-  | q + 1 => p.round home gap reach q (sweep home gap reach q)
+/-- All partial routes that the program keeps. They go on from loads within the reach. -/
+def sweep (home : Nat → Nat → Int) (gap : Int) (reach : Nat) : List Label :=
+  (Sweep.run Label.load p.beats Label.cost (fun l => (p.customers.filter (p.allowed home gap l)).map (p.extend l)) reach
+    (p.customers.map p.start) (p.capacity + 1)).1
 
 /-- Reduced costs of all routes that the program looks at. -/
 def values (middle : Nat) (kept : List Label) : List Int :=
@@ -484,7 +607,7 @@ def least : Int :=
   let rows := p.rows p.capacity
   let middle := p.capacity / 2
   let home := fun r j => ((rows.getD r []).get j).best
-  (p.values middle (p.sweep home (-1) middle (p.capacity + 1)).1).foldl min 0
+  (p.values middle (p.sweep home (-1) middle)).foldl min 0
 
 theorem beats_iff (a b : Label) : p.beats a b = true ↔ a.last = b.last ∧ a.load ≤ b.load ∧ (∀ v ∈ a.memory, v ∈ b.memory) ∧
     a.cost + only p.subsets a.opened b.opened ≤ b.cost := by
@@ -492,81 +615,6 @@ theorem beats_iff (a b : Label) : p.beats a b = true ↔ a.last = b.last ∧ a.l
 
 theorem beats_self (a : Label) : p.beats a a = true := by
   rw [beats_iff]; exact ⟨rfl, Nat.le_refl _, fun _ h => h, by rw [only_self]; omega⟩
-
-theorem sift_keeps (g kept : List Label) : ∀ a ∈ kept, a ∈ p.sift kept g := by
-  induction g generalizing kept with
-  | nil => intro a h; exact h
-  | cons l g ih =>
-    intro a h; simp only [sift]; split
-    · exact ih kept a h
-    · exact ih (l :: kept) a (by simp [h])
-
-theorem sift_beats (g kept : List Label) : ∀ l ∈ g, ∃ a ∈ p.sift kept g, p.beats a l = true := by
-  induction g generalizing kept with
-  | nil => intro l h; simp at h
-  | cons x g ih =>
-    intro l h; simp only [sift]
-    rcases List.mem_cons.mp h with rfl | h <;> split
-    · rename_i any
-      obtain ⟨a, ha, hb⟩ := List.any_eq_true.mp any
-      exact ⟨a, p.sift_keeps g kept a ha, hb⟩
-    · exact ⟨l, p.sift_keeps g _ l (by simp), p.beats_self l⟩
-    · exact ih kept l h
-    · exact ih _ l h
-
-theorem sift_from (g kept : List Label) : ∀ a ∈ p.sift kept g, a ∈ kept ∨ a ∈ g := by
-  induction g generalizing kept with
-  | nil => intro a h; exact Or.inl h
-  | cons l g ih =>
-    intro a h; simp only [sift] at h; split at h
-    · rcases ih kept a h with h | h <;> simp [h]
-    · rcases ih _ a h with h | h
-      · rcases List.mem_cons.mp h with h | h <;> simp [h]
-      · simp [h]
-
-/-- A partial route is in the table or waits, or another one that beats it is in the table. -/
-def Seen (s : List Label × List Label) (l : Label) : Prop := (∃ a ∈ s.1, p.beats a l = true) ∨ l ∈ s.2
-
-structure Inv (home : Nat → Nat → Int) (gap : Int) (reach q : Nat) (s : List Label × List Label) : Prop where
-  done : ∀ l ∈ s.1, l.load < q
-  waits : ∀ l ∈ s.2, q ≤ l.load
-  starts : ∀ j ∈ p.customers, p.Seen s (p.start j)
-  steps : ∀ l ∈ s.1, l.load ≤ reach → ∀ k ∈ p.customers, p.allowed home gap l k = true → p.Seen s (p.extend l k)
-
-theorem round_seen (home : Nat → Nat → Int) (gap : Int) (reach q : Nat) (s : List Label × List Label) (l : Label)
-    (h : p.Seen s l) : p.Seen (p.round home gap reach q s) l := by
-  rcases h with ⟨a, ha, hb⟩ | h
-  · exact Or.inl ⟨a, p.sift_keeps _ _ a ha, hb⟩
-  · by_cases e : l.load = q
-    · left; exact p.sift_beats _ _ l (by simp [h, e])
-    · right; simp only [round, List.mem_append]; left; simp [h, e]
-
-theorem sweep_inv (positive : ∀ v ∈ p.customers, 0 < p.load v) (home : Nat → Nat → Int) (gap : Int) (reach q : Nat) :
-    p.Inv home gap reach q (p.sweep home gap reach q) := by
-  induction q with
-  | zero =>
-    refine ⟨by simp [sweep], fun _ _ => Nat.zero_le _, fun j hj => Or.inr ?_, by simp [sweep]⟩
-    simp only [sweep]; exact List.mem_map.mpr ⟨j, hj, rfl⟩
-  | succ q ih =>
-    simp only [sweep]
-    generalize p.sweep home gap reach q = s at ih
-    refine ⟨?_, ?_, fun j hj => p.round_seen _ _ _ _ _ _ (ih.starts j hj), ?_⟩
-    · intro l hl
-      rcases p.sift_from _ _ l hl with h | h
-      · have := ih.done l h; omega
-      · simp at h; omega
-    · intro l hl
-      simp only [round, List.mem_append, List.mem_filter, List.mem_flatMap, List.mem_map] at hl
-      rcases hl with ⟨h, ne⟩ | ⟨a, ⟨_, ha⟩, k, ⟨hk, _⟩, rfl⟩
-      · have := ih.waits l h; simp at ne; omega
-      · have := positive k hk; simp at ha; simp only [extend]; omega
-    · intro l hl small k hk ok
-      rcases p.sift_from _ _ l hl with h | h
-      · exact p.round_seen _ _ _ _ _ _ (ih.steps l h small k hk ok)
-      · right
-        have e : l.load = q := by simp at h; exact h.2
-        simp only [round, List.mem_append, List.mem_flatMap, List.mem_map, List.mem_filter]
-        exact Or.inr ⟨l, ⟨hl, by simp [e]; omega⟩, k, ⟨hk, ok⟩, rfl⟩
 
 /-- A label that is no worse than the partial route `j :: x`. -/
 structure Covers (l : Label) (j : Nat) (x : List Nat) : Prop where
@@ -605,19 +653,22 @@ structure Table (home : Nat → Nat → Int) (gap : Int) (reach : Nat) (kept : L
     ∃ a ∈ kept, p.beats a (p.extend l k) = true
 
 theorem sweep_table (positive : ∀ v ∈ p.customers, 0 < p.load v) (home : Nat → Nat → Int) (gap : Int) (reach : Nat) :
-    p.Table home gap reach (p.sweep home gap reach (p.capacity + 1)).1 := by
-  have inv := p.sweep_inv positive home gap reach (p.capacity + 1)
+    p.Table home gap reach (p.sweep home gap reach) := by
+  obtain ⟨starts, steps⟩ := Sweep.run_table Label.load p.beats Label.cost
+    (fun l => (p.customers.filter (p.allowed home gap l)).map (p.extend l)) reach p.beats_self
+    (by
+      intro l m hm
+      simp only [List.mem_map, List.mem_filter] at hm
+      obtain ⟨k, ⟨hk, _⟩, rfl⟩ := hm
+      have := positive k hk; simp only [extend]; omega)
+    (p.customers.map p.start) (p.capacity + 1)
   constructor
   · intro j hj fits
-    rcases inv.starts j hj with h | h
-    · exact h
-    · have := inv.waits _ h; simp only [start] at this; omega
+    exact starts _ (List.mem_map.mpr ⟨j, hj, rfl⟩) (by simp only [start]; omega)
   · intro l hl small k hk ok
-    rcases inv.steps l hl small k hk ok with h | h
-    · exact h
-    · have := inv.waits _ h
-      simp only [allowed, Bool.and_eq_true, decide_eq_true_eq] at ok
-      simp only [extend] at this; omega
+    refine steps l hl small _ (List.mem_map.mpr ⟨k, List.mem_filter.mpr ⟨hk, ok⟩, rfl⟩) ?_
+    simp only [allowed, Bool.and_eq_true, decide_eq_true_eq] at ok
+    simp only [extend]; omega
 
 section Search
 

@@ -8,7 +8,9 @@ and a plan pays z at most once. With no route below zero, the prices bound every
 `Pricing.least` finds the least reduced cost over a class of routes that contains all real ones.
 `Pricing.listed` finds all real routes up to a reduced cost. A plan that costs less than `upper` has
 no route beyond the gap between `upper` and the bound, because all of its reduced costs add up to
-less than that. For every set of customers the shortest route is enough.
+less than that. For every set of customers the shortest route is enough. Orders of the same length
+can differ in reduced cost when a branch has a price, so a partial route is only dropped for one
+that is shorter, or as long and no worse in its cost and open triples.
 
 A route is split at the customer that takes its load past half the capacity. Distances are
 symmetric, so the rest is a partial route from the depot as well.
@@ -256,20 +258,22 @@ class Pricing:
 
         def offer(q, j, visited, length, cost, state):
             old = waiting[q].get((j, visited))
-            if old is None or length < old[0]:
-                waiting[q][j, visited] = length, cost, state
+            if old is None or length < old[0][0]:
+                waiting[q][j, visited] = [(length, cost, state)]
+            elif length == old[0][0] and all(c + fee(s & ~state) > cost for _, c, s in old):
+                old[:] = [l for l in old if cost + fee(state & ~l[2]) > l[1]] + [(length, cost, state)]
         for j in range(self.n):
             if self.out[j] - self.price[j] + self.home[self.capacity - load[j]][j] <= gap:
                 offer(load[j], j, 1 << j, back[j], self.out[j] - self.price[j], member[j])
         found, half, late, seen = {}, [], [], 0
         for q in range(self.capacity + 1):
-            group, table, waiting[q] = waiting[q], {}, None
+            group, table, waiting[q] = [(key, l) for key, labels in waiting[q].items() for l in labels], {}, None
             seen += len(group)
             if seen > LABEL_LIMIT:
                 raise ValueError('The evidence takes too long to check')
             self.spend(len(group))
             kept = {}
-            for (j, visited), (length, cost, state) in group.items():
+            for (j, visited), (length, cost, state) in group:
                 if cost + self.out[j] <= gap and length + back[j] < found.get(visited, INF):
                     found[visited] = length + back[j]
                 kept.setdefault(j, []).append((cost, j, visited, state, length))

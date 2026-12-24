@@ -356,7 +356,18 @@ impl Pricer<'_> {
             let mut group = std::mem::take(&mut waiting[load]);
             pending -= pending.min(group.len());
             group.sort_unstable_by(|a, b| (a.node, a.set, a.real, a.cost).cmp(&(b.node, b.set, b.real, b.cost)));
-            group.dedup_by(|b, a| a.node == b.node && a.set == b.set);
+            // The shortest order of a set is enough. Among orders of the same length, one that costs more or has
+            // more triples open can go: with prices for branches, the length does not decide the reduced cost.
+            let (mut kept, mut run) = (Vec::<Path>::with_capacity(group.len()), 0);
+            for l in group {
+                if kept.get(run).is_some_and(|f| f.node != l.node || f.set != l.set) {
+                    run = kept.len();
+                }
+                if kept.get(run).is_none_or(|f| f.real == l.real) && !kept[run..].iter().any(|k| k.cost + ch.beyond(&k.state, &l.state, false) <= l.cost) {
+                    kept.push(l);
+                }
+            }
+            let group = kept;
             if paths.len() + group.len() > most || pending > 4 * most {
                 return Some(List::TooMany);
             }

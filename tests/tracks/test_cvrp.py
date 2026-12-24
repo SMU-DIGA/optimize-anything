@@ -2,10 +2,12 @@
 import json
 import os
 from pathlib import Path
+from itertools import permutations
 import random
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from tools.tracks.check.cvrp import branch_bound, check, distance, lagrangian_bound, read, route_bound
 from tools.tracks.check.listing import Pricing
@@ -196,6 +198,42 @@ class Checker(unittest.TestCase):
                 self.assertGreaterEqual(length, shortest[members][0])
         self.assertGreater(below, 30)
         self.assertGreater(listed, 1000)
+
+    def test_orders_of_the_same_length_with_a_price_for_a_branch(self):
+        """Orders of the same length can differ in crossings, and so in reduced cost. In each of these cases a
+        listing that keeps only the first of them loses a route that is needed."""
+        listed = []
+
+        class Recorded(Pricing):
+            def listed(self, gap, real, back):
+                found = super().listed(gap, real, back)
+                shortest = {}
+                for r in (r for k in range(1, self.n + 1) for r in permutations(range(self.n), k)):
+                    if sum(self.load[j] for j in r) <= self.capacity:
+                        cost, state = self.out[r[0]] - self.price[r[0]], self.member[r[0]]
+                        for j, k in zip(r, r[1:]):
+                            still = state & self.keep[k]
+                            cost += self.edge[j][k] - self.price[k] + self.fee(still & self.member[k])
+                            state = still ^ self.member[k]
+                        order = back[r[0]] + sum(real[j][k] for j, k in zip(r, r[1:])) + back[r[-1]], cost + self.out[r[-1]]
+                        members = sum(1 << j for j in r)
+                        shortest[members] = min(shortest.get(members, order), order)
+                listed.append((found, {m: length for m, (length, cost) in shortest.items() if cost <= gap}))
+                return found
+
+        cases = json.loads((Path(__file__).parent/'cvrp-equal-lengths.json').read_text())
+        with patch('tools.tracks.check.cvrp.Pricing', Recorded):
+            for case in cases:
+                points = {v: (x, y) for v, x, y, _ in case['nodes']}
+                demand = {v: q for v, _, _, q in case['nodes']}
+                members, k, low = case['side']
+                try:
+                    route_bound(case['capacity'], 1, points, demand, case['evidence'], ((members, 2*k if low else 2*k + 2, -1 if low else 1),))
+                except ValueError:
+                    pass
+        self.assertEqual(len(listed), len(cases))
+        for found, needed in listed:
+            self.assertEqual(needed, {m: found.get(m) for m in needed})
 
     def test_branches_give_a_valid_bound_or_are_refused(self):
         rng, accepted = random.Random(6), 0
