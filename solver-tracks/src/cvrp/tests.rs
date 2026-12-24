@@ -15,7 +15,7 @@ fn random(n: usize, capacity: usize, seed: u64) -> String {
 }
 
 fn solve(text: &str, method: &str, seconds: f64) -> Outcome {
-    let c = Context { clock: Clock::new(seconds), seed: 1, method: Some(method.into()) };
+    let c = Context { clock: Clock::new(seconds), seed: 1, method: Some(method.into()), bound: true };
     run(text.as_bytes(), &c).unwrap()
 }
 
@@ -106,7 +106,7 @@ fn local_search_never_raises_the_penalised_cost() {
 
 #[test]
 fn unusable_inputs_are_errors() {
-    let c = Context { clock: Clock::new(0.1), seed: 1, method: None };
+    let c = Context { clock: Clock::new(0.1), seed: 1, method: None, bound: true };
     let good = random(12, 20, 3);
     for (from, to) in [
         ("DIMENSION : 13", "DIMENSION : 14"),
@@ -294,5 +294,16 @@ fn small_plans_are_proved_optimal() {
     for seed in 0..6 {
         let r = solve(&random(28, 30, seed), "auto", 4.0);
         assert_eq!(r.bound, r.objective, "{seed} {}", r.stats["bound"]);
+    }
+}
+
+#[test]
+fn without_a_bound_all_time_goes_to_the_search() {
+    let text = random(60, 40, 3);
+    for method in METHODS {
+        let c = Context { clock: Clock::new(0.4), seed: 1, method: Some((*method).into()), bound: false };
+        let r = run(text.as_bytes(), &c).unwrap();
+        assert!(r.bound.is_none() && r.evidence.is_null(), "{method}");
+        assert!(r.objective.unwrap() > 0.0 && r.stats["iterations"].as_u64().unwrap() > 0);
     }
 }

@@ -73,7 +73,7 @@ impl Pool {
             row_upper: most,
             quadratic: Vec::new(),
         };
-        let found = mip::solve(model, &Context { clock, seed, method: Some("branch-and-cut".into()) }).ok()?;
+        let found = mip::solve(model, &Context { clock, seed, method: Some("branch-and-cut".into()), bound: true }).ok()?;
         let x = found.solution.as_array()?;
         let mut routes: Vec<Vec<u32>> =
             list.iter().zip(x).filter(|(_, v)| v.as_f64().is_some_and(|v| v > 0.5)).map(|(s, _)| s.nodes.clone()).collect();

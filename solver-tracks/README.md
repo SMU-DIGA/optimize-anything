@@ -27,7 +27,7 @@ The first method of a scenario is the default. The module comments name the pape
 | Scenario | Native methods | External solvers | Bound that the checker recomputes |
 |---|---|---|---|
 | `tsp` | `eax`, `lin-kernighan`, `or-opt` | LKH through elkai (academic and non-commercial use only), OR-Tools | `eax`: branch and cut with subtour and comb inequalities, otherwise Held-Karp 1-tree, up to 2500 cities |
-| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools, HGS-CVRP | route prices with cuts, listed routes and branching, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
+| `cvrp` | `auto`, `hgs`, `sisr`, `mix` | PyVRP, OR-Tools, HGS-CVRP | route prices with cuts, listed routes and branching, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
 | `vrp` | `auto`, `hgs`, `sisr` | PyVRP | route prices, up to 1000 customers and not for every input, see below |
 | `pdptw` | `auto`, `sisr` | OR-Tools | route prices, the same |
 | `rcpsp` | `hga`, `lns`, `fbi` | CP-SAT | destructive bound with every deduction repeated |
@@ -112,6 +112,8 @@ The routing methods were developed on public libraries, so results there can fla
 - `disguise` copies a published instance with new customer numbers, a mirrored, turned and moved plane, and no name. Every plan keeps its cost. A solver that remembers an instance does worse on the copy.
 - `cvrp_random` and `routing_random` make new instances from a seed. No published answer exists for them.
 - `unseen` freezes program, generators, checkers and the rule for the verdict in a registration, which is published first. The instances then come from a later round of the public randomness beacon drand. Nobody can know or choose them when the program is fixed.
+
+`ablation` separates language from algorithm. Our `hgs` implements the published algorithm of HGS-CVRP, so a difference to its C++ program shows language and coding. A difference between `hgs`, `sisr` and `mix` in the same program shows the algorithm. `--bound no` gives all of the time to the search.
 
 `records` looks for plans below the published costs and keeps them as `.sol` files. Such a plan can be checked by anyone, but a search on public inputs is not a comparison of solvers.
 

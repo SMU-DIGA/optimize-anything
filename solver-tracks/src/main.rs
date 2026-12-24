@@ -1,10 +1,10 @@
-//! `oa-tracks TRACK INPUT [--time S] [--seed N] [--method M]` writes one JSON proposal.
+//! `oa-tracks TRACK INPUT [--time S] [--seed N] [--method M] [--bound yes|no]` writes one JSON proposal.
 //! `oa-tracks blackbox --dimension D --budget B` minimises by ask and tell on stdin and stdout.
 use solver_tracks::{tracks, util::Clock, Context};
 use std::io::Write;
 
-const USAGE: &str = "oa-tracks TRACK INPUT [--time SECONDS] [--seed N] [--method NAME]\n\
-oa-tracks blackbox --dimension D --budget EVALUATIONS [--seed N] [--method NAME]\n\
+const USAGE: &str = "oa-tracks TRACK INPUT [--time SECONDS] [--seed N] [--method NAME] [--bound yes|no]\n\
+oa-tracks blackbox --dimension D --budget EVALUATIONS [--seed N] [--method NAME] [--bound yes|no]\n\
 oa-tracks list";
 
 fn fail(message: &str) -> ! {
@@ -20,6 +20,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let mut words = Vec::new();
     let (mut time, mut seed, mut method) = (30.0f64, 1u64, None);
+    let mut bound = true;
     let (mut dimension, mut budget) = (0usize, 0usize);
     while let Some(arg) = args.next() {
         if !arg.starts_with("--") {
@@ -33,13 +34,18 @@ fn main() {
             "--dimension" => dimension = number(&arg, &value),
             "--budget" => budget = number(&arg, &value),
             "--method" => method = Some(value),
+            "--bound" => bound = match value.as_str() {
+                "yes" => true,
+                "no" => false,
+                _ => fail(USAGE),
+            },
             _ => fail(USAGE),
         }
     }
     if !(time > 0.0 && time.is_finite()) {
         fail("Invalid --time");
     }
-    let context = Context { clock: Clock::new(time), seed, method };
+    let context = Context { clock: Clock::new(time), seed, method, bound };
     let names: Vec<&str> = words.iter().map(String::as_str).collect();
     match names[..] {
         ["list"] => {

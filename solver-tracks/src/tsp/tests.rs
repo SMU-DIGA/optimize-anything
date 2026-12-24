@@ -11,7 +11,7 @@ fn random(n: usize, kind: &str, span: usize, seed: u64, extra: &str) -> Vec<u8> 
 }
 
 fn solve(data: &[u8], method: &str, seconds: f64) -> Outcome {
-    let c = Context { clock: Clock::new(seconds), seed: 1, method: Some(method.into()) };
+    let c = Context { clock: Clock::new(seconds), seed: 1, method: Some(method.into()), bound: true };
     run(data, &c).unwrap()
 }
 
@@ -74,7 +74,7 @@ fn matrix_formats_agree() {
 
 #[test]
 fn unusable_inputs_are_errors() {
-    let c = Context { clock: Clock::new(0.1), seed: 1, method: None };
+    let c = Context { clock: Clock::new(0.1), seed: 1, method: None, bound: true };
     let good = String::from_utf8(random(12, "EUC_2D", 50, 3, "")).unwrap();
     for (from, to) in [
         ("DIMENSION: 12", "DIMENSION: 13"),

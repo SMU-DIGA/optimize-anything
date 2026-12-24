@@ -38,6 +38,8 @@ pub struct Context {
     pub seed: u64,
     /// Name of a method of the track. `None` runs the default.
     pub method: Option<String>,
+    /// Whether to spend time on a bound. Only `cvrp` can leave it out so far.
+    pub bound: bool,
 }
 
 /// A proposal. `solution` and `evidence` follow the format of the track's checker.

@@ -7,7 +7,7 @@
 //! individuals when they would take more than 5 % of the time, and Split puts the
 //! customers beyond the last available route into that route, which the local
 //! search then repairs. The published version splits again with a fleet limit.
-use super::{local::Local, Best, Problem};
+use super::{local::Local, sisr, Best, Problem};
 use crate::util::{Clock, Rng};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
@@ -20,6 +20,19 @@ const CLOSE: usize = 5;
 const TARGET: f64 = 0.2; // share of feasible local optima
 const PATIENCE: usize = 20_000;
 const OPENING: f64 = 0.05; // largest share of the time for the random first individuals
+
+/// How `mix` brings string removals into the population.
+#[derive(Clone, Copy)]
+pub struct Mix {
+    /// Members that come from annealing runs of their own, and the share of the time for all of them.
+    pub starts: usize,
+    pub share: f64,
+    /// Probability that a new individual is a shaken feasible member and not a child of two.
+    pub shaken: f64,
+    /// Steps of a shake per customer, and its first temperature over the last one.
+    pub steps: f64,
+    pub heat: f64,
+}
 
 struct Individual {
     giant: Vec<u32>,
@@ -206,7 +219,7 @@ pub struct Memory {
     id: u64,
 }
 
-pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &mut Memory) -> Value {
+pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &mut Memory, mix: Option<Mix>) -> Value {
     let n = p.n;
     let near = p.nearest(GRANULAR);
     // Symmetric granular neighbourhoods, as in the published code.
@@ -231,8 +244,36 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &
     let (mut rounds, mut stale, mut restarts) = (0usize, 0usize, 0usize);
     let stop = || clock.over();
     let mut opening = clock.slice(OPENING);
+    let ground = mix.map(|_| sisr::Ground::new(p));
+    let (mut shakes, mut wins) = (0usize, 0usize);
+    if let Some(m) = mix.filter(|_| id == 0) {
+        let whole = clock.slice(m.share);
+        for k in 0..m.starts {
+            let single: Vec<Vec<u32>> = (1..=n as u32).map(|c| vec![c]).collect();
+            let mut own = Best::new(p.cost(&single), &single);
+            sisr::run(p, &whole.slice(1.0 / (m.starts - k) as f64), rng, &mut own);
+            best.offer(clock.elapsed(), own.cost, &own.routes);
+            best.keep(&own.routes);
+            id += 1;
+            good.add(Individual::new(p, own.routes, id), penalty);
+        }
+        opening = clock.slice(OPENING);
+    }
     while !clock.over() {
-        let giant = if fresh < 4 * MINIMUM && (fresh < 4 || !opening.over()) {
+        let mut shaken = None;
+        if let (Some(m), Some(ground)) = (mix, &ground) {
+            if fresh >= 4 && good.0.len() > 1 && rng.unit() < m.shaken {
+                good.rate();
+                let (a, b) = (rng.below(good.0.len()), rng.below(good.0.len()));
+                let i = if good.0[a].fitness < good.0[b].fitness { a } else { b };
+                let routes = good.0[i].routes.clone();
+                shaken = Some(sisr::shake(p, ground, &routes, (m.steps * n as f64) as usize, m.heat, rng));
+            }
+        }
+        let is_shaken = shaken.is_some();
+        let giant = if is_shaken {
+            Vec::new()
+        } else if fresh < 4 * MINIMUM && (fresh < 4 || !opening.over()) {
             fresh += 1;
             let mut g: Vec<u32> = (1..=n as u32).collect();
             rng.shuffle(&mut g);
@@ -260,7 +301,12 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &
             crossover(&a, &b, rng)
         };
         local.penalty = penalty;
-        local.load(&split(p, &giant, fleet, penalty));
+        match shaken {
+            // The local search has a fixed fleet, so rare plans with more routes go through Split.
+            Some(routes) if routes.len() <= fleet => local.load(&routes),
+            Some(routes) => local.load(&split(p, &routes.concat(), fleet, penalty)),
+            None => local.load(&split(p, &giant, fleet, penalty)),
+        }
         local.run(rng, &stop);
         id += 1;
         let new = Individual::new(p, local.routes(), id);
@@ -286,6 +332,8 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &
                 }
             }
         }
+        shakes += usize::from(is_shaken);
+        wins += usize::from(is_shaken && improved);
         rounds += 1;
         stale = if improved { 0 } else { stale + 1 };
         if rounds % 100 == 0 {
@@ -305,7 +353,7 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best, memory: &
         }
     }
     *memory = Memory { good, bad, penalty, fresh, id };
-    json!({"iterations": rounds, "restarts": restarts, "penalty": penalty})
+    json!({"iterations": rounds, "restarts": restarts, "penalty": penalty, "shakes": shakes, "wins": wins})
 }
 
 #[cfg(test)]

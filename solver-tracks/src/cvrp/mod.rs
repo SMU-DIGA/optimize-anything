@@ -2,7 +2,9 @@
 //!
 //! `hgs`: hybrid genetic search with SWAP* (Vidal 2022).
 //! `sisr`: slack induction by string removals (Christiaens and Vanden Berghe 2020).
-//! `auto`: one of the two. The population of `hgs` needs time that grows faster
+//! `mix`: the population of `hgs` begins with annealed plans of `sisr`, and some of its
+//! new individuals are shaken members and not children.
+//! `auto`: `hgs` or `sisr`. The population of `hgs` needs time that grows faster
 //! than the number of customers, and `sisr` is better until it has it.
 //!
 //! Solution: one list per route with the node numbers of the input file, depot
@@ -22,7 +24,7 @@ mod price;
 mod routes;
 mod sisr;
 
-pub const METHODS: &[&str] = &["auto", "hgs", "sisr"];
+pub const METHODS: &[&str] = &["auto", "hgs", "sisr", "mix"];
 
 /// Node 0 is the depot, nodes `1..=n` are the customers in input order.
 pub(crate) struct Problem {
@@ -42,6 +44,7 @@ const PRICING: f64 = 0.35;
 /// The share for the bound where a proof is in reach, and up to how many customers that is.
 const PROVING: f64 = 0.6;
 const PROVABLE: usize = 250;
+const MIX: hgs::Mix = hgs::Mix { starts: 8, share: 0.4, shaken: 0.3, steps: 1.0, heat: 5.0 };
 /// The distance matrix is quadratic in memory.
 const LARGEST: usize = 10_000;
 
@@ -168,6 +171,10 @@ pub(crate) struct Best {
 }
 
 impl Best {
+    fn new(cost: i64, routes: &[Vec<u32>]) -> Self {
+        Self { cost, routes: routes.to_vec(), trace: Vec::new(), pool: Vec::new(), pooled: HashSet::new() }
+    }
+
     fn keep(&mut self, routes: &[Vec<u32>]) {
         if self.pool.len() > 200_000 {
             return;
@@ -203,22 +210,23 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let mut stats = json!({});
     let mut proof = None;
     if p.n > 0 {
-        let genetic = method == "hgs" || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * 0.6 * context.clock.left();
+        let mix = (method == "mix").then_some(MIX);
+        let genetic = method == "hgs" || mix.is_some() || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * 0.6 * context.clock.left();
         let mut memory = hgs::Memory::default();
         let mut search = |clock: &Clock, best: &mut Best| {
-            let mut s = if genetic { hgs::run(&p, clock, &mut rng, best, &mut memory) } else { sisr::run(&p, clock, &mut rng, best) };
-            s["search"] = json!(if genetic { "hgs" } else { "sisr" });
+            let mut s = if genetic { hgs::run(&p, clock, &mut rng, best, &mut memory, mix) } else { sisr::run(&p, clock, &mut rng, best) };
+            s["search"] = json!(if mix.is_some() { "mix" } else if genetic { "hgs" } else { "sisr" });
             s
         };
         let mut priced = None;
-        if p.n <= routes::LIMIT {
+        if context.bound && p.n <= routes::LIMIT {
             // A short search gives the routes that the bound starts from. The bound comes in between
             // because it may prove that nothing is left to do.
             search(&context.clock.slice(FIRST), &mut best);
             priced = routes::ascend(&p, &mut best, &context.clock.slice(if p.n <= PROVABLE { PROVING } else { PRICING }));
         }
         if priced.as_ref().is_none_or(|b| b.value < best.cost) {
-            let last = if priced.is_none() && p.n <= bound::LIMIT { 0.95 } else { 1.0 };
+            let last = if context.bound && priced.is_none() && p.n <= bound::LIMIT { 0.95 } else { 1.0 };
             stats = search(&context.clock.slice(last), &mut best);
         }
         proof = match priced {
@@ -226,7 +234,8 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
                 stats["bound"] = b.stats;
                 Some((b.value, b.evidence))
             }
-            None => bound::ascend(&p, best.cost, &context.clock),
+            None if context.bound => bound::ascend(&p, best.cost, &context.clock),
+            None => None,
         };
     }
     let routes: Vec<Vec<u32>> =
