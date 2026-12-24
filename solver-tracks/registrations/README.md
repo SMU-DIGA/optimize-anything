@@ -21,3 +21,23 @@ nice python3 -m tools.tracks.unseen run solver-tracks/registrations/routing-unse
 ```
 
 `PROGRAM` is `oa-tracks` built from the source commit of the registration. Another compiler can give another hash, which the tool refuses. The instances can be made again from the beacon value in any case.
+
+### Result
+
+All 560 runs finished on 2026-12-24. [Runs](routing-unseen-1/runs.jsonl), [beacon value](routing-unseen-1/beacon.json). Negative differences are in favour of our program.
+
+| Kind | Limit | Other solver | Ours better | same | worse | only ours | only other | mean difference | median | p | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| CVRP | 60 s | hgs | 27 | 4 | 9 | 0 | 0 | -0.47 % | -0.35 % | 0.0039 | ahead |
+| CVRP | 60 s | pyvrp | 39 | 1 | 0 | 0 | 0 | -1.68 % | -1.69 % | 3.6e-12 | ahead |
+| CVRP | 300 s | hgs | 20 | 6 | 14 | 0 | 0 | +0.02 % | -0.00 % | 0.39 | open |
+| CVRP | 300 s | pyvrp | 37 | 2 | 1 | 0 | 0 | -1.06 % | -0.82 % | 2.8e-10 | ahead |
+| VRPTW | 60 s | pyvrp | 39 | 0 | 1 | 0 | 0 | -2.21 % | -2.09 % | 7.5e-11 | ahead |
+| VRPTW | 300 s | pyvrp | 32 | 0 | 8 | 0 | 0 | -0.74 % | -0.51 % | 0.00018 | ahead |
+| PDPTW | 60 s | ortools | 38 | 0 | 0 | 2 | 0 | -23.66 % | -22.44 % | 7.3e-12 | ahead |
+| PDPTW | 300 s | ortools | 25 | 0 | 0 | 15 | 0 | -18.36 % | -17.95 % | 6e-08 | ahead |
+
+- **HGS-CVRP at 300 seconds is not beaten**: 20 to 14 with 6 ties, p = 0.39, mean difference +0.02 %.
+- **At 60 seconds the lead over HGS-CVRP comes from large instances only.** Above 500 customers our program uses string removals (SISR, Christiaens and Vanden Berghe 2020): 23 to 1, mean −0.78 %. Below, both use hybrid genetic search: 4 to 8 with 4 ties, mean 0.00 %. This split was made after the test.
+- **17 runs of OR-Tools have no plan because our tool stopped them**, not because OR-Tools failed: they were more than 10 seconds over the limit. The table leaves them out. Repeated after the test with 600 seconds of grace, all 17 gave a plan, up to 54 seconds late, and each costs more than ours, by 6.6 to 30.7 % of its own cost. [Repeated runs](routing-unseen-1/late.jsonl). They are not part of the registered result.
+- **The bounds are weak with time windows.** The median distance between plan and checked bound at 300 seconds is 1.0 % for the CVRP (40 of 40 with a bound, 1 proved optimal), 28 % for the VRPTW (36 of 40) and 66 % for the PDPTW (37 of 40).

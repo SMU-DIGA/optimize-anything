@@ -115,6 +115,17 @@ The routing methods were developed on public libraries, so results there can fla
 
 `ablation` separates language from algorithm. Our `hgs` implements the published algorithm of HGS-CVRP, so a difference to its C++ program shows language and coding. A difference between `hgs`, `sisr` and `mix` in the same program shows the algorithm. `--bound no` gives all of the time to the search.
 
+At 60 s on 40 random CVRP instances with 100 to 1000 customers (seed 3, on which `mix` is tuned, so this is development and no test), without any bound:
+
+| Comparison | Better | Same | Worse | Mean difference in cost |
+|---|---|---|---|---|
+| our `hgs` against HGS-CVRP in C++, same algorithm | 30 | 4 | 6 | −0.18 % |
+| `sisr` against our `hgs`, more than 400 customers | 15 | 0 | 9 | −0.38 % |
+| `sisr` against our `hgs`, up to 400 customers | 4 | 1 | 11 | +0.20 % |
+| `mix` against HGS-CVRP in C++ | 28 | 3 | 9 | −0.35 % |
+
+Our `hgs` makes 1.5 times as many generations. This is not due to compiler options: with link-time optimisation and `-march=native` the C++ program was as fast as before on 8 of the instances. We think that it is due to the code: integers in flat arrays and no route durations, against linked records of floating-point numbers that also carry durations. That could be written in C++ as well, so it is no evidence for the language itself.
+
 `records` looks for plans below the published costs and keeps them as `.sol` files. Such a plan can be checked by anyone, but a search on public inputs is not a comparison of solvers.
 
 `compare` draws a random sample per track from a fixed seed. **Its tables are development figures from a shared host, not results of the final protocol.** The methods were tuned on the same public libraries, except that the MILP sample leaves out the models used during development.
