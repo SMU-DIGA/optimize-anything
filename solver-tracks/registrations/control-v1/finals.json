@@ -1,0 +1,39 @@
+{
+ "time": "2026-12-24T16:54:11+00:00",
+ "versions": {
+  "original": {
+   "score": 0.018888214343142435,
+   "sha256": "3a08b1d4f8898a78a6410de41e5c563c10b1614f0e8b1181040241bbea936b3e"
+  },
+  "with-1": {
+   "score": 0.01763245628520651,
+   "round": 3,
+   "sha256": "530832f6f1e8a76741f420a962a945977d8bc4ca84966de9502067f8b2be1341"
+  },
+  "without-1": {
+   "score": 0.011858150184656456,
+   "round": 4,
+   "sha256": "72862bf16595ef95c9518933c4618df8839ed4e8db9fad8a97d7091f7928fbb4"
+  },
+  "with-2": {
+   "score": -0.004119376180656855,
+   "round": 4,
+   "sha256": "d361e7880c97c664667f7e7f68d161e03c169f623b7c5facf28e1b9025b51a98"
+  },
+  "without-2": {
+   "score": 0.01259470526470149,
+   "round": 2,
+   "sha256": "250b4a8d7814ad30853ffcf97af947d37d212aec909c4571d64e8305da6bd1ed"
+  },
+  "with-3": {
+   "score": 0.0022545861157904144,
+   "round": 3,
+   "sha256": "f409a030ccfcb44ed9410a601827a7f3b90fa6812de8176c704225bbb01ac4d8"
+  },
+  "without-3": {
+   "score": 0.017979176194609037,
+   "round": 3,
+   "sha256": "c79d1fedf9cc1dd47de71d84a3f9269783cd786c9eb93786bbb40f0758cc0a6c"
+  }
+ }
+}

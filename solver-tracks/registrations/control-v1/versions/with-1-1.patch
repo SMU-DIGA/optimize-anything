@@ -1,0 +1,212 @@
+--- original/mkp.rs
++++ with-1-1/mkp.rs
+@@ -58,6 +58,10 @@
+ /// keeps equal seeds on equal paths.
+ const SHARE: usize = 20;
+ 
++/// Steps of one tabu search. There are `m / 12` steps per node of the neighbourhood search, for `m`
++/// from 5 to 30: with few rows the relaxations are cheap and tight, so the trees get more of the time.
++const STEPS: usize = 3000;
++
+ struct Items {
+     m: usize,
+     /// Column of the model per item.
+@@ -217,69 +221,95 @@
+         }
+     }
+ 
+-    /// Swaps at a fixed number of items, from the rounded relaxation `start`.
+-    fn tabu(&mut self, start: &[f64], count: usize, steps: usize, clock: &Clock) -> bool {
++    /// Tabu search over swaps on a random core, at the number of items that `start` has. Items outside
++    /// the core keep their value. Among the swaps that beat the incumbent the least violation wins.
++    fn tabu(&mut self, start: &[bool], reduced: &[f64], steps: usize, clock: &Clock) -> bool {
++        const LANES: usize = 8;
+         let (items, m, n) = (self.items, self.items.m, self.items.n());
+-        let mut order: Vec<usize> = (0..n).collect();
+-        let noise: Vec<f64> = (0..n).map(|_| 0.3 * self.rng.unit()).collect();
+-        order.sort_by(|&a, &b| (start[b] + noise[b]).total_cmp(&(start[a] + noise[a])).then(a.cmp(&b)));
+-        let mut x = vec![false; n];
++        let mut keys: Vec<(f64, usize)> = (0..n).map(|j| (reduced[j].abs() * (0.4 + self.rng.unit()), j)).collect();
++        keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
++        let mut core: Vec<usize> = keys.iter().take(60 + 4 * m).map(|k| k.1).collect();
++        // By falling profit, so a scan ends at the first item that is too cheap.
++        core.sort_unstable_by(|&a, &b| items.profit[b].total_cmp(&items.profit[a]).then(a.cmp(&b)));
++        let wide = m.div_ceil(LANES) * LANES;
++        let scale: Vec<f64> = items.capacity.iter().map(|b| 1.0 / b.max(1.0)).collect();
++        // Single precision ranks the swaps. Whether a point is feasible is decided on the exact weights.
++        let mut weight = vec![0f32; core.len() * wide];
++        for (k, &j) in core.iter().enumerate() {
++            for i in 0..m {
++                weight[k * wide + i] = (items.of(j)[i] * scale[i]) as f32;
++            }
++        }
++        let mut x = start.to_vec();
+         let mut left = items.capacity.clone();
+         let mut value = 0.0;
+-        for &j in &order[..count] {
+-            x[j] = true;
++        for j in (0..n).filter(|&j| x[j]) {
+             value += items.profit[j];
+             for (l, w) in left.iter_mut().zip(items.of(j)) {
+                 *l -= w;
+             }
+         }
+-        // Points far from the relaxation stay out.
+-        let far = (2.0 * m as f64).max(20.0);
+-        let away = |j: usize, x: bool| if x { 1.0 - start[j] } else { start[j] };
+-        let mut distance: f64 = (0..n).map(|j| away(j, x[j])).sum();
+-        let scale: Vec<f64> = items.capacity.iter().map(|b| 1.0 / b.max(1.0)).collect();
+-        let mut until = vec![0usize; n];
++        let mut until = vec![0usize; core.len()];
++        let mut base = vec![0f32; wide];
++        let (mut inside, mut outside): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
+         let mut found = false;
+-        let mut base = vec![0.0; m];
+         for step in 1..=steps {
+-            if clock.over() {
++            if step % 16 == 0 && clock.over() {
+                 break;
+             }
+-            let mut pick: Option<(f64, f64, usize, usize)> = None;
+-            let mut fallback: Option<(f64, usize, usize)> = None;
+-            for a in (0..n).filter(|&j| x[j] && until[j] < step) {
++            inside.clear();
++            outside.clear();
++            for (k, &j) in core.iter().enumerate() {
++                if until[k] < step {
++                    if x[j] {
++                        inside.push(k);
++                    } else {
++                        outside.push(k);
++                    }
++                }
++            }
++            let (Some(&cheap), Some(&dear)) = (inside.last(), outside.first()) else { continue };
++            let need = self.value + items.step() - value - 1e-9;
++            let mut limit = f32::INFINITY;
++            let mut most = f64::NEG_INFINITY;
++            // Without a swap that beats the incumbent the largest gain is taken.
++            let mut pick = (cheap, dear);
++            for &a in &inside {
++                let out = items.profit[core[a]];
++                if items.profit[core[dear]] - out < need {
++                    continue;
++                }
+                 for i in 0..m {
+-                    base[i] = left[i] + items.of(a)[i];
+-                }
+-                let goal = self.value + items.step() - value + items.profit[a] - 1e-9;
+-                let room = far - distance + away(a, true) - away(a, false);
+-                for b in (0..n).filter(|&j| !x[j] && until[j] < step) {
+-                    if away(b, true) - away(b, false) > room {
+-                        continue;
++                    base[i] = (left[i] * scale[i]) as f32 + weight[a * wide + i];
++                }
++                for &b in &outside {
++                    let gain = items.profit[core[b]] - out;
++                    if gain < need {
++                        break;
+                     }
+-                    let gain = items.profit[b] - items.profit[a];
+-                    if items.profit[b] < goal {
+-                        if pick.is_none() && fallback.is_none_or(|f| gain > f.0) {
+-                            fallback = Some((gain, a, b));
++                    let mut over = 0f32;
++                    for (w, s) in weight[b * wide..(b + 1) * wide].chunks_exact(LANES).zip(base.chunks_exact(LANES)) {
++                        let mut part = [0f32; LANES];
++                        for i in 0..LANES {
++                            let d = w[i] - s[i];
++                            part[i] = if d > 0.0 { d } else { 0.0 };
+                         }
+-                        continue;
++                        over += ((part[0] + part[4]) + (part[1] + part[5])) + ((part[2] + part[6]) + (part[3] + part[7]));
++                        if over > limit {
++                            break;
++                        }
+                     }
+-                    let limit = pick.map_or(f64::INFINITY, |p| p.0);
+-                    let mut over = 0.0;
+-                    for ((w, s), k) in items.of(b).iter().zip(&base).zip(&scale) {
+-                        over += (w - s).max(0.0) * k;
++                    if over < limit || (over == limit && gain > most) {
++                        (limit, most, pick) = (over, gain, (a, b));
+                     }
+-                    if over < limit || (over == limit && pick.is_some_and(|p| gain > p.1)) {
+-                        pick = Some((over, gain, a, b));
+-                    }
+-                }
+-            }
+-            let Some((a, b)) = pick.map(|p| (p.2, p.3)).or(fallback.map(|f| (f.1, f.2))) else { continue };
+-            (x[a], x[b]) = (false, true);
+-            value += items.profit[b] - items.profit[a];
+-            distance += away(a, false) - away(a, true) + away(b, true) - away(b, false);
++                }
++            }
++            let (a, b) = pick;
++            let (from, to) = (core[a], core[b]);
++            (x[from], x[to]) = (false, true);
++            value += items.profit[to] - items.profit[from];
+             for i in 0..m {
+-                left[i] += items.of(a)[i] - items.of(b)[i];
++                left[i] += items.of(from)[i] - items.of(to)[i];
+             }
+             until[a] = step + 7 + self.rng.below(10);
+             until[b] = step + 3 + self.rng.below(5);
+@@ -290,6 +320,22 @@
+             }
+         }
+         found
++    }
++
++    /// A start for the tabu search on a hyperplane: the relaxation rounded with noise, or the
++    /// incumbent with items added or dropped until the count is right.
++    fn start(&mut self, plane: &Plane) -> Vec<bool> {
++        let n = self.items.n();
++        let near = if self.rng.below(2) == 0 { 3.0 } else { 0.0 };
++        let keys: Vec<f64> =
++            (0..n).map(|j| near * f64::from(u8::from(self.best[j])) + plane.x[j] + 0.3 * self.rng.unit()).collect();
++        let mut order: Vec<usize> = (0..n).collect();
++        order.sort_by(|&a, &b| keys[b].total_cmp(&keys[a]).then(a.cmp(&b)));
++        let mut x = vec![false; n];
++        for &j in &order[..plane.count] {
++            x[j] = true;
++        }
++        x
+     }
+ 
+     /// Depth-first search on one hyperplane. True if it is closed.
+@@ -516,12 +562,12 @@
+     let gap = (planes[0].bound - s.value).max(1.0);
+     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
+     let mut limit = 200;
++    let mut next = 0;
+     while !total.over() {
+         let begun = s.nodes;
+         let mut open = false;
+         for p in &mut planes {
+             if !p.closed && p.bound >= s.value + s.items.step() - 1e-6 {
+-                s.tabu(&p.x, p.count, limit / 4, &total);
+                 p.closed = s.tree(p, limit);
+                 open |= !p.closed;
+             }
+@@ -533,6 +579,20 @@
+         // The neighbourhoods get most of the time, unless the tree is about to finish.
+         let end = s.nodes + SHARE * (s.nodes - begun);
+         while s.nodes < end && !total.over() {
++            if s.nodes >= next {
++                next = s.nodes + STEPS * 12 / s.items.m.clamp(5, 30);
++                // Hyperplanes with a larger bound come first and are searched more often.
++                let open: Vec<&Plane> =
++                    planes.iter().filter(|p| !p.closed && p.bound >= s.value + s.items.step() - 1e-6).collect();
++                if open.is_empty() {
++                    break;
++                }
++                let p = open[s.rng.below(open.len()).min(s.rng.below(open.len()))];
++                let x = s.start(p);
++                if s.tabu(&x, &p.reduced, STEPS, &total) {
++                    (h.x, h.value, h.failures) = (s.best.clone(), s.value, 0);
++                }
++            }
+             // Small scales keep to the undecided items, large ones reach the others too.
+             let scale = gap * 0.003 * 200f64.powf(s.rng.unit());
+             s.neighbourhood(&mut h, reduced, scale);

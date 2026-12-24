@@ -142,3 +142,18 @@ So the lead at 60 s is a lead in speed. With five times the time the C++ program
 `compare` draws a random sample per track from a fixed seed. **Its tables are development figures from a shared host, not results of the final protocol.** The methods were tuned on the same public libraries, except that the MILP sample leaves out the models used during development.
 
 The checkers forgive small row violations. On ill-conditioned inputs these can buy a better objective than the true optimum. `run` and `compare` therefore do not count a point that beats a proven bound of the same input.
+
+## Does an agent gain from the results of earlier rounds?
+
+A controlled experiment on multidimensional knapsacks, registered in [`registrations/control-v1.json`](registrations/control-v1.json) before the first session. Two arms of 12 sessions with the same model, prompt, tools and at most ten minutes each. In `with`, each session builds on the best version of its chain and reads all earlier rounds. In `without`, each session starts from the original. Each arm has three repeats of four sessions, and the development score picks one final version per repeat. The 90 test inputs come from a public random value that was drawn after the final versions were fixed. The registration was a local commit, so its date is not proved to outsiders.
+
+| Version | Mean gap on the test | Inputs better / worse than the original |
+|---|---|---|
+| original | 0.0367 % | |
+| `with` 1, 2, 3 | 0.0396 %, **0.0116 %**, **0.0226 %** | 38/32, **69/1**, **62/11** |
+| `without` 1, 2, 3 | 0.0281 %, 0.0388 %, 0.0381 % | 34/36, 34/42, 34/35 |
+| HiGHS, SCIP | 0.0708 %, 0.0527 % | 6/78, 14/61 |
+
+**By the registered rule the main question stays open**, since one version of `with` is the worst of all six. Two versions of `with` beat the original on new inputs, none of `without` does. The first round of `with` was also luckier than that of `without`, although both have the same information there.
+
+`with` 2 is now the `mkp` method. On the 325 library inputs at 30 s it is better than the version before on 122, equal on 202 and worse on 1, and against the best of HiGHS, SCIP and CP-SAT 138, 180 and 7. The row prices, and so the bound, are unchanged. All reports, patches and runs are in [`registrations/control-v1`](registrations/control-v1), `python3 -m tools.tracks.control` repeats the experiment.

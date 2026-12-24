@@ -1,0 +1,228 @@
+--- original/mkp.rs
++++ without-1-3/mkp.rs
+@@ -16,6 +16,9 @@
+ //!   concept of Puchinger, Raidl, Pferschy, "The multidimensional knapsack problem:
+ //!   structure and algorithms", INFORMS J. Computing 22 (2010).
+ //!
++//! - Before that, simulated annealing with cheap moves between feasible points, millions per
++//!   second, finds the region that the small trees then search.
++//!
+ //! Simplifications: tabu tenures are random instead of reverse elimination, and
+ //! the tree branches on the most fractional item with a relaxation per node
+ //! instead of enumerating by reduced costs only.
+@@ -57,6 +60,9 @@
+ /// Nodes of the neighbourhood search per node of the whole tree. A count instead of a time
+ /// keeps equal seeds on equal paths.
+ const SHARE: usize = 20;
++/// Share of the time for the annealing, and the moves tried per start.
++const ANNEALING: f64 = 0.6;
++const ANNEAL_STEPS: usize = 80 << 20;
+ 
+ struct Items {
+     m: usize,
+@@ -397,6 +403,145 @@
+             h.size = (h.size * 0.95).max(10.0);
+         }
+         h.failures = if self.value > best + 1e-9 { 0 } else { h.failures + 1 };
++    }
++}
++
++/// Rows per block of the annealing. Blocks of fixed size let the compiler use vector instructions.
++const LANES: usize = 8;
++type Block = [i32; LANES];
++
++/// True if `left + out - into` has no negative entry.
++#[inline(always)]
++fn holds(left: &[Block], out: &[Block], into: &[Block]) -> bool {
++    left.iter().zip(out).zip(into).all(|((l, a), b)| {
++        let mut sign = 0;
++        for i in 0..LANES {
++            sign |= l[i] + a[i] - b[i];
++        }
++        sign >= 0
++    })
++}
++
++/// What the annealing needs to know about the relaxation.
++struct Guide<'a> {
++    relaxed: &'a [f64],
++    reduced: &'a [f64],
++    /// The rows by falling price, so that a move that does not fit fails early.
++    rows: Vec<usize>,
++    bound: f64,
++}
++
++impl Search<'_> {
++    /// Simulated annealing over feasible points: swaps, single flips and exchanges of two items
++    /// for one. Items are drawn by their reduced cost, those that cannot pay off are never drawn.
++    /// With `start` it reheats that point moderately. Returns the best point of the cold half.
++    fn anneal(&mut self, guide: &Guide, start: Option<Vec<bool>>, steps: usize, clock: &Clock) -> Option<Vec<bool>> {
++        let (items, n) = (self.items, self.items.n());
++        if items.capacity.iter().any(|&b| b > 1e9) {
++            return None;
++        }
++        let peak = if start.is_some() { 0.06 } else { 0.15 };
++        let gap = (guide.bound - self.value).max(1.0);
++        let mut pool: Vec<u32> = Vec::new();
++        for j in 0..n {
++            let cost = guide.reduced[j].abs() / gap;
++            if cost <= 0.7 {
++                let copies = (12.0 * (-cost / 0.15).exp()).round().max(1.0) as usize;
++                pool.extend((0..copies).map(|_| j as u32));
++            }
++        }
++        if pool.len() < 2 {
++            return None;
++        }
++        let blocks = guide.rows.len().div_ceil(LANES);
++        // The last item is empty.
++        let mut weight: Vec<Block> = vec![[0; LANES]; (n + 1) * blocks];
++        for j in 0..n {
++            for (r, &i) in guide.rows.iter().enumerate() {
++                weight[j * blocks + r / LANES][r % LANES] = items.of(j)[i] as i32;
++            }
++        }
++        let of = |j: usize| &weight[j * blocks..(j + 1) * blocks];
++        let mut x = start.unwrap_or_else(|| (0..n).map(|j| guide.relaxed[j] + self.rng.unit() - 0.5 > 0.5).collect());
++        self.repair(&mut x);
++        let mut left: Vec<Block> = vec![[0; LANES]; blocks];
++        for (r, &i) in guide.rows.iter().enumerate() {
++            let used: f64 = (0..n).filter(|&j| x[j]).map(|j| items.of(j)[i]).sum();
++            left[r / LANES][r % LANES] = (items.capacity[i] - used) as i32;
++        }
++        let mut value: f64 = (0..n).filter(|&j| x[j]).map(|j| items.profit[j]).sum();
++        let (mut top, mut kept) = (value, x.clone());
++        let waits: Vec<f64> = (0..8192).map(|_| -(1.0 - self.rng.unit()).ln()).collect();
++        let (hot, cold) = (peak * gap, 0.012 * gap);
++        let mut heat = hot;
++        let mut pair: Vec<Block> = vec![[0; LANES]; blocks];
++        let size = pool.len() as u64;
++        let draw = |bits: u64| pool[(((bits & 0xffff_ffff) * size) >> 32) as usize] as usize;
++        for step in 0..steps {
++            if step % 1024 == 0 {
++                heat = hot * (cold / hot).powf(step as f64 / steps as f64);
++                if step % 16384 == 0 && clock.over() {
++                    break;
++                }
++            }
++            let bits = self.rng.next_u64();
++            let (i, j) = (draw(bits), draw(bits >> 32));
++            let least = -heat * waits[step & 8191];
++            if x[i] != x[j] {
++                let (a, b) = if x[i] { (i, j) } else { (j, i) };
++                let gain = items.profit[b] - items.profit[a];
++                if gain < least || !holds(&left, of(a), of(b)) {
++                    continue;
++                }
++                for ((l, a), b) in left.iter_mut().zip(of(a)).zip(of(b)) {
++                    for r in 0..LANES {
++                        l[r] += a[r] - b[r];
++                    }
++                }
++                (x[a], x[b]) = (false, true);
++                value += gain;
++            } else {
++                // Two items on the same side against one on the other, or one item alone.
++                let single = step % 2 == 1;
++                let (j, k) = if single { (n, n) } else { (j, draw(self.rng.next_u64())) };
++                if i == j || (!single && x[k] == x[i]) {
++                    continue;
++                }
++                let profit = |v: usize| if v < n { items.profit[v] } else { 0.0 };
++                let added = profit(i) + profit(j) - profit(k);
++                let gain = if x[i] { -added } else { added };
++                if gain < least {
++                    continue;
++                }
++                for ((p, a), b) in pair.iter_mut().zip(of(i)).zip(of(j)) {
++                    for r in 0..LANES {
++                        p[r] = a[r] + b[r];
++                    }
++                }
++                let sign = if x[i] { 1 } else { -1 };
++                if !(if x[i] { holds(&left, &pair, of(k)) } else { holds(&left, of(k), &pair) }) {
++                    continue;
++                }
++                for ((l, p), c) in left.iter_mut().zip(&pair).zip(of(k)) {
++                    for r in 0..LANES {
++                        l[r] += sign * (p[r] - c[r]);
++                    }
++                }
++                for v in [i, j, k] {
++                    if v < n {
++                        x[v] = !x[v];
++                    }
++                }
++                value += gain;
++            }
++            if value > top + 1e-9 {
++                top = value;
++                kept.copy_from_slice(&x);
++            }
++        }
++        self.repair(&mut kept);
++        self.offer(&kept);
++        Some(kept)
+     }
+ }
+ 
+@@ -475,7 +620,10 @@
+         s.repair(&mut x);
+         s.offer(&x);
+         let reduced: Vec<f64> = (0..n).map(|j| lp.reduced(j)).collect();
+-        (proved, planes) = improve(&mut s, &lp.x(), &reduced);
++        let relaxed = lp.x();
++        let mut rows: Vec<usize> = (0..m).collect();
++        rows.sort_by(|&a, &b| scaled[a].total_cmp(&scaled[b]).then(a.cmp(&b)));
++        (proved, planes) = improve(&mut s, &Guide { relaxed: &relaxed, reduced: &reduced, rows, bound: -lp.value });
+     }
+     let mut x = vec![false; model.cost.len()];
+     for (k, &j) in items.columns.iter().enumerate() {
+@@ -486,10 +634,12 @@
+     Ok(report(model, Report { method: "mkp", solution, prices, trace: s.trace, stats }))
+ }
+ 
+-fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64]) -> (bool, usize) {
++fn improve(s: &mut Search, guide: &Guide) -> (bool, usize) {
++    let (relaxed, reduced) = (guide.relaxed, guide.reduced);
+     let n = s.items.n();
+     let total = s.clock;
+-    s.genetic(&total.slice(0.2), 5000);
++    s.genetic(&total.slice(0.05), 500);
++    s.anneal(guide, None, 1 << 20,&total.slice(0.05));
+     // Hyperplanes around the relaxation, both ways until the bound is no better than the incumbent.
+     let middle = relaxed.iter().sum::<f64>();
+     let all: Vec<usize> = (0..n).collect();
+@@ -516,6 +666,7 @@
+     let gap = (planes[0].bound - s.value).max(1.0);
+     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
+     let mut limit = 200;
++    let mut annealed = false;
+     while !total.over() {
+         let begun = s.nodes;
+         let mut open = false;
+@@ -528,6 +679,15 @@
+         }
+         if !open {
+             return (!total.over(), planes.len());
++        }
++        if !annealed {
++            // New starts, once it is clear that the tree does not finish at once.
++            annealed = true;
++            let share = total.slice(ANNEALING);
++            while !share.over() && s.items.capacity.iter().all(|&b| b <= 1e9) {
++                s.anneal(guide, None, ANNEAL_STEPS, &share);
++            }
++            (h.x, h.value) = (s.best.clone(), s.value);
+         }
+         limit = limit * 3 / 2;
+         // The neighbourhoods get most of the time, unless the tree is about to finish.
+@@ -539,7 +699,7 @@
+             if h.failures > 100 {
+                 let mut x = s.best.clone();
+                 if s.rng.below(2) == 0 {
+-                    x = (0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
++                    x =(0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
+                     s.repair(&mut x);
+                 }
+                 h.value = (0..n).filter(|&j| x[j]).map(|j| s.items.profit[j]).sum();

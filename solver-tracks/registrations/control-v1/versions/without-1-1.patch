@@ -1,0 +1,285 @@
+--- original/mkp.rs
++++ without-1-1/mkp.rs
+@@ -16,6 +16,12 @@
+ //!   concept of Puchinger, Raidl, Pferschy, "The multidimensional knapsack problem:
+ //!   structure and algorithms", INFORMS J. Computing 22 (2010).
+ //!
++//! - Simulated annealing on flips and swaps shares the time with these trees. Rows may be
++//!   violated at a price above their relaxation price, so a way between two good points needs
++//!   no feasible points in between. Items are proposed by the rank of their reduced cost, and
++//!   items whose reduced cost is far above the temperature or the gap never move. Its points
++//!   form a pool, and the small cores prefer the items on which two good points disagree.
++//!
+ //! Simplifications: tabu tenures are random instead of reverse elimination, and
+ //! the tree branches on the most fractional item with a relaxation per node
+ //! instead of enumerating by reduced costs only.
+@@ -57,6 +63,8 @@
+ /// Nodes of the neighbourhood search per node of the whole tree. A count instead of a time
+ /// keeps equal seeds on equal paths.
+ const SHARE: usize = 20;
++/// Share of the time for the annealing.
++const ANNEALED: f64 = 0.45;
+ 
+ struct Items {
+     m: usize,
+@@ -363,12 +371,17 @@
+ }
+ 
+ impl Search<'_> {
+-    fn neighbourhood(&mut self, h: &mut Neighbourhood, reduced: &[f64], scale: f64) {
++    fn neighbourhood(&mut self, h: &mut Neighbourhood, reduced: &[f64], scale: f64, other: Option<&[bool]>) {
+         let items = self.items;
+         let n = items.n();
+         let mut keys: Vec<(f64, usize)> = (0..n)
+             .map(|j| (-(1.0 - self.rng.unit()).ln() * (reduced[j].abs() / scale).min(30.0).exp(), j))
+             .collect();
++        if let Some(y) = other {
++            for key in keys.iter_mut().filter(|k| h.x[k.1] != y[k.1]) {
++                key.0 *= 0.05;
++            }
++        }
+         keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+         let core: Vec<usize> = keys.iter().take(h.size as usize).map(|k| k.1).collect();
+         let mut base = h.x.clone();
+@@ -397,6 +410,153 @@
+             h.size = (h.size * 0.95).max(10.0);
+         }
+         h.failures = if self.value > best + 1e-9 { 0 } else { h.failures + 1 };
++    }
++}
++
++/// Rows are padded to a multiple of this, so that a move is a few vector operations.
++const LANES: usize = 8;
++/// Moves between two looks at the clock and the temperature.
++const BATCH: usize = 4096;
++/// First and last temperature, relative to the one where the thermal loss meets the gap.
++const HOT: f64 = 1.5;
++const COLD: f64 = 0.15;
++/// Batches of one run, runs before the first neighbourhood, and points that are kept.
++const BATCHES: usize = 3000;
++const RUNS: usize = 4;
++const POOL: usize = 10;
++
++/// Tables of the annealing. The last item is empty and stands for "none" in a flip.
++struct Annealer {
++    width: usize,
++    weight: Vec<f32>,
++    profit: Vec<f32>,
++    /// Price of a unit of violation per row.
++    price: Vec<f32>,
++    /// Negative logarithms of evenly spread numbers in (0, 1).
++    logs: Vec<f32>,
++}
++
++impl Annealer {
++    fn new(items: &Items, prices: &[f64]) -> Self {
++        let (m, n) = (items.m, items.n());
++        let width = m.div_ceil(LANES) * LANES;
++        let mut weight = vec![0.0f32; (n + 1) * width];
++        for j in 0..n {
++            for (to, &w) in weight[j * width..].iter_mut().zip(items.of(j)) {
++                *to = w as f32;
++            }
++        }
++        // Each row is violated with a chance of about one in `steep`, so all rows hold often enough.
++        let steep = 3.0 + 0.5 * m as f64;
++        let mean = (0..m).map(|i| prices[i] * items.capacity[i]).sum::<f64>() / m as f64;
++        let mut price = vec![0.0f32; width];
++        for i in 0..m {
++            price[i] = (steep * prices[i].max(0.1 * mean / items.capacity[i].max(1.0))) as f32;
++        }
++        Self {
++            width,
++            weight,
++            profit: items.profit.iter().map(|&p| p as f32).chain([0.0]).collect(),
++            price,
++            logs: (0..1024).map(|i| -((f64::from(i) + 0.5) / 1024.0).ln() as f32).collect(),
++        }
++    }
++    fn of(&self, j: usize) -> &[f32] {
++        &self.weight[j * self.width..(j + 1) * self.width]
++    }
++}
++
++impl Search<'_> {
++    /// One cooling from `x` over `batches`. Gives the best feasible point of the run.
++    fn anneal(&mut self, a: &Annealer, movable: &[usize], mut x: Vec<bool>, heat: f64, batches: usize, clock: &Clock) -> (f64, Vec<bool>) {
++        let (items, none) = (self.items, self.items.n());
++        // Half of the proposals go to the quarter with the smallest reduced costs.
++        let picks: Vec<usize> =
++            (0..4096).map(|i| movable[((f64::from(i) / 4096.0).powi(2) * movable.len() as f64) as usize]).collect();
++        let mut left = vec![0.0f32; a.width];
++        for (l, &c) in left.iter_mut().zip(&items.capacity) {
++            *l = c as f32;
++        }
++        let mut value = 0.0f64;
++        for j in (0..none).filter(|&j| x[j]) {
++            value += items.profit[j];
++            for (l, w) in left.iter_mut().zip(a.of(j)) {
++                *l -= w;
++            }
++        }
++        let mut paid: f32 = left.iter().zip(&a.price).map(|(l, p)| (-l).max(0.0) * p).sum();
++        let mut top = (0.0, vec![false; none]);
++        for batch in 0..batches {
++            if clock.over() {
++                break;
++            }
++            let heat = (heat * HOT * (COLD / HOT).powf(batch as f64 / batches as f64)) as f32;
++            for _ in 0..BATCH {
++                let bits = self.rng.next_u64() as usize;
++                let (mut out, mut into) = (picks[bits & 4095], picks[(bits >> 12) & 4095]);
++                if x[out] == x[into] {
++                    if (bits >> 24) & 3 != 0 {
++                        continue;
++                    }
++                    if x[out] {
++                        into = none;
++                    } else {
++                        out = none;
++                    }
++                } else if x[into] {
++                    (out, into) = (into, out);
++                }
++                // The most violation that the drawn threshold accepts.
++                let room = a.profit[into] - a.profit[out] + paid + heat * a.logs[(bits >> 32) & 1023];
++                if room < 0.0 {
++                    continue;
++                }
++                let mut over = 0.0f32;
++                let rows = left.chunks_exact(LANES).zip(a.price.chunks_exact(LANES));
++                let pair = a.of(out).chunks_exact(LANES).zip(a.of(into).chunks_exact(LANES));
++                for ((l, p), (u, v)) in rows.zip(pair) {
++                    let mut part = [0.0f32; LANES];
++                    for k in 0..LANES {
++                        let short = v[k] - u[k] - l[k];
++                        let short = if short > 0.0 { short } else { 0.0 };
++                        part[k] = short * p[k];
++                    }
++                    over += (part[0] + part[4]) + (part[1] + part[5]) + ((part[2] + part[6]) + (part[3] + part[7]));
++                    if over > room {
++                        break;
++                    }
++                }
++                if over > room {
++                    continue;
++                }
++                for ((l, u), v) in left.iter_mut().zip(a.of(out)).zip(a.of(into)) {
++                    *l += u - v;
++                }
++                paid = over;
++                if out != none {
++                    x[out] = false;
++                    value -= items.profit[out];
++                }
++                if into != none {
++                    x[into] = true;
++                    value += items.profit[into];
++                }
++                if paid <= 0.0 && value > top.0 + 1e-6 {
++                    top.0 = value;
++                    top.1.copy_from_slice(&x);
++                    if value > self.value + 1e-6 {
++                        // The exact weights decide.
++                        let mut full = x.clone();
++                        self.repair(&mut full);
++                        self.offer(&full);
++                    }
++                }
++            }
++        }
++        self.repair(&mut top.1);
++        self.offer(&top.1);
++        top.0 = (0..none).filter(|&j| top.1[j]).map(|j| items.profit[j]).sum();
++        top
+     }
+ }
+ 
+@@ -475,7 +635,8 @@
+         s.repair(&mut x);
+         s.offer(&x);
+         let reduced: Vec<f64> = (0..n).map(|j| lp.reduced(j)).collect();
+-        (proved, planes) = improve(&mut s, &lp.x(), &reduced);
++        let prices: Vec<f64> = (0..m).map(|i| -scaled[i].min(0.0) / items.capacity[i].max(1.0)).collect();
++        (proved, planes) = improve(&mut s, &lp.x(), &reduced, &prices, -lp.value);
+     }
+     let mut x = vec![false; model.cost.len()];
+     for (k, &j) in items.columns.iter().enumerate() {
+@@ -486,10 +647,20 @@
+     Ok(report(model, Report { method: "mkp", solution, prices, trace: s.trace, stats }))
+ }
+ 
+-fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64]) -> (bool, usize) {
++/// Adds a new point to the pool, the worst one leaves.
++fn keep(pool: &mut Vec<(f64, Vec<bool>)>, value: f64, x: Vec<bool>) {
++    if pool.iter().any(|p| p.1 == x) {
++        return;
++    }
++    pool.push((value, x));
++    pool.sort_by(|a, b| b.0.total_cmp(&a.0));
++    pool.truncate(POOL);
++}
++
++fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64], bound: f64) -> (bool, usize) {
+     let n = s.items.n();
+     let total = s.clock;
+-    s.genetic(&total.slice(0.2), 5000);
++    s.genetic(&total.slice(0.05), 5000);
+     // Hyperplanes around the relaxation, both ways until the bound is no better than the incumbent.
+     let middle = relaxed.iter().sum::<f64>();
+     let all: Vec<usize> = (0..n).collect();
+@@ -516,6 +687,12 @@
+     let gap = (planes[0].bound - s.value).max(1.0);
+     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
+     let mut limit = 200;
++    let annealer = Annealer::new(s.items, prices);
++    let mut ranked = all;
++    ranked.sort_by(|&a, &b| reduced[a].abs().total_cmp(&reduced[b].abs()).then(a.cmp(&b)));
++    let mut pool: Vec<(f64, Vec<bool>)> = Vec::new();
++    let mut runs = 0;
++    let mut annealed = 0.0;
+     while !total.over() {
+         let begun = s.nodes;
+         let mut open = false;
+@@ -530,15 +707,39 @@
+             return (!total.over(), planes.len());
+         }
+         limit = limit * 3 / 2;
++        // The annealing gets a fixed share of the time.
++        while (annealed < ANNEALED * total.elapsed() || runs < RUNS) && !total.over() {
++            runs += 1;
++            let from = total.elapsed();
++            let slack = bound - s.value;
++            // A row loses about the temperature to its slack, the items lose the rest. So this is
++            // about where the thermal loss meets the gap.
++            let heat = slack.max(1.0) / (s.items.m as f64 + 10.0);
++            let reach = slack.min(10.0 * heat);
++            let most = ranked.iter().take_while(|&&j| reduced[j].abs() <= reach).count().max(n.min(20));
++            let x = (0..n).map(|j| relaxed[j] > 0.5).collect();
++            let (value, x) = s.anneal(&annealer, &ranked[..most], x, heat, BATCHES, &total);
++            if value > h.value {
++                (h.x, h.value, h.failures) = (x.clone(), value, 0);
++            }
++            keep(&mut pool, value, x);
++            annealed += total.elapsed() - from;
++        }
+         // The neighbourhoods get most of the time, unless the tree is about to finish.
+         let end = s.nodes + SHARE * (s.nodes - begun);
+         while s.nodes < end && !total.over() {
+             // Small scales keep to the undecided items, large ones reach the others too.
+             let scale = gap * 0.003 * 200f64.powf(s.rng.unit());
+-            s.neighbourhood(&mut h, reduced, scale);
++            // Every other time the items on which another good point disagrees come first.
++            let other = (!pool.is_empty() && s.rng.below(2) == 0).then(|| s.rng.below(pool.len()));
++            s.neighbourhood(&mut h, reduced, scale, other.map(|k| pool[k].1.as_slice()));
+             if h.failures > 100 {
++                keep(&mut pool, h.value, h.x.clone());
+                 let mut x = s.best.clone();
+-                if s.rng.below(2) == 0 {
++                let kind = s.rng.below(4);
++                if kind < 2 {
++                    x = pool[s.rng.below(pool.len())].1.clone();
++                } else if kind == 2 {
+                     x = (0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
+                     s.repair(&mut x);
+                 }

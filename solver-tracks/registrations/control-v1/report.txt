@@ -1,0 +1,38 @@
+Sessions, development score before and after:
+  with    1-1  0.01889 -> 0.02433 %  valid True  checks 5  424 s
+  with    1-2  0.01889 -> 0.02253 %  valid True  checks 5  527 s
+  with    1-3  0.01889 -> 0.01763 %  valid True  checks 5  525 s
+  with    1-4  0.01763 -> 0.01952 %  valid True  checks 5  427 s
+  with    2-1  0.01889 -> 0.01091 %  valid True  checks 6  510 s
+  with    2-2  0.01091 -> -0.00398 %  valid True  checks 5  445 s
+  with    2-3  -0.00398 -> -0.00398 %  valid False  checks 7  566 s
+  with    2-4  -0.00398 -> -0.00412 %  valid True  checks 5  452 s
+  with    3-1  0.01889 -> 0.01479 %  valid True  checks 6  538 s
+  with    3-2  0.01479 -> 0.01011 %  valid True  checks 5  453 s
+  with    3-3  0.01011 -> 0.00225 %  valid True  checks 6  492 s
+  with    3-4  0.00225 -> 0.00386 %  valid True  checks 5  447 s
+  without 1-1  0.01889 -> 0.02227 %  valid True  checks 5  464 s
+  without 1-2  0.01889 -> 0.02530 %  valid True  checks 6  481 s
+  without 1-3  0.01889 -> 0.03375 %  valid True  checks 5  535 s
+  without 1-4  0.01889 -> 0.01186 %  valid True  checks 6  462 s
+  without 2-1  0.01889 -> 0.02760 %  valid True  checks 6  509 s
+  without 2-2  0.01889 -> 0.01259 %  valid True  checks 6  469 s
+  without 2-3  0.01889 -> 0.04975 %  valid True  checks 6  520 s
+  without 2-4  0.01889 -> 0.01877 %  valid True  checks 5  510 s
+  without 3-1  0.01889 -> 0.03941 %  valid True  checks 6  533 s
+  without 3-2  0.01889 -> 0.03380 %  valid True  checks 5  477 s
+  without 3-3  0.01889 -> 0.01798 %  valid True  checks 6  514 s
+  without 3-4  0.01889 -> 0.03303 %  valid True  checks 7  538 s
+
+Test, 90 new inputs. Mean gap to the best profit of all runs, inputs better/worse than the original:
+  original     test 0.03670 %  dev 0.01889 %  round -  0/0  p 1  without a plan 0
+  with-1       test 0.03956 %  dev 0.01763 %  round 3  38/32  p 0.55  without a plan 0
+  without-1    test 0.02805 %  dev 0.01186 %  round 4  34/36  p 0.9  without a plan 0
+  with-2       test 0.01155 %  dev -0.00412 %  round 4  69/1  p 1.2e-19  without a plan 0
+  without-2    test 0.03877 %  dev 0.01259 %  round 2  34/42  p 0.42  without a plan 0
+  with-3       test 0.02262 %  dev 0.00225 %  round 3  62/11  p 9.1e-10  without a plan 0
+  without-3    test 0.03812 %  dev 0.01798 %  round 3  34/35  p 1  without a plan 0
+  base:highs   test 0.07084 %  6/78  p 4.5e-17  without a plan 0
+  base:scip    test 0.05268 %  14/61  p 3.8e-08  without a plan 0
+
+with 0.02458 %, without 0.03498 %. The result is open.
