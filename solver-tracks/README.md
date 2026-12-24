@@ -27,7 +27,7 @@ The first method of a scenario is the default. The module comments name the pape
 | Scenario | Native methods | External solvers | Bound that the checker recomputes |
 |---|---|---|---|
 | `tsp` | `eax`, `lin-kernighan`, `or-opt` | LKH through elkai (academic and non-commercial use only), OR-Tools | `eax`: branch and cut with subtour and comb inequalities, otherwise Held-Karp 1-tree, up to 2500 cities |
-| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools | route prices with cuts, listed routes and branching, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
+| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools, HGS-CVRP | route prices with cuts, listed routes and branching, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
 | `vrp` | `auto`, `hgs`, `sisr` | PyVRP | route prices, up to 1000 customers and not for every input, see below |
 | `pdptw` | `auto`, `sisr` | OR-Tools | route prices, the same |
 | `rcpsp` | `hga`, `lns`, `fbi` | CP-SAT | destructive bound with every deduction repeated |
@@ -96,7 +96,7 @@ python3 -m tools.tracks.data tsp                  # inputs, checked against the 
 python3 -m tools.tracks.run tsp --methods native:eax,base:lkh --names pr1002 --time 10
 nice python3 -m tools.tracks.compare --output artifacts/tracks/compare/t10.jsonl
 artifacts/tracks/env/bin/python -m tools.tracks.bbob --methods native:hybrid,base:lq-cma
-for t in tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox; do python3 -m unittest tests.tracks.test_$t; done
+for t in tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox unseen; do python3 -m unittest tests.tracks.test_$t; done
 ```
 
 `routing_duel` compares two methods on files with published costs, from the [instance library of PyVRP](https://github.com/PyVRP/Instances) at commit `7474b068a8effa7f39448b241314b615c9271525`, placed under `artifacts/tracks/inputs/vrplib`. Its split into development and held-out files is a hash of the path.
@@ -104,6 +104,16 @@ for t in tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox; 
 ```sh
 nice python3 -m tools.tracks.routing_duel vrp --methods native:auto,base:pyvrp --families VRPTW,HFVRP --split dev --count 8 --time 10
 ```
+
+### Tests against memory and tuning
+
+The routing methods were developed on public libraries, so results there can flatter them. Three tools address this.
+
+- `disguise` copies a published instance with new customer numbers, a mirrored, turned and moved plane, and no name. Every plan keeps its cost. A solver that remembers an instance does worse on the copy.
+- `cvrp_random` and `routing_random` make new instances from a seed. No published answer exists for them.
+- `unseen` freezes program, generators, checkers and the rule for the verdict in a registration, which is published first. The instances then come from a later round of the public randomness beacon drand. Nobody can know or choose them when the program is fixed.
+
+`records` looks for plans below the published costs and keeps them as `.sol` files. Such a plan can be checked by anyone, but a search on public inputs is not a comparison of solvers.
 
 `compare` draws a random sample per track from a fixed seed. **Its tables are development figures from a shared host, not results of the final protocol.** The methods were tuned on the same public libraries, except that the MILP sample leaves out the models used during development.
 
