@@ -167,6 +167,8 @@ jobs:
         run: python3 -S tests/proofs/project57_smoke.py
       - name: Compare route evidence in Lean and the CVRP checker
         run: python3 -S tests/proofs/route_bound_smoke.py
+      - name: Compare the dynamic program over routes in Lean and the CVRP checker
+        run: python3 -S tests/proofs/route_pricing_smoke.py
       - name: Check JSON reductions, rejection cases and altered input
         run: python3 -S tests/proofs/json_parser_smoke.py
       - name: Verify bilinear, knapsack, linear and integer programming proofs

@@ -6,8 +6,8 @@ customers, of capacity cuts, of subset-row cuts with limited memory and of
 branches on crossings form a lower bound, provided that no single route costs
 less than what it collects. This is the rule behind `route_bound` and
 `branch_bound` in `tools/tracks/check/cvrp.py`. The costs of routes are
-arbitrary here. That no route is too cheap is a hypothesis: the dynamic program
-which checks it, the listing of routes and the decoding are not covered.
+arbitrary here. That no route is too cheap is a hypothesis here. `RoutePricing.lean`
+proves it from the dynamic program. The listing of routes and the decoding are not covered.
 `rank_one`, `enough_routes`, `pair_split` and `within_gap` are the rules behind
 `pool_bound` in `listing.py`. How its steps combine them is not covered either.
 -/
@@ -298,12 +298,13 @@ def Evidence.pay (e : Evidence) (path : List Side) (r : Route) : Int :=
 def Evidence.worth (e : Evidence) (customers : List Nat) (path : List Side) : Int :=
   total e.price customers + cutsWorth e.cuts - subsetsWorth e.subsets + sidesWorth (path.zip e.sides)
 
-/-- The conditions that the checker tests. `cheap` is what its dynamic program shows. -/
+/-- The conditions that the checker tests. `cheap` is what its dynamic program shows, see `RoutePricing.lean`. -/
 structure Evidence.Valid (e : Evidence) (customers : List Nat) (demand : Nat → Nat) (capacity : Nat)
     (cost : Route → Int) (path : List Side) : Prop where
   needs : ∀ c ∈ e.cuts, capacity * (c.need - 1) < total (load demand c.set) customers
   sizes : ∀ c ∈ e.subsets, total (one c.set) customers ≤ c.size
-  cheap : ∀ r : Route, total (fun v => (demand v : Int)) r ≤ capacity → r.Nodup → e.pay path r ≤ e.scale * cost r
+  cheap : ∀ r : Route, total (fun v => (demand v : Int)) r ≤ capacity → r.Nodup → (∀ v ∈ r, v ∈ customers) →
+    e.pay path r ≤ e.scale * cost r
 
 /-- The plan lies on every side of a path of splits. -/
 def Inside (path : List Side) (routes : List Route) : Prop :=
@@ -382,13 +383,16 @@ theorem route_nodup (p : List Route) (h : p.flatten.Nodup) : ∀ r ∈ p, r.Nodu
     · exact h.1
     · exact ih h.2.1 r hr
 
+theorem on_route (p : Plan customers demand capacity) : ∀ r ∈ p.routes, ∀ v ∈ r, v ∈ customers :=
+  fun r hr _ hv => p.covers.mem_iff.mp (List.mem_flatten.mpr ⟨r, hr, hv⟩)
+
 /-- **Prices bound every plan** on their side of all splits. -/
 theorem price_bound (p : Plan customers demand capacity) (unique : customers.Nodup) (e : Evidence)
     (path : List Side) (cost : Route → Int) (ok : e.Valid customers demand capacity cost path)
     (inside : Inside path p.routes) : e.worth customers path ≤ e.scale * total cost p.routes := by
   have a := collects p e path cost ok inside
   have b := total_mono (e.pay path) (fun r => (e.scale : Int) * cost r) p.routes fun r hr =>
-    ok.cheap r (p.fits r hr) (route_nodup _ (p.covers.nodup_iff.mpr unique) r hr)
+    ok.cheap r (p.fits r hr) (route_nodup _ (p.covers.nodup_iff.mpr unique) r hr) (on_route p r hr)
   rw [total_mul] at b
   omega
 
@@ -417,7 +421,7 @@ theorem within_gap (p : Plan customers demand capacity) (unique : customers.Nodu
       · omega
       · have := ih rest r hr; omega
   intro r hr
-  have := single p.routes (fun q hq => by have := ok.cheap q (p.fits q hq) (nodup q hq); omega) r hr
+  have := single p.routes (fun q hq => by have := ok.cheap q (p.fits q hq) (nodup q hq) (on_route p q hq); omega) r hr
   omega
 
 /-! ### Trees of splits -/

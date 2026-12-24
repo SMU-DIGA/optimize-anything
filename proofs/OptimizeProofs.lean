@@ -32,3 +32,4 @@ import OptimizeProofs.FromPython
 import OptimizeProofs.RustEquivalence
 import OptimizeProofs.PythonEquivalence
 import OptimizeProofs.RouteBound
+import OptimizeProofs.RoutePricing

@@ -69,7 +69,7 @@ A branch-cut-and-price method in four parts:
 3. A search among the listed routes with strong capacity cuts, rank-one cuts on three to five customers, and splits on pairs of customers.
 4. Otherwise splits by how often routes cross the border of a customer set.
 
-The evidence is integer prices, neighbours per customer, and the tree of splits. The checker shows by dynamic programming that no route costs less than the prices it collects, and it makes the list of routes itself. That took at most 48 seconds on the 46 inputs with 100 to 200 customers below, mostly less than 10. **Solver and checker must use the same class of routes.** Evidence from before subset-row cuts can be refused, because that checker left out all routes that turn straight back.
+The evidence is integer prices, neighbours per customer, and the tree of splits. The checker shows by dynamic programming that no route costs less than the prices it collects, and it makes the list of routes itself. [Lean proves](../proofs/OptimizeProofs/RoutePricing.lean) that this dynamic program and the splits give a bound for every plan. The list of routes is not covered by that proof. That took at most 48 seconds on the 46 inputs with 100 to 200 customers below, mostly less than 10. **Solver and checker must use the same class of routes.** Evidence from before subset-row cuts can be refused, because that checker left out all routes that turn straight back.
 
 A run spends about 30 % of its time on the bound, and about half up to 250 customers, where a proof is in reach. Development figures from a shared host, 60 seconds on one thread:
 
