@@ -14,8 +14,10 @@ use serde_json::json;
 use std::collections::HashSet;
 
 mod bound;
+mod charged;
 mod hgs;
 mod local;
+mod pool;
 mod price;
 mod routes;
 mod sisr;
@@ -37,6 +39,9 @@ const CROSSOVER: f64 = 7000.0;
 /// Shares of the time that is left for the first search and then for the bound.
 const FIRST: f64 = 0.15;
 const PRICING: f64 = 0.35;
+/// The share for the bound where a proof is in reach, and up to how many customers that is.
+const PROVING: f64 = 0.6;
+const PROVABLE: usize = 250;
 /// The distance matrix is quadratic in memory.
 const LARGEST: usize = 10_000;
 
@@ -210,7 +215,7 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
             // A short search gives the routes that the bound starts from. The bound comes in between
             // because it may prove that nothing is left to do.
             search(&context.clock.slice(FIRST), &mut best);
-            priced = routes::ascend(&p, &best, &context.clock.slice(PRICING));
+            priced = routes::ascend(&p, &mut best, &context.clock.slice(if p.n <= PROVABLE { PROVING } else { PRICING }));
         }
         if priced.as_ref().is_none_or(|b| b.value < best.cost) {
             let last = if priced.is_none() && p.n <= bound::LIMIT { 0.95 } else { 1.0 };

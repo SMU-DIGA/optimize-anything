@@ -120,6 +120,16 @@ impl Basis {
         self.state.splice(n..n, std::iter::repeat_n(LOWER, count));
         self
     }
+    /// Whether structural variable `j` rests at its lower bound.
+    pub fn rests(&self, j: usize) -> bool {
+        self.state[j] == LOWER
+    }
+    /// The same basis without the structural variables for which `keep` is false. They must rest at a bound.
+    pub fn narrowed(mut self, keep: &[bool]) -> Self {
+        let mut j = 0;
+        self.state.retain(|_| (keep.get(j).copied().unwrap_or(true), j += 1).0);
+        self
+    }
 }
 
 const LOWER: u8 = 0;

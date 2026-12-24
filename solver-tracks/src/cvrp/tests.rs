@@ -179,3 +179,120 @@ fn pricing_agrees_with_enumeration() {
         }
     }
 }
+
+/// Every order of every set of customers within the capacity, with its reduced cost.
+fn all_routes(p: &Problem, edge: &[i64], gain: &[i64], ch: &charged::Charges, triples: &[(Vec<bool>, Vec<bool>)]) -> Vec<(Vec<u32>, i64)> {
+    fn grow(p: &Problem, route: &mut Vec<u32>, out: &mut Vec<Vec<u32>>) {
+        for j in 1..=p.n as u32 {
+            if !route.contains(&j) && route.iter().chain([&j]).map(|&c| p.demand[c as usize]).sum::<i64>() <= p.capacity {
+                route.push(j);
+                out.push(route.clone());
+                grow(p, route, out);
+                route.pop();
+            }
+        }
+    }
+    let mut out = Vec::new();
+    grow(p, &mut Vec::new(), &mut out);
+    let w = p.n + 1;
+    out.into_iter().map(|r| {
+        let mut cost = edge[r[0] as usize] + edge[r[r.len() - 1] as usize];
+        cost += r.windows(2).map(|e| edge[e[0] as usize * w + e[1] as usize]).sum::<i64>() - r.iter().map(|&c| gain[c as usize]).sum::<i64>();
+        for ((inside, memory), y) in triples.iter().zip(&ch.price) {
+            let mut open = false;
+            for &c in &r {
+                open &= memory[c as usize];
+                if inside[c as usize] {
+                    cost += if open { *y } else { 0 };
+                    open = !open;
+                }
+            }
+        }
+        (r, cost)
+    }).collect()
+}
+
+#[test]
+fn charged_pricing_and_lists_agree_with_enumeration() {
+    let clock = Clock::new(120.0);
+    let mut below = 0;
+    for seed in 0..30 {
+        let mut rng = Rng::new(seed);
+        let p = parse(random(7, 14 + rng.below(16), seed).as_bytes()).unwrap();
+        let mut pricer = price::Pricer::new(&p, 6);
+        for _ in 0..8 {
+            let level = 30 + rng.below(70);
+            let gain: Vec<i64> = (0..8).map(|c| if c == 0 { 0 } else { rng.below(level) as i64 }).collect();
+            let edge: Vec<i64> = p.matrix.iter().map(|&d| i64::from(d)).collect();
+            let mut ch = charged::Charges::new(p.n);
+            let mut triples = Vec::new();
+            for _ in 0..1 + rng.below(6) {
+                let mut order: Vec<usize> = (1..8).collect();
+                rng.shuffle(&mut order);
+                let inside: Vec<bool> = (0..8).map(|c| order[..3].contains(&c)).collect();
+                let memory: Vec<bool> = (0..8).map(|c| inside[c] || c > 0 && rng.below(2) == 0).collect();
+                ch.add(&inside, &memory, 1 + rng.below(40) as i64);
+                triples.push((inside, memory));
+            }
+            let all = all_routes(&p, &edge, &gain, &ch, &triples);
+            let least = all.iter().map(|r| r.1).min().unwrap().min(0);
+            let found = pricer.run_charged(&edge, &gain, &ch, false, 1000, 1_000_000, &clock).unwrap();
+            assert_eq!(found.least, least, "seed {seed}");
+            below += usize::from(least < 0);
+            for (cost, route) in &found.routes {
+                assert_eq!(all.iter().find(|r| r.0 == *route).unwrap().1, *cost);
+            }
+            assert!(pricer.run_charged(&edge, &gain, &ch, true, 10, 1_000_000, &clock).unwrap().least >= least);
+            // The shortest route of every set, if it is within the gap.
+            let gap = least + rng.below(60) as i64;
+            let charged::List::Done(list) = pricer.list(&edge, &gain, &ch, gap, 1_000_000, &clock).unwrap() else { panic!() };
+            let set = |r: &[u32]| r.iter().fold(0u64, |s, &c| s | 1 << (c - 1));
+            let mut wanted = std::collections::HashMap::<u64, (i64, i64)>::new();
+            for (r, cost) in &all {
+                let e = wanted.entry(set(r)).or_insert((i64::MAX, i64::MAX));
+                *e = (*e).min((p.route_cost(r), *cost));
+            }
+            for (s, (real, _)) in wanted.iter().filter(|e| e.1 .1 <= gap) {
+                assert!(list.iter().any(|l| l.set[0] == *s && l.real == *real), "seed {seed}");
+            }
+            for l in &list {
+                assert_eq!((set(&l.route), p.route_cost(&l.route)), (l.set[0], l.real));
+            }
+        }
+    }
+    assert!(below > 50);
+}
+
+#[test]
+fn pool_finds_the_best_plan() {
+    let clock = Clock::new(120.0);
+    // Nodes with all routes as columns, and with routes that enter as needed.
+    let mut split = [0; 2];
+    for seed in 0..40 {
+        let p = parse(random(9, 14 + seed as usize % 9, 100 + seed).as_bytes()).unwrap();
+        let best = exact(&p);
+        let edge: Vec<i64> = p.matrix.iter().map(|&d| i64::from(d)).collect();
+        for upper in [best, best + 1, best + 40] {
+            for (cuts, columns) in [(400, 100_000), (0, 100_000), (400, 0), (0, 0)] {
+                // Every route is within reach without prices.
+                let charged::List::Done(list) = price::Pricer::new(&p, 8).list(&edge, &[0; 10], &charged::Charges::new(9), 1_000_000, 1_000_000, &clock).unwrap() else { panic!() };
+                let mut pool = pool::Pool::new(&p, list, upper);
+                (pool.most_cuts, pool.most_columns) = (cuts, columns);
+                let r = pool.run(&clock);
+                assert_eq!(r.bound, best, "seed {seed} upper {upper} cuts {cuts} columns {columns} {}", r.stats);
+                assert_eq!(r.plan.is_some(), upper > best);
+                assert!(r.plan.is_none_or(|plan| p.cost(&plan) == best));
+                split[usize::from(columns == 0)] += usize::from(r.stats["nodes"].as_u64() > Some(0));
+            }
+        }
+    }
+    assert!(split.iter().all(|&s| s > 5), "{split:?}");
+}
+
+#[test]
+fn small_plans_are_proved_optimal() {
+    for seed in 0..6 {
+        let r = solve(&random(28, 30, seed), "auto", 4.0);
+        assert_eq!(r.bound, r.objective, "{seed} {}", r.stats["bound"]);
+    }
+}

@@ -27,7 +27,7 @@ The first method of a scenario is the default. The module comments name the pape
 | Scenario | Native methods | External solvers | Bound that the checker recomputes |
 |---|---|---|---|
 | `tsp` | `eax`, `lin-kernighan`, `or-opt` | LKH through elkai (academic and non-commercial use only), OR-Tools | `eax`: branch and cut with subtour and comb inequalities, otherwise Held-Karp 1-tree, up to 2500 cities |
-| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools | route prices with capacity cuts, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
+| `cvrp` | `auto`, `hgs`, `sisr` | PyVRP, OR-Tools | route prices with cuts, listed routes and branching, up to 1000 customers, or spanning tree with capacity cuts, up to 1500 |
 | `vrp` | `auto`, `hgs`, `sisr` | PyVRP | route prices, up to 1000 customers and not for every input, see below |
 | `pdptw` | `auto`, `sisr` | OR-Tools | route prices, the same |
 | `rcpsp` | `hga`, `lns`, `fbi` | CP-SAT | destructive bound with every deduction repeated |
@@ -62,7 +62,24 @@ Once `eax` has settled, a linear program over subtour and comb inequalities with
 
 ### The `cvrp` bound
 
-Column generation over ng-routes with rounded capacity cuts, the root of the branch-cut-and-price methods. The evidence is one integer price per customer and per cut, and a list of neighbours per customer. The checker shows by dynamic programming that no route costs less than the prices it collects. That usually takes seconds, and one to two minutes for some inputs with long routes. There is no branching, so the bound proves an optimum only when it rounds up to the cost of the plan. A run spends up to about 30 % of its time on it, between two parts of the search.
+A branch-cut-and-price method in four parts:
+
+1. Column generation over ng-routes with rounded capacity cuts and subset-row cuts on three customers with limited memory.
+2. Once the gap to the best plan is small enough, a list of all routes that a better plan could use.
+3. A search among the listed routes with strong capacity cuts, rank-one cuts on three to five customers, and splits on pairs of customers.
+4. Otherwise splits by how often routes cross the border of a customer set.
+
+The evidence is integer prices, neighbours per customer, and the tree of splits. The checker shows by dynamic programming that no route costs less than the prices it collects, and it makes the list of routes itself. That took at most 48 seconds on the 46 inputs with 100 to 200 customers below, mostly less than 10. **Solver and checker must use the same class of routes.** Evidence from before subset-row cuts can be refused, because that checker left out all routes that turn straight back.
+
+A run spends about 30 % of its time on the bound, and about half up to 250 customers, where a proof is in reach. Development figures from a shared host, 60 seconds on one thread:
+
+| Inputs | Bound | Proved optimal | Median open gap |
+|---|---|---|---|
+| 22 files of the X set up to 200 customers, used for development | new | 3 | 0.38 % |
+| 24 new random inputs, seed 20261226, drawn after the version was frozen | without parts 2 to 4 and subset-row cuts | 0 | 0.70 % |
+| the same | new | 3 | 0.47 % |
+
+The new bound was higher on all 24 new inputs. The plan was worse on 5 of them and never better, because the search has less time. `python3 -m tools.tracks.cvrp_random FOLDER --seed 20261226 --count 24 --sizes 100 200` writes these inputs again.
 
 ### The `mip` portfolio
 

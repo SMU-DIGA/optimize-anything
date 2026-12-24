@@ -260,7 +260,9 @@ impl<'a> Master<'a> {
             self.t.prize[j + 1].map_or(p, |most| p.min(most * SCALE))
         }));
         let fleet = (0..kinds).map(|k| round(get(n + k)).max(0)).collect();
-        let cut: Vec<i64> = (0..self.cuts.len()).map(|i| round(get(n + kinds + i)).max(0)).collect();
+        // A triple lowers the price of a route, so its price goes up, or known routes seem too cheap again.
+        let up = |v: f64| (v * share * self.money * SCALE as f64 - 1e-6).ceil() as i64;
+        let cut: Vec<i64> = self.cuts.iter().enumerate().map(|(i, c)| if c.need == 0 { up(get(n + kinds + i)) } else { round(get(n + kinds + i)) }.max(0)).collect();
         let w = n + 1;
         let (mut fine, mut member, mut triple) = (Vec::new(), vec![0u64; w], Vec::new());
         for (c, &y) in self.cuts.iter().zip(&cut).filter(|c| *c.1 > 0) {

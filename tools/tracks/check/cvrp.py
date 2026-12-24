@@ -17,18 +17,28 @@ Evidence with `"kind": "ng-routes"` has the same prices, except that `pi` is now
 the price of a visit, and `"near": [[v, [neighbours]],
 ...]`. Every plan costs at least the prices of all customers and of the edges that
 must leave each customer set, provided that no route costs less than the prices it
-collects. `no_cheap_route` shows this for a larger class of routes: those that return
-to a customer only after one whose neighbours do not include it, and never straight
-from the next customer. Any neighbours are valid, more of them give a smaller class.
+collects. `listing.py` shows this for a larger class of routes: those that return
+to a customer only after one whose neighbours do not include it. Any neighbours are valid, more of them give a smaller class.
+Each entry `[customers, memory, price]` of `triples` charges a route for second visits
+to three customers. A plan does that once at most.
+
+Evidence of kind `listed-routes` adds `upper` and `pool`. The checker lists all routes
+that a plan cheaper than `upper` can have. The steps of the pool show that no choice
+among them costs less than the bound.
+
+Evidence of kind `branches` is a tree. A split names a customer set and a number k of
+routes. A plan crosses the border of the set at most 2k times or at least 2k + 2
+times. Each leaf has evidence of one of the two kinds above, where `branches` lists
+prices for the splits on its path as `[place on the path, price]`.
 """
 from fractions import Fraction
 from math import ceil, gcd, sqrt
-from operator import add
+
+from tools.tracks.check.listing import Pricing, pool_bound
 
 BOUND_LIMIT = 1501
 ROUTE_LIMIT = 1001
-# Partial routes that the pricing may look at. More would take minutes.
-LABEL_LIMIT = 4_000_000
+ROUTE_KINDS = {'ng-routes': 'route-prices', 'listed-routes': 'listed-routes', 'branches': 'branches'}
 
 
 def read(raw):
@@ -75,88 +85,8 @@ def integer(v):
     return v
 
 
-def no_cheap_route(capacity, load, home_edge, edge, near):
-    """Raises ValueError unless every route costs at least zero.
-
-    Customers are 0..n-1. `edge[i][j]` includes the price of j, `home_edge[j]` is
-    the edge to the depot without a price, and the first edge of a route costs
-    `home_edge[j]` plus the price part of j in `edge[None]`.
-    """
-    n, inf = len(load), float('inf')
-    start = edge[None]
-    # home[r][j]: least cost of an end after j that loads at most r more and never turns straight back.
-    # best and other are the least costs for two different next customers, `after` is the first of them.
-    home, other, after = [], [], []
-    customers = range(n)
-    for r in range(capacity + 1):
-        if r:
-            best, second, first = home[r - 1][:], other[r - 1][:], after[r - 1][:]
-        else:
-            best, second, first = list(home_edge), [inf]*n, [None]*n
-        fits = [k for k in customers if load[k] <= r]
-        if fits:
-            tail = [inf]*n
-            back = {}
-            for k in fits:
-                tail[k] = home[r - load[k]][k]
-                back.setdefault(after[r - load[k]][k], []).append(k)
-            for j in customers:
-                cost = list(map(add, edge[j], tail))
-                for k in back.get(j, ()):
-                    cost[k] = edge[j][k] + other[r - load[k]][k]
-                cost[j] = inf
-                k = cost.index(min(cost))
-                a, cost[k] = cost[k], inf
-                b = min(cost)
-                l = cost.index(b) if b < inf else None
-                for value, k in ((a, k), (b, l)):
-                    if value < best[j]:
-                        if first[j] != k:
-                            second[j] = best[j]
-                        best[j], first[j] = value, k
-                    elif value < second[j] and k != first[j]:
-                        second[j] = value
-        home.append(best)
-        other.append(second)
-        after.append(first)
-    # Partial routes by load. One is dropped when no end can make it negative, or when another one
-    # to the same customer costs no more, loads no more and remembers no customer that it forgot.
-    waiting = [[] for _ in range(capacity + 1)]
-    for j in customers:
-        waiting[load[j]].append((start[j], 1 << j, j))
-    low = [{} for _ in customers]
-    seen = 0
-    for q, labels in enumerate(waiting):
-        labels.sort()
-        rest = capacity - q
-        steps = {}
-        for cost, memory, j in labels:
-            known, s = low[j], memory
-            while s:
-                if known.get(s, inf) <= cost:
-                    break
-                s = (s - 1) & memory
-            if s:
-                continue
-            if cost + home_edge[j] < 0:
-                raise ValueError('A route costs less than its prices')
-            known[memory] = cost
-            seen += 1
-            if j not in steps:
-                # The next customers with the cost below which a step to them can still end negative.
-                row = edge[j]
-                steps[j] = sorted(((-(row[k] + home[rest - load[k]][k]), k) for k in customers if load[k] <= rest and k != j), reverse=True)
-            for limit, k in steps[j]:
-                if cost >= limit:
-                    break
-                if not memory >> k & 1:
-                    waiting[q + load[k]].append((cost + edge[j][k], memory & (near[k] | 1 << j) | 1 << k, k))
-        if seen > LABEL_LIMIT:
-            raise ValueError('The evidence takes too long to check')
-        waiting[q] = None
-
-
-def route_bound(capacity, depot, points, demand, evidence):
+def route_bound(capacity, depot, points, demand, evidence, path=()):
+    """`path` lists (customers, crossings, sign): with sign 1 routes cross the border at least so often, with -1 at most."""
     scale = integer(evidence['scale'])
     customers = sorted(points.keys() - {depot})
     place = {v: i for i, v in enumerate(customers)}
@@ -167,26 +97,83 @@ def route_bound(capacity, depot, points, demand, evidence):
     if near.keys() != place.keys() or min(demand[v] for v in customers) < 1:
         raise ValueError('Malformed neighbours, or a customer without demand')
     n = len(customers)
-    edge = [[scale*distance(points[a], points[b]) - price[b] for b in customers] for a in customers]
-    out = [scale*distance(points[depot], points[v]) for v in customers]
+    real = [[distance(points[a], points[b]) for b in customers] for a in customers]
+    back = [distance(points[depot], points[v]) for v in customers]
+    edge, out = [[scale*d for d in row] for row in real], [scale*d for d in back]
     total = sum(price.values())
-    for members, y in evidence['cuts']:
-        chosen = {place[integer(v)] for v in members}
-        if integer(y) < 0 or not chosen or len(chosen) != len(members):
+
+    def members(listed):
+        chosen = {place[integer(v)] for v in listed}
+        if not chosen or len(chosen) != len(listed):
             raise ValueError('Malformed cut')
-        total += y*2*-(-sum(demand[customers[i]] for i in chosen)//capacity)
+        return chosen
+
+    def need(chosen):
+        return -(-sum(demand[customers[i]] for i in chosen)//capacity)
+    priced = []
+    for listed, y in evidence['cuts']:
+        chosen = members(listed)
+        if integer(y) < 0:
+            raise ValueError('Malformed cut')
+        priced.append((chosen, 2*need(chosen), y))
+    for i, y in evidence.get('branches', []):
+        if integer(i) < 0 or integer(y) < 0:
+            raise ValueError('Malformed price of a branch')
+        listed, crossings, sign = path[i]
+        priced.append((members(listed), crossings, sign*y))
+    for chosen, crossings, y in priced:
+        total += y*crossings
         fine = [y if i not in chosen else 0 for i in range(n)]
         other = [y - v for v in fine]
         for i in range(n):
             edge[i] = [e - v for e, v in zip(edge[i], fine if i in chosen else other)]
         for i in chosen:
             out[i] -= y
+    member, keep, charge = [0]*n, [0]*n, []
+    for listed, memory, y in evidence.get('triples', []):
+        chosen, minds = members(listed), members(memory)
+        if len(chosen) != 3 or integer(y) < 0 or not chosen <= minds:
+            raise ValueError('Malformed triple')
+        for i in chosen:
+            member[i] |= 1 << len(charge)
+        for i in minds:
+            keep[i] |= 1 << len(charge)
+        charge.append(y)
+        total -= y
     unit = gcd(*(demand[v] for v in customers))
     masks = [sum(1 << i for i in near[v]) for v in customers]
-    table = dict(enumerate(edge))
-    table[None] = [o - price[v] for o, v in zip(out, customers)]
-    no_cheap_route(capacity//unit, [demand[v]//unit for v in customers], out, table, masks)
-    return ceil(Fraction(total, scale))
+    pricing = Pricing(capacity//unit, [demand[v]//unit for v in customers], out, edge, [price[v] for v in customers], masks, member, keep, charge)
+    if pricing.least() < 0:
+        raise ValueError('A route costs less than its prices')
+    bound = ceil(Fraction(total, scale))
+    if evidence['kind'] == 'listed-routes':
+        upper, pool = integer(evidence['upper']), evidence['pool']
+        found = pricing.listed((upper - 1)*scale - total, real, back)
+        local = dict(pool, cuts=[[[place[integer(v)] for v in c[0]], *c[1:]] for c in pool['cuts']], steps=[
+            dict(s, **({'pi': [[place[integer(v)], x] for v, x in s['pi']]} if 'pi' in s else {}),
+                 **({'pair': [place[integer(v)] for v in s['pair']]} if 'pair' in s else {})) for s in pool['steps']])
+        bound = max(bound, pool_bound(found, n, need, upper, local))
+    return bound
+
+
+def branch_bound(capacity, depot, points, demand, evidence):
+    """Least bound of the leaves. The routes of a plan cross the border of a set an even number of times."""
+    steps, todo, used, bounds = evidence['steps'], [(0, ())], set(), []
+    while todo:
+        number, path = todo.pop()
+        if number in used or not 0 <= integer(number) < len(steps):
+            raise ValueError('The steps are no tree')
+        used.add(number)
+        step = steps[number]
+        if 'next' not in step:
+            if step['kind'] not in ('ng-routes', 'listed-routes'):
+                raise ValueError('A leaf needs prices')
+            bounds.append(route_bound(capacity, depot, points, demand, step, path))
+            continue
+        low, high = step['next']
+        members, k = step['set'], integer(step['routes'])
+        todo += [(low, (*path, (members, 2*k, -1))), (high, (*path, (members, 2*k + 2, 1)))]
+    return min(bounds)
 
 
 def lagrangian_bound(capacity, depot, points, demand, evidence):
@@ -264,10 +251,10 @@ def check(raw, result):
             objective += sum(distance(points[a], points[b]) for a, b in zip(path, path[1:]))
     evidence, bound = result.get('evidence'), None
     if evidence and 1 < len(points) <= BOUND_LIMIT:
-        routes_priced = evidence.get('kind') == 'ng-routes'
+        routes_priced = evidence.get('kind') in ROUTE_KINDS
         if routes_priced and len(points) > ROUTE_LIMIT:
             raise ValueError('Too many customers for route prices')
-        bound = (route_bound if routes_priced else lagrangian_bound)(capacity, depot, points, demand, evidence)
+        bound = (lagrangian_bound if not routes_priced else branch_bound if evidence['kind'] == 'branches' else route_bound)(capacity, depot, points, demand, evidence)
         if objective is not None and bound > objective:
             raise ValueError('The bound exceeds the cost of the routes')
-    return dict(objective=objective, bound=bound, bound_kind=None if bound is None else 'route-prices' if routes_priced else 'capacity-cut-lagrangian')
+    return dict(objective=objective, bound=bound, bound_kind=None if bound is None else ROUTE_KINDS[evidence['kind']] if routes_priced else 'capacity-cut-lagrangian')

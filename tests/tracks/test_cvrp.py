@@ -7,7 +7,9 @@ import subprocess
 import tempfile
 import unittest
 
-from tools.tracks.check.cvrp import check, distance, lagrangian_bound, read, route_bound
+from tools.tracks.check.cvrp import branch_bound, check, distance, lagrangian_bound, read, route_bound
+from tools.tracks.check.listing import Pricing
+from tools.tracks.cvrp_random import generate
 
 ROOT = Path(__file__).resolve().parents[2]
 BINARY = Path(os.environ.get('OA_TRACKS', ROOT/'target/release/oa-tracks'))
@@ -128,13 +130,107 @@ class Checker(unittest.TestCase):
         grow([], 0)
         return best
 
-    def test_routes_that_turn_straight_back_do_not_count(self):
-        # A route over 2, 3, 2 would collect 300 for a cost of 202. The pricing of the solver leaves such routes out.
+    def test_neighbours_decide_about_turns_straight_back(self):
+        # A route over 2, 3, 2 would collect 300 for a cost of 202.
         raw = instance([(0, 0), (100, 0), (101, 0)], [0, 1, 1], 4)
-        evidence = dict(kind='ng-routes', scale=1, pi=[[2, 100], [3, 100]], cuts=[], near=[[2, []], [3, []]])
+        evidence = dict(kind='ng-routes', scale=1, pi=[[2, 100], [3, 100]], cuts=[], near=[[2, [3]], [3, [2]]])
         self.assertEqual(check(raw, {'evidence': evidence})['bound'], 200)
-        with self.assertRaises(ValueError):
-            check(raw, {'evidence': evidence | dict(pi=[[2, 100], [3, 103]])})
+        for wrong in (dict(pi=[[2, 100], [3, 103]]), dict(near=[[2, []], [3, []]])):
+            with self.assertRaises(ValueError):
+                check(raw, {'evidence': evidence | wrong})
+
+    @staticmethod
+    def priced(rng, n, share):
+        """A random pricing problem with triples, and its true lengths. `share` of all pairs are neighbours."""
+        points = [(rng.randrange(60), rng.randrange(60)) for _ in range(n + 1)]
+        real = [[distance(a, b) for b in points[1:]] for a in points[1:]]
+        back = [distance(points[0], p) for p in points[1:]]
+        load, capacity, level = [rng.randint(1, 6) for _ in range(n)], rng.randint(8, 24), rng.randint(20, 90)
+        member, keep, charge = [0]*n, [0]*n, [rng.randint(0, 40) for _ in range(rng.randrange(5))]
+        for t in range(len(charge)):
+            chosen = rng.sample(range(n), 3)
+            for i in range(n):
+                member[i] |= (i in chosen) << t
+                keep[i] |= (i in chosen or rng.random() < .5) << t
+        near = [sum(1 << k for k in range(n) if k != i and rng.random() < share) for i in range(n)]
+        price = [rng.randint(level//3, level) for _ in range(n)]
+        return Pricing(capacity, load, back, real, price, near, member, keep, charge), real, back
+
+    @staticmethod
+    def routes(pricing, real, back):
+        """(customers, length, reduced cost) of every order of every set within the capacity."""
+        def grow(j, visited, load, length, cost, state):
+            yield visited, length + back[j], cost + back[j]
+            for k in range(pricing.n):
+                if not visited >> k & 1 and load + pricing.load[k] <= pricing.capacity:
+                    still = state & pricing.keep[k]
+                    more = sum(y for t, y in enumerate(pricing.charge) if still & pricing.member[k] & 1 << t)
+                    yield from grow(k, visited | 1 << k, load + pricing.load[k], length + real[j][k],
+                                    cost + real[j][k] - pricing.price[k] + more, still ^ pricing.member[k])
+        for j in range(pricing.n):
+            if pricing.load[j] <= pricing.capacity:
+                yield from grow(j, 1 << j, pricing.load[j], back[j], back[j] - pricing.price[j], pricing.member[j])
+
+    def test_least_and_listed_routes_agree_with_enumeration(self):
+        rng, below, listed = random.Random(8), 0, 0
+        for trial in range(150):
+            pricing, real, back = self.priced(rng, 6, 1 if trial % 2 else .6)
+            every = list(self.routes(pricing, real, back))
+            least = min(0, min(cost for _, _, cost in every))
+            found = pricing.least()
+            self.assertLessEqual(found, least)
+            if trial % 2:
+                # With all others as neighbours no route repeats a customer.
+                self.assertEqual(found, least)
+                below += least < 0
+            shortest = {}
+            for members, length, cost in every:
+                shortest[members] = min(shortest.get(members, (length, cost)), (length, cost))
+            gap = rng.randint(0, 60)
+            routes = pricing.listed(gap, real, back)
+            for members, (length, cost) in shortest.items():
+                if cost <= gap:
+                    self.assertEqual(routes[members], length)
+                    listed += 1
+            for members, length in routes.items():
+                self.assertGreaterEqual(length, shortest[members][0])
+        self.assertGreater(below, 30)
+        self.assertGreater(listed, 1000)
+
+    def test_branches_give_a_valid_bound_or_are_refused(self):
+        rng, accepted = random.Random(6), 0
+        for seed in range(12):
+            raw = scattered(7, 18, seed)
+            data = read(raw)
+            customers = sorted(data[2].keys() - {data[1]})
+            best = optimum(raw)
+            for _ in range(30):
+                level, near = rng.randint(0, 50), [[v, [u for u in customers if u != v]] for v in customers]
+
+                def leaf(depth):
+                    return dict(kind='ng-routes', scale=1, pi=[[v, rng.randint(level//2, level)] for v in customers], cuts=[], near=near,
+                                triples=[[rng.sample(customers, 3), customers, rng.randint(0, 9)]], branches=[[i, rng.randint(0, 9)] for i in range(depth)])
+
+                def split(a, b):
+                    return dict(set=rng.sample(customers, rng.randint(1, 6)), routes=rng.randint(1, 2), next=[a, b])
+                evidence = dict(kind='branches', steps=[split(1, 2), leaf(1), split(3, 4), leaf(2), leaf(2)])
+                try:
+                    self.assertLessEqual(branch_bound(*data, evidence), best)
+                    accepted += 1
+                except ValueError:
+                    pass
+        self.assertGreater(accepted, 50)
+
+    def test_malformed_branches(self):
+        near = [[v, []] for v in (1, 3, 4, 5)]
+        leaf = dict(kind='ng-routes', scale=1, pi=[[1, 5], [3, 5], [4, 5], [5, 5]], cuts=[], near=near, branches=[[0, 1]])
+        split = dict(set=[1, 3], routes=1, next=[1, 2])
+        self.assertGreater(check(CROSS, {'evidence': dict(kind='branches', steps=[split, leaf, leaf])})['bound'], 0)
+        for steps in ([split, leaf], [split | dict(next=[1, 1]), leaf, leaf], [split | dict(next=[0, 1]), leaf, leaf], [split | dict(next=[1, -1]), leaf, leaf],
+                      [split | dict(set=[2]), leaf, leaf], [split, leaf, leaf | dict(branches=[[1, 1]])], [split, leaf, leaf | dict(branches=[[0, -1]])],
+                      [split, leaf, leaf | dict(kind='branches')], [split | dict(next=[1]), leaf, leaf], []):
+            with self.assertRaises((ValueError, KeyError, IndexError)):
+                check(CROSS, {'evidence': dict(kind='branches', steps=steps)})
 
     def test_malformed_route_evidence(self):
         near = [[v, []] for v in (1, 3, 4, 5)]
@@ -153,6 +249,14 @@ class Checker(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check(CROSS, {'evidence': good | wrong})
 
+    def test_random_instances_follow_the_format(self):
+        for seed in range(40):
+            text, _ = generate(50, random.Random(seed))
+            self.assertEqual(text, generate(50, random.Random(seed))[0])
+            capacity, depot, points, demand = read(text.encode())
+            self.assertEqual((depot, len(points), len(set(points.values()))), (1, 51, 51))
+            self.assertTrue(all(0 < demand[v] <= capacity for v in points if v != depot))
+
 
 @unittest.skipUnless(BINARY.exists(), 'oa-tracks is not built')
 class Native(unittest.TestCase):
@@ -168,11 +272,45 @@ class Native(unittest.TestCase):
 
     def test_route_prices_of_longer_routes(self):
         # Many more customers than neighbours, so that the class of routes matters.
+        kinds = set()
         for seed in range(6):
             raw = scattered(45, 60 + 20*seed, seed)
             verdict = check(raw, solve(raw, 'auto', 1.5))
-            self.assertEqual(verdict['bound_kind'], 'route-prices')
+            kinds.add(verdict['bound_kind'])
             self.assertGreater(verdict['bound'], 0.9*verdict['objective'])
+        self.assertLessEqual(kinds, {'route-prices', 'listed-routes', 'branches'})
+
+    def test_changed_evidence_is_refused_or_stays_valid(self):
+        rng, listed, refused = random.Random(3), 0, 0
+        for seed in range(6):
+            raw = scattered(28, 30, 50 + seed)
+            result = solve(raw, 'auto', 2)
+            # No bound may exceed the cost of a plan.
+            best = check(raw, result)['objective']
+            if result['evidence'].get('kind') != 'listed-routes':
+                continue
+            listed += 1
+            for _ in range(60):
+                evidence = json.loads(json.dumps(result['evidence']))
+                pool = evidence['pool']
+                step = rng.choice([s for s in pool['steps'] if 'pi' in s] or [{}])
+                kind = rng.randrange(5)
+                if kind == 0:
+                    evidence['upper'] += rng.choice((-9, -1, 1, 9))
+                elif kind == 1 and step:
+                    rng.choice(step['pi'])[1] += rng.randint(-20, 20)*pool['scale']
+                elif kind == 2 and step.get('cuts'):
+                    rng.choice(step['cuts'])[1] += rng.randint(-20, 20)*pool['scale']
+                elif kind == 3:
+                    rng.choice(evidence['pi'])[1] += rng.randint(-20, 20)*evidence['scale']
+                elif len(pool['steps']) > 1:
+                    pool['steps'].pop()
+                try:
+                    self.assertLessEqual(check(raw, dict(evidence=evidence))['bound'], best)
+                except (ValueError, KeyError, IndexError):
+                    refused += 1
+        self.assertGreater(listed, 2)
+        self.assertGreater(refused, 20)
 
 
 if __name__ == '__main__':

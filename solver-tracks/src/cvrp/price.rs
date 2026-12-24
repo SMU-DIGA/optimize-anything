@@ -8,10 +8,10 @@
 use super::Problem;
 use crate::util::Clock;
 
-const FAR: i64 = i64::MAX / 4;
+pub(super) const FAR: i64 = i64::MAX / 4;
 /// Marks a memory that already holds the next customer.
-const SEEN: u16 = 1 << 15;
-const NOBODY: u32 = u32::MAX;
+pub(super) const SEEN: u16 = 1 << 15;
+pub(super) const NOBODY: u32 = u32::MAX;
 const LINKS: usize = 30;
 
 struct Label {
@@ -24,7 +24,7 @@ struct Label {
 /// Neighbourhoods and what is left of a memory after a step.
 pub struct Memory {
     n: usize,
-    size: usize,
+    pub(super) size: usize,
     half: usize,
     pub near: Vec<Vec<u32>>,
     /// By next customer, last customer and half of the memory.
@@ -60,13 +60,13 @@ impl Memory {
     }
 
     #[inline]
-    fn row(&self, at: usize, to: usize) -> &[u16] {
+    pub(super) fn row(&self, at: usize, to: usize) -> &[u16] {
         let width = 2 << self.half;
         &self.step[(to * (self.n + 1) + at) * width..][..width]
     }
 
     #[inline]
-    fn pass(&self, row: &[u16], memory: u16) -> u16 {
+    pub(super) fn pass(&self, row: &[u16], memory: u16) -> u16 {
         let m = memory as usize;
         row[m & ((1 << self.half) - 1)] | row[(1 << self.half) + (m >> self.half)]
     }
@@ -85,15 +85,15 @@ pub struct Found {
 pub struct Pricer<'a> {
     pub p: &'a Problem,
     pub memory: Memory,
-    demand: Vec<usize>,
-    capacity: usize,
-    low: Vec<i64>,
+    pub(super) demand: Vec<usize>,
+    pub(super) capacity: usize,
+    pub(super) low: Vec<i64>,
     who: Vec<u32>,
     /// Steps that quick pricing tries, and its best partial route by load and customer.
-    links: Vec<Vec<u32>>,
+    pub(super) links: Vec<Vec<u32>>,
     cell: Vec<(i64, u32, u16)>,
     /// By load and last customer, the least cost of a way home that keeps the rest of the capacity.
-    home: Vec<i64>,
+    pub(super) home: Vec<i64>,
 }
 
 impl<'a> Pricer<'a> {
@@ -113,12 +113,17 @@ impl<'a> Pricer<'a> {
     }
 
     /// `home[q][j]`: least cost from `j` back to the depot with at most `capacity - q` more load, over
-    /// all walks without a direct turn back.
-    fn ways_home(&mut self, edge: &[i64], gain: &[i64]) {
+    /// all walks that turn straight back to a customer only from one without it as a neighbour, as
+    /// ng-routes do. The checker uses the same bounds, so both look at the same routes.
+    pub(super) fn ways_home(&mut self, edge: &[i64], gain: &[i64]) {
         let w = self.p.n + 1;
         let top = self.capacity;
         self.home.clear();
         self.home.resize((top + 1) * w, FAR);
+        let mut close = vec![false; w * w];
+        for (k, l) in self.memory.near.iter().enumerate() {
+            l.iter().for_each(|&j| close[k * w + j as usize] = true);
+        }
         // Best and second-best continuation with a different next customer, by remaining capacity.
         let mut best = vec![(FAR, 0u32, FAR); (top + 1) * w];
         for rest in 0..=top {
@@ -131,7 +136,7 @@ impl<'a> Pricer<'a> {
                         continue;
                     }
                     let next = best[(rest - q) * w + k];
-                    let tail = if next.1 as usize == j { next.2 } else { next.0 };
+                    let tail = if next.1 as usize == j && close[k * w + j] { next.2 } else { next.0 };
                     let cost = row[k] - gain[k] + tail;
                     if cost < b.0 {
                         if b.1 as usize != k {
