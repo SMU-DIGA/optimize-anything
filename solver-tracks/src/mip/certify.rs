@@ -9,6 +9,7 @@
 //! the checker, and it closes here exactly if it closes there.
 //!
 //! Simplifications: no conflict analysis or propagation below the root.
+use super::branch::{self, End, Rules, Step};
 use super::cuts::{strengthen, Cut, Source, Why};
 use super::problem::{Problem, INF};
 use super::simplex::{Basis, Simplex, Sparse, Status};
@@ -966,51 +967,84 @@ impl Search {
         node.basis = Some(Rc::new(basis));
         Next::Split(best.1, best.2, value)
     }
+}
 
-    fn run(&mut self, stack: &mut Vec<Node>, extra: f64, clock: &Clock) -> Next {
-        while let Some(mut node) = stack.pop() {
-            self.nodes += 1;
-            if self.proof.len() > LONGEST {
-                return Next::Lost("too long");
-            }
-            match self.explore(&mut node, extra, clock) {
-                Next::Closed => self.share += 0.5f64.powi(node.depth as i32),
-                Next::Split(j, v, value) => {
-                    let place = node.open.iter().position(|o| o.0 as usize == j).unwrap();
-                    let (_, lo, hi) = node.open[place];
-                    let (Some(lo), Some(hi)) = (lo, hi) else { return Next::Lost("no box") };
-                    let k = (v.floor() as i64).clamp(lo, hi - 1);
-                    let up = v - v.floor() > 0.5;
-                    natural(&mut self.proof, 3 + 2 * place as u64 + u64::from(up));
-                    if hi - lo > 1 {
-                        natural(&mut self.proof, (k - lo) as u64);
-                    }
-                    node.depth += 1;
-                    let mut parts = [(lo, k, 0), (k + 1, hi, 1)];
-                    if !up {
-                        parts.reverse();
-                    }
-                    for (a, b, way) in parts {
-                        let mut child = node.clone();
-                        child.from = Some((j, way, if way == 0 { v - v.floor() } else { v.ceil() - v }, value));
-                        if a == b {
-                            child.open.remove(place);
-                            if Self::settle(&self.e, &mut child, j as u32, a).is_none() {
-                                return Next::Lost("numbers too large");
-                            }
-                        } else {
-                            child.open[place] = (j as u32, Some(a), Some(b));
-                        }
-                        stack.push(child);
-                    }
-                }
-                other => {
-                    stack.push(node);
-                    return other;
-                }
-            }
+/// The search as rules of the common tree search.
+struct Walk<'a> {
+    search: &'a mut Search,
+    extra: f64,
+    clock: &'a Clock,
+    /// Value of the column that splits, and the objective before.
+    last: (f64, f64),
+}
+
+#[cfg(test)]
+impl Walk<'_> {
+    /// Values that a node allows. Columns without whole values take no part.
+    fn view(&self, node: &Node) -> Vec<(i64, i64)> {
+        const FAR: i64 = 1 << 60;
+        let mut out = vec![(0, 0); self.search.shown.len()];
+        node.settled.iter().for_each(|&(j, v)| out[j as usize] = (v, v));
+        for &(j, lo, hi) in node.open.iter().filter(|o| self.search.e.integer[o.0 as usize]) {
+            out[j as usize] = (lo.unwrap_or(-FAR), hi.unwrap_or(FAR));
         }
-        Next::Closed
+        out
+    }
+}
+
+impl Rules for Walk<'_> {
+    type Node = Node;
+    /// `Lost` or `Paused`.
+    type Why = Next;
+
+    fn explore(&mut self, node: &mut Node) -> Step<Next> {
+        let s = &mut *self.search;
+        s.nodes += 1;
+        if s.proof.len() > LONGEST {
+            return Step::Stop(Next::Lost("too long"));
+        }
+        match s.explore(node, self.extra, self.clock) {
+            Next::Closed => {
+                s.share += 0.5f64.powi(node.depth as i32);
+                Step::Closed
+            }
+            Next::Split(j, v, value) => {
+                let place = node.open.iter().position(|o| o.0 as usize == j).unwrap();
+                let (_, Some(lo), Some(hi)) = node.open[place] else { return Step::Stop(Next::Lost("no box")) };
+                let k = (v.floor() as i64).clamp(lo, hi - 1);
+                let up = v - v.floor() > 0.5;
+                natural(&mut s.proof, 3 + 2 * place as u64 + u64::from(up));
+                if hi - lo > 1 {
+                    natural(&mut s.proof, (k - lo) as u64);
+                }
+                self.last = (v, value);
+                Step::Split { column: j, at: k, up }
+            }
+            other => Step::Stop(other),
+        }
+    }
+
+    fn range(&self, node: &Node, column: usize) -> Option<(i64, i64)> {
+        let &(_, lo, hi) = node.open.iter().find(|o| o.0 as usize == column)?;
+        lo.zip(hi)
+    }
+
+    fn split(&self, mut node: Node, column: usize, at: i64) -> Option<(Node, Node)> {
+        let place = node.open.iter().position(|o| o.0 as usize == column)?;
+        let (_, lo, hi) = node.open[place];
+        let (v, value) = self.last;
+        node.depth += 1;
+        let part = |mut node: Node, a: i64, b: i64, way: usize| {
+            node.from = Some((column, way, if way == 0 { v - v.floor() } else { v.ceil() - v }, value));
+            if a == b {
+                node.open.remove(place);
+                Search::settle(&self.search.e, &mut node, column as u32, a)?;
+            } else {
+                node.open[place] = (column as u32, Some(a), Some(b));
+            }
+            Some(node)
+        };
+        Some((part(node.clone(), lo?, at, 0)?, part(node, at + 1, hi?, 1)?))
     }
 }
 
@@ -1231,7 +1265,15 @@ pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &
         return None;
     }
     (s.scale, s.target) = (scale as i128, target as i128);
-    let end = s.run(&mut vec![root], extra, clock);
+    let walk = Walk { search: &mut s, extra, clock, last: (0.0, 0.0) };
+    #[cfg(test)]
+    let walk = branch::tests::Checked { rules: walk, view: Walk::view };
+    let mut walk = walk;
+    let end = match branch::run(&mut walk, &mut vec![root]) {
+        End::Closed => Next::Closed,
+        End::Stopped(why) => why,
+        End::Misfit => Next::Lost("numbers too large"),
+    };
     note("status", json!(match end {
         Next::Closed => "closed",
         Next::Paused => "out of time",
@@ -1262,4 +1304,31 @@ pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &
     let value = s.target as f64 / s.scale as f64 / s.e.unit;
     let bound = if whole { best } else { model.offset + value - 1e-14 * value.abs() };
     Some((json!({ "tree": tree }), bound))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{mip::{branch::tests::SEEN, tree::tests::random}, util::Rng};
+
+    /// Every run goes through `Checked`, which tests the conditions of `TreeDriver.lean` at each node.
+    #[test]
+    fn small_optima_are_proved_with_faithful_rules() {
+        let (mut rng, mut proved, mut tried) = (Rng::new(17), 0, 0);
+        for _ in 0..1500 {
+            let (model, best) = random(&mut rng);
+            if best == INF {
+                continue;
+            }
+            tried += 1;
+            let mut stats = json!({});
+            if let Some((_, bound)) = prove(&model, best, &[], &Clock::new(20.0), &mut stats) {
+                assert!(bound <= best + 1e-6 && bound >= best - 1e-3 * (1.0 + best.abs()), "{bound} {best}");
+                proved += 1;
+            }
+            assert_ne!(stats["status"], json!("numbers too large"));
+        }
+        let [nodes, splits] = SEEN.get();
+        assert!(tried > 300 && proved * 10 > tried * 9 && splits > 200, "{tried} {proved} {nodes} {splits}");
+    }
 }

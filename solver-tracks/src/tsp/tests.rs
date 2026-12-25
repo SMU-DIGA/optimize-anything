@@ -172,3 +172,25 @@ fn cuts_hold_for_every_tour_and_are_violated_as_claimed() {
     }
     assert!(kinds[0] > 40 && kinds[1] > 40, "{kinds:?}");
 }
+
+/// The ratio and the lower bound of `TourInsertion.lean`, against the shortest tour.
+#[test]
+fn nearest_addition_stays_within_the_proved_ratio() {
+    let mut worst = 1.0f64;
+    for seed in 0..400 {
+        let (kind, defect) = [("EUC_2D", 1), ("CEIL_2D", 0), ("ATT", 0)][seed as usize % 3];
+        let p = parse(&random(8, kind, [6, 60, 1000][seed as usize / 3 % 3], seed, "")).unwrap();
+        let best = p.length(&enumerate(&p).unwrap());
+        let (tour, least) = addition(p.n, |a, b| p.d(a, b));
+        let mut sorted = tour.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, (0..8).collect::<Vec<_>>());
+        let length = p.length(&tour);
+        assert!(least <= best && best <= length && length <= 2 * least + 7 * defect, "{seed}: {least} {best} {length}");
+        worst = worst.max(length as f64 / best.max(1) as f64);
+    }
+    assert!(worst > 1.1);
+    let r = solve(&random(200, "EUC_2D", 1000, 3, ""), "or-opt", 0.2);
+    let (g, length) = (&r.stats["guarantee"], r.objective.unwrap() as i64);
+    assert!(g["lower"].as_i64().unwrap() <= length && length <= g["first"].as_i64().unwrap());
+}

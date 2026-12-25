@@ -92,6 +92,30 @@ impl Items {
         if self.whole { 1.0 } else { 1e-6 }
     }
 
+    /// Greedy selection by profit per share of the capacities, or the best single item if that earns more. It earns at least
+    /// `1 / 2 r` of the best selection for `r` rows with capacity, which is the second result (`KnapsackGreedy.lean`).
+    fn safe(&self) -> (Vec<bool>, usize) {
+        let rows: Vec<usize> = (0..self.m).filter(|&i| self.capacity[i] > 0.0).collect();
+        let worth: Vec<f64> = (0..self.n())
+            .map(|j| self.profit[j] / rows.iter().map(|&i| self.of(j)[i] / self.capacity[i]).sum::<f64>())
+            .collect();
+        let mut order: Vec<usize> = (0..self.n()).collect();
+        order.sort_by(|&a, &b| worth[b].total_cmp(&worth[a]).then(a.cmp(&b)));
+        let (mut x, mut left, mut sum) = (vec![false; self.n()], self.capacity.clone(), 0.0);
+        for j in order {
+            if self.of(j).iter().zip(&left).all(|(w, l)| w <= l) {
+                left.iter_mut().zip(self.of(j)).for_each(|(l, w)| *l -= w);
+                x[j] = true;
+                sum += self.profit[j];
+            }
+        }
+        if let Some(j) = (0..self.n()).max_by(|&a, &b| self.profit[a].total_cmp(&self.profit[b])).filter(|&j| self.profit[j] > sum) {
+            x.fill(false);
+            x[j] = true;
+        }
+        (x, rows.len())
+    }
+
     /// Relaxation over `items`, with `sum x = count` if that is given.
     fn relaxation(&self, items: &[usize], capacity: &[f64], count: Option<usize>) -> Lp {
         let m = self.m;
@@ -1084,6 +1108,10 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     let mut x = vec![false; n];
     s.repair(&mut x);
     s.offer(&x);
+    // Everything later only replaces this selection by a better one, so its ratio stays.
+    let (x, rows) = items.safe();
+    s.offer(&x);
+    let first = model.offset - all.iter().filter(|&&j| x[j]).map(|&j| items.profit[j]).sum::<f64>();
     let mut planes = 0;
     let mut prover = Certify::new(model, &items.columns);
     if n > 0 && status == Status::Optimal {
@@ -1101,6 +1129,10 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         "rows": m, "items": n, "hyperplanes": planes, "tree_nodes": s.nodes, "proved": prover.closed,
         "proof_nodes": prover.nodes, "proof_estimate": prover.size, "proof_seconds": prover.seconds, "proof_bytes": prover.bytes,
     });
+    if rows > 0 {
+        // The share of the best profit, not a multiple of a cost.
+        stats["guarantee"] = json!({"share": 0.5 / rows as f64, "first": first});
+    }
     let mut tree = prover.tree.take().map(|(t, target)| (t, model.offset - (target - 1) as f64 / prover.unit));
     if n == 0 {
         // Nothing fits, which the general search shows item by item.
@@ -1379,4 +1411,33 @@ fn search(s: &mut Search, certify: &mut Certify, relaxed: &[f64], reduced: &[f64
         }
     }
     planes.len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The share of `KnapsackGreedy.lean` against the best of all selections.
+    #[test]
+    fn greedy_stays_within_the_proved_share() {
+        let mut rng = Rng::new(3);
+        let mut worst = 1.0f64;
+        for round in 0..2000 {
+            let (m, n) = (1 + round % 4, 3 + rng.below(8));
+            let capacity: Vec<f64> = (0..m).map(|_| 10.0 + rng.below(30) as f64).collect();
+            let weight: Vec<f64> = (0..n * m).map(|k| rng.below(capacity[k % m] as usize + 1) as f64).collect();
+            let profit: Vec<f64> = (0..n).map(|_| (1 + rng.below(50)) as f64).collect();
+            let items = Items { m, columns: (0..n).collect(), profit, weight, capacity, whole: true };
+            let value = |x: &dyn Fn(usize) -> bool| {
+                let fits = (0..m).all(|i| (0..n).filter(|&j| x(j)).map(|j| items.of(j)[i]).sum::<f64>() <= items.capacity[i]);
+                fits.then(|| (0..n).filter(|&j| x(j)).map(|j| items.profit[j]).sum::<f64>())
+            };
+            let best = (0u32..1 << n).filter_map(|s| value(&|j| s >> j & 1 == 1)).fold(0.0, f64::max);
+            let (x, rows) = items.safe();
+            let found = value(&|j| x[j]).unwrap();
+            assert!(found <= best && found * 2.0 * rows as f64 >= best - 1e-9, "{found} {best} {rows}");
+            worst = worst.min(found / best);
+        }
+        assert!(worst < 0.8);
+    }
 }

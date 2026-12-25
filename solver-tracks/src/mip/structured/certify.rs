@@ -12,6 +12,7 @@ use super::{
     decimal_scale,
     lp::{Lp, Status},
 };
+use super::super::branch::{self, End, Rules, Step};
 use crate::{mps::Model, util::Clock};
 use serde_json::{json, Value};
 
@@ -405,27 +406,26 @@ impl Certifier {
     }
 
     pub fn run(&mut self, clock: &Clock) -> Verdict {
-        while let Some(mut node) = self.stack.pop() {
-            if clock.over() {
-                self.stack.push(node);
-                return Verdict::Paused;
-            }
-            if self.proof.len() > self.most {
-                self.stack.push(node);
-                return Verdict::Lost;
-            }
-            self.nodes += 1;
-            match self.explore(&mut node, clock) {
-                None => {
-                    self.stack.push(node);
-                    return if clock.over() && self.most > 0 { Verdict::Paused } else { Verdict::Lost };
-                }
-                Some(Next::Closed) => self.share += 0.5f64.powi(node.depth as i32),
-                Some(Next::Better(x)) => return Verdict::Better(x),
-                Some(Next::Split(j, x, value)) => self.split(node, j, x, value),
-            }
+        let mut stack = std::mem::take(&mut self.stack);
+        let walk = Walk { certifier: self, clock, last: (0.0, 0.0) };
+        #[cfg(test)]
+        let walk = branch::tests::Checked {
+            rules: walk,
+            view: |w: &Walk, node: &Node| {
+                let mut out = vec![(0, 1); w.certifier.columns.len()];
+                node.fixed.iter().for_each(|&(j, up)| out[j as usize] = (i64::from(up), i64::from(up)));
+                assert!(node.open.iter().all(|&j| out[j as usize] == (0, 1)));
+                out
+            },
+        };
+        let mut walk = walk;
+        let end = branch::run(&mut walk, &mut stack);
+        self.stack = stack;
+        match end {
+            End::Closed => Verdict::Closed,
+            End::Stopped(why) => why,
+            End::Misfit => Verdict::Lost,
         }
-        Verdict::Closed
     }
 
     /// `None` if the relaxation got stuck. New prices are valid steps even then.
@@ -556,22 +556,6 @@ impl Certifier {
             && left.iter().all(|s| s[0].is_none_or(|a| a <= 0) && s[1].is_none_or(|b| b >= 0))
     }
 
-    fn split(&mut self, mut node: Node, j: usize, x: f64, value: f64) {
-        let place = node.open.iter().position(|&o| o as usize == j).unwrap();
-        let up = x > 0.5;
-        natural(&mut self.proof, 3 + 2 * place as u64 + u64::from(up));
-        node.open.remove(place);
-        node.depth += 1;
-        let mut other = node.clone();
-        for (n, up) in [(&mut other, !up), (&mut node, up)] {
-            Self::settle(&self.columns, n, j as u32, up);
-            n.lp.fix(self.place[j] as usize, f64::from(up));
-            n.from = Some((j, usize::from(up), if up { 1.0 - x } else { x }, value));
-        }
-        self.stack.push(other);
-        self.stack.push(node);
-    }
-
     /// The value that the closed tree proves, and the evidence.
     pub fn certificate(&self, offset: f64) -> (Value, f64) {
         let forms: Vec<&Vec<(usize, i64)>> = self.cuts.iter().map(|c| &c.row).collect();
@@ -585,6 +569,62 @@ impl Certifier {
         // All costs are multiples of the unit, so the bound may be rounded up.
         let whole = self.target.div_euclid(self.scale) + i64::from(self.target.rem_euclid(self.scale) > 0);
         (tree, offset + whole as f64 / self.unit)
+    }
+}
+
+/// The search as rules of the common tree search.
+struct Walk<'a> {
+    certifier: &'a mut Certifier,
+    clock: &'a Clock,
+    /// Value of the column that splits, and the objective before.
+    last: (f64, f64),
+}
+
+impl Rules for Walk<'_> {
+    type Node = Node;
+    type Why = Verdict;
+
+    fn explore(&mut self, node: &mut Node) -> Step<Verdict> {
+        let c = &mut *self.certifier;
+        if self.clock.over() {
+            return Step::Stop(Verdict::Paused);
+        }
+        if c.proof.len() > c.most {
+            return Step::Stop(Verdict::Lost);
+        }
+        c.nodes += 1;
+        match c.explore(node, self.clock) {
+            None => Step::Stop(if self.clock.over() && c.most > 0 { Verdict::Paused } else { Verdict::Lost }),
+            Some(Next::Closed) => {
+                c.share += 0.5f64.powi(node.depth as i32);
+                Step::Closed
+            }
+            Some(Next::Better(x)) => Step::Stop(Verdict::Better(x)),
+            Some(Next::Split(j, x, value)) => {
+                let place = node.open.iter().position(|&o| o as usize == j).unwrap();
+                let up = x > 0.5;
+                natural(&mut c.proof, 3 + 2 * place as u64 + u64::from(up));
+                self.last = (x, value);
+                Step::Split { column: j, at: 0, up }
+            }
+        }
+    }
+
+    fn range(&self, node: &Node, column: usize) -> Option<(i64, i64)> {
+        node.open.iter().any(|&o| o as usize == column).then_some((0, 1))
+    }
+
+    fn split(&self, mut node: Node, column: usize, _: i64) -> Option<(Node, Node)> {
+        let (c, (x, value)) = (&*self.certifier, self.last);
+        node.open.retain(|&o| o as usize != column);
+        node.depth += 1;
+        let part = |mut node: Node, up: bool| {
+            Certifier::settle(&c.columns, &mut node, column as u32, up);
+            node.lp.fix(c.place[column] as usize, f64::from(up));
+            node.from = Some((column, usize::from(up), if up { 1.0 - x } else { x }, value));
+            node
+        };
+        Some((part(node.clone(), false), part(node, true)))
     }
 }
 

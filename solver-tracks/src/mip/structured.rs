@@ -174,6 +174,7 @@ fn binary_values(x: &[bool]) -> Vec<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{mip::branch::tests::SEEN, util::{Clock, Rng}};
 
     fn model(rows: &str, entries: &str, sides: &str) -> Model {
         let text = format!(
@@ -199,5 +200,71 @@ mod tests {
         assert!((box_bound(&m, &mut y) - 2.0).abs() < 1e-9);
         let mut y = vec![-1.0];
         assert!(box_bound(&m, &mut y).abs() < 1e-9 && y == [0.0]);
+    }
+
+    /// Rows as `(entries, lower, upper)`. The first `whole` columns are binary, the others shares.
+    fn program(cost: Vec<f64>, whole: usize, rows: Vec<(Vec<(usize, f64)>, f64, f64)>) -> Model {
+        let n = cost.len();
+        let mut model = Model { cost, integer: (0..n).map(|j| j < whole).collect(), lower: vec![0.0; n], upper: vec![1.0; n], ..Model::default() };
+        for (row, low, high) in rows {
+            model.rows.push(row);
+            model.row_lower.push(low);
+            model.row_upper.push(high);
+        }
+        model
+    }
+
+    /// Runs a method on random programs. All its tree searches go through `Checked`, which tests the conditions of
+    /// `TreeDriver.lean` at each node.
+    fn faithful(method: &str, build: impl Fn(&mut Rng) -> Model) {
+        SEEN.set([0; 2]);
+        for seed in 0..12 {
+            let model = build(&mut Rng::new(seed));
+            let context = Context { clock: Clock::new(1.0), seed, method: Some(method.into()), bound: true };
+            let out = run(&model, &context).unwrap();
+            if let (Some(bound), Some(value)) = (out.bound, out.objective) {
+                assert!(bound <= value + 1e-6 * value.abs().max(1.0), "{method} {seed}: {bound} {value}");
+            }
+        }
+        let [nodes, splits] = SEEN.get();
+        assert!(splits > 30, "{method}: {nodes} {splits}");
+    }
+
+    #[test]
+    fn assignment_searches_are_faithful() {
+        faithful("gap", |rng| {
+            let (m, n) = (5, 24);
+            let weight: Vec<f64> = (0..m * n).map(|_| 5.0 + rng.below(21) as f64).collect();
+            let cost = weight.iter().map(|w| 40.0 - w + rng.below(12) as f64).collect();
+            let mut rows: Vec<_> = (0..n).map(|j| ((0..m).map(|i| (i * n + j, 1.0)).collect(), 1.0, 1.0)).collect();
+            rows.extend((0..m).map(|i| ((0..n).map(|j| (i * n + j, weight[i * n + j])).collect(), f64::NEG_INFINITY, 62.0)));
+            program(cost, m * n, rows)
+        });
+    }
+
+    #[test]
+    fn cover_searches_are_faithful() {
+        faithful("set-cover", |rng| {
+            let n = 90;
+            let rows = (0..60).map(|i| ((0..n).filter(|&j| j == i || rng.below(8) == 0).map(|j| (j, 1.0)).collect(), 1.0, f64::INFINITY)).collect();
+            program((0..n).map(|_| 5.0 + rng.below(4) as f64).collect(), n, rows)
+        });
+    }
+
+    #[test]
+    fn warehouse_searches_are_faithful() {
+        faithful("facility", |rng| {
+            let (m, n) = (20, 40);
+            let demand: Vec<f64> = (0..n).map(|_| 5.0 + rng.below(30) as f64).collect();
+            let share = |i: usize, j: usize| m + i * n + j;
+            let open: Vec<f64> = (0..m).map(|_| 300.0 + rng.below(100) as f64).collect();
+            let cost = open.into_iter().chain((0..m * n).map(|k| demand[k % n] * (1.0 + rng.below(20) as f64))).collect();
+            let mut rows: Vec<_> = (0..n).map(|j| ((0..m).map(|i| (share(i, j), 1.0)).collect(), 1.0, 1.0)).collect();
+            rows.extend((0..m).map(|i| {
+                let row = (0..n).map(|j| (share(i, j), demand[j])).chain([(i, -120.0)]).collect();
+                (row, f64::NEG_INFINITY, 0.0)
+            }));
+            program(cost, m, rows)
+        });
     }
 }

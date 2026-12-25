@@ -89,6 +89,21 @@ Presolve, then the root relaxation with cuts, then time slots for a branch and c
 - If the search ends early, the rest of the time goes to a second branch and cut that writes evidence, see the next section. `stats.proof` says how far it came. **It still proves far fewer library models than general solvers report as solved.**
 - The answer is the better of the best exactly feasible point and the best point within the tolerance of the checker, the exact one on a near tie. `stats.exact_objective` has the value of the exact one.
 
+### Starts with a proved distance
+
+Six methods first find a plan whose distance to the best one is proved in Lean for every input. Later search only replaces it by a cheaper plan, so the distance stays. `stats.guarantee` gives the start and its factor.
+
+| Method | Proved distance |
+| --- | --- |
+| Set cover | `H(d)` times, for at most `d` rows in a column |
+| `tsp`, plane distances, at most 10,000 cities | 2 times, plus 1 per city for rounded distances |
+| `cvrp`, plane distances | 4 times, plus 7 per customer for rounded distances |
+| Knapsack with `m` rows | `1 / 2m` of the best profit |
+| Warehouses with split demand | One largest fixed cost per customer |
+| Assignment | No dearer than any plan that leaves every agent room for its largest job |
+
+[The theorems, their conditions and limits](../docs/formal-verification.en.md#guarantees-of-the-methods) are listed with the other proofs.
+
 ### Proofs of optimality in `mip`
 
 One kind of evidence serves all integer programs, `evidence.tree`. It claims a lower bound on the cost and gives the steps that show it:

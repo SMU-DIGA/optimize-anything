@@ -23,6 +23,7 @@ use crate::{
     Context, Outcome,
 };
 use serde_json::json;
+use std::collections::HashMap;
 
 mod knapsack;
 
@@ -147,6 +148,116 @@ impl Jobs {
         let n = columns.len();
         Lp::new(columns, cost, vec![1.0; n], rhs, &equal)
     }
+
+    /// Largest weight per agent.
+    fn largest(&self) -> Vec<f64> {
+        let mut most = vec![0.0f64; self.capacity.len()];
+        self.options.iter().flatten().for_each(|c| most[c.agent] = most[c.agent].max(c.weight));
+        most
+    }
+
+    /// Turns shares within `capacity` into whole jobs. They cost no more, and an agent gets at most its largest job too much
+    /// (`AssignmentRounding.lean`). Without a result there are too many shares or the numbers are too coarse.
+    fn round(&self, x: &[f64], capacity: &[f64]) -> Option<Vec<usize>> {
+        const FINE: f64 = 1e-7;
+        const MOST: usize = 500;
+        let mut pick = vec![usize::MAX; self.n()];
+        // Shares as `(job, option, share)`.
+        let mut shares: Vec<(usize, usize, f64)> = Vec::new();
+        let mut left = capacity.to_vec();
+        let mut k = 0;
+        for (j, options) in self.options.iter().enumerate() {
+            shares.extend((0..options.len()).map(|o| (j, o, x[k + o])));
+            k += options.len();
+        }
+        let mut active: Vec<bool> = capacity.iter().map(|c| c.is_finite()).collect();
+        loop {
+            // A job with one option left takes it.
+            shares.retain(|e| e.2 > FINE);
+            let mut number = vec![0; self.n()];
+            shares.iter().for_each(|e| number[e.0] += 1);
+            shares.retain(|&(j, o, _)| {
+                if number[j] == 1 {
+                    pick[j] = o;
+                    let c = self.options[j][o];
+                    left[c.agent] -= c.weight;
+                }
+                number[j] > 1
+            });
+            if shares.is_empty() {
+                return (!pick.contains(&usize::MAX)).then_some(pick);
+            }
+            if shares.len() > MOST {
+                return None;
+            }
+            let at = |e: &(usize, usize, f64)| self.options[e.0][e.1];
+            let (mut growth, mut room) = (vec![0.0; left.len()], left.clone());
+            for e in &shares {
+                growth[at(e).agent] += 1.0 - e.2;
+                room[at(e).agent] -= at(e).weight * e.2;
+            }
+            let loose: Vec<usize> = (0..left.len()).filter(|&a| active[a] && growth[a] <= 1.0 + FINE).collect();
+            if !loose.is_empty() {
+                loose.iter().for_each(|&a| active[a] = false);
+                continue;
+            }
+            // More shares than rows: a direction that keeps all jobs and all full agents.
+            let full = |a: usize| active[a] && room[a] <= FINE * (1.0 + self.capacity[a]);
+            let mut row = HashMap::new();
+            let mut rows: Vec<Vec<f64>> = Vec::new();
+            for (v, e) in shares.iter().enumerate() {
+                let c = at(e);
+                let binding = full(c.agent).then_some(((1, c.agent), c.weight / self.capacity[c.agent].max(1.0)));
+                for (key, value) in [((0, e.0), 1.0)].into_iter().chain(binding) {
+                    let r = *row.entry(key).or_insert_with(|| {
+                        rows.push(vec![0.0; shares.len()]);
+                        rows.len() - 1
+                    });
+                    rows[r][v] = value;
+                }
+            }
+            let mut z = null(rows, shares.len())?;
+            if z.iter().zip(&shares).map(|(z, e)| z * at(e).cost).sum::<f64>() > 0.0 {
+                z.iter_mut().for_each(|z| *z = -*z);
+            }
+            let mut rate = vec![0.0; left.len()];
+            shares.iter().zip(&z).for_each(|(e, z)| rate[at(e).agent] += z * at(e).weight);
+            let step = shares.iter().zip(&z).filter(|e| *e.1 < -1e-9).map(|(e, z)| e.2 / -z).chain(
+                (0..left.len()).filter(|&a| active[a] && !full(a) && rate[a] > 1e-9 * (1.0 + self.capacity[a])).map(|a| room[a] / rate[a]),
+            );
+            let step = step.fold(f64::INFINITY, f64::min);
+            if !step.is_finite() {
+                return None;
+            }
+            shares.iter_mut().zip(&z).for_each(|(e, z)| e.2 += step * z);
+        }
+    }
+}
+
+/// A solution of a homogeneous system that is not zero, with largest entry 1.
+fn null(mut rows: Vec<Vec<f64>>, n: usize) -> Option<Vec<f64>> {
+    let mut pivots: Vec<(usize, usize)> = Vec::new();
+    for r in 0..rows.len() {
+        let v = (0..n).max_by(|&a, &b| rows[r][a].abs().total_cmp(&rows[r][b].abs()))?;
+        if rows[r][v].abs() < 1e-9 {
+            continue;
+        }
+        let pivot = rows[r][v];
+        rows[r].iter_mut().for_each(|a| *a /= pivot);
+        let own = rows[r].clone();
+        for (_, other) in rows.iter_mut().enumerate().filter(|(i, other)| *i != r && other[v] != 0.0) {
+            let f = other[v];
+            other.iter_mut().zip(&own).for_each(|(a, b)| *a -= f * b);
+        }
+        pivots.push((r, v));
+    }
+    let free = (0..n).find(|v| pivots.iter().all(|p| p.1 != *v))?;
+    let mut z = vec![0.0; n];
+    z[free] = 1.0;
+    pivots.iter().for_each(|&(r, v)| z[v] = -rows[r][free]);
+    let most = z.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+    z.iter_mut().for_each(|v| *v /= most);
+    Some(z)
 }
 
 /// An assignment with its loads. Capacity may be exceeded.
@@ -509,11 +620,31 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     } else {
         reduced.iter().map(|r| (0..r.len()).min_by(|&a, &b| r[a].total_cmp(&r[b])).unwrap_or(0)).collect()
     };
+    // Rounded shares that leave room for the largest job of every agent. Everything later only replaces this plan by a cheaper one.
+    let mut first = None;
+    if status == Status::Optimal && relaxed_at < 0.05 * clock.left() {
+        let room: Vec<f64> = jobs.capacity.iter().zip(jobs.largest()).map(|(c, w)| c - w).collect();
+        let mut lp = jobs.relaxation(&everything, &room);
+        if room.iter().all(|&c| c >= 0.0) && lp.solve(f64::INFINITY, 100_000, &clock.slice(0.05)) == Status::Optimal {
+            let x = lp.x();
+            let value: f64 = jobs.options.iter().flatten().zip(&x).map(|(c, x)| c.cost * x).sum();
+            // Shares are not exact, so the promise is checked.
+            let plan = jobs.round(&x, &room).map(|pick| Plan::new(&jobs, pick));
+            if let Some(p) = plan.filter(|p| p.fits(&jobs) && p.cost <= value + 1e-6 * (1.0 + value.abs())) {
+                s.offer(&p);
+                first = Some((p.cost + model.offset, value + model.offset));
+            }
+        }
+    }
     // Most small problems are solved in the first part, and then the proof gets all the time it needs.
     s.clock = clock.slice(HEAD);
     let (_, mut rounds) = improve(&mut s, Plan::new(&jobs, start.clone()), &reduced, bound);
     s.clock = clock;
     let mut stats = json!({"jobs": n, "agents": agents - 1, "relaxation_seconds": relaxed_at});
+    if let Some((first, room)) = first {
+        // At most the relaxation that leaves every agent room for its largest job.
+        stats["guarantee"] = json!({"first": first, "relaxation_with_room": room});
+    }
     let mut found = s.best.as_ref().map(|b| (b.columns(&jobs, model.cost.len()), b.cost + model.offset));
     let known = found.as_ref().map(|f| f.1);
     let proof = certify::prove(model, &mut found, &prices, &clock, &mut stats, |c, known| {
@@ -592,4 +723,38 @@ fn improve(s: &mut Search, start: Plan, reduced: &[Vec<f64>], bound: f64) -> (bo
         }
     }
     (false, 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `AssignmentRounding.lean`: whole jobs cost no more than the shares, and an agent gets at most its largest job too much.
+    #[test]
+    fn rounding_keeps_the_proved_promise() {
+        let mut rng = Rng::new(11);
+        let (mut rounded, mut over) = (0, 0);
+        for case in 0..600 {
+            let (n, m) = (3 + rng.below(20), 2 + case % 6);
+            let options: Vec<Vec<Choice>> = (0..n)
+                .map(|j| (0..m).map(|agent| Choice { column: j * m + agent, agent, cost: rng.below(50) as f64, weight: 1.0 + rng.below(25) as f64 }).collect())
+                .collect();
+            let mean = options.iter().flatten().map(|c| c.weight).sum::<f64>() / (m * m) as f64;
+            let capacity: Vec<f64> = (0..m).map(|_| (mean * 0.7).ceil().max(25.0)).chain([f64::INFINITY]).collect();
+            let jobs = Jobs { rows: (0..n).collect(), options, agent_rows: (0..m).collect(), capacity, whole: true };
+            let all: Vec<(usize, Vec<usize>)> = (0..n).map(|j| (j, (0..m).collect())).collect();
+            let mut lp = jobs.relaxation(&all, &jobs.capacity);
+            if lp.solve(f64::INFINITY, 10_000, &Clock::new(60.0)) != Status::Optimal {
+                continue;
+            }
+            let x = lp.x();
+            let value: f64 = jobs.options.iter().flatten().zip(&x).map(|(c, x)| c.cost * x).sum();
+            let plan = Plan::new(&jobs, jobs.round(&x, &jobs.capacity).unwrap());
+            assert!(plan.cost <= value + 1e-6, "{} {value}", plan.cost);
+            assert!(plan.load.iter().zip(&jobs.capacity).zip(jobs.largest()).all(|((l, c), w)| *l <= c + w));
+            rounded += usize::from(x.iter().any(|&v| v > 1e-6 && v < 1.0 - 1e-6));
+            over += usize::from(!plan.fits(&jobs));
+        }
+        assert!(rounded > 200 && over > 50, "{rounded} {over}");
+    }
 }

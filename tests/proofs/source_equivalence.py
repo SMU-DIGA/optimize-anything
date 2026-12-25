@@ -102,7 +102,7 @@ def mutations(tmp):
         check_theorem(CHECK['extract'](tmp), 'Python', False)
     with replace(tmp / 'crates/solver-core/src/rational.rs',
                  'left.checked_add(right)', 'left.checked_mul(right)'):
-        check_theorem(CHECK['rust_source'](tmp), 'Rust', False)
+        check_theorem(CHECK['rust_source'](tmp / 'crates/solver-core/src'), 'Rust', False)
 
     for old, new in [('reduced[j] -=', 'reduced[j] +='),
                      ('value.denominator == 1', 'value.denominator == (1 - 2 + 1)')]:
@@ -125,6 +125,17 @@ def mutations(tmp):
                                      tmp / 'crates/solver-core/src'], capture_output=True, text=True)
             assert result.returncode and error in result.stderr, result.stderr
 
+    # The tree search: a changed loop either cannot be read or breaks the proof of its bound.
+    branch = tmp / 'solver-tracks/src/mip/branch.rs'
+    for old, new in [('at < low || high <= at', 'at < low'), ('stack.push(node);', ''),
+                     ('while let Some(mut node) = stack.pop()', 'while let Some(mut node) = stack.first()')]:
+        with replace(branch, old, new):
+            try:
+                changed = CHECK['rust_source'](branch)
+            except subprocess.CalledProcessError:
+                continue
+            assert changed != pristine['proofs/OptimizeProofs/FromTracks.lean'], old
+
     # Imports fall outside the language subset. The complete-file digest still changes.
     with replace(verify, 'import ceil, gcd', 'import floor as ceil, gcd'):
         assert CHECK['extract'](tmp) == pristine['proofs/OptimizeProofs/FromPython.lean']
@@ -139,4 +150,4 @@ if __name__ == '__main__':
         width_case(tmp, 3)
         print('PASS: Lean and CLI agree at caps 1, 2 and 3, including exact wide objectives and gap rejection.')
         mutations(tmp)
-        print('PASS: two changed translations fail Lean, six edits fail extraction, changed import fails digest')
+        print('PASS: two changed translations fail Lean, six edits fail extraction, three changed tree searches are noticed, changed import fails digest')

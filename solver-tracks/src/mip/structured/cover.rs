@@ -316,7 +316,7 @@ impl Search<'_> {
         for step in 1.. {
             let u = v.point(self.value);
             let value = core.relax(&u, &mut reduced, &mut slack);
-            if self.value.is_infinite() || step % 50 == 0 {
+            if step == 1 || step % 50 == 0 {
                 let cover = core.greedy(&u, &reduced, usize::MAX);
                 let total = core.value(&cover);
                 self.offer(cover.iter().map(|&j| core.columns[j as usize]).collect(), total);
@@ -853,7 +853,14 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         s.value = 0.0;
         s.trace.add(context, shift);
     } else {
+        // The plain greedy cover comes first, whatever the clock says. It costs at most `H(d)` times the best cover, where
+        // `d` is the most rows of a column (`GreedyCover.lean`), and everything after it only replaces it by a cheaper one.
+        let first = all.greedy(&vec![0.0; kept.len()], &all.cost, usize::MAX);
+        let value = all.value(&first);
+        s.offer(first, value);
         stats = improve(&mut s, model, &kept, &mut tree);
+        let most = (0..n).filter(|&j| !x[j]).map(|j| all.col(j).len()).max().unwrap_or(0);
+        stats["guarantee"] = json!({"factor": (1..=most).map(|k| 1.0 / k as f64).sum::<f64>(), "first": value + shift});
     }
     for &j in &s.best {
         x[j as usize] = true;
@@ -957,4 +964,64 @@ fn improve(s: &mut Search, model: &Model, kept: &[u32], tree: &mut Option<(Value
         "dives": dives, "improving_dives": dived, "walks": walks, "walk_steps": walker.step, "walk_seconds": walk_time, "improving_walks": walked,
         "proved": s.hopeless(s.bound) || tree.is_some(), "certificate": proof,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn part(m: usize, columns: &[(f64, Vec<u32>)]) -> Part {
+        let mut start = vec![0];
+        for c in columns {
+            start.push(start[start.len() - 1] + c.1.len() as u32);
+        }
+        Part {
+            columns: (0..columns.len() as u32).collect(),
+            rows: (0..m as u32).collect(),
+            cost: columns.iter().map(|c| c.0).collect(),
+            start,
+            items: columns.iter().flat_map(|c| c.1.clone()).collect(),
+            row_start: Vec::new(),
+            row_items: Vec::new(),
+        }
+    }
+
+    fn plain(p: &Part) -> f64 {
+        p.value(&p.greedy(&vec![0.0; p.m()], &p.cost, usize::MAX))
+    }
+
+    /// The factor of `GreedyCover.lean` against the best of all covers.
+    #[test]
+    fn greedy_stays_within_the_proved_factor() {
+        let mut rng = Rng::new(7);
+        let mut worst = 1.0f64;
+        for _ in 0..2000 {
+            let m = 2 + rng.below(6);
+            let mut columns: Vec<(f64, Vec<u32>)> = (0..2 + rng.below(8))
+                .map(|_| (1.0 + rng.below(20) as f64, (0..m as u32).filter(|_| rng.below(3) == 0).collect()))
+                .collect();
+            columns.push((25.0, (0..m as u32).collect()));
+            let p = part(m, &columns);
+            let masks: Vec<u32> = columns.iter().map(|c| c.1.iter().map(|i| 1 << i).sum()).collect();
+            let best = (0u32..1 << columns.len())
+                .filter(|s| (0..columns.len()).filter(|j| s >> j & 1 == 1).fold(0, |a, j| a | masks[j]) == (1 << m) - 1)
+                .map(|s| (0..columns.len()).filter(|j| s >> j & 1 == 1).map(|j| columns[j].0).sum::<f64>())
+                .fold(f64::INFINITY, f64::min);
+            let factor: f64 = (1..=columns.iter().map(|c| c.1.len()).max().unwrap()).map(|k| 1.0 / k as f64).sum();
+            let found = plain(&p);
+            assert!(found >= best && found <= factor * best + 1e-9, "{found} {best} {factor}");
+            worst = worst.max(found / best);
+        }
+        assert!(worst > 1.2);
+    }
+
+    /// Single rows for 1, 1/2, ..., 1/m against all rows for a little more than one: no better factor is possible.
+    #[test]
+    fn the_factor_is_reached() {
+        let m = 12u32;
+        let mut columns: Vec<(f64, Vec<u32>)> = (0..m).map(|i| (1.0 / f64::from(i + 1), vec![i])).collect();
+        columns.push((1.001, (0..m).collect()));
+        let factor: f64 = (1..=m).map(|k| 1.0 / f64::from(k)).sum();
+        assert!((plain(&part(m as usize, &columns)) - factor).abs() < 1e-9);
+    }
 }

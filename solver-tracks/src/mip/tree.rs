@@ -890,14 +890,14 @@ impl<'p> Tree<'p> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use crate::mps::Model;
     use std::sync::{Arc, Mutex};
 
     /// Random programs with small integer boxes, and the best value by enumeration. The continuous
     /// part is solved by the simplex method for every choice of the integers.
-    fn random(rng: &mut Rng) -> (Model, f64) {
+    pub fn random(rng: &mut Rng) -> (Model, f64) {
         let whole = 2 + rng.below(4);
         let n = whole + rng.below(4);
         let m = 1 + rng.below(5);

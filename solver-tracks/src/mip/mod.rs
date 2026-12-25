@@ -1,5 +1,6 @@
 //! General mixed-integer programs in MPS form, minimised.
 pub mod bound;
+pub mod branch;
 pub mod certify;
 pub mod cuts;
 pub mod dive;

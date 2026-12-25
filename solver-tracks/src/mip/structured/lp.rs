@@ -121,6 +121,10 @@ impl Lp {
         (self.lower[j], self.upper[j]) = (v, v);
     }
 
+    pub fn range(&self, j: usize) -> (f64, f64) {
+        (self.lower[j], self.upper[j])
+    }
+
     fn side(&self, j: usize) -> f64 {
         if self.at[j] == At::Upper { self.upper[j] } else { self.lower[j] }
     }

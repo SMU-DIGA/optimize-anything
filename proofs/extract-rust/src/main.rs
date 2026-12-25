@@ -1,5 +1,6 @@
 //! Restricted source-to-Lean translator for solver-core. Unsupported syntax
 //! is a review failure. Run through scripts/check-equivalence.py.
+mod branch;
 mod checker;
 use quote::ToTokens;
 use std::{collections::BTreeMap, env, fs, path::Path};
@@ -222,6 +223,9 @@ fn lift(method: &ImplItemFn) {
 
 fn main() {
     let path = env::args_os().nth(1).unwrap();
+    if Path::new(&path).is_file() {
+        return branch::lift(syn::parse_file(&fs::read_to_string(&path).unwrap()).unwrap());
+    }
     let load = |name: &str| {
         syn::parse_file(&fs::read_to_string(Path::new(&path).join(name)).unwrap()).unwrap()
     };

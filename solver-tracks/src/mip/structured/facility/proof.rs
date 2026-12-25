@@ -10,6 +10,7 @@
 //! The bound can meet the cost of the plan exactly. An optimal flow without cycles splits few
 //! customers, and the prices of its sites differ by costs over the demand of these. The scale of
 //! the certificate is a multiple of the denominators, so the prices of that flow are integers.
+use super::super::super::branch::{self, End};
 use super::super::certify::{change, natural, Cut};
 use super::{Flow, Search, Sites};
 use crate::{mps::Model, util::Clock};
@@ -123,6 +124,31 @@ pub enum Verdict {
     /// The scale has to be a multiple of this.
     Finer(i128),
     Stopped,
+}
+
+/// The search as rules of the common tree search.
+struct Walk<'t, 'a, 'b> {
+    tree: &'t mut Tree<'a, 'b>,
+    clock: &'t Clock,
+}
+
+impl branch::Rules for Walk<'_, '_, '_> {
+    type Node = Node;
+    type Why = Verdict;
+
+    fn explore(&mut self, node: &mut Node) -> branch::Step<Verdict> {
+        self.tree.explore(node, self.clock)
+    }
+
+    fn range(&self, node: &Node, site: usize) -> Option<(i64, i64)> {
+        node.fixed.get(site)?.is_none().then_some((0, 1))
+    }
+
+    fn split(&self, node: Node, site: usize, _: i64) -> Option<(Node, Node)> {
+        let (mut shut, mut open) = (node.clone(), node);
+        (shut.fixed[site], open.fixed[site]) = (Some(false), Some(true));
+        Some((shut, open))
+    }
 }
 
 impl<'a, 'b> Tree<'a, 'b> {
@@ -276,53 +302,63 @@ impl<'a, 'b> Tree<'a, 'b> {
         }
         let prices = Prices { demand: vec![0; n], site: vec![0; all], count: 0, lemma: Vec::new() };
         let mut stack = vec![Node { fixed: vec![None; all], u, prices }];
-        while let Some(mut node) = stack.pop() {
-            if clock.over() {
-                return Verdict::Stopped;
-            }
-            self.nodes += 1;
-            let (value, opened) = self.improve(&mut node, clock);
-            if self.nodes == 1 {
-                self.start.clone_from(&node.u);
-            }
-            let mut closed = self.write(&mut node);
-            if !closed && value >= self.goal() {
-                // Rounding took the last bit away. A few more steps give room.
-                self.improve(&mut node, clock);
-                closed = self.write(&mut node);
-            }
-            if !closed {
-                // The prices of the plan suit all nodes that contain it.
-                let own = self.plan.as_ref().filter(|p| p.0.iter().zip(&node.fixed).all(|(o, f)| f.is_none_or(|f| f == *o)));
-                if let Some(demand) = own.map(|p| p.1.clone()) {
-                    closed = self.put(&mut node, demand);
-                }
-            }
-            if closed {
-                continue;
-            }
-            let pick = (0..all)
-                .filter(|&i| node.fixed[i].is_none())
-                .min_by(|&a, &b| (opened[a] - 0.5).abs().total_cmp(&(opened[b] - 0.5).abs()));
-            let Some(i) = pick else {
-                // All sites are decided, so the transportation problem has the last word.
-                let open: Vec<bool> = node.fixed.iter().map(|f| *f == Some(true)).collect();
-                match self.leaf(&mut node, &open) {
-                    Verdict::Closed => continue,
-                    other => return other,
-                }
-            };
-            let up = opened[i] > 0.5;
-            let column = self.s.sites.open[i];
-            let before = (0..all).filter(|&k| node.fixed[k].is_some() && self.s.sites.open[k] < column).count();
-            self.steps.push(Step::Split(column - before, up));
-            let mut other = node.clone();
-            other.fixed[i] = Some(!up);
-            node.fixed[i] = Some(up);
-            stack.push(other);
-            stack.push(node);
+        let walk = Walk { tree: self, clock };
+        #[cfg(test)]
+        let walk = branch::tests::Checked {
+            rules: walk,
+            view: |_: &Walk, node: &Node| node.fixed.iter().map(|f| f.map_or((0, 1), |v| (i64::from(v), i64::from(v)))).collect(),
+        };
+        let mut walk = walk;
+        match branch::run(&mut walk, &mut stack) {
+            End::Closed => Verdict::Closed,
+            End::Stopped(why) => why,
+            End::Misfit => Verdict::Stopped,
         }
-        Verdict::Closed
+    }
+
+    /// Closes a node, splits it at a site, or finds a reason to stop.
+    fn explore(&mut self, node: &mut Node, clock: &Clock) -> branch::Step<Verdict> {
+        if clock.over() {
+            return branch::Step::Stop(Verdict::Stopped);
+        }
+        self.nodes += 1;
+        let all = self.exact.fixed.len();
+        let (value, opened) = self.improve(node, clock);
+        if self.nodes == 1 {
+            self.start.clone_from(&node.u);
+        }
+        let mut closed = self.write(node);
+        if !closed && value >= self.goal() {
+            // Rounding took the last bit away. A few more steps give room.
+            self.improve(node, clock);
+            closed = self.write(node);
+        }
+        if !closed {
+            // The prices of the plan suit all nodes that contain it.
+            let own = self.plan.as_ref().filter(|p| p.0.iter().zip(&node.fixed).all(|(o, f)| f.is_none_or(|f| f == *o)));
+            if let Some(demand) = own.map(|p| p.1.clone()) {
+                closed = self.put(node, demand);
+            }
+        }
+        if closed {
+            return branch::Step::Closed;
+        }
+        let pick = (0..all)
+            .filter(|&i| node.fixed[i].is_none())
+            .min_by(|&a, &b| (opened[a] - 0.5).abs().total_cmp(&(opened[b] - 0.5).abs()));
+        let Some(i) = pick else {
+            // All sites are decided, so the transportation problem has the last word.
+            let open: Vec<bool> = node.fixed.iter().map(|f| *f == Some(true)).collect();
+            return match self.leaf(node, &open) {
+                Verdict::Closed => branch::Step::Closed,
+                other => branch::Step::Stop(other),
+            };
+        };
+        let up = opened[i] > 0.5;
+        let column = self.s.sites.open[i];
+        let before = (0..all).filter(|&k| node.fixed[k].is_some() && self.s.sites.open[k] < column).count();
+        self.steps.push(Step::Split(column - before, up));
+        branch::Step::Split { column: i, at: 0, up }
     }
 
     /// What the scale has to be a multiple of for the prices of another flow.

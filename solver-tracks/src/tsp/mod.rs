@@ -53,6 +53,8 @@ pub(crate) struct Problem {
 const NONE: u32 = u32::MAX;
 /// Largest instance whose distances are all kept in memory.
 const DENSE: usize = 1500;
+/// Most cities for the tour by nearest addition.
+const SAFE_LIMIT: usize = 10_000;
 /// Largest instance with a bound. The checker needs quadratic time.
 const BOUND_LIMIT: usize = 2500;
 
@@ -285,6 +287,32 @@ fn enumerate(p: &Problem) -> Option<Vec<u32>> {
     best.map(|b| b.1)
 }
 
+/// Nearest addition from city 0: the city nearest to the tour goes behind its neighbour in it. Returns the tour and the sum of these
+/// least distances. No tour is shorter than the sum, and this one is at most twice as long as the shortest, up to the error
+/// of rounded distances in the triangle inequality (`TourInsertion.lean`).
+pub(crate) fn addition(n: usize, d: impl Fn(u32, u32) -> i64) -> (Vec<u32>, i64) {
+    let mut next: Vec<u32> = vec![0; n];
+    // Cities outside with their least distance to the tour and the city that has it.
+    let mut out: Vec<(i64, u32, u32)> = (1..n as u32).map(|c| (d(0, c), c, 0)).collect();
+    let mut sum = 0;
+    while let Some(k) = (0..out.len()).min_by_key(|&k| out[k].0) {
+        let (least, c, at) = out.swap_remove(k);
+        sum += least;
+        next[c as usize] = std::mem::replace(&mut next[at as usize], c);
+        for o in &mut out {
+            let e = d(c, o.1);
+            if e < o.0 {
+                (o.0, o.2) = (e, c);
+            }
+        }
+    }
+    let mut tour = vec![0u32];
+    while tour.len() < n {
+        tour.push(next[tour[tour.len() - 1] as usize]);
+    }
+    (tour, sum)
+}
+
 pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let method = context.method.as_deref().unwrap_or(METHODS[0]);
     let p = parse(data)?;
@@ -298,6 +326,8 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     } else {
         let mut near = neighbours::Near::new(&p, if p.n <= 20_000 { 10 } else { 8 });
         let start = neighbours::greedy(&p, &near, None)?;
+        // A tour with a proved ratio stands behind the search. It ignores fixed edges, and it takes quadratic time.
+        let safe = (p.n <= SAFE_LIMIT && p.fixed.is_empty()).then(|| addition(p.n, |a, b| p.d(a, b)));
         let clock = &context.clock;
         trace.push(clock.elapsed(), p.length(&start));
         let mut rng = Rng::new(context.seed);
@@ -343,7 +373,22 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
             let kicks = search.iterate(&near, clock, proved, u64::MAX, &mut rng, &mut trace);
             stats = json!({"kicks": kicks});
         }
-        search.tour
+        match safe {
+            Some((tour, least)) => {
+                // Up to this much the triangle inequality can fail. It is unknown for a matrix and for GEO.
+                let defect = match p.metric {
+                    Metric::Euclid => Some(1),
+                    Metric::Ceil | Metric::Att => Some(0),
+                    _ => None,
+                };
+                let length = p.length(&tour);
+                if let Some(d) = defect {
+                    stats["guarantee"] = json!({"factor": 2, "extra": d * (p.n as i64 - 1), "first": length, "lower": least});
+                }
+                if length < search.length { tour } else { search.tour }
+            }
+            None => search.tour,
+        }
     };
     let length = p.length(&tour);
     trace.push(context.clock.elapsed().max(trace.0.last().map_or(0.0, |l| l.0 + 0.02)), length);

@@ -35,3 +35,12 @@ import OptimizeProofs.RouteBound
 import OptimizeProofs.RoutePricing
 import OptimizeProofs.RouteList
 import OptimizeProofs.PricedTree
+import OptimizeProofs.GreedyCover
+import OptimizeProofs.SafeStart
+import OptimizeProofs.TourInsertion
+import OptimizeProofs.BranchSteps
+import OptimizeProofs.RouteSplit
+import OptimizeProofs.KnapsackGreedy
+import OptimizeProofs.WarehouseRounding
+import OptimizeProofs.AssignmentRounding
+import OptimizeProofs.TreeDriver

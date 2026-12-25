@@ -188,6 +188,26 @@ impl Sites {
         self.demand.len()
     }
 
+    /// Moves demand until every customer uses at most one site with room left, at no cost if the flow is a cheapest one.
+    /// Then no more sites than customers are partly full (`WarehouseRounding.lean`).
+    fn settle(&self, f: &mut Flow) {
+        for list in &mut f.amounts {
+            loop {
+                let mut free = (0..list.len()).filter(|&e| f.load[list[e].0] < self.capacity[f.open[list[e].0]]);
+                let (Some(from), Some(to)) = (free.next(), free.next()) else { break };
+                let (a, b) = (list[from].0, list[to].0);
+                let amount = list[from].1.min(self.capacity[f.open[b]] - f.load[b]);
+                list[from].1 -= amount;
+                list[to].1 += amount;
+                f.load[a] -= amount;
+                f.load[b] += amount;
+                if list[from].1 == 0 {
+                    list.swap_remove(from);
+                }
+            }
+        }
+    }
+
     /// Transportation problem by successive shortest paths. `extra` is a cost per unit and site.
     fn ship(&self, open: &[usize], extra: &[f64], clock: &Clock) -> Option<Flow> {
         let (k, all) = (open.len(), self.open.len());
@@ -665,9 +685,19 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         skipped: 0,
     };
     s.clock = clock.slice(HEAD);
+    // Everything later only replaces this plan by a cheaper one, so its distance to the best one stays.
+    let mut first = f64::INFINITY;
+    if let Some(mut f) = relaxed.clone().filter(|_| sites.fixed.iter().all(|&c| c >= 0.0)) {
+        sites.settle(&mut f);
+        first = s.evaluate(&(0..all).map(|i| f.load[i] > 0).collect::<Vec<_>>()).0;
+    }
     let (mut strong, mut rounds, u) = improve(&mut s, relaxed.as_ref());
     s.clock = clock;
     let mut stats = json!({"sites": all, "customers": n, "relaxation_seconds": relaxed_at});
+    if first.is_finite() {
+        let most = sites.demand.iter().filter(|&&d| d > 0).count() as f64 * sites.fixed.iter().copied().fold(0.0, f64::max);
+        stats["guarantee"] = json!({"factor": 1, "extra": most, "first": first + offset});
+    }
     let tree = lagrangian(&mut s, model, u, &clock, &mut stats);
     if tree.is_none() && !clock.over() {
         let more = improve(&mut s, relaxed.as_ref());
@@ -900,4 +930,98 @@ fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize, Vec<f64>) {
         }
     }
     (top, round, top_u)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The gap of `WarehouseRounding.lean` against the best set of sites, and that settling is free.
+    #[test]
+    fn opening_the_used_sites_stays_within_the_proved_gap() {
+        let mut rng = Rng::new(5);
+        let clock = Clock::new(60.0);
+        let (mut worst, mut solved) = (0.0f64, 0);
+        for round in 0..600 {
+            let (k, n) = (3 + rng.below(4), 1 + round % 5);
+            let demand: Vec<i64> = (0..n).map(|_| 1 + rng.below(30) as i64).collect();
+            let sites = Sites {
+                open: (0..k).collect(),
+                rows: (0..k).collect(),
+                fixed: (0..k).map(|_| rng.below(40) as f64).collect(),
+                capacity: (0..k).map(|_| 5 + rng.below(40) as i64).collect(),
+                scale: 1.0,
+                demand_rows: (0..n).collect(),
+                arcs: vec![Vec::new(); n],
+                // Few different costs, so that cheapest flows are not unique.
+                unit: (0..n * k).map(|_| rng.below(3) as f64).collect(),
+                demand,
+                boxed: true,
+                least: 0,
+            };
+            let (all, zero) = ((0..k).collect::<Vec<_>>(), vec![0.0; k]);
+            let rent: Vec<f64> = (0..k).map(|i| sites.fixed[i] / sites.capacity[i] as f64).collect();
+            let Some(mut f) = sites.ship(&all, &rent, &clock) else { continue };
+            let price = |f: &Flow| f.amounts.iter().enumerate().flat_map(|(j, l)| l.iter().map(move |&(a, q)| (j, a, q))).map(|(j, a, q)| (sites.unit[j * k + a] + rent[a]) * q as f64).sum::<f64>();
+            let before = price(&f);
+            sites.settle(&mut f);
+            assert!((price(&f) - before).abs() < 1e-6);
+            for (l, d) in f.amounts.iter().zip(&sites.demand) {
+                assert_eq!(l.iter().map(|e| e.1).sum::<i64>(), *d);
+                assert!(l.iter().all(|e| e.1 > 0));
+            }
+            assert!((0..k).filter(|&i| f.load[i] > 0 && f.load[i] < sites.capacity[i]).count() <= n);
+            assert!((0..k).all(|i| f.load[i] <= sites.capacity[i]));
+            let cost = |open: Vec<usize>| sites.ship(&open, &zero, &clock).map(|g| g.cost + open.iter().map(|&i| sites.fixed[i]).sum::<f64>());
+            let best = (1u32..1 << k).filter_map(|s| cost((0..k).filter(|i| s >> i & 1 == 1).collect())).fold(f64::INFINITY, f64::min);
+            let found = cost((0..k).filter(|&i| f.load[i] > 0).collect()).unwrap();
+            let most = n as f64 * sites.fixed.iter().copied().fold(0.0, f64::max);
+            assert!(before <= best + 1e-6 && found >= best - 1e-6 && found <= best + most + 1e-6, "{found} {best} {most}");
+            worst = worst.max(found / best);
+            solved += 1;
+        }
+        assert!(worst > 1.1 && solved > 300, "{worst} {solved}");
+    }
+
+    /// The transportation solver seldom leaves anything to settle, so scattered flows show that it works.
+    #[test]
+    fn scattered_flows_are_settled() {
+        let mut rng = Rng::new(9);
+        for _ in 0..500 {
+            let (k, n) = (2 + rng.below(6), 1 + rng.below(6));
+            let mut f = Flow { open: (0..k).collect(), amounts: vec![Vec::new(); n], load: vec![0; k], cost: 0.0, price: vec![0.0; k] };
+            for list in &mut f.amounts {
+                for a in 0..k {
+                    let amount = rng.below(18) as i64 - 8;
+                    if amount > 0 {
+                        list.push((a, amount));
+                        f.load[a] += amount;
+                    }
+                }
+            }
+            let demand: Vec<i64> = f.amounts.iter().map(|l| l.iter().map(|e| e.1).sum()).collect();
+            let sites = Sites {
+                open: (0..k).collect(),
+                rows: (0..k).collect(),
+                fixed: vec![1.0; k],
+                capacity: f.load.iter().map(|l| l + rng.below(8) as i64).collect(),
+                scale: 1.0,
+                demand_rows: (0..n).collect(),
+                demand: demand.clone(),
+                arcs: vec![Vec::new(); n],
+                unit: vec![0.0; n * k],
+                boxed: true,
+                least: 0,
+            };
+            sites.settle(&mut f);
+            let mut load = vec![0; k];
+            for (list, d) in f.amounts.iter().zip(&demand) {
+                assert_eq!(list.iter().map(|e| e.1).sum::<i64>(), *d);
+                assert!(list.iter().all(|e| e.1 > 0));
+                assert!(list.iter().filter(|e| f.load[e.0] < sites.capacity[e.0]).count() <= 1);
+                list.iter().for_each(|e| load[e.0] += e.1);
+            }
+            assert!(load == f.load && (0..k).all(|i| load[i] <= sites.capacity[i]));
+        }
+    }
 }

@@ -36,6 +36,8 @@ pub(crate) struct Problem {
     xy: Vec<[f64; 2]>,
     matrix: Vec<i32>,
     label: Vec<u32>,
+    /// Distances are lengths in the plane, to the nearest integer.
+    euclidean: bool,
 }
 
 /// `auto` prefers the genetic search up to this many squared customers per second.
@@ -169,7 +171,7 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
         }));
     }
     let label = order.iter().map(|&i| i as u32 + 1).collect();
-    Ok(Problem { n: n - 1, capacity, demand, xy, matrix, label })
+    Ok(Problem { n: n - 1, capacity, demand, xy, matrix, label, euclidean: !explicit })
 }
 
 /// Best feasible routes so far with their improvement trace.
@@ -212,6 +214,35 @@ impl Best {
     }
 }
 
+/// The tour by nearest addition from the depot, cut into the best routes of neighbours in it. With the triangle inequality the
+/// plan costs at most four times the best one, up to the error of rounded distances (`RouteSplit.lean`).
+fn safe(p: &Problem) -> Vec<Vec<u32>> {
+    let (tour, _) = crate::tsp::addition(p.n + 1, |a, b| p.d(a as usize, b as usize));
+    let tour = &tour[1..];
+    // Least cost of the first customers and where their last route starts.
+    let mut value = vec![(0i64, 0usize); p.n + 1];
+    for j in 1..=p.n {
+        value[j].0 = i64::MAX;
+        let (mut load, mut path) = (0, 0);
+        for i in (0..j).rev() {
+            let c = tour[i] as usize;
+            load += p.demand[c];
+            if load > p.capacity {
+                break;
+            }
+            path += if i + 1 < j { p.d(c, tour[i + 1] as usize) } else { p.d(c, 0) };
+            value[j] = value[j].min((value[i].0 + p.d(0, c) + path, i));
+        }
+    }
+    let (mut routes, mut j) = (Vec::new(), p.n);
+    while j > 0 {
+        let i = value[j].1;
+        routes.push(tour[i..j].to_vec());
+        j = i;
+    }
+    routes
+}
+
 pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let method = context.method.as_deref().unwrap_or(METHODS[0]);
     let p = parse(data)?;
@@ -221,6 +252,10 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     best.offer(context.clock.elapsed(), p.cost(&single), &single);
     let mut stats = json!({});
     let mut proof = None;
+    // Everything later only replaces this plan by a cheaper one, so its ratio stays.
+    let start = safe(&p);
+    let first = p.cost(&start);
+    best.offer(context.clock.elapsed(), first, &start);
     if p.n > 0 {
         let mix = (method == "mix").then_some(MIX);
         let genetic = method == "hgs" || mix.is_some() || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * 0.6 * context.clock.left();
@@ -249,6 +284,9 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
             None if context.bound => bound::ascend(&p, best.cost, &context.clock),
             None => None,
         };
+    }
+    if p.euclidean {
+        stats["guarantee"] = json!({"factor": 4, "extra": 7 * p.n, "first": first});
     }
     let routes: Vec<Vec<u32>> =
         best.routes.iter().map(|r| r.iter().map(|&c| p.label[c as usize]).collect()).collect();
