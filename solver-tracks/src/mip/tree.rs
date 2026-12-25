@@ -12,7 +12,7 @@
 //! plunging and node order (`HighsSearch.cpp`, `HighsMipSolver.cpp`), the score of a
 //! column (`HighsPseudocost.h`) and reduced cost fixing (`HighsRedcostFixing.cpp`).
 //!
-//! Simplifications: no conflict analysis, cliques, symmetry or cuts below the root. Bounds are floating point statements, so they are reported as unchecked.
+//! Simplifications: no conflict analysis, cliques, symmetry or cuts below the root. Bounds are floating point statements, so they are reported as unchecked. `certify` repeats the search with evidence.
 use super::cuts::{strengthen, Cut};
 use super::dive::finish;
 use super::fix::Domain;
@@ -256,7 +256,10 @@ impl Sink for Main<'_, '_> {
         let offset = self.pool.offset;
         self.pool.top().map_or(INF, |b| {
             let v = b.objective - offset;
-            v - grain(self.p, v) + 1e-9 * v.abs().max(1.0)
+            let grain = grain(self.p, v);
+            // A point that is better by one unit has to stay below in spite of the tolerances of the program.
+            let slack = if grain == 1.0 { (1e-6 * v.abs().max(1.0)).min(0.5) } else { 1e-9 * v.abs().max(1.0) };
+            v - grain + slack
         })
     }
     fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) {
@@ -418,7 +421,7 @@ impl<'p> Tree<'p> {
             let limit = tools.sink.limit();
             if self.root_value == -INF {
                 // One pass only, because a second one would start its stall count again.
-                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], &clock.slice(CUTTING)) {
+                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], false, &clock.slice(CUTTING)) {
                     None => {
                         self.stage = Stage::Done;
                         return true;
@@ -744,8 +747,9 @@ impl<'p> Tree<'p> {
             self.nodes += 1;
             let mut stop = false;
             let mut down = false;
-            // Strong branching can narrow the node a few times before it is split.
-            for _ in 0..20 {
+            // Strong branching can narrow the node many times before it is split. Each time there is less left,
+            // and the node must not be given up without a verdict.
+            loop {
                 match self.evaluate(bound, tools) {
                     Fate::Closed => {
                         if let Some((_, j, side, _)) = origin.take() {
@@ -975,5 +979,36 @@ mod tests {
             }
         }
         assert!(feasible > 1500 && cut > 300, "{feasible} {cut}");
+    }
+
+    /// Strong branching rules out `y = 1` in each of 120 blocks, four of them at a time.
+    #[test]
+    fn keeps_a_node_that_is_narrowed_many_times() {
+        let mut model = Model::default();
+        for _ in 0..120 {
+            let j = model.cost.len();
+            model.cost.extend([-1.0, 0.0, 0.0, 0.0]);
+            model.integer.extend([true, false, false, false]);
+            model.lower.extend([0.0; 4]);
+            model.upper.extend([1.0; 4]);
+            for (a, b) in [(1, 2), (2, 3), (1, 3)] {
+                model.rows.push(vec![(j + a, 1.0), (j + b, 1.0)]);
+                model.row_lower.push(f64::NEG_INFINITY);
+                model.row_upper.push(1.0);
+            }
+            model.rows.push(vec![(j, -1.6), (j + 1, 1.0), (j + 2, 1.0), (j + 3, 1.0)]);
+            model.row_lower.push(0.0);
+            model.row_upper.push(f64::INFINITY);
+        }
+        let clock = Clock::new(20.0);
+        let p = Problem::new(&model, &clock).unwrap();
+        let mut pool = Pool::new(&model, clock, Arc::new(Mutex::new(Default::default())));
+        let mut tree = Tree::new(&p, false);
+        // No cuts, which would settle the columns first.
+        tree.root_value = 0.0;
+        let mut sink = Main { p: &p, pool: &mut pool, completion: &mut None, source: "test" };
+        tree.run(&mut Tools { sink: &mut sink, clock, rng: &mut Rng::new(1), nodes: usize::MAX });
+        assert!(tree.done());
+        assert_eq!(pool.top().map(|b| b.objective), Some(0.0));
     }
 }

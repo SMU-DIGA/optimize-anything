@@ -16,13 +16,13 @@
 //! Simplifications: redundant columns leave a greedy cover by decreasing cost
 //! instead of by enumeration, and fixing works on one working set chosen after
 //! the first ascent instead of pricing all columns again after every step.
-use super::{all_binary, binary_values, dyadic, report, Report, Trace};
+use super::{all_binary, binary_values, certify, dyadic, report, Report, Trace};
 use crate::{
     mps::Model,
     util::{Clock, Rng},
     Context, Outcome,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 use std::{cmp::Reverse, collections::BinaryHeap};
 
 pub fn fits(model: &Model) -> Result<(), String> {
@@ -205,6 +205,9 @@ impl Ord for Key {
 /// Share of a column in the averaged relaxation from which a dive fixes it.
 const WHOLE: f64 = 0.95;
 const HALF: f64 = 0.5;
+/// Share of the time before the attempt at a proof, and the most rows for its dense relaxation.
+const HEAD: f64 = 0.1;
+const MOST_ROWS: usize = 600;
 /// Matrix entries per second on a common machine. It only sets how phases share the time limit.
 const SPEED: f64 = 2.5e8;
 
@@ -845,11 +848,12 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         work: 0.0,
     };
     let mut stats = json!({});
+    let mut tree = None;
     if kept.is_empty() {
         s.value = 0.0;
         s.trace.add(context, shift);
     } else {
-        stats = improve(&mut s);
+        stats = improve(&mut s, model, &kept, &mut tree);
     }
     for &j in &s.best {
         x[j as usize] = true;
@@ -859,10 +863,30 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         prices[i as usize] = dyadic(s.prices[k]).max(0.0);
     }
     let solution = s.value.is_finite().then(|| (binary_values(&x), s.value + shift));
-    Ok(report(model, Report { method: "set-cover", solution, prices, trace: s.trace, stats }))
+    Ok(report(model, Report { method: "set-cover", solution, prices, tree, trace: s.trace, stats }))
 }
 
-fn improve(s: &mut Search) -> serde_json::Value {
+/// Tries to prove the best cover optimal. A better cover goes to the search.
+fn certify(s: &mut Search, model: &Model, kept: &[u32], stats: &mut Value) -> Option<(Value, f64)> {
+    let mut x: Vec<bool> = model.cost.iter().map(|&c| c <= 0.0).collect();
+    for &j in &s.best {
+        x[j as usize] = true;
+    }
+    let mut prices = vec![0.0; model.rows.len()];
+    for (k, &i) in kept.iter().enumerate() {
+        prices[i as usize] = s.prices[k];
+    }
+    let mut found = Some((x, s.value + s.shift));
+    let proof = certify::prove(model, &mut found, &prices, &s.clock, stats, |_, _| (), |x| certify::plain(model, x));
+    let (x, value) = found?;
+    if value < s.value + s.shift - 1e-9 {
+        let columns = (0..model.cost.len() as u32).filter(|&j| x[j as usize] && model.cost[j as usize] > 0.0).collect();
+        s.offer(columns, value - s.shift);
+    }
+    proof.tree
+}
+
+fn improve(s: &mut Search, model: &Model, kept: &[u32], tree: &mut Option<(Value, f64)>) -> Value {
     let (m, n) = (s.all.m(), s.all.n());
     let mut u = vec![f64::INFINITY; m];
     for j in 0..n {
@@ -891,7 +915,16 @@ fn improve(s: &mut Search) -> serde_json::Value {
     let mut walker = Weights::new(&work, &s.prices);
     let mut walk_time = 0.0;
     // Rows of the working set are rows of the whole, so multipliers carry over.
+    let mut proof = json!({});
+    let mut tried = kept.len() > MOST_ROWS;
     while !s.clock.over() && !s.hopeless(s.bound) {
+        if !tried && dives > 0 && s.context.clock.elapsed() > HEAD * s.context.clock.limit() {
+            tried = true;
+            *tree = certify(s, model, kept, &mut proof);
+            if tree.is_some() {
+                break;
+            }
+        }
         let begun = s.work;
         let (fixed, covered) = if dives == 0 { (Vec::new(), vec![false; m]) } else { s.refix(share) };
         let part = work.restrict(0..work.n(), &covered);
@@ -908,7 +941,12 @@ fn improve(s: &mut Search) -> serde_json::Value {
         let due = dive_work * (1 + walked) as f64 / (1 + dived) as f64 - walker.work;
         if (dives == 1 || due > 0.002 * limit) && !s.clock.over() && !s.hopeless(s.bound) {
             let begun = s.context.clock.elapsed();
+            let whole = s.clock;
+            if !tried {
+                s.clock = whole.slice(HEAD);
+            }
             let better = s.weigh(&mut walker, due.max(0.002 * limit).min(0.3 * limit));
+            s.clock = whole;
             walks += 1;
             walked += usize::from(better);
             walk_time += s.context.clock.elapsed() - begun;
@@ -917,6 +955,6 @@ fn improve(s: &mut Search) -> serde_json::Value {
     json!({
         "rows": m, "columns": n, "working_columns": work.n(), "start_seconds": reading, "ascent_seconds": ascent - reading,
         "dives": dives, "improving_dives": dived, "walks": walks, "walk_steps": walker.step, "walk_seconds": walk_time, "improving_walks": walked,
-        "proved": s.hopeless(s.bound),
+        "proved": s.hopeless(s.bound) || tree.is_some(), "certificate": proof,
     })
 }

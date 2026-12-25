@@ -8,10 +8,9 @@
 //!   bound rejects most moves, the others get an exact transportation solution
 //!   by successive shortest paths in the graph of open sites.
 //!
-//! The certified bound is the relaxation of the model, solved as one
-//! transportation problem. The Lagrangian bound is stronger, since it knows that
-//! a closed site ships nothing, but row prices cannot prove it, so it appears in
-//! `stats` only. Shares leave as decimals that satisfy every row exactly.
+//! The first certified bound is the relaxation of the model, solved as one
+//! transportation problem. A branch and cut in `proof` then raises it to the cost of
+//! the plan, up to 1e-7 of the value. The Lagrangian bound appears in `stats` only. Shares leave as decimals that satisfy every row exactly.
 use super::{decimal_scale, dyadic, linear, report, Report, Trace};
 use crate::{
     mps::Model,
@@ -20,6 +19,11 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
+
+mod proof;
+
+/// Share of the time before the attempt at a proof.
+const HEAD: f64 = 0.1;
 
 struct Sites {
     /// Column of the opening decision, capacity row, cost and capacity per site.
@@ -37,6 +41,8 @@ struct Sites {
     /// Cost per unit of demand, by customer and site. Infinite without an arc or without demand.
     unit: Vec<f64>,
     boxed: bool,
+    /// Fewer open sites cannot hold the demand.
+    least: usize,
 }
 
 fn build(model: &Model) -> Result<Sites, String> {
@@ -127,7 +133,16 @@ fn build(model: &Model) -> Result<Sites, String> {
             }
         }
     }
+    let mut size: Vec<i64> = capacity.iter().map(|&q| whole(q)).collect();
+    size.sort_unstable_by(|a, b| b.cmp(a));
+    let mut need: i64 = demand.iter().sum();
+    let least = size.iter().take_while(|&&q| {
+        let open = need > 0;
+        need -= q;
+        open
+    }).count();
     Ok(Sites {
+        least,
         fixed: open.iter().map(|&j| model.cost[j]).collect(),
         capacity: capacity.iter().map(|&q| whole(q)).collect(),
         boxed: model.upper.iter().all(|u| u.is_finite()),
@@ -444,39 +459,55 @@ impl Search<'_> {
     }
 
     /// Lagrangian value of the demand prices, the reduced cost of every site and the subgradient.
-    fn relax(&self, u: &[f64]) -> (f64, Vec<f64>, Vec<f64>) {
+    fn relax(&self, u: &[f64], fixed: Option<&[Option<bool>]>) -> (f64, Vec<f64>, Vec<f64>) {
         let sites = self.sites;
         let all = sites.open.len();
         let mut value: f64 = u.iter().zip(&sites.demand).map(|(u, &d)| u * d as f64).sum();
         let mut slack: Vec<f64> = sites.demand.iter().map(|&d| d as f64).collect();
         let mut reduced = Vec::with_capacity(all);
         let mut gains: Vec<(f64, usize)> = Vec::new();
+        // Customers that each site would serve.
+        let mut served: Vec<(usize, i64)> = Vec::new();
+        let mut start = vec![0; all + 1];
+        let state = |i: usize| fixed.and_then(|f| f[i]);
         for i in 0..all {
-            gains.clear();
-            gains.extend((0..u.len()).map(|j| (u[j] - sites.unit[j * all + i], j)).filter(|g| g.0 > 0.0));
-            gains.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
-            let (mut room, mut save) = (sites.capacity[i], 0.0);
-            let mut used = 0;
-            for &(g, j) in &gains {
-                let t = sites.demand[j].min(room);
-                save += g * t as f64;
-                room -= t;
-                used += 1;
-                if room == 0 {
-                    break;
-                }
-            }
-            let d = sites.fixed[i] - save;
-            if d < 0.0 {
-                value += d;
+            let mut save = 0.0;
+            if state(i) != Some(false) {
+                gains.clear();
+                gains.extend((0..u.len()).map(|j| (u[j] - sites.unit[j * all + i], j)).filter(|g| g.0 > 0.0));
+                gains.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
                 let mut room = sites.capacity[i];
-                for &(_, j) in &gains[..used] {
+                for &(g, j) in &gains {
                     let t = sites.demand[j].min(room);
-                    slack[j] -= t as f64;
+                    save += g * t as f64;
                     room -= t;
+                    served.push((j, t));
+                    if room == 0 {
+                        break;
+                    }
                 }
             }
-            reduced.push(d);
+            start[i + 1] = served.len();
+            reduced.push(sites.fixed[i] - save);
+        }
+        let mut free: Vec<usize> = (0..all).filter(|&i| state(i).is_none()).collect();
+        free.sort_unstable_by(|&a, &b| reduced[a].total_cmp(&reduced[b]));
+        let taken = (0..all).filter(|&i| state(i) == Some(true)).count();
+        // Too few sites cannot hold the demand, so the best others join and set a price for all.
+        let missing = sites.least.saturating_sub(taken).min(free.len());
+        let price = if missing > 0 { reduced[free[missing - 1]].max(0.0) } else { 0.0 };
+        value += price * missing as f64;
+        for (k, &i) in free.iter().enumerate() {
+            let join = k < missing || reduced[i] < 0.0;
+            reduced[i] -= price;
+            if join {
+                value += reduced[i];
+                served[start[i]..start[i + 1]].iter().for_each(|&(j, t)| slack[j] -= t as f64);
+            }
+        }
+        for i in (0..all).filter(|&i| state(i) == Some(true)) {
+            value += reduced[i];
+            served[start[i]..start[i + 1]].iter().for_each(|&(j, t)| slack[j] -= t as f64);
         }
         (value, reduced, slack)
     }
@@ -720,7 +751,15 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         solved: 0,
         skipped: 0,
     };
-    let (strong, rounds) = improve(&mut s, relaxed.as_ref());
+    s.clock = clock.slice(HEAD);
+    let (mut strong, mut rounds, u) = improve(&mut s, relaxed.as_ref());
+    s.clock = clock;
+    let mut stats = json!({"sites": all, "customers": n, "relaxation_seconds": relaxed_at});
+    let tree = lagrangian(&mut s, model, u, &clock, &mut stats);
+    if tree.is_none() && !clock.over() {
+        let more = improve(&mut s, relaxed.as_ref());
+        (strong, rounds) = (strong.max(more.0), rounds + more.1);
+    }
     let mut solution = None;
     if let Some((flow, out)) = s.best.as_ref().and_then(|f| shares(&sites, f).map(|o| (f, o))) {
         let mut text = vec![Value::from(0); model.cost.len()];
@@ -744,15 +783,56 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         }
         solution = Some((text, model.objective(&x)));
     }
-    let stats = json!({
-        "sites": all, "customers": n, "relaxation_seconds": relaxed_at, "rounds": rounds,
-        "transportation_problems": s.solved, "moves_rejected_by_bound": s.skipped,
-        "lagrangian_bound": strong + offset,
-    });
-    Ok(report(model, Report { method: "facility", solution, prices, trace: s.trace, stats }))
+    for (key, value) in [
+        ("rounds", json!(rounds)), ("transportation_problems", json!(s.solved)),
+        ("moves_rejected_by_bound", json!(s.skipped)), ("lagrangian_bound", json!(strong + offset)),
+    ] {
+        stats[key] = value;
+    }
+    Ok(report(model, Report { method: "facility", solution, prices, tree, trace: s.trace, stats }))
 }
 
-fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize) {
+/// Tries to prove the best plan optimal by Lagrangian branch and bound, for a part of the time.
+fn lagrangian(s: &mut Search, model: &Model, mut u: Vec<f64>, clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
+    let sites = s.sites;
+    let unit = decimal_scale(model.cost.iter().copied())?;
+    // Costs of all sites and of the dearest shares bound every sum in the proof.
+    let size: f64 = sites.fixed.iter().map(|c| c.abs()).sum::<f64>()
+        + sites.arcs.iter().map(|a| a.iter().map(|e| e.2.abs()).fold(0.0, f64::max)).sum::<f64>();
+    // Rounding has to stay far below the tolerance of the proof, and all sums below 2^53.
+    let (most, wish) = (8e15 / (size * unit).max(1.0), 1e13 / (s.value.abs() * unit).max(1.0));
+    if most < 1.0 {
+        return None;
+    }
+    let scale = 1i64 << most.min(wish).max(1.0).log2().floor() as u32;
+    let mut ratio = Vec::with_capacity(sites.rows.len());
+    for &i in &sites.rows {
+        let own = decimal_scale(model.rows[i].iter().map(|e| e.1))?;
+        ratio.push((sites.scale / own).round() as i64);
+    }
+    let begun = clock.elapsed();
+    let part = clock.slice(0.8);
+    while s.value.is_finite() && !part.over() {
+        let mut tree = proof::Tree::new(s, model, unit, scale);
+        let verdict = tree.run(std::mem::take(&mut u), &part);
+        stats["proof_nodes"] = json!(tree.nodes);
+        stats["proof_lemmas"] = json!(tree.lemmas());
+        stats["proof_seconds"] = json!(clock.elapsed() - begun);
+        stats["proved"] = json!(matches!(verdict, proof::Verdict::Closed));
+        match verdict {
+            proof::Verdict::Closed => {
+                let bound = tree.proved();
+                let evidence = tree.certificate(model.rows.len(), scale, &ratio);
+                return Some((evidence, model.offset + bound - 1e-14 * bound.abs()));
+            }
+            proof::Verdict::Better => u = tree.root(),
+            proof::Verdict::Stopped => return None,
+        }
+    }
+    None
+}
+
+fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize, Vec<f64>) {
     let sites = s.sites;
     let (n, all) = (sites.n(), sites.open.len());
     let total = s.clock;
@@ -799,7 +879,7 @@ fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize) {
         if phase.over() || !s.value.is_finite() {
             break;
         }
-        let (value, reduced, slack) = s.relax(&u);
+        let (value, reduced, slack) = s.relax(&u, None);
         if value > top {
             stale = if value > top + 1e-5 * top.abs() { 0 } else { stale + 1 };
             top = value;
@@ -871,5 +951,5 @@ fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize) {
             break;
         }
     }
-    (top, round)
+    (top, round, top_u)
 }

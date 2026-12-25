@@ -1,0 +1,13 @@
+# A workspace of its own without any dependency. It shares no code with the solvers.
+[workspace]
+
+[package]
+name = "tree-checker"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Replays priced search trees of integer programs in exact arithmetic"
+
+[profile.release]
+lto = true
+codegen-units = 1

@@ -197,6 +197,7 @@ impl Simplex {
             if choice.is_none() {
                 // Flipping everything does not repair this row, so no point does.
                 if self.contradicts(&s.rho, delta) {
+                    self.ray = s.rho.v.iter().zip(&self.row_scale).map(|(v, r)| v * r).collect();
                     return Status::Infeasible;
                 }
                 repeat = true;

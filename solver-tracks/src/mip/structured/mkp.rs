@@ -1,6 +1,7 @@
 //! Multidimensional knapsack, `max p'x, Wx <= b` over binaries.
 //!
-//! - Relaxation by a dual simplex. Its row prices are the certified bound.
+//! - Relaxation by a dual simplex. Its row prices are the first certified bound.
+//! - Proof of optimality by a depth-first tree with exact prices (`proof`), if its estimated size fits the time.
 //! - Genetic search of Chu, Beasley, "A genetic algorithm for the
 //!   multidimensional knapsack problem", J. Heuristics 4 (1998): uniform
 //!   crossover, mutation and a repair by profit per priced weight.
@@ -18,12 +19,18 @@
 //!   the number of items, and half free the items on which a member of a pool differs.
 //! - A short tabu search across the capacities feeds that pool with varied points.
 //!
+//! - A second tree in `mkp/proof.rs` writes a certificate that the checker replays. A sample of random
+//!   paths tells its size before. If it fits the time, it gets most of it. If not, the last part of the
+//!   time goes to the proof of a higher target, which still improves the bound of the relaxation.
+//!
 //! Simplifications: tabu tenures are random instead of reverse elimination, and
 //! the tree branches on the most fractional item with a relaxation per node
 //! instead of enumerating by reduced costs only. That relaxation is a condensed
 //! tableau which loses a column with every fixed item, so nodes are cheap.
+mod proof;
+
 use super::{
-    all_binary, binary_values, decimal_scale,
+    all_binary, binary_values, certify, decimal_scale,
     lp::{Lp, Status},
     report, Report, Trace,
 };
@@ -32,7 +39,7 @@ use crate::{
     util::{Clock, Rng},
     Context, Outcome,
 };
-use serde_json::json;
+use serde_json::{json, Value};
 
 pub fn fits(model: &Model) -> Result<(), String> {
     all_binary(model)?;
@@ -1077,27 +1084,197 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     let mut x = vec![false; n];
     s.repair(&mut x);
     s.offer(&x);
-    let mut proved = n == 0;
     let mut planes = 0;
+    let mut prover = Certify::new(model, &items.columns);
     if n > 0 && status == Status::Optimal {
         let mut x: Vec<bool> = lp.x().iter().map(|&v| v > 1.0 - 1e-6).collect();
         s.repair(&mut x);
         s.offer(&x);
         let reduced: Vec<f64> = (0..n).map(|j| lp.reduced(j)).collect();
-        (proved, planes) = improve(&mut s, &lp.x(), &reduced, &scaled);
+        planes = improve(&mut s, &mut prover, &lp.x(), &reduced, &scaled);
     }
     let mut x = vec![false; model.cost.len()];
     for (k, &j) in items.columns.iter().enumerate() {
         x[j] = s.best[k];
     }
-    let stats = json!({"rows": m, "items": n, "hyperplanes": planes, "tree_nodes": s.nodes, "proved": proved});
+    let mut stats = json!({
+        "rows": m, "items": n, "hyperplanes": planes, "tree_nodes": s.nodes, "proved": prover.closed,
+        "proof_nodes": prover.nodes, "proof_estimate": prover.size, "proof_seconds": prover.seconds, "proof_bytes": prover.bytes,
+    });
+    let mut tree = prover.tree.take().map(|(t, target)| (t, model.offset - (target - 1) as f64 / prover.unit));
+    if n == 0 {
+        // Nothing fits, which the general search shows item by item.
+        let mut found = Some((x.clone(), model.offset));
+        tree = certify::prove(model, &mut found, &prices, &s.clock, &mut stats, |_, _| (), |x| certify::plain(model, x)).tree;
+    }
     let solution = Some((binary_values(&x), model.offset - s.value));
-    Ok(report(model, Report { method: "mkp", solution, prices, trace: s.trace, stats }))
+    Ok(report(model, Report { method: "mkp", solution, prices, tree, trace: s.trace, stats }))
 }
 
-fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64]) -> (bool, usize) {
+/// Time and state of the certificate.
+struct Certify {
+    /// Integer data of the whole model, if it has any.
+    data: Option<proof::Data>,
+    /// Factor that makes the profits integral.
+    unit: f64,
+    columns: Vec<usize>,
+    prover: Option<(i64, proof::Prover)>,
+    /// Evidence and the target that no plan reaches.
+    tree: Option<(Value, i64)>,
+    closed: bool,
+    /// Estimated and real number of nodes for the last target, and the time for all of them.
+    size: f64,
+    nodes: u64,
+    bytes: usize,
+    seconds: f64,
+    /// Part of `seconds` that went into estimates.
+    guessing: f64,
+}
+
+/// Longest certificate in bytes.
+const LONGEST: usize = 1 << 28;
+/// Random paths per estimate. The estimate is a median of heavy tails, so it is raised by `LOW`.
+const PATHS: usize = 50;
+const LOW: f64 = 2.5;
+/// The first paths, which are enough when the proof is this many times out of reach.
+const GLANCE: usize = 8;
+const HOPELESS: f64 = 10.0;
+/// Share of the time after which a proof that seems to fit gets the rest.
+const ALONE: f64 = 0.25;
+/// Most of the time that estimates may take while the search goes on.
+const GUESSING: f64 = 0.1;
+/// The same after an estimate that was this many times out of reach. A better plan will hardly change that.
+const HARDLY: f64 = 0.02;
+const REMOTE: f64 = 100.0;
+
+impl Certify {
+    fn new(model: &Model, columns: &[usize]) -> Self {
+        let unit = decimal_scale(model.cost.iter().copied());
+        let m = model.rows.len();
+        let data = unit.and_then(|unit| {
+            let mut weight = vec![0; model.cost.len() * m];
+            let mut capacity = Vec::with_capacity(m);
+            for (i, row) in model.rows.iter().enumerate() {
+                let scale = decimal_scale(row.iter().map(|e| e.1).chain([model.row_upper[i]]))?;
+                for &(j, a) in row {
+                    weight[j * m + i] += (a * scale).round() as i64;
+                }
+                capacity.push((model.row_upper[i] * scale).round() as i64);
+            }
+            let profit = model.cost.iter().map(|c| (-c * unit).round() as i64).collect();
+            Some(proof::Data { m, profit, weight, capacity })
+        });
+        Self {
+            data, unit: unit.unwrap_or(1.0), columns: columns.to_vec(), prover: None, tree: None,
+            closed: false, size: 0.0, nodes: 0, bytes: 0, seconds: 0.0, guessing: 0.0,
+        }
+    }
+
+    /// The least profit that is better than `x`, in integers.
+    fn target(&self, x: &[bool]) -> Option<i64> {
+        let data = self.data.as_ref()?;
+        Some(1 + self.columns.iter().zip(x).filter(|e| *e.1).map(|(&j, _)| data.profit[j]).sum::<i64>())
+    }
+
+    fn stale(&self, target: i64) -> bool {
+        self.prover.as_ref().is_none_or(|p| p.0 != target)
+    }
+
+    /// Prepares the proof for `target`. Returns its estimated size in nodes, where `room` is what the time allows.
+    fn prepare(&mut self, target: i64, room: f64, rng: &mut Rng, clock: &Clock) -> Option<f64> {
+        if self.stale(target) {
+            let begun = clock.elapsed();
+            self.prover = None;
+            let mut p = proof::Prover::new(self.data.as_ref()?, target, clock, LONGEST)?;
+            self.size = LOW * p.estimate(GLANCE, rng, clock);
+            if self.size < HOPELESS * room {
+                self.size = LOW * p.estimate(PATHS, rng, clock);
+            }
+            self.prover = Some((target, p));
+            self.seconds += clock.elapsed() - begun;
+            self.guessing += clock.elapsed() - begun;
+            self.nodes = 0;
+        }
+        Some(self.size)
+    }
+
+    /// Goes on with the prepared proof. A better plan comes back in items of the search.
+    fn go_on(&mut self, clock: &Clock) -> Option<Vec<bool>> {
+        let (target, mut p) = self.prover.take()?;
+        let begun = clock.elapsed();
+        let verdict = p.run(clock);
+        self.seconds += clock.elapsed() - begun;
+        (self.nodes, self.bytes) = (p.nodes, p.bytes());
+        match verdict {
+            proof::Verdict::Closed => {
+                self.tree = Some((p.certificate(), target));
+                None
+            }
+            proof::Verdict::Paused => {
+                self.prover = Some((target, p));
+                None
+            }
+            proof::Verdict::Better(x) => Some(self.columns.iter().map(|&j| x[j]).collect()),
+            // Nothing more to gain from this kind of proof.
+            proof::Verdict::Lost => {
+                self.data = None;
+                None
+            }
+        }
+    }
+
+    /// Proves the lowest target above the best plan that the rest of the time allows.
+    fn bound(&mut self, best: i64, top: i64, rate: f64, rng: &mut Rng, clock: &Clock) {
+        // Sizes fall quickly with the target.
+        let (mut low, mut high) = (best, top + 1);
+        while high - low > ((top - best) / 64).max(1) && !clock.over() {
+            let middle = low + (high - low) / 2;
+            match self.prepare(middle, rate * clock.left(), rng, clock) {
+                Some(size) if size < rate * clock.left() * 0.5 => high = middle,
+                Some(_) => low = middle,
+                None => return,
+            }
+        }
+        // The estimate may be too low, so a target that takes too long gives way to a higher one.
+        for part in [0.6, 0.8, 1.0] {
+            if high > top || clock.over() || self.prepare(high, rate * clock.left(), rng, clock).is_none() {
+                return;
+            }
+            self.go_on(&clock.slice(part));
+            if self.tree.is_some() || self.data.is_none() {
+                return;
+            }
+            high += (high - best).max(4) / 4;
+        }
+    }
+}
+
+/// Share of the time for the bound if the proof of the optimum is out of reach.
+const BOUND: f64 = 0.06;
+
+fn improve(s: &mut Search, certify: &mut Certify, relaxed: &[f64], reduced: &[f64], prices: &[f64]) -> usize {
+    let whole = s.clock;
+    let nodes = s.nodes;
+    // Nodes per second of the proof. Corrected as soon as there is a measurement.
+    let mut rate = 2e5;
+    let planes = search(s, certify, relaxed, reduced, prices, &mut rate);
+    s.nodes = s.nodes.max(nodes);
+    if certify.closed {
+        return planes;
+    }
+    if let Some(target) = certify.target(&s.best) {
+        let top = relaxed.iter().zip(&certify.columns).map(|(x, &j)| x * certify.data.as_ref().map_or(0.0, |d| d.profit[j] as f64)).sum::<f64>();
+        certify.bound(target, top.floor() as i64, rate, &mut s.rng, &whole);
+    }
+    planes
+}
+
+/// Looks for plans, and proves the last one if that is within reach.
+fn search(s: &mut Search, certify: &mut Certify, relaxed: &[f64], reduced: &[f64], prices: &[f64], rate: &mut f64) -> usize {
     let n = s.items.n();
-    let total = s.clock;
+    let whole = s.clock;
+    let total = whole.slice(1.0 - BOUND);
+    s.clock = total;
     s.genetic(&total.slice(0.2), 5000);
     // Hyperplanes around the relaxation, both ways until the bound is no better than the incumbent.
     let middle = relaxed.iter().sum::<f64>();
@@ -1109,7 +1286,7 @@ fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64]) -> 
             let mut lp = s.items.relaxation(&all, &s.items.capacity, Some(k as usize));
             match lp.solve(-(s.value + s.items.step()) + 1e-6, 50_000, &total) {
                 Status::Optimal => {}
-                Status::Stopped => return (false, planes.len()),
+                Status::Stopped => return planes.len(),
                 // The bound is concave in the count, so planes further out are no better.
                 Status::Cut | Status::Infeasible => break,
             }
@@ -1118,15 +1295,49 @@ fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64]) -> 
             k += if up { 1 } else { -1 };
         }
     }
-    if total.over() || planes.is_empty() {
-        return (!total.over(), planes.len());
+    if total.over() {
+        return planes.len();
     }
     planes.sort_by(|a, b| b.bound.total_cmp(&a.bound));
-    let gap = (planes[0].bound - s.value).max(1.0);
+    let gap = planes.first().map_or(1.0, |p| (p.bound - s.value).max(1.0));
     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: [30.0; 2], failures: 0 };
     let mut pool = Pool::new(s.items, prices);
     let mut limit = 200;
+    let mut slice = 0.02 * whole.limit();
     while !total.over() {
+        // The certificate first, if it fits the time.
+        while let Some(target) = certify.target(&s.best) {
+            // A new estimate waits until the earlier ones are a small part of the effort.
+            let share = if certify.size > REMOTE * *rate * whole.left() { HARDLY } else { GUESSING };
+            if certify.stale(target) && certify.guessing > share * whole.elapsed() {
+                break;
+            }
+            let Some(size) = certify.prepare(target, *rate * whole.left(), &mut s.rng, &whole) else { break };
+            let (left, before, begun) = (whole.left(), certify.nodes, whole.elapsed());
+            if size / *rate > 3.0 * left || whole.over() {
+                break;
+            }
+            // Sure cases get all they need, and likely ones after a while. The others take turns with the search.
+            let sure = size / *rate < 0.2 * slice || (begun > ALONE * whole.limit() && (size - before as f64) / *rate < 0.8 * left);
+            let clock = if sure { whole } else { whole.slice(slice / left) };
+            slice *= 1.5;
+            let better = certify.go_on(&clock);
+            let spent = whole.elapsed() - begun;
+            if certify.nodes > before + 10_000 && spent > 0.01 {
+                *rate = (certify.nodes - before) as f64 / spent;
+            }
+            if certify.tree.is_some() {
+                certify.closed = true;
+                return planes.len();
+            }
+            match better {
+                // A plan from the proof starts the next one at once.
+                Some(x) => {
+                    s.offer(&x);
+                }
+                None => break,
+            }
+        }
         let begun = s.nodes;
         let mut open = false;
         for p in &mut planes {
@@ -1136,8 +1347,9 @@ fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64]) -> 
                 open |= !p.closed;
             }
         }
-        if !open {
-            return (!total.over(), planes.len());
+        // The float tree is through, so the certificate is all that is missing.
+        if !open && certify.data.is_none() {
+            return planes.len();
         }
         limit = limit * 3 / 2;
         // The neighbourhoods get most of the time, unless the tree is about to finish.
@@ -1166,5 +1378,5 @@ fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64]) -> 
             }
         }
     }
-    (false, planes.len())
+    planes.len()
 }

@@ -8,11 +8,12 @@
 //!   swaps and chains of two shifts under capacity penalties that adapt, starts
 //!   from points on paths between elite solutions.
 //! - Tree search over the options left by reduced cost fixing.
+//! - Proof of optimality by branch and cut with lifted covers (`knapsack`), written as a priced tree.
 //!
 //! Simplifications: chains have two shifts instead of a guided longer sequence,
 //! and penalties change by one common factor per agent.
 use super::{
-    all_binary, binary_values, decimal_scale,
+    all_binary, binary_values, certify, decimal_scale,
     lp::{Lp, Status},
     report, tree, Report, Trace,
 };
@@ -22,6 +23,15 @@ use crate::{
     Context, Outcome,
 };
 use serde_json::json;
+
+mod knapsack;
+
+/// Share of the time before the first attempt at a proof.
+const HEAD: f64 = 0.1;
+/// Share of the time for rows of the root, most rows, and the largest capacity for their dynamic program.
+const CUTTING: f64 = 0.25;
+const MOST_ROWS: usize = 700;
+const WIDEST: f64 = 20_000.0;
 
 #[derive(Clone, Copy)]
 struct Choice {
@@ -106,6 +116,16 @@ impl Jobs {
         if self.whole { 1.0 } else { 1e-6 }
     }
 
+    /// Facets of the agents' knapsacks that the point violates, one per agent.
+    fn facets(&self, x: &[f64], clock: &Clock) -> Vec<certify::Cut> {
+        let mut inside: Vec<Vec<knapsack::Item>> = vec![Vec::new(); self.agent_rows.len()];
+        for c in self.options.iter().flatten().filter(|c| c.agent < self.agent_rows.len()) {
+            inside[c.agent].push(knapsack::Item { column: c.column, weight: c.weight as i64, x: x[c.column] });
+        }
+        let agents = inside.iter().enumerate().filter(|e| self.capacity[e.0] <= WIDEST);
+        agents.filter_map(|(a, items)| knapsack::separate(items, self.capacity[a] as i64, self.agent_rows[a], clock)).collect()
+    }
+
     /// Relaxation over the given options per job, with the capacities that are left.
     fn relaxation(&self, jobs: &[(usize, Vec<usize>)], capacity: &[f64]) -> Lp {
         let (k, m) = (jobs.len(), self.agent_rows.len());
@@ -153,6 +173,13 @@ impl Plan {
         self.load[b.agent] += b.weight;
         self.cost += b.cost - a.cost;
         self.pick[j] = o;
+    }
+    fn columns(&self, jobs: &Jobs, n: usize) -> Vec<bool> {
+        let mut x = vec![false; n];
+        for (j, &o) in self.pick.iter().enumerate() {
+            x[jobs.options[j][o].column] = true;
+        }
+        x
     }
     fn fits(&self, jobs: &Jobs) -> bool {
         self.load.iter().zip(&jobs.capacity).all(|(l, c)| l <= c)
@@ -468,7 +495,7 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         offset: model.offset,
         nodes: 0,
     };
-    let start = if status == Status::Optimal {
+    let start: Vec<usize> = if status == Status::Optimal {
         let x = lp.x();
         let mut k = 0;
         jobs.options
@@ -482,19 +509,30 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     } else {
         reduced.iter().map(|r| (0..r.len()).min_by(|&a, &b| r[a].total_cmp(&r[b])).unwrap_or(0)).collect()
     };
-    let (proved, rounds) = improve(&mut s, Plan::new(&jobs, start), &reduced, bound);
-    let solution = s.best.as_ref().map(|b| {
-        let mut x = vec![false; model.cost.len()];
-        for (j, &o) in b.pick.iter().enumerate() {
-            x[jobs.options[j][o].column] = true;
-        }
-        (binary_values(&x), b.cost + model.offset)
-    });
-    let stats = json!({
-        "jobs": n, "agents": agents - 1, "relaxation_seconds": relaxed_at, "rounds": rounds,
-        "tree_nodes": s.nodes, "proved": proved,
-    });
-    Ok(report(model, Report { method: "gap", solution, prices, trace: s.trace, stats }))
+    // Most small problems are solved in the first part, and then the proof gets all the time it needs.
+    s.clock = clock.slice(HEAD);
+    let (_, mut rounds) = improve(&mut s, Plan::new(&jobs, start.clone()), &reduced, bound);
+    s.clock = clock;
+    let mut stats = json!({"jobs": n, "agents": agents - 1, "relaxation_seconds": relaxed_at});
+    let mut found = s.best.as_ref().map(|b| (b.columns(&jobs, model.cost.len()), b.cost + model.offset));
+    let known = found.as_ref().map(|f| f.1);
+    let proof = certify::prove(model, &mut found, &prices, &clock, &mut stats, |c, known| {
+        let part = clock.slice(CUTTING);
+        c.cut(MOST_ROWS, known, &part, |x| jobs.facets(x, &part));
+    }, |x| certify::plain(model, x));
+    if found.as_ref().map(|f| f.1) != known {
+        let x = &found.as_ref().unwrap().0;
+        let pick = jobs.options.iter().map(|o| o.iter().position(|c| x[c.column]).unwrap_or(0)).collect();
+        s.offer(&Plan::new(&jobs, pick));
+    }
+    if !proof.best && !clock.over() {
+        let start = s.best.clone().unwrap_or_else(|| Plan::new(&jobs, start));
+        rounds += improve(&mut s, start, &reduced, bound).1;
+    }
+    stats["rounds"] = json!(rounds);
+    stats["tree_nodes"] = json!(s.nodes);
+    let solution = s.best.as_ref().map(|b| (binary_values(&b.columns(&jobs, model.cost.len())), b.cost + model.offset));
+    Ok(report(model, Report { method: "gap", solution, prices, tree: proof.tree, trace: s.trace, stats }))
 }
 
 fn improve(s: &mut Search, start: Plan, reduced: &[Vec<f64>], bound: f64) -> (bool, usize) {

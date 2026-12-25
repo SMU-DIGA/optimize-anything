@@ -185,6 +185,22 @@ class Structured(unittest.TestCase):
                     self.assertAlmostEqual(float(verdict['objective']), float(best), delta=1e-6)
                 self.assertLessEqual(verdict['bound'], verdict['objective'])
                 self.assertLessEqual(F(result['bound']), verdict['bound'])
+                # Small models get a certificate for the optimum, up to 1e-7 of the value with shares.
+                self.assertGreaterEqual(float(verdict['bound']), float(best) - 1e-6*max(1, abs(float(best))))
+                self.refuse_more(raw, result, best)
+
+    def refuse_more(self, raw, result, best):
+        """The same tree does not prove a bound above the optimum, and it needs its lemmas."""
+        tree = result['evidence'].get('tree')
+        if tree is None:
+            return
+        m = mip.model(raw)
+        for change in ({'target': tree['target'] + 2*tree['scale'] + abs(tree['target'])//10**6}, {'proof': tree['proof'][4:]}):
+            try:
+                bound = mip.tree.bound(m, {**tree, **change})
+            except (ValueError, IndexError):
+                continue
+            self.assertLessEqual(float(bound), float(best) + 1e-6)
 
     def test_cover(self):
         self.agree(cover, 'set-cover', lambda r, c, _: binary_optimum(r, c))

@@ -34,3 +34,4 @@ import OptimizeProofs.PythonEquivalence
 import OptimizeProofs.RouteBound
 import OptimizeProofs.RoutePricing
 import OptimizeProofs.RouteList
+import OptimizeProofs.PricedTree

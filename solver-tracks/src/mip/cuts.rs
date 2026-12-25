@@ -19,6 +19,7 @@
 use super::problem::{Problem, INF};
 use super::simplex::{Simplex, Status};
 use crate::util::{Clock, Rng};
+use std::rc::Rc;
 
 /// `row * x <= rhs` for every feasible point.
 #[derive(Clone, Debug)]
@@ -27,6 +28,29 @@ pub struct Cut {
     pub rhs: f64,
     /// Distance that the last separated point was cut off by.
     pub depth: f64,
+    /// Factor between the sum that gave it and the row.
+    shrink: f64,
+    /// How it follows, if the separator was asked to remember.
+    pub why: Option<Rc<Why>>,
+}
+
+/// A row of the problem or a cut.
+#[derive(Clone, Debug)]
+pub enum Source {
+    Row(usize),
+    Cut(Rc<Why>),
+}
+
+/// A split proof: with whole numbers `whole`, every point has `whole x <= limit` or `whole x >= limit + 1`, and
+/// the cut follows on both sides from the listed rows with these multipliers and from the bounds of the
+/// columns. A multiplier counts as in `cut = sum of multiplier * row + rest`, the last one of a side is that of `whole`.
+#[derive(Debug)]
+pub struct Why {
+    pub row: Vec<(usize, f64)>,
+    pub right: f64,
+    pub whole: Vec<(usize, i64)>,
+    pub limit: i64,
+    pub sides: [(Vec<(Source, f64)>, f64); 2],
 }
 
 /// `x <= slope * y + base` or the same with `>=`, for an integer column `y`.
@@ -35,6 +59,9 @@ struct Link {
     y: usize,
     slope: f64,
     base: f64,
+    /// The row behind it and the coefficient of the column there.
+    row: usize,
+    by: f64,
 }
 
 /// Place that a column is measured from.
@@ -171,6 +198,8 @@ pub struct Separator<'p> {
     used: Vec<bool>,
     list: Vec<usize>,
     rng: Rng,
+    /// Only cuts with a split proof, which they keep.
+    proved: bool,
 }
 
 /// The rows of the program: those of the problem, then the cuts.
@@ -217,7 +246,7 @@ fn round_down(a: f64, f: f64) -> f64 {
 }
 
 impl<'p> Separator<'p> {
-    pub fn new(p: &'p Problem) -> Self {
+    pub fn new(p: &'p Problem, proved: bool) -> Self {
         let (mut lower, mut upper) = (vec![Vec::new(); p.n], vec![Vec::new(); p.n]);
         for i in 0..p.m {
             if p.rows.len(i) != 2 {
@@ -231,7 +260,7 @@ impl<'p> Separator<'p> {
                 }
                 for (side, over) in [(p.row_hi[i], a > 0.0), (p.row_lo[i], a < 0.0)] {
                     if side.is_finite() {
-                        let link = Link { y, slope: -b / a, base: side / a };
+                        let link = Link { y, slope: -b / a, base: side / a, row: i, by: a };
                         if over { upper[x].push(link) } else { lower[x].push(link) }
                     }
                 }
@@ -239,7 +268,7 @@ impl<'p> Separator<'p> {
         }
         // At one a binary column allows no more than the own bound of the other column.
         let binary = |y: usize| p.lo[y] == 0.0 && p.hi[y] == 1.0;
-        for x in 0..p.n {
+        for x in 0..if proved { 0 } else { p.n } {
             for l in upper[x].iter_mut().filter(|l| binary(l.y) && l.base <= p.hi[x] && l.slope + l.base > p.hi[x] + 1e-9) {
                 l.slope = p.hi[x] - l.base;
             }
@@ -248,7 +277,7 @@ impl<'p> Separator<'p> {
             }
         }
         let whole = (0..p.m).map(|i| p.rows.at(i).all(|(j, a)| p.whole[j] && a == a.trunc() && a.abs() < 1e9)).collect();
-        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64) }
+        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64), proved }
     }
 
     fn add(&mut self, j: usize, a: f64) {
@@ -377,7 +406,7 @@ impl<'p> Separator<'p> {
             return None;
         }
         let away = AWAY[usize::from(weights.len() <= PATH)];
-        let cover = mixed_cover(&terms, rhs);
+        let cover = if self.proved { None } else { mixed_cover(&terms, rhs) };
         let depth = |terms: &[Term], rhs: f64, delta: f64| -> f64 {
             let b = rhs / delta;
             let f = b - b.floor();
@@ -447,7 +476,72 @@ impl<'p> Separator<'p> {
         let f = b - b.floor();
         let coefficients: Vec<f64> =
             terms.iter().map(|t| if t.whole { round_down(t.a / best.1, f) } else { (t.a / best.1).min(0.0) / (1.0 - f) }).collect();
-        self.expand(rows, &terms, &coefficients, b.floor(), x, lo, hi)
+        let mut cut = self.expand(rows, &terms, &coefficients, b.floor(), x, lo, hi)?;
+        if self.proved {
+            cut.why = Some(Rc::new(self.explain(rows, weights, &terms, &coefficients, best.1, b, &cut, lo, hi)?));
+        }
+        Some(cut)
+    }
+
+    /// The two sides of a rounding cut. With shifted columns `t`, whole coefficients `g`, the cut `c t <= F` and
+    /// the sum `a t = b` with the fraction `f`: `c t - F = (c - g) t + (g t - F)` on the lower side, and
+    /// `c t - F = (c - a/(1-f) + f/(1-f) g) t - f/(1-f) (g t - F - 1)` on the upper one, with no positive factor at `t`.
+    #[allow(clippy::too_many_arguments)]
+    fn explain(&mut self, rows: &Rows, weights: &[(usize, f64)], terms: &[Term], coefficients: &[f64], delta: f64, b: f64, cut: &Cut, lo: &[f64], hi: &[f64]) -> Option<Why> {
+        let (p, f) = (self.p, b - b.floor());
+        let source = |i: usize| if i < p.m { Some(Source::Row(i)) } else { rows.cuts[i - p.m].why.clone().map(Source::Cut) };
+        let scale = 1.0 / (1.0 - f);
+        let mut sides: [(Vec<(Source, f64)>, f64); 2] = [(Vec::new(), cut.shrink), (Vec::new(), -f * scale * cut.shrink)];
+        for &(i, w) in weights {
+            let (a, b) = rows.sides(i);
+            if a == b {
+                sides[1].0.push((source(i)?, w / delta * scale * cut.shrink));
+            }
+        }
+        self.clear();
+        let mut limit = b.floor();
+        for (t, &c) in terms.iter().zip(coefficients) {
+            let a = t.a / delta;
+            let g = if t.whole {
+                let low = (a + 1e-9).floor();
+                if a - low > f { low + 1.0 } else { low }
+            } else {
+                0.0
+            };
+            let rest = [(c - g).min(0.0), (c - a * scale + f * scale * g).min(0.0)];
+            let link = match t.anchor {
+                _ if t.j >= p.n => Some((t.j - p.n, if matches!(t.anchor, Anchor::Upper) { -1.0 } else { 1.0 })),
+                Anchor::LinkLower(l) => Some((l.row, 1.0 / l.by)),
+                Anchor::LinkUpper(l) => Some((l.row, -1.0 / l.by)),
+                _ => None,
+            };
+            if let Some((i, by)) = link {
+                for (side, r) in sides.iter_mut().zip(rest) {
+                    if r != 0.0 {
+                        side.0.push((source(i)?, r * by * cut.shrink));
+                    }
+                }
+            }
+            if g == 0.0 {
+                continue;
+            }
+            if t.j >= p.n {
+                let (i, top) = (t.j - p.n, matches!(t.anchor, Anchor::Upper));
+                let sign = if top { -g } else { g };
+                rows.each(i, |j, v| self.add(j, sign * v));
+                limit -= if top { g * p.row_hi[i] } else { -g * p.row_lo[i] };
+            } else if matches!(t.anchor, Anchor::Lower) {
+                self.add(t.j, g);
+                limit += g * lo[t.j];
+            } else {
+                self.add(t.j, -g);
+                limit -= g * hi[t.j];
+            }
+        }
+        let mut whole: Vec<(usize, i64)> = self.list.iter().map(|&j| (j, self.sum[j].round() as i64)).filter(|e| e.1 != 0).collect();
+        whole.sort_unstable();
+        let fits = limit.abs() < 1e15 && self.list.iter().all(|&j| self.sum[j].abs() < 1e12 && self.sum[j] == self.sum[j].round());
+        fits.then(|| Why { row: cut.row.clone(), right: cut.rhs, whole, limit: limit.round() as i64, sides })
     }
 
     /// A cut on shifted variables becomes one on the columns.
@@ -519,7 +613,7 @@ impl<'p> Separator<'p> {
         rhs += 1e-9 * rhs.abs().max(1.0);
         let norm = row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
         let depth = (row.iter().map(|e| e.1 * x[e.0]).sum::<f64>() - rhs) / norm;
-        (depth > 1e-4 && rhs.abs() < 1e8).then_some(Cut { row, rhs, depth })
+        (depth > 1e-4 && rhs.abs() < 1e8).then_some(Cut { row, rhs, depth, shrink: 1.0 / scale, why: None })
     }
 
     /// Lifted cover from one side of a row, with every column that is not binary at its best bound.
@@ -640,10 +734,10 @@ impl<'p> Separator<'p> {
                 for l in list {
                     let norm = (1.0 + l.slope * l.slope).sqrt();
                     let depth = sign * (x[j] - l.slope * x[l.y] - l.base) / norm;
-                    if depth > 1e-4 {
+                    if depth > 1e-4 && !self.proved {
                         let mut row = vec![(j, sign / norm), (l.y, -sign * l.slope / norm)];
                         row.sort_unstable_by_key(|e| e.0);
-                        found.push(Cut { row, rhs: sign * l.base / norm, depth });
+                        found.push(Cut { row, rhs: sign * l.base / norm, depth, shrink: 1.0, why: None });
                     }
                 }
             }
@@ -660,7 +754,7 @@ impl<'p> Separator<'p> {
             if clock.over() {
                 break;
             }
-            for top in [true, false] {
+            for top in if self.proved { &[][..] } else { &[true, false][..] }.iter().copied() {
                 found.extend(self.cover(i, top, x, lo, hi));
             }
             if p.rows.len(i) == 2 && p.rows.at(i).any(|(j, _)| !p.whole[j]) {
@@ -789,9 +883,10 @@ pub fn strengthen(
     hi: &[f64],
     limit: f64,
     rounds: usize,
+    proved: bool,
     clock: &Clock,
 ) -> Option<f64> {
-    let mut separator = Separator::new(p);
+    let mut separator = Separator::new(p, proved);
     // Implied integers may have fractional bounds, which a rounding argument cannot start from.
     let snap = |v: &[f64], round: fn(f64) -> f64| -> Vec<f64> { v.iter().zip(&p.whole).map(|(&v, &w)| if w { round(v) } else { v }).collect() };
     let (lo, hi) = (&snap(lo, |v| (v - 1e-6).ceil())[..], &snap(hi, |v| (v + 1e-6).floor())[..]);
@@ -805,9 +900,7 @@ pub fn strengthen(
             break;
         }
         let found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
-        let many = found.len();
         let new = select(found, 100 + p.m / 4);
-        if std::env::var_os("OA_TRACE").is_some() { eprintln!("TRACE {round} {:.2}s value {last:.6} found {many} took {} have {} it {}", clock.elapsed(), new.len(), cuts.len(), lp.iterations); }
         if new.is_empty() {
             break;
         }

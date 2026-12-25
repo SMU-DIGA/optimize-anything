@@ -137,6 +137,37 @@ class Native(unittest.TestCase):
         self.assertEqual(reached['portfolio'], cases, reached)
         self.assertGreaterEqual(reached['local-mip'], cases - 2, reached)
 
+    def test_certified_optimum(self):
+        """Small mixed models get a tree that proves the optimum, and the same tree proves no more than that."""
+        rng = random.Random(11)
+        trees = 0
+        cases = 12
+        for case in range(cases):
+            n = rng.randint(4, 8)
+            whole = [j < 3 or rng.random() < 0.7 for j in range(n)]
+            box = [(0, rng.choice([1, 2, 3, 2.5, 3.25])) for _ in range(n)]
+            rows = [(None, [rng.randint(1, 9) for _ in range(n)], rng.randint(8, 25)) for _ in range(rng.randint(1, 3))]
+            rows.append((1, [rng.choice([0, 1, 1.5]) if j else 1 for j in range(n)], None))
+            raw = write(rows, [-rng.randint(1, 12) for _ in range(n)], box, whole)
+            result = solve(raw, 'branch-and-cut', 1, case + 1)
+            verdict = mip.check(raw, result)
+            self.assertTrue(verdict['exact_feasible'])
+            tree = result['evidence'].get('tree')
+            if tree is None:
+                self.assertIn('status', result['stats']['proof'], case)
+                continue
+            trees += 1
+            gap = verdict['objective'] - verdict['bound']
+            self.assertTrue(0 <= gap <= abs(verdict['objective'])/10**6, (case, gap))
+            m = mip.model(raw)
+            for change in ({'target': tree['target'] + 2*tree['scale'] + abs(tree['target'])//10**5}, {'proof': tree['proof'][4:]}):
+                try:
+                    bound = mip.tree.bound(m, {**tree, **change})
+                except (ValueError, IndexError):
+                    continue
+                self.assertLessEqual(bound, verdict['objective'])
+        self.assertGreaterEqual(trees, cases - 2)
+
     def test_decimals_stay_exact(self):
         # 0.1 a + 0.7 b + c = 0.8 with continuous c in [0, 0.05]: the only integer choice is a = b = 1 or a = 8.
         raw = write([(F(8, 10), [F(1, 10), F(7, 10), 1], F(8, 10))], [2, 5, 1], [(0, 9), (0, 9), (0, F(1, 20))], [True, True, False])

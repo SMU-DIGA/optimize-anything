@@ -7,9 +7,10 @@
 //! | `gap` | one option per job within agent capacities | Yagiura, Ibaraki, Glover 2004, 2006 |
 //! | `facility` | capacitated warehouses, demand may be split | Beasley 1993; Jacobsen 1983 |
 //!
-//! `structured` picks the method after detection. Bounds are Lagrangian: the
-//! evidence holds one price per row, and the checker recomputes the box bound.
+//! `structured` picks the method after detection. The evidence of a bound is a priced tree
+//! (`certify`, `tools/tracks/check/tree.py`), or one price per row for the Lagrangian bound over the box.
 //! Details and simplifications are in the module comments of the four files.
+pub mod certify;
 mod cover;
 mod facility;
 mod gap;
@@ -119,11 +120,25 @@ fn decimal_scale(values: impl Iterator<Item = f64> + Clone) -> Option<f64> {
     })
 }
 
+pub fn base64(data: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for part in data.chunks(3) {
+        let v = (0..3).fold(0u32, |v, k| v << 8 | u32::from(*part.get(k).unwrap_or(&0)));
+        for k in 0..4 {
+            out.push(if k <= part.len() { TABLE[(v >> (18 - 6 * k) & 63) as usize] as char } else { '=' });
+        }
+    }
+    out
+}
+
 struct Report {
     method: &'static str,
     /// Solution text and its objective.
     solution: Option<(Vec<Value>, f64)>,
     prices: Vec<f64>,
+    /// A search tree as evidence for a better bound than that of the prices.
+    tree: Option<(Value, f64)>,
     trace: Trace,
     stats: Value,
 }
@@ -131,6 +146,12 @@ struct Report {
 fn report(model: &Model, mut r: Report) -> Outcome {
     let bound = box_bound(model, &mut r.prices);
     let priced = bound.is_finite();
+    let mut evidence = if priced { json!({"row_prices": r.prices}) } else { json!({}) };
+    let mut best = priced.then_some(bound);
+    if let Some((tree, value)) = r.tree {
+        evidence["tree"] = tree;
+        best = Some(best.map_or(value, |b| b.max(value)));
+    }
     let (solution, objective) = match r.solution {
         Some((values, v)) => (Value::Array(values), Some(v)),
         None => (Value::Null, None),
@@ -138,9 +159,9 @@ fn report(model: &Model, mut r: Report) -> Outcome {
     Outcome {
         method: r.method.into(),
         objective,
-        bound: priced.then_some(bound),
+        bound: best,
         solution,
-        evidence: if priced { json!({"row_prices": r.prices}) } else { Value::Null },
+        evidence: if best.is_some() { evidence } else { Value::Null },
         trace: r.trace.0,
         stats: r.stats,
     }

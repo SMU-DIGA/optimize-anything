@@ -3,6 +3,7 @@
 `solution` lists one value per column in input order. A JSON number stands for the
 decimal that was printed, a string for an exact decimal. `evidence.row_prices` lists
 one price per row in input order and proves the Lagrangian bound over the box.
+`evidence.tree` is a priced search tree and proves a better one, see `tree.py`.
 """
 from fractions import Fraction as F
 from functools import lru_cache
@@ -15,6 +16,8 @@ RSI = str(Path(__file__).resolve().parents[2]/'rsi')
 if RSI not in sys.path:
     sys.path.insert(0, RSI)
 from milp.model import parse  # noqa: E402
+
+from . import tree  # noqa: E402
 
 TOLERANCE = F(1, 10**6)
 DECIMAL = re.compile(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?')
@@ -98,12 +101,17 @@ def check(raw: bytes, result: dict) -> dict:
     if result.get('solution') is not None:
         value, worst = point(m, numbers(result['solution'], len(m['cost']), 'A solution'))
         out.update(objective=value, exact_feasible=worst == 0, violation=float(worst))
-    prices = (result.get('evidence') or {}).get('row_prices')
+    evidence = result.get('evidence') or {}
+    prices = evidence.get('row_prices')
     if prices is not None:
         bound = lagrangian(m, numbers(prices, len(m['rows']), 'Row prices'))
         if bound is not None:
             bound = lifted(m, bound)
         out.update(bound=bound, bound_kind=None if bound is None else 'lagrangian')
-        if bound is not None and out['objective'] is not None and out['exact_feasible'] and bound > out['objective']:
-            raise ValueError('The bound exceeds the objective of an exactly feasible point')
+    if evidence.get('tree') is not None:
+        bound = lifted(m, tree.bound(m, evidence['tree']))
+        if out['bound'] is None or bound > out['bound']:
+            out.update(bound=bound, bound_kind='tree')
+    if out['bound'] is not None and out['objective'] is not None and out['exact_feasible'] and out['bound'] > out['objective']:
+        raise ValueError('The bound exceeds the objective of an exactly feasible point')
     return out

@@ -1,5 +1,6 @@
 //! General mixed-integer programs in MPS form, minimised.
 pub mod bound;
+pub mod certify;
 pub mod cuts;
 pub mod dive;
 pub mod exact;
@@ -180,6 +181,18 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
             if !r.root.is_empty() && r.root.iter().zip(&model.integer).all(|(v, &i)| !i || (v - v.round()).abs() < 1e-7) {
                 pool.offer(&r.root, "relaxation");
             }
+        }
+    }
+    if matches!(method, "portfolio" | "branch-and-cut") && !clock.over() {
+        if let Some(value) = pool.top().map(|b| b.objective) {
+            let mut stats = json!({});
+            let proof = certify::prove(model, value, &clock.slice(0.95), &mut stats);
+            pool.publish(|b| {
+                if let Some((evidence, bound)) = proof.filter(|p| b.bound.is_none_or(|old| p.1 > old)) {
+                    (b.evidence, b.bound) = (evidence, Some(bound));
+                }
+                b.stats.insert("proof".into(), stats);
+            });
         }
     }
     let rejected = pool.rejected;

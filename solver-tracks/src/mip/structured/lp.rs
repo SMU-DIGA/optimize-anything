@@ -3,7 +3,8 @@
 //! The slack basis is dual feasible once every boxed column sits at the side its
 //! reduced cost asks for, so no first phase is needed and a branch keeps the
 //! basis usable. Rows are chosen by dual steepest edge, the ratio test flips
-//! bounds (Maros 2003). The basis inverse is explicit.
+//! bounds (Maros 2003). The basis inverse is explicit. Basic values follow each step
+//! and are computed anew from time to time and before every verdict.
 use crate::util::Clock;
 
 const TOL: f64 = 1e-7;
@@ -42,6 +43,8 @@ pub struct Lp {
     reduced: Vec<f64>,
     pub value: f64,
     pivots: usize,
+    /// Row, direction, slope and last ratio of the step that found no feasible point.
+    ray: (usize, f64, f64, f64),
 }
 
 impl Lp {
@@ -74,7 +77,44 @@ impl Lp {
             basic: vec![0.0; m],
             value: f64::NEG_INFINITY,
             pivots: 0,
+            ray: (0, 1.0, 1.0, 0.0),
         }
+    }
+
+    /// Adds rows `sum a x <= b` whose slacks start in the basis.
+    pub fn add(&mut self, rows: &[(Vec<(usize, f64)>, f64)]) {
+        let (old, m) = (self.m, self.m + rows.len());
+        let columns = std::rc::Rc::make_mut(&mut self.columns);
+        let mut inverse = vec![0.0; m * m];
+        for r in 0..old {
+            inverse[r * m..r * m + old].copy_from_slice(&self.inverse[r * old..(r + 1) * old]);
+        }
+        for (k, (row, _)) in rows.iter().enumerate() {
+            let r = old + k;
+            inverse[r * m + r] = 1.0;
+            for (p, &j) in self.basis[..old].iter().enumerate() {
+                // Rows are short, so a search is good enough.
+                if let Some(&(_, a)) = row.iter().find(|e| e.0 == j) {
+                    for i in 0..old {
+                        inverse[r * m + i] -= a * self.inverse[p * old + i];
+                    }
+                }
+            }
+            for &(j, a) in row {
+                columns[j].push((r, a));
+            }
+            columns.push(vec![(r, 1.0)]);
+            self.basis.push(self.n + r);
+            self.at.push(At::Basic);
+            self.lower.push(0.0);
+            self.upper.push(f64::INFINITY);
+            self.reduced.push(0.0);
+            self.basic.push(0.0);
+        }
+        std::rc::Rc::make_mut(&mut self.cost).resize(self.n + m, 0.0);
+        std::rc::Rc::make_mut(&mut self.rhs).extend(rows.iter().map(|r| r.1));
+        self.inverse = inverse;
+        self.m = m;
     }
 
     pub fn fix(&mut self, j: usize, v: f64) {
@@ -99,6 +139,14 @@ impl Lp {
     /// Price per row. `<=` rows have prices of at most zero.
     pub fn prices(&self) -> Vec<f64> {
         self.reduced[self.n..].iter().map(|d| -d).collect()
+    }
+
+    /// Prices whose bound reaches `goal`, after `solve` found the rows infeasible.
+    pub fn closing(&self, goal: f64) -> Vec<f64> {
+        let (r, sign, slope, last) = self.ray;
+        let t = sign * last.max((goal - self.value) / slope);
+        let row = &self.inverse[r * self.m..(r + 1) * self.m];
+        self.prices().iter().zip(row).map(|(y, a)| y + t * a).collect()
     }
 
     pub fn reduced(&self, j: usize) -> f64 {
@@ -196,9 +244,22 @@ impl Lp {
         let mut alpha = vec![0.0; total];
         let mut order: Vec<(f64, usize)> = Vec::new();
         self.refresh();
+        let mut fresh = true;
+        let mut norm: Vec<f64> = (0..m).map(|r| square(&self.inverse[r * m..(r + 1) * m])).collect();
+        // Settled columns never enter. Slacks stay for the prices.
+        let live: Vec<usize> = (0..total).filter(|&j| j >= self.n || self.lower[j] < self.upper[j]).collect();
+        let mut column = vec![0.0; m];
+        let mut moved = vec![0.0; m];
         for step in 0..limit {
             if self.value >= cutoff {
-                return Status::Cut;
+                if fresh {
+                    return Status::Cut;
+                }
+                self.refresh();
+                fresh = true;
+                if self.value >= cutoff {
+                    return Status::Cut;
+                }
             }
             if step % 16 == 15 && clock.over() {
                 return Status::Stopped;
@@ -209,14 +270,20 @@ impl Lp {
                 let (j, v) = (self.basis[r], self.basic[r]);
                 let away = (self.lower[j] - v).max(v - self.upper[j]);
                 if away > TOL * (1.0 + v.abs()) {
-                    let row = &self.inverse[r * m..(r + 1) * m];
-                    let score = away * away / row.iter().map(|a| a * a).sum::<f64>();
+                    let score = away * away / norm[r];
                     if score > best {
                         (best, leave) = (score, Some(r));
                     }
                 }
             }
-            let Some(r) = leave else { return Status::Optimal };
+            let Some(r) = leave else {
+                if fresh {
+                    return Status::Optimal;
+                }
+                self.refresh();
+                fresh = true;
+                continue;
+            };
             let out = self.basis[r];
             let above = self.basic[r] > self.upper[out];
             let sign = if above { 1.0 } else { -1.0 };
@@ -224,7 +291,7 @@ impl Lp {
             order.clear();
             {
                 let row = &self.inverse[r * m..(r + 1) * m];
-                for j in 0..total {
+                for &j in &live {
                     if self.at[j] == At::Basic {
                         continue;
                     }
@@ -240,7 +307,10 @@ impl Lp {
             order.sort_unstable_by(|p, q| p.0.total_cmp(&q.0).then(p.1.cmp(&q.1)));
             let mut enter = None;
             let mut flips = 0;
-            for (k, &(_, j)) in order.iter().enumerate() {
+            let (mut gain, mut reached) = (0.0, 0.0);
+            for (k, &(ratio, j)) in order.iter().enumerate() {
+                gain += slope * (ratio - reached);
+                reached = ratio;
                 slope -= alpha[j].abs() * (self.upper[j] - self.lower[j]);
                 // An exact fit still enters, or the row would look infeasible.
                 if slope <= TOL {
@@ -249,7 +319,15 @@ impl Lp {
                 }
                 flips = k + 1;
             }
-            let Some(k) = enter else { return Status::Infeasible };
+            let Some(k) = enter else {
+                if !fresh {
+                    self.refresh();
+                    fresh = true;
+                    continue;
+                }
+                self.ray = (r, sign, slope, order.last().map_or(0.0, |e| e.0));
+                return Status::Infeasible;
+            };
             // Among nearly equal ratios the largest pivot is the safest.
             let mut pick = k;
             for q in k + 1..order.len() {
@@ -260,28 +338,46 @@ impl Lp {
                     pick = q;
                 }
             }
+            moved.fill(0.0);
             for &(_, j) in &order[..flips] {
+                let by = if self.at[j] == At::Lower { self.upper[j] - self.lower[j] } else { self.lower[j] - self.upper[j] };
                 self.at[j] = if self.at[j] == At::Lower { At::Upper } else { At::Lower };
+                for &(i, a) in &self.columns[j] {
+                    moved[i] += a * by;
+                }
+            }
+            for (i, &d) in moved.iter().enumerate().filter(|e| *e.1 != 0.0) {
+                for p in 0..m {
+                    self.basic[p] -= d * self.inverse[p * m + i];
+                }
             }
             let (ratio, q) = order[pick];
-            for j in 0..total {
+            for &j in &live {
                 if self.at[j] != At::Basic {
                     self.reduced[j] -= ratio * alpha[j];
                 }
             }
-            let mut column = vec![0.0; m];
             for (p, c) in column.iter_mut().enumerate() {
                 let row = &self.inverse[p * m..(p + 1) * m];
                 *c = self.columns[q].iter().map(|&(i, a)| a * row[i]).sum();
             }
             let pivot = column[r];
+            let goal = if above { self.upper[out] } else { self.lower[out] };
+            let stride = (self.basic[r] - goal) / pivot;
+            for (v, c) in self.basic.iter_mut().zip(&column) {
+                *v -= stride * c;
+            }
+            self.basic[r] = self.side(q) + stride;
+            self.value += gain;
             for v in &mut self.inverse[r * m..(r + 1) * m] {
                 *v /= pivot;
             }
+            norm[r] /= pivot * pivot;
             for (p, &f) in column.iter().enumerate() {
                 if p != r && f != 0.0 {
                     let (from, to) = pair(&mut self.inverse, r, p, m);
                     axpy(to, from, -f);
+                    norm[p] = square(to);
                 }
             }
             self.basis[r] = q;
@@ -290,13 +386,35 @@ impl Lp {
             self.at[out] = if above { At::Upper } else { At::Lower };
             self.reduced[out] = -sign * ratio;
             self.pivots += 1;
-            if (self.pivots % 128 == 0 || pivot.abs() < 1e-6) && !self.invert() {
-                return Status::Stopped;
+            fresh = false;
+            if self.pivots % 128 == 0 || pivot.abs() < 1e-6 {
+                if !self.invert() {
+                    return Status::Stopped;
+                }
+                for (r, v) in norm.iter_mut().enumerate() {
+                    *v = square(&self.inverse[r * m..(r + 1) * m]);
+                }
             }
-            self.refresh();
+            if self.pivots % 32 == 0 || pivot.abs() < 1e-6 {
+                self.refresh();
+                fresh = true;
+            }
         }
+        self.refresh();
         Status::Stopped
     }
+}
+
+fn square(row: &[f64]) -> f64 {
+    let mut sum = [0.0; 8];
+    let parts = row.chunks_exact(8);
+    let rest: f64 = parts.remainder().iter().map(|a| a * a).sum();
+    for part in parts {
+        for (s, a) in sum.iter_mut().zip(part) {
+            *s += a * a;
+        }
+    }
+    rest + sum.iter().sum::<f64>()
 }
 
 fn axpy(to: &mut [f64], from: &[f64], f: f64) {

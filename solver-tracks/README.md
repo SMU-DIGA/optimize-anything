@@ -33,7 +33,7 @@ The first method of a scenario is the default. The module comments name the pape
 | `rcpsp` | `hga`, `lns`, `fbi` | CP-SAT | destructive bound with every deduction repeated |
 | `qplib` | `auto`, `relink`, `assignment`, `groups`, `weighted`, `ordering`, `clusters`, `jump`, `mixed`, `vertex`, `mdt` | SCIP, HiGHS, CP-SAT | branch and bound tree with McCormick prices on every leaf, else the interval bound, which is weak |
 | `convex` | `ipm`, `admm`, `pdhg` | HiGHS, OSQP, Clarabel, PIQP | weak duality in exact arithmetic |
-| `mip` | `auto`, `portfolio`, `branch-and-cut`, `local-mip`, `feasibility-jump`, `fix-propagate-repair`, `dive`, `slope-scaling`, `relaxation`, `structured`, `set-cover`, `mkp`, `gap`, `facility` | HiGHS, SCIP, CP-SAT | Lagrangian over the column box, rounded to a possible objective value |
+| `mip` | `auto`, `portfolio`, `branch-and-cut`, `local-mip`, `feasibility-jump`, `fix-propagate-repair`, `dive`, `slope-scaling`, `relaxation`, `structured`, `set-cover`, `mkp`, `gap`, `facility` | HiGHS, SCIP, CP-SAT | priced search tree with lemmas, else Lagrangian over the column box, rounded to a possible objective value |
 | `blackbox` | `hybrid`, `lq-cma-es`, `trust`, `bfgs`, `cma-es`, `lshade` | pycma, SciPy, NLopt | none |
 
 A QPLIB entry `i j v` adds `v/2*x_i*x_j` once, on and off the diagonal. The matrix is not mirrored. Only this reading reproduces the published objective values.
@@ -86,12 +86,45 @@ The new bound was higher on all 24 new inputs. The plan was worse on 5 of them a
 Presolve, then the root relaxation with cuts, then time slots for a branch and cut tree, dives, neighbourhoods solved by a small tree, exchanges and local search. **Presolve, simplex, cuts and tree follow HiGHS 1.10.0 in part**, see [THIRD_PARTY.md](THIRD_PARTY.md). A comparison with HiGHS is therefore not one of independent methods.
 
 - The bound of the tree is found in floating point and has no evidence. It is reported as `stats.tree.unchecked_bound`, never as `bound`.
+- If the search ends early, the rest of the time goes to a second branch and cut that writes evidence, see the next section. `stats.proof` says how far it came. **This part is new and proves few library models so far.**
 - The answer is the better of the best exactly feasible point and the best point within the tolerance of the checker, the exact one on a near tie. `stats.exact_objective` has the value of the exact one.
+
+### Proofs of optimality in `mip`
+
+One kind of evidence serves all integer programs, `evidence.tree`. It claims a lower bound on the cost and gives the steps that show it:
+
+- **Prices** on the rows bound the cost over the box of the columns. They also narrow integer columns by reduced cost.
+- **Splits** divide a column or a whole-number row in two.
+- **Lemmas** are smaller proofs of the same kind. They add valid rows, such as cover cuts, rounding cuts or bounds of columns.
+
+All numbers are integers, so nothing depends on rounding. `tools/tracks/check/tree.py` is the reference checker, and `tree-checker` in Rust replays large proofs faster. [Lean proves](../proofs/OptimizeProofs/PricedTree.lean) that an accepted claim holds for every feasible point. Not covered by that proof are the reading of the MPS file and the two other checkers, which a [test](../tests/proofs/priced_tree_smoke.py) compares with the proved program.
+
+| Method | How it finds the proof |
+|---|---|
+| `mkp` | depth-first tree with prices from a dual simplex. Short trials estimate the size of the proof first, and the search for plans keeps the time if it does not fit. |
+| `gap` | branch and cut with lifted cover cuts per agent, each proved by a small knapsack tree |
+| `set-cover` | branch and cut from the reduced problem |
+| `facility` | branch and cut with cuts on the capacity of sites. Costs have no common step here, so a proof stops at 1e-7 of the value. |
+| `portfolio`, `branch-and-cut` | second search on the original model with bounds, tightened rows and mixed-integer rounding cuts as lemmas |
+
+Development figures from a shared host, 30 seconds on one thread, whole OR-Library sets. The methods were developed on these inputs. Ours counts with checked evidence only, the others with their own claim:
+
+| Set | Inputs | Proved | Most claims of one other solver |
+|---|---|---|---|
+| warehouses | 49 | 49 | 37 |
+| assignment | 84 | 78 | 78 |
+| set cover | 87 | 51 | 51 |
+| knapsacks | 325 | 194 | 97 |
+
+The time for proofs is not free: on the 60 largest knapsacks no proof succeeds, and the plans can be slightly worse than without the attempt.
+
+`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration. No registered run has taken place yet.
 
 ## Run
 
 ```sh
 cargo build --release --manifest-path solver-tracks/Cargo.toml --target-dir target
+cargo build --release --manifest-path tree-checker/Cargo.toml   # fast check of large proofs, used if OA_TREE_CHECKER names it
 python3 -m tools.tracks.data tsp                  # inputs, checked against the frozen catalog
 python3 -m tools.tracks.run tsp --methods native:eax,base:lkh --names pr1002 --time 10
 nice python3 -m tools.tracks.compare --output artifacts/tracks/compare/t10.jsonl

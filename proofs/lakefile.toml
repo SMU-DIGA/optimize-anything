@@ -7,3 +7,8 @@ autoImplicit = false
 
 [[lean_lib]]
 name = "OptimizeProofs"
+
+# Checks search trees with the program that `PricedTree.lean` proves right.
+[[lean_exe]]
+name = "priced-tree"
+root = "RunPricedTree"
