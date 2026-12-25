@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import re
 
-from . import benchmarks, scorecard, vision
+from . import benchmarks, scorecard, tracks, vision
 if __package__.startswith('tools.'):
     from ..rsi.reports import ledger
 else:
@@ -140,6 +140,7 @@ def render(lang, rounds, comparison, upcoming, dashboard):
     lead = f'''<div class="progress-story oa-lead">
     {vision.render(lang, resource)}
     {vision.proof(lang, resource)}
+    {tracks.render(lang)}
     {vision.solver_updates(lang, resource, latest)}
   </div>'''
     grid = ''.join(f'<path d="M{40+92*i} 22V214M40 {214-48*i}H424"/>' for i in range(5))

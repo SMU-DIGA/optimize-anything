@@ -492,3 +492,17 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 @container scorecard (width < 680px) {
   .progress-story .oa-scorecard tbody tr {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Results against other solvers. */
+.progress-story .oa-results th small {display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.progress-story .oa-results td {color:inherit;font-weight:400}
+.progress-story .oa-results td:nth-of-type(2) {color:inherit;font-weight:400}
+.progress-story .oa-results td.oa-ahead {color:var(--green);font-weight:650}
+.progress-story #results>h3 {margin-top:34px}
+/* Losses must be in view next to the wins on a phone. */
+@media (max-width:640px) {
+  .progress-story .oa-results :is(th,td) {padding:9px 5px;font-size:13px}
+  .progress-story .oa-results th {white-space:normal}
+  .progress-story .oa-results tr th:first-child {min-width:84px;max-width:104px}
+  .progress-story .oa-results th small {font-size:11.5px}
+}

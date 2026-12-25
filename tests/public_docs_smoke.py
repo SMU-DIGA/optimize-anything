@@ -25,7 +25,7 @@ LOCAL_PAGES = {HOMEPAGES[0]: tuple(f'docs/project/{stem}.html' for stem in STEMS
                HOMEPAGES[1]: tuple(f'docs/project/{stem}.zh-CN.html' for stem in STEMS)}
 SITE_PAGES = {'index.html': tuple(f'{stem}.html' for stem in STEMS),
               'zh.html': ('zh.html', *(f'{stem}.zh.html' for stem in STEMS[1:]))}
-SECTIONS = (['vision', 'guarantees', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
+SECTIONS = (['vision', 'guarantees', 'results', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
             ['latest-round', 'all-rounds', 'progress'], ['gap'], ['next'])
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
@@ -505,6 +505,15 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(anchor, document(self.site / page).ids)
         self.assertFalse(set(moved) & document(self.site / name).ids)
         self.assertIn('git clone https://github.com/SMU-DIGA/optimize-anything.git', home.split('id="local-run"', 1)[1])
+        # Every problem of the comparison has one outcome, and its runs are published.
+        table = home.split('id="results"', 1)[1].split('</table>', 1)[0]
+        rows = re.findall(r'<tr data-track=.*?</tr>', table)
+        self.assertEqual(len(rows), 8)
+        for row in rows:
+            total, *outcomes, proved = map(int, re.findall(r'<td[^>]*>(\d+)</td>', row))
+            self.assertEqual(total, sum(outcomes))
+            self.assertLessEqual(proved, total)
+        self.assertIn('docs/benchmarks/tracks/runs.csv', Page(home).links)
         # The scorecard on the page and its published data come from the same archived results.
         card = json.loads((ROOT / 'docs/scorecard/scorecard.json').read_text())
         self.assertEqual((self.site / 'docs/scorecard/scorecard.json').read_bytes(),
