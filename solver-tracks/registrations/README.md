@@ -44,7 +44,14 @@ All 560 runs finished on 2026-12-24. [Runs](routing-unseen-1/runs.jsonl), [beaco
 
 ## `proof-unseen-1`
 
-[Registration](proof-unseen-1.json). How many new instances does each solver prove optimal? 48 instances each of four integer programs, one run per solver at 30 seconds, one thread, shared host, all runs in random order. The seed is beacon round 35123413 of 2026-12-25 04:40 UTC.
+Four words, kept apart here:
+
+- **Solving** finds a plan. A checker recomputes its cost. That does not show that no better plan exists.
+- **The bounds meet** if a lower bound equals the cost of the plan, here up to one millionth of it. Then this instance has no plan that is better by more. Most solvers compute the bound with rounding and report the result themselves.
+- **A certificate** is the written derivation of the lower bound. Another program checks it against the instance in exact arithmetic. It holds for this instance only. “Proved” in the tables below means: the bounds meet and the certificate was accepted.
+- **A theorem** holds for all instances. `checkAll_sound` in [PricedTree.lean](../../proofs/OptimizeProofs/PricedTree.lean) says that a certificate which the rules accept never has a wrong lower bound. It is about the Lean program. `tree-checker`, which this test uses, is a separate program in Rust that agreed with it on 3000 certificates. No theorem says that the search finds the best plan.
+
+[Registration](proof-unseen-1.json). On how many new instances does each solver find a plan and a lower bound that meet? 48 instances each of four integer programs, one run per solver at 30 seconds, one thread, shared host, all runs in random order. The seed is beacon round 35123413 of 2026-12-25 04:40 UTC.
 
 | Problem | Sizes, in turn |
 |---|---|
@@ -81,7 +88,8 @@ All 720 runs finished on 2026-12-25. No certificate was refused and no run was s
 | facility | 48 | 48 | 3.0 | highs | 33 | 4.0 | 15 | 0 | 6.1e-05 | ahead | 9 | 0 |
 | facility | 48 | 48 | 3.0 | scip | 33 | 5.2 | 15 | 0 | 6.1e-05 | ahead | 15 | 0 |
 
-- **The columns of ours and of the others are different things.** The others write no certificate in this test. SCIP 10 has an exact mode that writes VIPR certificates for the search after presolve, but the installed build lacks it, and CP-SAT has options for proofs that we did not use. A comparison with them is still to come.
+- **The columns of ours and of the others are different things.** The others write no certificate in this test. SCIP 10 has an exact mode that writes certificates, which the installed build lacks, see below. **Found is not the same as guaranteed.** Of the 38 knapsacks where our bounds meet, SCIP has a plan of the same cost on 32 and HiGHS on 20. They claim optimality on 14 and 7.
+- The proof options of CP-SAT work for pure SAT problems only, by its own documentation, so they do not apply here.
 - **Knapsacks and warehouses are ahead of all others that took part.** There is no instance of the two that another solver claims and ours does not prove. All 48 warehouse instances are proved, also those with 100 sites, where HiGHS and SCIP both claim only one and the same of 16.
 - **Assignment and set cover are level with HiGHS and SCIP**, as expected. CP-SAT is behind on set cover and open on assignment.
 - **Nobody proves an instance of assignment type d**, 0 of 12 for every solver. Of the 8 knapsacks with 10 rows and 250 items ours proves one.
@@ -89,3 +97,28 @@ All 720 runs finished on 2026-12-25. No certificate was refused and no run was s
 - The plan was more expensive than that of HiGHS on 4 instances and than that of SCIP on 1.
 - Looked at after the test: ours may stop at one part in a million, the others count only with their own claim. Counting them also when their own bound is that close changes no number in the table.
 - The others are general solvers with default settings apart from one thread, the seed and a gap of zero. A specialised or commercial solver could do better.
+
+### Exact SCIP, added after the test
+
+SCIP can also solve without numerical tolerances and write a [VIPR](https://github.com/scipopt/vipr) certificate. Then both sides have to show evidence. This other solver was not registered. It was chosen after the result above was known, while our program, our runs and the instances stayed as they were. [Runs](proof-unseen-1/scip-exact.jsonl).
+
+| Problem | Instances | Certified by us | Certified by exact SCIP | only ours | only SCIP | p |
+|---|---|---|---|---|---|---|
+| knapsack | 48 | 38 | 2 | 36 | 0 | 2.9e-11 |
+| assignment | 48 | 34 | 8 | 26 | 0 | 3e-08 |
+| set-cover | 48 | 46 | 40 | 6 | 0 | 0.031 |
+| facility | 48 | 48 | 21 | 27 | 0 | 1.5e-08 |
+
+- **166 against 71 of 192, if one millionth is allowed between the bounds**, as the registration does. Under its rule of the registration ours would be ahead on knapsacks, assignment and warehouses, and open on set cover. Where both have a certificate, the costs of the plans agree.
+- **On warehouses our bounds are close, not equal.** All 48 stop within 1e-7 of the cost of the plan, because these costs have no common step. The 21 of exact SCIP are strictly equal. By strict equality it would be 0 against 21 there, and 118 against 71 in total. On the other three problems all our certified bounds equal the cost.
+- **SCIP pays for its generality.** It certifies any mixed-integer program, ours has a method for each of these four problems. In normal mode the other SCIP claims 126 of the same 192.
+- One more warehouse instance, `facility-025-25-50`, was solved by exact SCIP, but `viprchk` refuses its certificate: the solution in it is written in double precision and costs 9e-14 more than the optimum. Counting it would give 22 instead of 21.
+- Three knapsack runs of SCIP ended with an internal error. Two of them, repeated with the same settings, reached the time limit without a proof, the third failed again.
+- Only the 30 seconds of the search count for SCIP. Completing its certificates with `viprcomp` took up to 29 s and checking them with `viprchk` up to 93 s, median 8.7 s, for files of up to 294 MB. Checking a result of ours, plan and certificate, took a median of 0.13 s and at most 7.8 s.
+- Nobody compared the problem inside the certificates of SCIP with the input file.
+- SCIP 10.1.0 with SoPlex 8.1.0 from conda-forge, one thread, default settings, `exact/enable` on. VIPR at commit `35f6fbf`. Seven runs at a time on the shared host, later than the registered runs. The certificates went to memory, because a slow disk made SCIP several times slower.
+
+```sh
+nice python3 -m tools.tracks.scip_exact FOLDER/instances --scip PATH --vipr FOLDER_WITH_VIPRCOMP_AND_VIPRCHK --output RUNS.jsonl
+python3 -m tools.tracks.scip_exact report --ours solver-tracks/registrations/proof-unseen-1/runs.jsonl --output solver-tracks/registrations/proof-unseen-1/scip-exact.jsonl
+```

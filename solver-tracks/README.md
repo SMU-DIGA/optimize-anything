@@ -118,7 +118,7 @@ Development figures from a shared host, 30 seconds on one thread, whole OR-Libra
 
 The time for proofs is not free: on the 60 largest knapsacks no proof succeeds, and the plans can be slightly worse than without the attempt.
 
-`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration, see [`proof-unseen-1`](registrations/README.md#proof-unseen-1). On 48 new instances per problem ours proved 38 knapsacks (best other solver 14), 34 assignments (34), 46 set covers (46) and 48 warehouses (33).
+`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration, see [`proof-unseen-1`](registrations/README.md#proof-unseen-1). On 48 new instances per problem ours proved 38 knapsacks (best other solver 14), 34 assignments (34), 46 set covers (46) and 48 warehouses (33). Exact SCIP, which also writes certificates and was added after the test, gets an accepted one on 2, 8, 40 and 21.
 
 ## Run
 
