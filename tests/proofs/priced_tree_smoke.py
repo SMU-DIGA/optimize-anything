@@ -5,7 +5,7 @@
 Random small programs with integer and continuous columns, open sides, forms and lemmas get certificates from
 a simple search written here. Most of them are then altered: bytes, targets, scales and the order of lemmas.
 All programs must give the same verdict on every certificate, and no accepted claim may exceed the
-cost of a feasible point.
+cost of a feasible point. Some certificates count in tiny parts, so scales, targets and prices need more than 64 bits.
 """
 from itertools import product
 from pathlib import Path
@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 from tools.tracks.check import tree  # noqa: E402
 
 CASES = 3000
+PARTS = (1, 1, 3**12, 10**19, 7**35)
 os.environ.pop('OA_TREE_CHECKER', None)
 
 
@@ -70,7 +71,9 @@ def points(data):
 class Search:
     """Writes a tree with prices from a random ascent. Gives up below a certain depth."""
 
-    def __init__(self, rng, data, rows, scale, target):
+    def __init__(self, rng, data, rows, scale, target, by=1):
+        # All prices are written `by` times as large. With scale and target alike, the tree stays the same.
+        self.by = by
         self.rng, self.data, self.rows, self.scale, self.target = rng, data, rows, scale, target
         self.out = bytearray()
 
@@ -102,12 +105,12 @@ class Search:
                     best, new = value, trial
             change = [a - b for a, b in zip(new, y)]
             if rng.random() < .5:
-                self.out += b'\x00' + b''.join(map(integer, change))
+                self.out += b'\x00' + b''.join(integer(d*self.by) for d in change)
             else:
                 places = [i for i, d in enumerate(change) if d]
                 self.out += b'\x01' + natural(len(places))
                 for last, i in zip([-1, *places], places):
-                    self.out += natural(i - last - 1) + integer(change[i])
+                    self.out += natural(i - last - 1) + integer(change[i]*self.by)
             y = new
             gap = self.target - best
             if gap <= 0:
@@ -167,9 +170,10 @@ def certificate(rng, data, rows):
             scale = rng.choice((1, 1, 3))
             row = [sum(a for i, a in e if i == rows + f) for e in data[2]]
             target = scale*least - rng.choice((0, 0, 1, scale))
-            proof = Search(rng, (row, *known[1:]), rows, scale, target).proof(2)
+            by = rng.choice(PARTS)
+            proof = Search(rng, (row, *known[1:]), rows, scale, target, by).proof(2)
             if proof is not None:
-                lemma = (f, scale, target, proof)
+                lemma = (f, scale*by, target*by, proof)
                 try:
                     known = tree.learn(known, rows, lemma)
                 except ValueError:
@@ -178,8 +182,9 @@ def certificate(rng, data, rows):
     least = min(sum(c*v for c, v in zip(data[0], x)) for x in found)
     scale = rng.choice((1, 2, 5))
     target = scale*least - rng.choice((0, 0, 1, scale))
-    proof = Search(rng, known, rows, scale, target).proof()
-    return None if proof is None else (lemmas, scale, target, proof)
+    by = rng.choice(PARTS)
+    proof = Search(rng, known, rows, scale, target, by).proof()
+    return None if proof is None else (lemmas, scale*by, target*by, proof)
 
 
 def altered(rng, lemmas, scale, target, proof):

@@ -104,7 +104,7 @@ All numbers are integers, so nothing depends on rounding. `tools/tracks/check/tr
 | `mkp` | depth-first tree with prices from a dual simplex. Short trials estimate the size of the proof first, and the search for plans keeps the time if it does not fit. |
 | `gap` | branch and cut with lifted cover cuts per agent, each proved by a small knapsack tree |
 | `set-cover` | branch and cut from the reduced problem |
-| `facility` | branch and cut with cuts on the capacity of sites. Costs have no common step here, so a proof stops at 1e-7 of the value. |
+| `facility` | branch and cut with cuts on the capacity of sites. Shares are fractions of the demand, so prices are counted in parts of a common denominator, and the bound equals the cost of the plan. If the denominator is too large for 128 bits, the proof stops at 1e-7 of the value. |
 | `portfolio`, `branch-and-cut` | second search on the original model with bounds, tightened rows and mixed-integer rounding cuts as lemmas |
 
 Development figures from a shared host, 30 seconds on one thread, whole OR-Library sets. The methods were developed on these inputs. Ours counts with checked evidence only, the others with their own claim, **so the two columns are different things**. The program is that of `proof-unseen-1`:

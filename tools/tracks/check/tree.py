@@ -3,6 +3,7 @@
 `evidence.tree` holds
 - `scale`   S, a positive integer. All prices are integers and count as multiples of 1/S,
 - `target`  t, an integer. Claim: S times the cost of every feasible point is at least t,
+            Numbers beyond 64 bits are strings, since many readers of JSON would round them,
 - `forms`   extra rows `[[column, coefficient], ...]` with integers over integer columns. They have no
             sides of their own and exist to split on them,
 - `proof`   base64 of the steps, which are variable-length integers.
@@ -28,10 +29,12 @@ from base64 import b64decode
 from math import ceil, floor
 import os
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
 DEPTH = 100_000
+LONG = re.compile(r'-?[0-9]{1,60}')
 
 
 class Steps:
@@ -268,7 +271,7 @@ def bound(m, evidence):
     from fractions import Fraction as F
     if type(evidence) is not dict or set(evidence) - {'lemmas'} != {'scale', 'target', 'forms', 'proof'}:
         raise ValueError('A tree needs scale, target, forms and proof')
-    scale, target = evidence['scale'], evidence['target']
+    scale, target = (int(v) if type(v) is str and LONG.fullmatch(v) else v for v in (evidence['scale'], evidence['target']))
     if type(scale) is not int or type(target) is not int or scale <= 0:
         raise ValueError('Scale and target are integers')
     *data, unit = problem(m, evidence['forms'])

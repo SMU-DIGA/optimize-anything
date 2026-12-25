@@ -1,7 +1,7 @@
 //! `tree-checker MODEL PROOF` replays a priced search tree and prints `accepted` or the reason why not.
 //!
 //! Second implementation of `tools/tracks/check/tree.py`, where the rules and both formats are described.
-//! Every sum is a 128-bit integer over 64-bit factors, and numbers that do not fit are refused.
+//! The model has 64-bit numbers. Scales, targets, prices and sums have 128 bits, and what does not fit is refused.
 #![forbid(unsafe_code)]
 use std::process::ExitCode;
 
@@ -22,7 +22,7 @@ struct Model {
     rows: usize,
     /// Rows in which only integral columns occur.
     integral: Vec<bool>,
-    scale: i64,
+    scale: i128,
     target: i128,
     lemmas: Vec<Lemma>,
 }
@@ -30,7 +30,7 @@ struct Model {
 /// A lower side of a form, proved like the bound of the cost.
 struct Lemma {
     form: usize,
-    scale: i64,
+    scale: i128,
     target: i128,
     bytes: usize,
 }
@@ -43,18 +43,18 @@ struct Node {
     gone: Option<Vec<u32>>,
     sides: Vec<Side>,
     paid: i128,
-    prices: Vec<i64>,
+    prices: Vec<i128>,
 }
 
 struct Steps<'a>(std::slice::Iter<'a, u8>);
 
 impl Steps<'_> {
-    fn natural(&mut self) -> Result<u64> {
-        let mut out = 0u64;
-        for shift in (0..70).step_by(7) {
+    fn long(&mut self) -> Result<u128> {
+        let mut out = 0u128;
+        for shift in (0..133).step_by(7) {
             let b = *self.0.next().ok_or("the proof ends early")?;
-            let part = u64::from(b & 127);
-            if shift == 63 && part > 1 {
+            let part = u128::from(b & 127);
+            if shift == 126 && part > 3 {
                 break;
             }
             out |= part << shift;
@@ -65,9 +65,13 @@ impl Steps<'_> {
         Err("a number in the proof is too long".into())
     }
 
-    fn integer(&mut self) -> Result<i64> {
-        let v = self.natural()?;
-        Ok((v >> 1) as i64 ^ -((v & 1) as i64))
+    fn natural(&mut self) -> Result<u64> {
+        u64::try_from(self.long()?).map_err(|_| "a number in the proof is too long".into())
+    }
+
+    fn integer(&mut self) -> Result<i128> {
+        let v = self.long()?;
+        Ok((v >> 1) as i128 ^ -((v & 1) as i128))
     }
 }
 
@@ -78,6 +82,22 @@ fn leave(gone: &mut Option<Vec<u32>>, j: u32) {
     }
 }
 
+/// Product with a number of the model. Most factors are short, and then nothing can overflow.
+fn times(a: i128, b: i64) -> Result<i128> {
+    match i64::try_from(a) {
+        Ok(a) => Ok(i128::from(a) * i128::from(b)),
+        Err(_) => a.checked_mul(i128::from(b)).ok_or_else(|| "a product is too large".into()),
+    }
+}
+
+fn plus(a: i128, b: i128) -> Result<i128> {
+    a.checked_add(b).ok_or_else(|| "a sum is too large".into())
+}
+
+fn minus(a: i128, b: i128) -> Result<i128> {
+    a.checked_sub(b).ok_or_else(|| "a sum is too large".into())
+}
+
 fn narrow(v: i128) -> Result<i64> {
     i64::try_from(v).map_err(|_| "a number does not fit into 64 bits".into())
 }
@@ -86,7 +106,7 @@ impl Model {
     fn settle(&self, node: &mut Node, j: u32, v: i64) -> Result<()> {
         if v != 0 {
             let c = &self.columns[j as usize];
-            node.paid += i128::from(c.cost) * i128::from(v);
+            node.paid = plus(node.paid, i128::from(c.cost) * i128::from(v))?;
             for &(i, a) in &c.rows {
                 for end in node.sides[i as usize].iter_mut().flatten() {
                     *end = narrow(i128::from(*end) - i128::from(a) * i128::from(v))?;
@@ -98,24 +118,23 @@ impl Model {
 
     /// Bound of the node under its prices, and the reduced costs of its open columns.
     fn price(&self, node: &Node, reduced: &mut Vec<i128>) -> Result<i128> {
-        let mut bound = i128::from(self.scale).checked_mul(node.paid).ok_or("the cost is too large")?;
+        let mut bound = self.scale.checked_mul(node.paid).ok_or("the cost is too large")?;
         for (&y, side) in node.prices.iter().zip(&node.sides) {
             if y != 0 {
                 let end = side[usize::from(y < 0)].ok_or("a price on a side that does not exist")?;
-                bound += i128::from(y) * i128::from(end);
+                bound = plus(bound, times(y, end)?)?;
             }
         }
         reduced.clear();
         for &(j, low, high) in &node.open {
             let c = &self.columns[j as usize];
-            let mut r = i128::from(self.scale) * i128::from(c.cost);
+            let mut r = times(self.scale, c.cost)?;
             for &(i, a) in &c.rows {
-                r -= i128::from(node.prices[i as usize]) * i128::from(a);
+                r = minus(r, times(node.prices[i as usize], a)?)?;
             }
             if r != 0 {
                 let end = if r > 0 { low } else { high }.ok_or("a reduced cost on an open side")?;
-                let part = r.checked_mul(i128::from(end)).ok_or("a reduced cost is too large")?;
-                bound = bound.checked_add(part).ok_or("a bound is too large")?;
+                bound = plus(bound, times(r, end)?)?;
             }
             reduced.push(r);
         }
@@ -128,7 +147,7 @@ impl Model {
         let mut kept = Vec::with_capacity(open.len());
         for ((j, mut low, mut high), &r) in open.into_iter().zip(reduced) {
             if self.columns[j as usize].whole && r != 0 {
-                let room = (gap - 1) / r.abs();
+                let room = (gap - 1) / r.checked_abs().ok_or("a reduced cost is too large")?;
                 let wide = match (low, high) {
                     (Some(a), Some(b)) => i128::from(b) - i128::from(a) > room,
                     _ => true,
@@ -178,8 +197,7 @@ impl Model {
             let (own, rest) = proof.split_at_checked(lemma.bytes).ok_or("the proof ends early")?;
             proof = rest;
             priced += self.replay(own, short.then_some((&rows, f)))?;
-            let scale = i128::from(lemma.scale);
-            let side = narrow(lemma.target.div_euclid(scale) + i128::from(lemma.target.rem_euclid(scale) > 0))?;
+            let side = narrow(lemma.target.div_euclid(lemma.scale) + i128::from(lemma.target.rem_euclid(lemma.scale) > 0))?;
             let low = &mut self.sides[f][0];
             *low = Some(low.map_or(side, |v| v.max(side)));
         }
@@ -241,7 +259,7 @@ impl Model {
             loop {
                 let code = steps.natural()?;
                 if code < 2 {
-                    let add = |y: &mut i64, d: i64| y.checked_add(d).map(|v| *y = v).ok_or("a price is too large");
+                    let add = |y: &mut i128, d: i128| y.checked_add(d).map(|v| *y = v).ok_or("a price is too large");
                     if code == 0 {
                         for y in &mut node.prices {
                             add(y, steps.integer()?)?;
@@ -261,7 +279,7 @@ impl Model {
                             self.wake(&mut node, &rows[i]);
                         }
                     }
-                    let gap = self.target - self.price(&node, &mut reduced)?;
+                    let gap = minus(self.target, self.price(&node, &mut reduced)?)?;
                     if gap <= 0 {
                         break;
                     }
@@ -272,7 +290,7 @@ impl Model {
                     if !self.integral[f] {
                         return Err("a split on a form with a column that is not integral".into());
                     }
-                    let k = steps.integer()?;
+                    let k = narrow(steps.integer()?)?;
                     let mut above = node.clone();
                     let next = k.checked_add(1).ok_or("a split is too large")?;
                     above.sides[f][0] = Some(above.sides[f][0].map_or(next, |v| v.max(next)));

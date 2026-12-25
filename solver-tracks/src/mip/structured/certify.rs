@@ -53,7 +53,7 @@ impl Cut {
 }
 
 /// Writes changes `(row, by)`, sorted by row.
-pub fn change(proof: &mut Vec<u8>, list: &[(usize, i64)]) {
+pub fn change<T: Into<i128> + Copy>(proof: &mut Vec<u8>, list: &[(usize, T)]) {
     natural(proof, 1);
     natural(proof, list.len() as u64);
     let mut next = 0;
@@ -116,7 +116,11 @@ pub struct Certifier {
     pure: bool,
 }
 
-pub fn natural(out: &mut Vec<u8>, mut v: u64) {
+pub fn natural(out: &mut Vec<u8>, v: u64) {
+    long(out, v.into());
+}
+
+fn long(out: &mut Vec<u8>, mut v: u128) {
     while v > 127 {
         out.push(v as u8 | 128);
         v >>= 7;
@@ -124,8 +128,9 @@ pub fn natural(out: &mut Vec<u8>, mut v: u64) {
     out.push(v as u8);
 }
 
-pub fn integer(out: &mut Vec<u8>, v: i64) {
-    natural(out, ((v << 1) ^ (v >> 63)) as u64);
+pub fn integer(out: &mut Vec<u8>, v: impl Into<i128>) {
+    let v = v.into();
+    long(out, ((v << 1) ^ (v >> 127)) as u128);
 }
 
 fn gcd(a: i64, b: i64) -> i64 {

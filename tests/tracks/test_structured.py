@@ -73,6 +73,10 @@ def warehouses(rng):
     sites, people = rng.randint(1, 4), rng.randint(1, 5)
     demand = [rng.randint(0 if rng.random() < 0.2 else 1, 9) for _ in range(people)]
     size = [rng.randint(3, 20) for _ in range(sites)]
+    if rng.random() < 0.3 and sum(demand) >= sites:
+        # All sites together are just large enough.
+        cuts = sorted(rng.sample(range(1, sum(demand)), sites - 1))
+        size = [b - a for a, b in zip([0, *cuts], [*cuts, sum(demand)])]
     at = lambda i, j: sites + j*sites + i  # noqa: E731
     rows = [('E', {at(i, j): 1 for i in range(sites)}, 1) for j in range(people)]
     rows += [('L', {i: -size[i], **{at(i, j): demand[j] for j in range(people)}}, 0) for i in range(sites)]
@@ -145,17 +149,6 @@ def flow_optimum(rows, cost, shares):
     return best
 
 
-def full(rows, shares):
-    """Whether some warehouses are exactly as large as the demand. Exact shares may then have no decimals."""
-    if not shares:
-        return False
-    limits = [row for k, row, _ in rows if k == 'L']
-    demand = {j: v for row in limits for j, v in row.items() if j in shares}
-    need = sum(max(demand.get(j, 0) for j in row) for k, row, _ in rows if k == 'E')
-    size = [-v for row in limits for j, v in row.items() if j not in shares]
-    return any(sum(q for q, v in zip(size, pick) if v) == need for pick in product((0, 1), repeat=len(size)))
-
-
 @unittest.skipUnless(BINARY.exists(), 'oa-tracks is not built')
 class Structured(unittest.TestCase):
     def agree(self, make, method, optimum, rounds=25):
@@ -176,17 +169,12 @@ class Structured(unittest.TestCase):
                 if best is None:
                     self.assertIsNone(verdict['objective'])
                     continue
-                if verdict['objective'] is None and full(rows, shares):
-                    continue
                 self.assertTrue(verdict['exact_feasible'])
-                if full(rows, shares):
-                    self.assertGreaterEqual(float(verdict['objective']), float(best) - 1e-6)
-                else:
-                    self.assertAlmostEqual(float(verdict['objective']), float(best), delta=1e-6)
+                self.assertEqual(verdict['objective'], best)
                 self.assertLessEqual(verdict['bound'], verdict['objective'])
                 self.assertLessEqual(F(result['bound']), verdict['bound'])
-                # Small models get a certificate for the optimum, up to 1e-7 of the value with shares.
-                self.assertGreaterEqual(float(verdict['bound']), float(best) - 1e-6*max(1, abs(float(best))))
+                # Small models get a certificate for the optimum itself.
+                self.assertEqual(verdict['bound'], best)
                 self.refuse_more(raw, result, best)
 
     def refuse_more(self, raw, result, best):
@@ -212,7 +200,7 @@ class Structured(unittest.TestCase):
         self.agree(assignment, 'gap', lambda r, c, _: binary_optimum(r, c), 15)
 
     def test_warehouses(self):
-        self.agree(warehouses, 'facility', flow_optimum)
+        self.agree(warehouses, 'facility', flow_optimum, 100)
 
     def test_split_demand_stays_exact(self):
         # Three customers of 7 units share two sites of 11, so one share is a multiple of 1/7.
@@ -221,15 +209,17 @@ class Structured(unittest.TestCase):
         raw = write(rows, [5, 5, 1, 2, 1, 2, 1, 2], set(range(2, 8)))
         verdict = mip.check(raw, json.loads(solve(raw).stdout))
         self.assertTrue(verdict['exact_feasible'])
-        self.assertAlmostEqual(float(verdict['objective']), 10 + 3 + F(10, 7), places=9)
+        self.assertEqual(verdict['objective'], 10 + 3 + F(10, 7))
+        self.assertEqual(verdict['bound'], verdict['objective'])
 
     def test_full_sites_stay_exact(self):
-        # No open site has room, so nothing can absorb rounding. The point must still not be wrong.
+        # No open site has room, so nothing can absorb rounding.
         rows = [('E', {2 + 2*j + i: 1 for i in range(2)}, 1) for j in range(3)]
         rows += [('L', {i: -q, **{2 + 2*j + i: 7 for j in range(3)}}, 0) for i, q in enumerate((10, 11))]
         raw = write(rows, [5, 5, 1, 2, 1, 2, 1, 2], set(range(2, 8)))
         verdict = mip.check(raw, json.loads(solve(raw).stdout))
-        self.assertIn(verdict['exact_feasible'], (True, None))
+        self.assertTrue(verdict['exact_feasible'])
+        self.assertEqual(verdict['bound'], verdict['objective'])
 
     def test_other_models_are_refused_with_a_reason(self):
         for rows, cost in (([('G', {0: 1, 1: 2}, 1)], [1, 1]), ([('L', {0: 1, 1: -1}, 1)], [-1, 1]),

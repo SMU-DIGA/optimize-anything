@@ -1,7 +1,7 @@
 """Exact check of a proposal for a mixed-integer program in MPS form.
 
 `solution` lists one value per column in input order. A JSON number stands for the
-decimal that was printed, a string for an exact decimal. `evidence.row_prices` lists
+decimal that was printed, a string for an exact decimal or a fraction such as `3/7`. `evidence.row_prices` lists
 one price per row in input order and proves the Lagrangian bound over the box.
 `evidence.tree` is a priced search tree and proves a better one, see `tree.py`.
 """
@@ -20,7 +20,7 @@ from milp.model import parse  # noqa: E402
 from . import tree  # noqa: E402
 
 TOLERANCE = F(1, 10**6)
-DECIMAL = re.compile(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?')
+DECIMAL = re.compile(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?|\d+/0*[1-9]\d*')
 FLAG = re.compile(rb'(?m)^([ \t]+(?:FR|BV|MI|PL)[ \t]+\S+[ \t]+\S+)[ \t]+[-+.0-9eEdD]+[ \t]*(\r?)$')
 
 
