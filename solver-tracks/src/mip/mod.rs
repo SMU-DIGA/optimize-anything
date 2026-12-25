@@ -186,7 +186,7 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
             }
         }
     }
-    if matches!(method, "portfolio" | "branch-and-cut") && !clock.over() {
+    if context.bound && matches!(method, "portfolio" | "branch-and-cut") && !clock.over() {
         if let Some(value) = pool.top().map(|b| b.objective) {
             let mut stats = json!({});
             let proof = certify::prove(model, value, &claims, &clock.slice(0.95), &mut stats);

@@ -698,7 +698,7 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         let most = sites.demand.iter().filter(|&&d| d > 0).count() as f64 * sites.fixed.iter().copied().fold(0.0, f64::max);
         stats["guarantee"] = json!({"factor": 1, "extra": most, "first": first + offset});
     }
-    let tree = lagrangian(&mut s, model, u, &clock, &mut stats);
+    let tree = if context.bound { lagrangian(&mut s, model, u, &clock, &mut stats) } else { None };
     if tree.is_none() && !clock.over() {
         let more = improve(&mut s, relaxed.as_ref());
         (strong, rounds) = (strong.max(more.0), rounds + more.1);

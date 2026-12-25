@@ -3,7 +3,7 @@
 use solver_tracks::{tracks, util::Clock, Context};
 use std::io::Write;
 
-const USAGE: &str = "oa-tracks TRACK INPUT [--time SECONDS] [--seed N] [--method NAME] [--bound yes|no]\n\
+const USAGE: &str = "oa-tracks TRACK INPUT [--time SECONDS] [--seed N] [--method NAME] [--bound yes|no] [--until limit|quiet]\n\
 oa-tracks blackbox --dimension D --budget EVALUATIONS [--seed N] [--method NAME] [--bound yes|no]\n\
 oa-tracks list";
 
@@ -20,7 +20,7 @@ fn main() {
     let mut args = std::env::args().skip(1);
     let mut words = Vec::new();
     let (mut time, mut seed, mut method) = (30.0f64, 1u64, None);
-    let mut bound = true;
+    let (mut bound, mut quiet) = (true, false);
     let (mut dimension, mut budget) = (0usize, 0usize);
     while let Some(arg) = args.next() {
         if !arg.starts_with("--") {
@@ -34,6 +34,12 @@ fn main() {
             "--dimension" => dimension = number(&arg, &value),
             "--budget" => budget = number(&arg, &value),
             "--method" => method = Some(value),
+            // Stops once the search has found nothing better for long, where the track supports it.
+            "--until" => quiet = match value.as_str() {
+                "limit" => false,
+                "quiet" => true,
+                _ => fail(USAGE),
+            },
             "--bound" => bound = match value.as_str() {
                 "yes" => true,
                 "no" => false,
@@ -45,7 +51,8 @@ fn main() {
     if !(time > 0.0 && time.is_finite()) {
         fail("Invalid --time");
     }
-    let context = Context { clock: Clock::new(time), seed, method, bound };
+    let clock = Clock::new(time);
+    let context = Context { clock: if quiet { clock.until_quiet() } else { clock }, seed, method, bound };
     let names: Vec<&str> = words.iter().map(String::as_str).collect();
     match names[..] {
         ["list"] => {

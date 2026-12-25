@@ -38,7 +38,8 @@ pub struct Context {
     pub seed: u64,
     /// Name of a method of the track. `None` runs the default.
     pub method: Option<String>,
-    /// Whether to spend time on a bound. Only `cvrp` can leave it out so far.
+    /// Whether to spend time on a proof for this input. Without it, `cvrp` and the integer programs only look for solutions,
+    /// and the guarantee is that of the method (`stats.guarantee`). The other tracks do not read it.
     pub bound: bool,
 }
 

@@ -638,7 +638,7 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     }
     // Most small problems are solved in the first part, and then the proof gets all the time it needs.
     s.clock = clock.slice(HEAD);
-    let (_, mut rounds) = improve(&mut s, Plan::new(&jobs, start.clone()), &reduced, bound);
+    let (closed, mut rounds) = improve(&mut s, Plan::new(&jobs, start.clone()), &reduced, bound);
     s.clock = clock;
     let mut stats = json!({"jobs": n, "agents": agents - 1, "relaxation_seconds": relaxed_at});
     if let Some((first, room)) = first {
@@ -647,10 +647,11 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     }
     let mut found = s.best.as_ref().map(|b| (b.columns(&jobs, model.cost.len()), b.cost + model.offset));
     let known = found.as_ref().map(|f| f.1);
-    let proof = certify::prove(model, &mut found, &prices, &clock, &mut stats, |c, known| {
+    let nothing = certify::Proof { tree: None, best: closed };
+    let proof = if !context.bound { nothing } else { certify::prove(model, &mut found, &prices, &clock, &mut stats, |c, known| {
         let part = clock.slice(CUTTING);
         c.cut(MOST_ROWS, known, &part, |x| jobs.facets(x, &part));
-    }, |x| certify::plain(model, x));
+    }, |x| certify::plain(model, x)) };
     if found.as_ref().map(|f| f.1) != known {
         let x = &found.as_ref().unwrap().0;
         let pick = jobs.options.iter().map(|o| o.iter().position(|c| x[c.column]).unwrap_or(0)).collect();

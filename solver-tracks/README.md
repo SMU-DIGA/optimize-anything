@@ -104,6 +104,12 @@ Six methods first find a plan whose distance to the best one is proved in Lean f
 
 [The theorems, their conditions and limits](../docs/formal-verification.en.md#guarantees-of-the-methods) are listed with the other proofs.
 
+### Solving without a proof
+
+A normal run does not need a proof for its input. The guarantee above belongs to the method and costs no time. `--bound no` leaves out the proof for the input in `cvrp` and `mip`, and `--until quiet` ends the run once it lasted one second and five times as long as the search took to its last better plan. Covers, knapsacks, assignments and warehouses support the second option. The answer keeps its feasible plan, the guarantee of the method and the bound of its row prices, which is free.
+
+The rule comes from 64 runs of 16 s. On 56 other models, 28 random with a seed drawn afterwards and 28 from the libraries, with a limit of 30 s, this takes 1.5 s on average instead of 4.3 s with proof. 52 plans cost the same and 4 cost more, by 6.4 % on one cover and at most 0.05 % on the others. General integer programs do not stop early: half of 25 MIPLIB models still improved after 12 of 20 s.
+
 ### Proofs of optimality in `mip`
 
 One kind of evidence serves all integer programs, `evidence.tree`. It claims a lower bound on the cost and gives the steps that show it:

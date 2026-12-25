@@ -1114,6 +1114,9 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     let first = model.offset - all.iter().filter(|&&j| x[j]).map(|&j| items.profit[j]).sum::<f64>();
     let mut planes = 0;
     let mut prover = Certify::new(model, &items.columns);
+    if !context.bound {
+        prover.data = None;
+    }
     if n > 0 && status == Status::Optimal {
         let mut x: Vec<bool> = lp.x().iter().map(|&v| v > 1.0 - 1e-6).collect();
         s.repair(&mut x);
@@ -1134,7 +1137,7 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         stats["guarantee"] = json!({"share": 0.5 / rows as f64, "first": first});
     }
     let mut tree = prover.tree.take().map(|(t, target)| (t, model.offset - (target - 1) as f64 / prover.unit));
-    if n == 0 {
+    if n == 0 && context.bound {
         // Nothing fits, which the general search shows item by item.
         let mut found = Some((x.clone(), model.offset));
         tree = certify::prove(model, &mut found, &prices, &s.clock, &mut stats, |_, _| (), |x| certify::plain(model, x)).tree;
@@ -1379,7 +1382,7 @@ fn search(s: &mut Search, certify: &mut Certify, relaxed: &[f64], reduced: &[f64
                 open |= !p.closed;
             }
         }
-        // The float tree is through, so the certificate is all that is missing.
+        // The float tree is through, so the certificate is all that is missing, if one is wanted.
         if !open && certify.data.is_none() {
             return planes.len();
         }

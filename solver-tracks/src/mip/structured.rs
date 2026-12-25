@@ -10,6 +10,7 @@
 //! `structured` picks the method after detection. The evidence of a bound is a priced tree
 //! (`certify`, `tools/tracks/check/tree.py`), or one price per row for the Lagrangian bound over the box.
 //! Details and simplifications are in the module comments of the four files.
+mod advice;
 pub mod certify;
 mod cover;
 mod facility;
@@ -60,6 +61,7 @@ struct Trace(Vec<(f64, f64)>);
 
 impl Trace {
     fn add(&mut self, context: &Context, value: f64) {
+        context.clock.improved();
         self.0.push((context.clock.elapsed(), value));
     }
 }
@@ -228,6 +230,34 @@ mod tests {
         }
         let [nodes, splits] = SEEN.get();
         assert!(splits > 30, "{method}: {nodes} {splits}");
+    }
+
+    /// Whatever the network says, the search ends, proves the optimum and does not prove more.
+    #[test]
+    fn no_weights_can_spoil_a_proof() {
+        let clock = Clock::new(60.0);
+        let mut nodes = 0;
+        for seed in 0..12 {
+            let mut rng = Rng::new(seed);
+            let n = 60;
+            let rows = (0..40).map(|i| ((0..n).filter(|&j| j == i || rng.below(8) == 0).map(|j| (j, 1.0)).collect(), 1.0, f64::INFINITY)).collect();
+            let model = program((0..n).map(|_| 5.0 + rng.below(4) as f64).collect(), n, rows);
+            let mut best = Some((vec![true; n], model.cost.iter().sum()));
+            assert!(certify::prove(&model, &mut best, &vec![0.0; 40], &clock, &mut json!({}), |_, _| (), |x| certify::plain(&model, x)).best);
+            let optimum = best.unwrap().1;
+            let mut line = |size: usize, by: f64| (0..size).map(|_| (by * (rng.unit() - 0.5)).to_string()).collect::<Vec<_>>().join(" ");
+            let mut wild: Vec<String> = [1.0, 1e3, 1e300].map(|by| format!("{}\n{}\n--\n{}\n{}\n", line(15, by), line(15, by), line(3, by), line(3, by))).into();
+            wild.push(format!("{}\n--\nNaN NaN\nNaN inf\n", ["NaN"; 15].join(" ")));
+            for text in wild {
+                let net: &'static advice::Net = Box::leak(Box::new(advice::Net::new(&text).unwrap()));
+                let mut found = Some((vec![true; n], model.cost.iter().sum()));
+                let mut stats = json!({});
+                let proof = certify::prove(&model, &mut found, &vec![0.0; 40], &clock, &mut stats, |c, _| c.advice = Some(net), |x| certify::plain(&model, x));
+                assert!(proof.best && found.unwrap().1 == optimum && proof.tree.unwrap().1 <= optimum + 1e-9);
+                nodes += stats["proof_nodes"].as_u64().unwrap();
+            }
+        }
+        assert!(nodes > 500, "{nodes}");
     }
 
     #[test]

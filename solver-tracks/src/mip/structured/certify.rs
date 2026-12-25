@@ -13,6 +13,7 @@ use super::{
     lp::{Lp, Status},
 };
 use super::super::branch::{self, End, Rules, Step};
+use super::advice::{Net, FACTS};
 use crate::{mps::Model, util::Clock};
 use serde_json::{json, Value};
 
@@ -115,6 +116,10 @@ pub struct Certifier {
     floor: f64,
     /// All columns and thereby all costs are integral.
     pure: bool,
+    /// Picks the columns to split instead of trial solves.
+    pub advice: Option<&'static Net>,
+    #[cfg(feature = "learn")]
+    logged: usize,
 }
 
 pub fn natural(out: &mut Vec<u8>, v: u64) {
@@ -185,6 +190,9 @@ impl Certifier {
         let start = prices.iter().zip(&multiple).map(|(y, s)| (y * unit / s * scale as f64).round() as i64).collect();
         let mut c = Self {
             columns, unit, scale, target, back: Vec::new(), place: vec![u32::MAX; n], stack: Vec::new(), proof: Vec::new(),
+            advice: None,
+            #[cfg(feature = "learn")]
+            logged: 0,
             most, loss: vec![[(0.0, 0); 2]; n], nodes: 0, share: 0.0, reduced: Vec::new(), whole: sides.clone(),
             cuts: Vec::new(), floor: f64::NEG_INFINITY, pure,
         };
@@ -507,6 +515,15 @@ impl Certifier {
             let per = |w: usize| if loss[w].1 == 0 { mean[w] } else { loss[w].0 / f64::from(loss[w].1) };
             score(per(0) * v, per(1) * (1.0 - v), need)
         };
+        #[cfg(feature = "learn")]
+        self.log(node, &split, &mean, need, clock);
+        if let Some(net) = self.advice {
+            let best = self.facts(node, &split, &mean, need).iter().zip(&split).map(|(f, &(_, j, v))| {
+                let [down, up] = net.gains(f);
+                (score(down * need, up * need, need), j, v)
+            }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.cmp(&a.1)))?;
+            return Some(Next::Split(best.1, best.2, value));
+        }
         let mut order: Vec<(f64, usize, f64)> = split.iter().map(|&(_, j, v)| (guess(&self.loss[j], v), j, v)).collect();
         order.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let mut best = (f64::NEG_INFINITY, order[0].1, order[0].2);
@@ -540,6 +557,78 @@ impl Certifier {
             }
         }
         Some(Next::Split(best.1, best.2, value))
+    }
+
+    /// Numbers without a unit about each column that may be split.
+    fn facts(&self, node: &Node, split: &[(f64, usize, f64)], mean: &[f64; 2], need: f64) -> Vec<[f64; FACTS]> {
+        let mut busy = vec![0u32; node.sides.len()];
+        for &(_, j, _) in split {
+            self.columns[j].rows.iter().for_each(|r| busy[r.0 as usize] += 1);
+        }
+        let unit = self.scale as f64;
+        let many = (split.len() as f64).ln();
+        split.iter().map(|&(_, j, v)| {
+            let c = &self.columns[j];
+            let loss = &self.loss[j];
+            let per = [0, 1].map(|w| if loss[w].1 == 0 { mean[w] } else { loss[w].0 / f64::from(loss[w].1) });
+            let part = |x: f64| (x / need).min(4.0) / 4.0;
+            let (mut live, mut priced, mut top, mut total, mut low, mut sum, mut lone) = (0.0f64, 0.0f64, 0.0f64, 0.0f64, f64::INFINITY, 0.0, 0.0);
+            for &(i, a) in &c.rows {
+                let i = i as usize;
+                if node.sides[i].iter().all(Option::is_none) {
+                    continue;
+                }
+                live += 1.0;
+                let pay = (node.prices[i] as f64 * a as f64 / unit).abs();
+                if pay > 1e-9 {
+                    priced += 1.0;
+                    total += pay;
+                    top = top.max(pay);
+                    let k = f64::from(busy[i]);
+                    low = low.min(k);
+                    sum += pay * k;
+                    lone += pay / k;
+                }
+            }
+            let total = total.max(1e-9);
+            // The point, the average losses so far and how often they were seen, the cost, and the rows that are left:
+            // how many, how the prices spread over them, and how many other columns compete for them.
+            [
+                v, (v - 0.5).abs(), part(per[0] * v), part(per[1] * (1.0 - v)),
+                f64::from(loss[0].1.min(8)) / 8.0, f64::from(loss[1].1.min(8)) / 8.0,
+                part(c.cost as f64), (1.0 + live).ln(), (1.0 + priced).ln(), top / total,
+                if low.is_finite() { (low / 10.0).min(2.0) } else { 0.0 }, (sum / total / 10.0).min(3.0), lone / total, many / 5.0,
+            ]
+        }).collect()
+    }
+
+    /// Writes the facts, the guess of the average losses and the true gains of all columns, to train the network.
+    #[cfg(feature = "learn")]
+    fn log(&mut self, node: &Node, split: &[(f64, usize, f64)], mean: &[f64; 2], need: f64, clock: &Clock) {
+        use std::io::Write;
+        const MOST: usize = 40;
+        let Ok(path) = std::env::var("OA_LEARN") else { return };
+        let every = std::env::var("OA_LEARN_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
+        if self.nodes % every != 0 || self.logged >= MOST {
+            return;
+        }
+        self.logged += 1;
+        let value = node.lp.value;
+        let mut text = String::new();
+        for (f, &(_, j, _)) in self.facts(node, split, mean, need).iter().zip(split) {
+            let gain = [0.0, 1.0].map(|w| {
+                let mut lp = node.lp.clone();
+                lp.fix(self.place[j] as usize, w);
+                let status = lp.solve(value + need, 20_000, clock);
+                if status == Status::Infeasible { 1.0 } else { ((lp.value - value) / need).clamp(0.0, 1.0) }
+            });
+            f.iter().chain(&gain).for_each(|x| text += &format!("{x:.6} "));
+            text.push('\n');
+        }
+        text.push('\n');
+        if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+            let _ = file.write_all(text.as_bytes());
+        }
     }
 
     fn feasible(&self, x: &[bool]) -> bool {

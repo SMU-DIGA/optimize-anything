@@ -7,6 +7,7 @@ from pathlib import Path
 import random
 import subprocess
 import tempfile
+import time
 import unittest
 
 from tools.tracks.check import mip
@@ -27,12 +28,12 @@ def write(rows, cost, shares=()):
     return '\n'.join([*text, *(f' UP b x{j} 1' for j in range(len(cost))), 'ENDATA', '']).encode()
 
 
-def solve(raw, method='structured', seconds=0.5, seed=1):
+def solve(raw, method='structured', seconds=0.5, seed=1, more=()):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder)/'x.mps'
         path.write_bytes(raw)
         return subprocess.run([str(BINARY), 'mip', str(path), '--time', str(seconds), '--seed', str(seed),
-                               '--method', method], capture_output=True, timeout=seconds + 10)
+                               '--method', method, *more], capture_output=True, timeout=seconds + 10)
 
 
 def shuffled(rng, rows, cost, shares=()):
@@ -189,6 +190,28 @@ class Structured(unittest.TestCase):
             except (ValueError, IndexError):
                 continue
             self.assertLessEqual(float(bound), float(best) + 1e-6)
+
+    def test_solving_without_a_proof_ends_early(self):
+        """The plan is as good on small models, no tree is written, and the run does not wait for the limit."""
+        rng = random.Random(8)
+        for make, method in ((cover, 'set-cover'), (knapsack, 'mkp'), (assignment, 'gap'), (warehouses, 'facility')):
+            for k in range(6):
+                rows, cost, shares = shuffled(rng, *make(rng))
+                raw = write(rows, cost, shares)
+                full = solve(raw, method, 0.3, k)
+                begun = time.monotonic()
+                quick = solve(raw, method, 40, k, ('--bound', 'no', '--until', 'quiet'))
+                with self.subTest(method=method, k=k):
+                    self.assertEqual(quick.returncode, full.returncode, quick.stderr)
+                    if quick.returncode:
+                        continue
+                    a, b = json.loads(full.stdout), json.loads(quick.stdout)
+                    if a['objective'] is None:
+                        continue
+                    self.assertLess(time.monotonic() - begun, 30)
+                    self.assertNotIn('tree', b['evidence'] or {})
+                    self.assertAlmostEqual(a['objective'], b['objective'], 6)
+                    self.assertTrue(mip.check(raw, b)['exact_feasible'])
 
     def test_cover(self):
         self.agree(cover, 'set-cover', lambda r, c, _: binary_optimum(r, c))

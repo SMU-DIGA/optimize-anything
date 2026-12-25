@@ -16,7 +16,7 @@
 //! Simplifications: redundant columns leave a greedy cover by decreasing cost
 //! instead of by enumeration, and fixing works on one working set chosen after
 //! the first ascent instead of pricing all columns again after every step.
-use super::{all_binary, binary_values, certify, dyadic, report, Report, Trace};
+use super::{advice::Net, all_binary, binary_values, certify, dyadic, report, Report, Trace};
 use crate::{
     mps::Model,
     util::{Clock, Rng},
@@ -884,7 +884,7 @@ fn certify(s: &mut Search, model: &Model, kept: &[u32], stats: &mut Value) -> Op
         prices[i as usize] = s.prices[k];
     }
     let mut found = Some((x, s.value + s.shift));
-    let proof = certify::prove(model, &mut found, &prices, &s.clock, stats, |_, _| (), |x| certify::plain(model, x));
+    let proof = certify::prove(model, &mut found, &prices, &s.clock, stats, |c, _| c.advice = Net::trained(), |x| certify::plain(model, x));
     let (x, value) = found?;
     if value < s.value + s.shift - 1e-9 {
         let columns = (0..model.cost.len() as u32).filter(|&j| x[j as usize] && model.cost[j as usize] > 0.0).collect();
@@ -923,7 +923,7 @@ fn improve(s: &mut Search, model: &Model, kept: &[u32], tree: &mut Option<(Value
     let mut walk_time = 0.0;
     // Rows of the working set are rows of the whole, so multipliers carry over.
     let mut proof = json!({});
-    let mut tried = kept.len() > MOST_ROWS;
+    let mut tried = kept.len() > MOST_ROWS || !s.context.bound;
     while !s.clock.over() && !s.hopeless(s.bound) {
         if !tried && dives > 0 && s.context.clock.elapsed() > HEAD * s.context.clock.limit() {
             tried = true;
