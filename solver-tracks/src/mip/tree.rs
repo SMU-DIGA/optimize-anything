@@ -421,7 +421,7 @@ impl<'p> Tree<'p> {
             let limit = tools.sink.limit();
             if self.root_value == -INF {
                 // One pass only, because a second one would start its stall count again.
-                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], false, &clock.slice(CUTTING)) {
+                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], None, &clock.slice(CUTTING)) {
                     None => {
                         self.stage = Stage::Done;
                         return true;

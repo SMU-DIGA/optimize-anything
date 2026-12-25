@@ -2,12 +2,13 @@
 //!
 //! The search itself works on a presolved model with tolerances, so nothing that it closes is a proof.
 //! This part starts again with the value to prove. All data become integers first. Then
-//! three kinds of lemmas join the rows: bounds of columns that follow from a row, whole-number rows for them, and
-//! mixed-integer rounding cuts, whose split proof has one price vector on either side (`cuts::Why`).
+//! lemmas join the rows: bounds of columns that follow from a row, whole-number rows for them, claims of the
+//! presolve (`library`), mixed-integer rounding cuts, whose split proof has one price vector on either side
+//! (`cuts::Why`), and cover cuts (`lemmas`).
 //! The tree uses floating point only to find prices and branching columns. Each node repeats the exact steps of
 //! the checker, and it closes here exactly if it closes there.
 //!
-//! Simplifications: no presolve, cover cuts, conflict analysis or propagation below the root.
+//! Simplifications: no conflict analysis or propagation below the root.
 use super::cuts::{strengthen, Cut, Source, Why};
 use super::problem::{Problem, INF};
 use super::simplex::{Basis, Simplex, Sparse, Status};
@@ -17,6 +18,11 @@ use crate::util::Clock;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::rc::Rc;
+
+pub mod lemmas;
+mod library;
+use lemmas::{Claim, Prover};
+use library::Library;
 
 type Side = [Option<i64>; 2];
 
@@ -32,8 +38,8 @@ const RELIABLE: u32 = 4;
 const GRAIN: [f64; 4] = [1048576.0, 134217728.0, 17179869184.0, 2199023255552.0];
 /// Bytes of a proof.
 const LONGEST: usize = 100 << 20;
-/// Largest price of the proof.
-const PRICE: f64 = 1e18;
+/// Largest part of a bound, far enough below 128 bits for the sums.
+const PART: f64 = 1e35;
 
 /// The shortest decimal of a number as a whole number and a power of ten.
 fn decimal(v: f64) -> Option<(i128, i32)> {
@@ -78,6 +84,8 @@ struct Lemma {
     scale: i64,
     target: i64,
     proof: Vec<u8>,
+    /// Rows with prices or splits.
+    uses: Vec<usize>,
 }
 
 /// A bound of a column that a row with this single coefficient holds.
@@ -104,6 +112,19 @@ struct Exact {
     lemmas: Vec<Lemma>,
     facts: Vec<[Option<Fact>; 2]>,
     forms: HashMap<Vec<(usize, i64)>, usize>,
+}
+
+/// The product, `None` if it is too large.
+fn times(a: i128, b: i64) -> Option<i128> {
+    match i64::try_from(a) {
+        Ok(a) => Some(i128::from(a) * i128::from(b)),
+        Err(_) => a.checked_mul(i128::from(b)),
+    }
+}
+
+/// Numbers beyond 64 bits are strings, since many readers of JSON would round them.
+fn written(v: i128) -> Value {
+    i64::try_from(v).map_or_else(|_| json!(v.to_string()), |v| json!(v))
 }
 
 fn put(prices: &mut Vec<(usize, i128)>, row: usize, by: i128) {
@@ -174,6 +195,15 @@ impl Exact {
         let i = self.push(Row { entries: entries.iter().map(|&(j, a)| (j as u32, a)).collect(), by }, [None; 2]);
         self.forms.insert(entries, i);
         i
+    }
+
+    /// A row in the units of the program with its sides.
+    fn floating(&self, i: usize) -> (Vec<(usize, f64)>, f64, f64) {
+        let row = &self.rows[i];
+        let entries = row.entries.iter().map(|&(j, a)| (j as usize, a as f64 / row.by * self.fine[j as usize])).collect();
+        let [low, high] = self.sides[i].map(|s| s.map(|s| s as f64 / row.by));
+        let (low, high) = if row.by > 0.0 { (low, high) } else { (high, low) };
+        (entries, low.unwrap_or(-INF), high.unwrap_or(INF))
     }
 
     /// Best known bound of a column in its integer units: the one of the box, or that of a row.
@@ -325,13 +355,13 @@ impl Exact {
         if if high { new >= before } else { new <= before } {
             return false;
         }
-        let mut proof = Vec::new();
-        if !step(&mut proof, &mut prices) {
+        let (mut proof, mut uses) = (Vec::new(), Vec::new());
+        if !step(&mut proof, &mut prices, &mut uses) {
             return false;
         }
         let row = self.form(cost, 1.0);
         self.sides[row][0] = Some(self.sides[row][0].map_or(side, |s| s.max(side)));
-        self.lemmas.push(Lemma { form: row - self.own, scale, target, proof });
+        self.lemmas.push(Lemma { form: row - self.own, scale, target, proof, uses });
         self.facts[j][usize::from(high)] = Some(Fact { row, by });
         true
     }
@@ -368,7 +398,7 @@ impl Exact {
         }).collect();
         cost.sort_unstable();
         let kept: Vec<(usize, Side)> = large.iter().map(|l| (l.0, self.bounds[l.0])).collect();
-        let mut proof = Vec::new();
+        let (mut proof, mut uses) = (Vec::new(), Vec::new());
         let mut target: Option<i128> = None;
         let mut fine = true;
         for (k, &(j, high, b)) in large.iter().enumerate() {
@@ -382,13 +412,13 @@ impl Exact {
             let mut prices = Vec::new();
             let value = self.value(&cost, 1, &mut prices, &self.sides, work);
             // Prices of the other part start from those of its parent, which has none.
-            fine &= value.is_some() && step(&mut proof, &mut prices);
+            fine &= value.is_some() && step(&mut proof, &mut prices, &mut uses);
             target = target.map_or(value, |t| value.map(|v| v.min(t)));
             self.bounds[j] = [Some(b); 2];
         }
         let mut prices = vec![(i, -i128::from(sign))];
         let value = self.value(&cost, 1, &mut prices, &self.sides, work);
-        fine &= value.is_some() && step(&mut proof, &mut prices);
+        fine &= value.is_some() && step(&mut proof, &mut prices, &mut uses);
         for (j, own) in kept {
             self.bounds[j] = own;
         }
@@ -396,7 +426,7 @@ impl Exact {
         let by = -self.rows[i].by * sign as f64;
         let new = self.form(cost, by);
         self.sides[new][0] = Some(self.sides[new][0].map_or(target as i64, |s| s.max(target as i64)));
-        self.lemmas.push(Lemma { form: new - self.own, scale: 1, target: target as i64, proof });
+        self.lemmas.push(Lemma { form: new - self.own, scale: 1, target: target as i64, proof, uses });
         Some(new)
     }
 
@@ -413,7 +443,8 @@ impl Exact {
                 match source {
                     // The factor of a cut is negative, because its integer row has the other sign.
                     Source::Row(i) => list.push((origin[*i], by / self.rows[origin[*i]].by)),
-                            Source::Cut(w) => match self.learn(w, origin, known, work) {
+                    Source::Exact(i) => list.push((*i, by / self.rows[*i].by)),
+                    Source::Cut(w) => match self.learn(w, origin, known, work) {
                         Some(i) => list.push((i, by / self.rows[i].by)),
                         None => fine = false,
                     },
@@ -431,7 +462,7 @@ impl Exact {
         let split = self.form(why.whole.clone(), 1.0);
         let top = why.row.iter().fold(0.0f64, |t, e| t.max((e.1 / self.fine[e.0]).abs()));
         let largest = sources.iter().flatten().fold(0.0f64, |t, e| t.max(e.1.abs())).max(why.sides[1].1.abs());
-        let mut best: Option<(i64, f64, Vec<(usize, i64)>, Vec<u8>)> = None;
+        let mut best: Option<(i64, f64, Vec<(usize, i64)>, Vec<u8>, Vec<usize>)> = None;
         for grain in GRAIN {
             // The integer row `form x >= target` is minus the cut.
             let size = grain / top;
@@ -439,7 +470,7 @@ impl Exact {
                 break;
             }
             let cost: Vec<(usize, i64)> = why.row.iter().map(|&(j, a)| (j, (-a / self.fine[j] * size).round() as i64)).filter(|e| e.1 != 0).collect();
-            let mut proof = Vec::new();
+            let (mut proof, mut uses) = (Vec::new(), vec![split]);
             natural(&mut proof, 2);
             natural(&mut proof, (split - self.own) as u64);
             integer(&mut proof, limit);
@@ -459,7 +490,7 @@ impl Exact {
                     .filter(|&(i, y)| y != 0 && sides[i][usize::from(y < 0)].is_some()).collect();
                 prices.sort_unstable();
                 let value = self.value(&cost, 1, &mut prices, &sides, work).filter(|v| v.abs() < LARGE);
-                fine &= value.is_some() && step(&mut proof, &mut prices);
+                fine &= value.is_some() && step(&mut proof, &mut prices, &mut uses);
                 if let Some(v) = value {
                     target = Some(target.map_or(v as i64, |t| t.min(v as i64)));
                 }
@@ -471,17 +502,17 @@ impl Exact {
             let right = -(target as f64) / size;
             let better = best.as_ref().is_none_or(|b| right < -(b.0 as f64) / b.1 - 1e-9 * right.abs().max(1.0));
             if better {
-                best = Some((target, size, cost, proof));
+                best = Some((target, size, cost, proof, uses));
             }
             let norm = why.row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
             if best.as_ref().is_some_and(|b| -(b.0 as f64) / b.1 - why.right < 1e-5 * norm) {
                 break;
             }
         }
-        let (target, size, cost, proof) = best?;
+        let (target, size, cost, proof, uses) = best?;
         let row = self.form(cost, -size);
         self.sides[row][0] = Some(self.sides[row][0].map_or(target, |s| s.max(target)));
-        self.lemmas.push(Lemma { form: row - self.own, scale: 1, target, proof });
+        self.lemmas.push(Lemma { form: row - self.own, scale: 1, target, proof, uses });
         Some(row)
     }
 }
@@ -503,7 +534,7 @@ impl Work {
 }
 
 /// Writes prices from zero. False if one is too large.
-fn step(proof: &mut Vec<u8>, prices: &mut Vec<(usize, i128)>) -> bool {
+fn step(proof: &mut Vec<u8>, prices: &mut Vec<(usize, i128)>, uses: &mut Vec<usize>) -> bool {
     prices.sort_unstable();
     let mut list: Vec<(usize, i64)> = Vec::with_capacity(prices.len());
     for &(i, y) in prices.iter() {
@@ -516,6 +547,7 @@ fn step(proof: &mut Vec<u8>, prices: &mut Vec<(usize, i128)>) -> bool {
         }
     }
     list.retain(|e| e.1 != 0);
+    uses.extend(list.iter().map(|e| e.0));
     change(proof, &list);
     true
 }
@@ -527,7 +559,7 @@ struct Node {
     settled: Vec<(u32, i64)>,
     sides: Vec<Side>,
     paid: i128,
-    prices: Vec<i64>,
+    prices: Vec<i128>,
     basis: Option<Rc<Basis>>,
     depth: u32,
     /// Column, direction, distance and value of the parent.
@@ -548,8 +580,12 @@ struct Search {
     lp: Simplex,
     /// Exact row behind each row of the program and the factor of its price.
     back: Vec<(usize, f64)>,
-    scale: i64,
-    target: i64,
+    scale: i128,
+    target: i128,
+    /// Largest number of each exact row.
+    sizes: Vec<f64>,
+    /// Rows that ever had a price.
+    used: Vec<bool>,
     proof: Vec<u8>,
     loss: Vec<[(f64, u32); 2]>,
     shown: Vec<(f64, f64)>,
@@ -584,15 +620,61 @@ impl Search {
     }
 
     /// Exact bound of the node under prices, which may gain prices on bound rows. Leaves the reduced costs behind.
-    fn value(&mut self, node: &Node, prices: &mut [i64]) -> Option<i128> {
-        let mut bound = i128::from(self.scale) * node.paid;
+    fn value(&mut self, node: &Node, prices: &mut [i128]) -> Option<i128> {
+        let old = prices.to_vec();
+        self.bound(node, prices).or_else(|| {
+            prices.copy_from_slice(&old);
+            self.mend(node, prices)?;
+            self.bound(node, prices)
+        })
+    }
+
+    /// Moves prices a little so that no reduced cost asks for an open end of a column.
+    fn mend(&self, node: &Node, prices: &mut [i128]) -> Option<()> {
+        for _ in 0..10 {
+            let mut fine = true;
+            for &(j, lo, hi) in &node.open {
+                let j = j as usize;
+                if lo.is_some() && hi.is_some() {
+                    continue;
+                }
+                let mut r = times(self.scale, self.e.cost[j])?;
+                for &(i, a) in &self.e.columns[j] {
+                    r = r.checked_sub(times(prices[i as usize], a)?)?;
+                }
+                let high = r < 0;
+                if r == 0 || if high { hi } else { lo }.is_some() || self.e.facts[j][usize::from(high)].is_some() {
+                    continue;
+                }
+                fine = false;
+                let free = lo.is_none() && hi.is_none();
+                let (_, i, new) = self.e.columns[j].iter().filter_map(|&(i, a)| {
+                    let (i, a) = (i as usize, i128::from(a));
+                    if free && r % a != 0 {
+                        return None;
+                    }
+                    let by = (r.abs() + a.abs() - 1) / a.abs() * r.signum() * a.signum();
+                    let new = prices[i] + by;
+                    (new == 0 || node.sides[i][usize::from(new < 0)].is_some()).then(|| (self.e.rows[i].entries.len(), i, new))
+                }).min()?;
+                prices[i] = new;
+            }
+            if fine {
+                return Some(());
+            }
+        }
+        None
+    }
+
+    fn bound(&mut self, node: &Node, prices: &mut [i128]) -> Option<i128> {
+        let mut bound = self.scale.checked_mul(node.paid)?;
         self.reduced.clear();
         let mut more = Vec::new();
         for &(j, lo, hi) in &node.open {
             let j = j as usize;
-            let mut r = i128::from(self.scale) * i128::from(self.e.cost[j]);
+            let mut r = times(self.scale, self.e.cost[j])?;
             for &(i, a) in &self.e.columns[j] {
-                r -= i128::from(prices[i as usize]) * i128::from(a);
+                r = r.checked_sub(times(prices[i as usize], a)?)?;
             }
             more.clear();
             let (part, rest) = self.e.least(j, r, [lo, hi], &node.sides, &mut more)?;
@@ -600,14 +682,14 @@ impl Search {
             let mut part = part;
             for &(i, q) in &more {
                 part -= q * i128::from(node.sides[i][0]?);
-                prices[i] = i64::try_from(i128::from(prices[i]) + q).ok()?;
+                prices[i] = prices[i].checked_add(q)?;
             }
-            bound += part;
+            bound = bound.checked_add(part)?;
             self.reduced.push(rest);
         }
         for (&y, side) in prices.iter().zip(&node.sides) {
             if y != 0 {
-                bound += i128::from(y) * i128::from(side[usize::from(y < 0)]?);
+                bound = bound.checked_add(times(y, side[usize::from(y < 0)]?)?)?;
             }
         }
         Some(bound)
@@ -627,14 +709,14 @@ impl Search {
     }
 
     /// Prices of the program in the units of the proof. Those on bound rows are found again, since others help elsewhere.
-    fn rounded(&self, y: &[f64], node: &Node) -> Option<Vec<i64>> {
-        let mut prices = vec![0i64; node.sides.len()];
+    fn rounded(&self, y: &[f64], node: &Node) -> Option<Vec<i128>> {
+        let mut prices = vec![0i128; node.sides.len()];
         for (&(i, by), y) in self.back.iter().zip(y) {
             let v = y * by * self.scale as f64;
-            if v.is_nan() || v.abs() > PRICE {
+            if v.is_nan() || v.abs() * self.sizes[i] > PART {
                 return None;
             }
-            let v = v.round() as i64;
+            let v = v.round() as i128;
             if v != 0 && node.sides[i][usize::from(v < 0)].is_some() {
                 prices[i] = v;
             }
@@ -647,7 +729,7 @@ impl Search {
     fn price(&mut self, node: &mut Node, y: &[f64], first: bool) -> Option<bool> {
         let mut prices = self.rounded(y, node)?;
         let bound = self.value(node, &mut prices)?;
-        let gap = i128::from(self.target) - bound;
+        let gap = self.target - bound;
         let mut fresh = Vec::new();
         let mut tightened = first;
         if gap > 0 {
@@ -675,9 +757,10 @@ impl Search {
             natural(&mut self.proof, 0);
             prices.iter().zip(&node.prices).for_each(|(a, b)| integer(&mut self.proof, a - b));
         } else {
-            let list: Vec<(usize, i64)> = prices.iter().zip(&node.prices).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| (i, a - b)).collect();
+            let list: Vec<(usize, i128)> = prices.iter().zip(&node.prices).enumerate().filter(|(_, (a, b))| a != b).map(|(i, (a, b))| (i, a - b)).collect();
             change(&mut self.proof, &list);
         }
+        self.used.iter_mut().zip(&prices).for_each(|(u, p)| *u |= *p != 0);
         node.prices = prices;
         if gap <= 0 {
             return Some(true);
@@ -698,14 +781,16 @@ impl Search {
 
     /// Multiples of a ray that shows a conflict, on top of the prices, so that the bound passes the target.
     fn lifted(&self, mut y: Vec<f64>, ray: &[f64], extra: f64) -> Vec<f64> {
+        // Prices on open sides are errors of the program. What is left still gives a bound.
+        let clean = |y: Vec<f64>| -> Vec<f64> {
+            self.back.iter().zip(y).map(|(&(i, by), y)| if self.e.sides[i][usize::from(y * by < 0.0)].is_some() { y } else { 0.0 }).collect()
+        };
         let measure = |y: &[f64], cost: bool| {
-            // Rounding errors on open sides do not count.
-            let tiny = 1e-9 * y.iter().fold(0.0f64, |t, v| t.max(v.abs()));
             let mut size = vec![0.0f64; self.shown.len()];
             let (mut total, mut gross) = (0.0, 0.0f64);
             let mut reduced: Vec<f64> = (0..self.shown.len()).map(|j| if cost { self.e.cost[j] as f64 / self.e.unit * self.e.fine[j] } else { 0.0 }).collect();
             for (&(i, by), &y) in self.back.iter().zip(y) {
-                if y.abs() > tiny {
+                if y != 0.0 {
                     let row = &self.e.rows[i];
                     let side = self.e.sides[i][usize::from(y * by < 0.0)];
                     let y = y * by / self.e.unit;
@@ -730,11 +815,14 @@ impl Search {
             }
             (total, gross)
         };
-        let (mut a, mut sign) = (measure(ray, false), 1.0);
+        let other = clean(ray.iter().map(|v| -v).collect());
+        let mut ray = clean(ray.to_vec());
+        let mut a = measure(&ray, false);
         if a.0.is_nan() || a.0 <= 0.0 {
-            sign = -1.0;
-            a = measure(&ray.iter().map(|v| -v).collect::<Vec<_>>(), false);
+            a = measure(&other, false);
+            ray = other;
         }
+        y = clean(y);
         let mut base = measure(&y, true).0;
         if !base.is_finite() {
             y.fill(0.0);
@@ -742,9 +830,9 @@ impl Search {
         }
         // What is left of large numbers that cancel shows no conflict.
         if a.0 > 1e-11 * a.1 && a.0.is_finite() && base.is_finite() {
-            let top = self.back.iter().zip(ray).fold(1e-300f64, |t, (b, r)| t.max((b.1 * r).abs())) * self.scale as f64;
-            let t = sign * (((self.goal() + extra - base) / a.0).max(0.0) * 1.01).min(0.4 * PRICE / top);
-            y.iter_mut().zip(ray).for_each(|(y, r)| *y += t * r);
+            let top = self.back.iter().zip(&ray).fold(1e-300f64, |t, (b, r)| t.max((b.1 * r).abs() * self.sizes[b.0])) * self.scale as f64;
+            let t = (((self.goal() + extra - base) / a.0).max(0.0) * 1.01).min(0.4 * PART / top);
+            y.iter_mut().zip(&ray).for_each(|(y, r)| *y += t * r);
         }
         y
     }
@@ -941,15 +1029,19 @@ fn problem(model: &Model, e: &Exact, origin: &[usize]) -> Problem {
     let mut lists = model.rows.clone();
     let (mut row_lo, mut row_hi) = (model.row_lower.clone(), model.row_upper.clone());
     for (i, &k) in origin.iter().enumerate().filter(|(i, k)| i != *k) {
-        let row = &e.rows[k];
-        lists[i] = row.entries.iter().map(|&(j, a)| (j as usize, a as f64 / row.by * e.fine[j as usize])).collect();
-        let side = e.sides[k][0].map_or(-INF, |s| s as f64 / row.by);
-        (row_lo[i], row_hi[i]) = if row.by > 0.0 { (side, INF) } else { (-INF, if side == -INF { INF } else { side }) };
+        let row = e.floating(k);
+        if i < lists.len() {
+            (lists[i], row_lo[i], row_hi[i]) = row;
+        } else {
+            lists.push(row.0);
+            row_lo.push(row.1);
+            row_hi.push(row.2);
+        }
     }
     let rows = Sparse::from_lists(lists.iter());
     Problem {
         n,
-        m: model.rows.len(),
+        m: origin.len(),
         cost: model.cost.clone(),
         integer: model.integer.clone(),
         whole: model.integer.clone(),
@@ -965,7 +1057,7 @@ fn problem(model: &Model, e: &Exact, origin: &[usize]) -> Problem {
 
 /// Tries to show that no point costs less than `best`, up to the step of the costs or a small share. Returns the
 /// evidence with its bound.
-pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
+pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
     let begun = clock.elapsed();
     let n = model.cost.len();
     let mut note = |key: &str, v: Value| stats[key] = v;
@@ -976,9 +1068,9 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
     let mut work = Work { sum: vec![0; n], used: vec![false; n], list: Vec::new() };
     e.bound_columns(&clock.slice(0.1), &mut work);
     note("bounds", json!(e.lemmas.len()));
-    let origin: Vec<usize> = (0..e.own).map(|i| if clock.over() { i } else { e.tighten(i, &mut work).unwrap_or(i) }).collect();
+    let mut origin: Vec<usize> = (0..e.own).map(|i| if clock.over() { i } else { e.tighten(i, &mut work).unwrap_or(i) }).collect();
     note("tightened", json!(origin.iter().enumerate().filter(|(i, k)| i != *k).count()));
-    let p = problem(model, &e, &origin);
+    let mut p = problem(model, &e, &origin);
     if (0..n).any(|j| p.lo[j] > p.hi[j]) {
         note("status", json!("crossed bounds"));
         return None;
@@ -1001,22 +1093,83 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
         (goal - SLACK * goal.abs().max(1e-3), 0.2 * SLACK * goal.abs().max(1e-3))
     };
     let first = lp.objective();
-    let mut cuts: Vec<Cut> = Vec::new();
-    if first < goal + extra {
-        strengthen(&p, &mut lp, &mut cuts, &p.lo, &p.hi, goal + extra, 200, true, &clock.slice(0.3));
+    if first < goal + extra && !claims.is_empty() {
+        let own = clock.slice(0.35);
+        let mut library = Library::new(&e, claims, &origin);
+        let mut rounds = 0;
+        while !own.over() && lp.objective() < goal + extra {
+            let list = lemmas::violated(claims, &|k| library.open(k), &lp.values());
+            if list.is_empty() {
+                break;
+            }
+            rounds += 1;
+            let mut added = Vec::new();
+            for k in list {
+                if library.prove(&mut e, k, 0, &mut work, &own) {
+                    let i = library.rows[k].unwrap();
+                    if let [(j, _)] = claims[k].row[..] {
+                        lp.set_bounds(j, e.end(j, false) / e.fine[j], e.end(j, true) / e.fine[j]);
+                    } else {
+                        added.push(e.floating(i));
+                        origin.push(i);
+                    }
+                }
+            }
+            lp.append(&added);
+            if lp.solve(&own, usize::MAX) != Status::Optimal {
+                break;
+            }
+        }
+        note("claims", json!([claims.len(), library.tried, library.proved, rounds]));
+        // The program again, with the bounds that the lemmas gave.
+        p = problem(model, &e, &origin);
+        let basis = lp.basis();
+        lp = Simplex::new(p.rows.clone(), &p.cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
+        lp.set_basis(&basis);
+        if lp.solve(&clock.slice(0.5), usize::MAX) != Status::Optimal {
+            note("status", json!("no relaxation in time"));
+            return None;
+        }
+        note("claimed", json!([lp.objective() + model.offset, clock.elapsed() - begun]));
     }
-    let basis = lp.basis();
+    let mut cuts: Vec<Cut> = Vec::new();
     let mut known = HashMap::new();
+    let mut judged = [0, 0];
+    if lp.objective() < goal + extra {
+        let own = clock.slice(0.3);
+        let mut judge = |cut: &Cut, from: &[Source]| {
+            judged[0] += 1;
+            let mut rows = Vec::with_capacity(from.len());
+            for s in from {
+                rows.push(match s {
+                    Source::Row(i) => origin[*i],
+                    Source::Exact(i) => *i,
+                    Source::Cut(w) => e.learn(w, &origin, &mut known, &mut work)?,
+                });
+            }
+            rows.sort_unstable();
+            rows.dedup();
+            let claim = Claim { row: cut.row.iter().map(|&(j, a)| (j, -a)).collect(), right: -cut.rhs, split: None };
+            let row = Prover::small(&e, &rows, &claim)?.prove(&mut e, &[&claim], &mut work, &own)[0]?;
+            judged[1] += 1;
+            let (entries, low, high) = e.floating(row);
+            let sign = if high < INF { 1.0 } else { -1.0 };
+            Some((row, entries.into_iter().map(|(j, a)| (j, sign * a)).collect(), if high < INF { high } else { -low }))
+        };
+        strengthen(&p, &mut lp, &mut cuts, &p.lo, &p.hi, goal + extra, 200, Some(&mut judge), &own);
+    }
+    note("judged", json!(judged));
+    let basis = lp.basis();
     let mut back: Vec<(usize, f64)> = origin.iter().map(|&i| (i, e.unit / e.rows[i].by)).collect();
     let mut rows = Vec::new();
     for c in &cuts {
-        let row = c.why.as_ref().and_then(|w| e.learn(w, &origin, &mut known, &mut work));
+        let row = c.exact.or_else(|| c.why.as_ref().and_then(|w| e.learn(w, &origin, &mut known, &mut work)));
+        // The program gets the row with the rounded coefficients of the lemma, or its prices would not fit the exact model.
         // A row that could not be proved stays without a side, so that the basis keeps its shape.
-        let right = row.map_or(INF, |i| e.sides[i][0].map_or(INF, |s| s as f64 / e.rows[i].by));
-        rows.push((c.row.clone(), -INF, right));
+        rows.push(row.map_or_else(|| (c.row.clone(), -INF, INF), |i| e.floating(i)));
         back.push(row.map_or((0, 0.0), |i| (i, e.unit / e.rows[i].by)));
     }
-    note("cuts", json!([cuts.len(), rows.iter().filter(|r| r.2 < INF).count()]));
+    note("cuts", json!([cuts.len(), rows.iter().filter(|r| r.1 > -INF || r.2 < INF).count()]));
     let mut lp = Simplex::new(p.rows.clone(), &p.cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
     lp.append(&rows);
     lp.set_basis(&basis);
@@ -1025,11 +1178,17 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
         return None;
     }
     note("root", json!([first + model.offset, lp.objective() + model.offset]));
-    // Prices have to be fine enough for the largest activity, and small enough for 64 bits.
     let y = lp.prices();
-    let peak = back.iter().zip(&y).fold(1e-9f64, |t, (b, y)| t.max((b.1 * y).abs()));
-    let room = (e.unit * goal.abs().max(1.0)).max(peak);
-    let most = (1e17 / room).log2().floor().max(0.0);
+    let sizes: Vec<f64> = e.rows.iter().zip(&e.sides).map(|(r, s)| {
+        r.entries.iter().map(|a| a.1).chain(s.iter().flatten().copied()).fold(1.0f64, |t, v| t.max((v as f64).abs()))
+    }).collect();
+    let peak = back.iter().zip(&y).fold(e.unit * goal.abs().max(1.0), |t, (b, y)| t.max((b.1 * y).abs() * sizes[b.0]));
+    // Prices have to be fine enough for the largest activity, and all sums must fit 128 bits.
+    // The reduced cost of a free column has to be zero exactly, so its rows need whole prices.
+    let free = |j: u32| e.bounds[j as usize] == [None; 2];
+    let base = e.rows[..e.own].iter().filter(|r| r.entries.iter().any(|a| free(a.0))).fold(1.0f64, |t, r| t.max(r.by));
+    let base = if base <= 1e12 { base } else { 1.0 };
+    let most = (1e-6 * PART / peak / base).log2().floor().clamp(0.0, 90.0);
     let root = Node {
         open: (0..n).map(|j| (j as u32, e.bounds[j][0], e.bounds[j][1])).collect(),
         settled: Vec::new(),
@@ -1042,7 +1201,7 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
     };
     let shown = p.lo.iter().copied().zip(p.hi.iter().copied()).collect();
     let mut s = Search {
-        e, lp, back, scale: 1, target: 0, proof: Vec::new(), loss: vec![[(0.0, 0); 2]; n],
+        e, lp, back, scale: 1, target: 0, used: vec![false; sizes.len()], sizes, proof: Vec::new(), loss: vec![[(0.0, 0); 2]; n],
         shown, reduced: Vec::new(), nodes: 0, halved: 0, share: 0.0,
     };
     // The smallest scale that keeps the bound of the root. Larger prices leave less room at the nodes.
@@ -1050,9 +1209,9 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
     let mut best_scale = (-INF, 0.0);
     let mut k = 4.0f64.min(most);
     loop {
-        s.scale = k.exp2() as i64;
+        s.scale = (base * k.exp2()) as i128;
         let mut prices = s.rounded(&y, &root);
-        let kept = prices.as_mut().and_then(|p| s.value(&root, p)).map_or(-INF, |v| v as f64 / k.exp2() / s.e.unit);
+        let kept = prices.as_mut().and_then(|p| s.value(&root, p)).map_or(-INF, |v| v as f64 / s.scale as f64 / s.e.unit);
         if kept > best_scale.0 + 0.01 * extra {
             best_scale = (kept, k);
         }
@@ -1061,15 +1220,15 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
         }
         k = (k + 3.0).min(most);
     }
-    let scale = best_scale.1.exp2();
+    let scale = base * best_scale.1.exp2();
     note("scale", json!(best_scale.1));
     note("lost", json!((value - best_scale.0) / extra));
     let target = (goal * s.e.unit * scale).ceil();
-    if target.abs() > 9e17 {
+    if target.abs() > PART {
         note("status", json!("numbers too large"));
         return None;
     }
-    (s.scale, s.target) = (scale as i64, target as i64);
+    (s.scale, s.target) = (scale as i128, target as i128);
     let end = s.run(&mut vec![root], extra, clock);
     note("status", json!(match end {
         Next::Closed => "closed",
@@ -1084,9 +1243,19 @@ pub fn prove(model: &Model, best: f64, clock: &Clock, stats: &mut Value) -> Opti
     if !matches!(end, Next::Closed) {
         return None;
     }
-    let forms: Vec<&Vec<(u32, i64)>> = s.e.rows[s.e.own..].iter().map(|r| &r.entries).collect();
-    let lemmas: Vec<Value> = s.e.lemmas.iter().map(|l| json!([l.form, l.scale, l.target, base64(&l.proof)])).collect();
-    let tree = json!({"scale": s.scale, "target": s.target, "forms": forms, "lemmas": lemmas, "proof": base64(&s.proof)});
+    // Lemmas that nothing rests on go, and their forms lose their entries, so that all numbers of rows stay.
+    let mut needed = std::mem::take(&mut s.used);
+    let mut kept = vec![false; s.e.lemmas.len()];
+    for (l, kept) in s.e.lemmas.iter().zip(&mut kept).rev() {
+        if needed[s.e.own + l.form] {
+            *kept = true;
+            l.uses.iter().for_each(|&i| needed[i] = true);
+        }
+    }
+    note("lemmas", json!([kept.len(), kept.iter().filter(|k| **k).count()]));
+    let forms: Vec<&[(u32, i64)]> = s.e.rows[s.e.own..].iter().zip(&needed[s.e.own..]).map(|(r, &n)| if n { &r.entries[..] } else { &[] }).collect();
+    let lemmas: Vec<Value> = s.e.lemmas.iter().zip(&kept).filter(|l| *l.1).map(|l| l.0).map(|l| json!([l.form, l.scale, l.target, base64(&l.proof)])).collect();
+    let tree = json!({"scale": written(s.scale), "target": written(s.target), "forms": forms, "lemmas": lemmas, "proof": base64(&s.proof)});
     // The checker takes the claim literally, so rounding must not raise it.
     let value = s.target as f64 / s.scale as f64 / s.e.unit;
     let bound = if whole { best } else { model.offset + value - 1e-14 * value.abs() };

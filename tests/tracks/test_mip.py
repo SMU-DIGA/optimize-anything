@@ -160,13 +160,33 @@ class Native(unittest.TestCase):
             gap = verdict['objective'] - verdict['bound']
             self.assertTrue(0 <= gap <= abs(verdict['objective'])/10**6, (case, gap))
             m = mip.model(raw)
-            for change in ({'target': tree['target'] + 2*tree['scale'] + abs(tree['target'])//10**5}, {'proof': tree['proof'][4:]}):
+            # Numbers beyond 64 bits are strings.
+            target, scale = int(tree['target']), int(tree['scale'])
+            for change in ({'target': str(target + 2*scale + abs(target)//10**5)}, {'proof': tree['proof'][4:]}):
                 try:
                     bound = mip.tree.bound(m, {**tree, **change})
                 except (ValueError, IndexError):
                     continue
                 self.assertLessEqual(bound, verdict['objective'])
         self.assertGreaterEqual(trees, cases - 2)
+
+    def test_lemmas_from_the_presolve(self):
+        """Large coefficients give a weak relaxation. The presolve cuts them, and each step it needs gets its own proof."""
+        n = 12
+        lines = ['NAME L', 'ROWS', ' N C', ' E ONE'] + [f' {k} R{j}' for j in range(n) for k in ('G',)]
+        lines += ['COLUMNS', " M0 'MARKER' 'INTORG'"]
+        for j in range(n):
+            lines += [f' Z{j} ONE 1 R{j} -60000']
+        lines += [" M1 'MARKER' 'INTEND'", ' T C 1'] + [f' T R{j} 1' for j in range(n)]
+        # T >= 100 + 7.25 j if Z_j holds.
+        lines += ['RHS', ' B ONE 1'] + [f' B R{j} {100 + 7.25*j - 60000}' for j in range(n)]
+        lines += ['BOUNDS'] + [f' BV B Z{j}' for j in range(n)] + [' UP B T 60000', 'ENDATA', '']
+        raw = '\n'.join(lines).encode()
+        result = solve(raw, 'branch-and-cut', 5)
+        checked = mip.check(raw, result)
+        self.assertAlmostEqual(float(checked['objective']), 100, 6)
+        self.assertGreater(checked['bound'], 99.999)
+        self.assertTrue(result['evidence']['tree']['lemmas'])
 
     def test_decimals_stay_exact(self):
         # 0.1 a + 0.7 b + c = 0.8 with continuous c in [0, 0.05]: the only integer choice is a = b = 1 or a = 8.

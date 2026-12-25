@@ -120,11 +120,13 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
     let reduced = matches!(method, "portfolio" | "branch-and-cut").then(|| presolve::presolve(model, &clock));
     let mut small = None;
     let mut implied = Vec::new();
+    let mut claims = Vec::new();
     match reduced {
         Some(Ok(mut r)) => {
             pool.publish(|b| drop(b.stats.insert("presolve".into(), r.stats.clone())));
             small = Some(r.model.clone());
             implied = std::mem::take(&mut r.implied);
+            claims = r.claims();
             pool.through(r);
         }
         // Presolve rounds, so its verdict is only noted and the search goes on without it.
@@ -186,7 +188,7 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
     if matches!(method, "portfolio" | "branch-and-cut") && !clock.over() {
         if let Some(value) = pool.top().map(|b| b.objective) {
             let mut stats = json!({});
-            let proof = certify::prove(model, value, &clock.slice(0.95), &mut stats);
+            let proof = certify::prove(model, value, &claims, &clock.slice(0.95), &mut stats);
             pool.publish(|b| {
                 if let Some((evidence, bound)) = proof.filter(|p| b.bound.is_none_or(|old| p.1 > old)) {
                     (b.evidence, b.bound) = (evidence, Some(bound));

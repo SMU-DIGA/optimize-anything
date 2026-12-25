@@ -86,7 +86,7 @@ The new bound was higher on all 24 new inputs. The plan was worse on 5 of them a
 Presolve, then the root relaxation with cuts, then time slots for a branch and cut tree, dives, neighbourhoods solved by a small tree, exchanges and local search. **Presolve, simplex, cuts and tree follow HiGHS 1.10.0 in part**, see [THIRD_PARTY.md](THIRD_PARTY.md). A comparison with HiGHS is therefore not one of independent methods.
 
 - The bound of the tree is found in floating point and has no evidence. It is reported as `stats.tree.unchecked_bound`, never as `bound`.
-- If the search ends early, the rest of the time goes to a second branch and cut that writes evidence, see the next section. `stats.proof` says how far it came. **This part is new and proves few library models so far.**
+- If the search ends early, the rest of the time goes to a second branch and cut that writes evidence, see the next section. `stats.proof` says how far it came. **It still proves far fewer library models than general solvers report as solved.**
 - The answer is the better of the best exactly feasible point and the best point within the tolerance of the checker, the exact one on a near tie. `stats.exact_objective` has the value of the exact one.
 
 ### Proofs of optimality in `mip`
@@ -105,7 +105,13 @@ All numbers are integers, so nothing depends on rounding. `tools/tracks/check/tr
 | `gap` | branch and cut with lifted cover cuts per agent, each proved by a small knapsack tree |
 | `set-cover` | branch and cut from the reduced problem |
 | `facility` | branch and cut with cuts on the capacity of sites. Shares are fractions of the demand, so prices are counted in parts of a common denominator, and the bound equals the cost of the plan. If the denominator is too large for 128 bits, the proof stops at 1e-7 of the value. |
-| `portfolio`, `branch-and-cut` | second search on the original model with bounds, tightened rows and mixed-integer rounding cuts as lemmas |
+| `portfolio`, `branch-and-cut` | second search on the original model with lemmas for bounds, tightened rows and cuts, see below |
+
+For general models the presolve and the cut generators only propose inequalities. What the relaxation violates is then proved from the original rows, and dropped if that fails:
+
+- **Claims of the presolve**, such as tightened coefficients, fixed columns and merged cliques. Propagation from the negation finds the few rows that a claim rests on, other claims among them, which are proved first (`mip/certify/library.rs`). A small program without costs then gives the prices, after a few splits if need be (`mip/certify/lemmas.rs`).
+- **Rounding cuts** have one split with prices on either side. **Cover cuts** are proved like claims.
+- **Not possible as lemmas** are reductions that keep only some optimal points, such as dominated columns, since a lemma holds for every feasible point.
 
 Development figures from a shared host, 30 seconds on one thread, whole OR-Library sets. The methods were developed on these inputs. Ours counts with checked evidence only, the others with their own claim, **so the two columns are different things**. The program is that of `proof-unseen-1`:
 

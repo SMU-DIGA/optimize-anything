@@ -18,10 +18,12 @@
 //! Rows and columns are lists with lazy deletion: an entry is dead when the other end is.
 mod probing;
 
+use super::certify::lemmas::Claim;
 use super::problem::INF;
 use crate::mps::Model;
 use crate::util::Clock;
 use serde_json::{json, Map, Value};
+use std::collections::{BTreeMap, HashMap};
 
 type Entries = Vec<(u32, f64)>;
 type Done = Result<(), String>;
@@ -59,6 +61,10 @@ enum Step {
     Slack { j: u32, a: f64, lo: f64, hi: f64, low: f64, high: f64, whole: bool, rest: Entries },
     /// `x_j` goes as far down (or up) as the rows ask, each given by its coefficient, side and other entries.
     Push { j: u32, up: bool, start: f64, whole: bool, rows: Vec<(f64, f64, Entries)> },
+    /// A bound and a row that the model had on the way. Only claims need them.
+    /// `split` is a column whose two values both give the bound, or `u32::MAX`.
+    Bound { j: u32, up: bool, v: f64, split: u32 },
+    Row { entries: Entries, lo: f64, hi: f64 },
     /// The column stands for `(x_j - base) / step`.
     Scale { j: u32, step: f64, base: f64 },
     /// The column `k` stands for `x_k + s x_j`.
@@ -208,6 +214,8 @@ struct Work {
     col_waits: Vec<bool>,
     /// Zero outside of the function that uses it.
     mark: Vec<f64>,
+    /// The column that probing tries, for the claims.
+    split: u32,
     /// How often probing has tried a column.
     tried: Vec<u32>,
     steps: Vec<Step>,
@@ -281,6 +289,7 @@ impl Work {
             row_waits: vec![true; m],
             col_waits: vec![true; n],
             mark,
+            split: u32::MAX,
             tried: vec![0; n],
             steps: Vec::new(),
             counts: Map::new(),
@@ -428,6 +437,9 @@ impl Work {
             self.lo[j] = v;
         }
         self.touch_col(j);
+        if self.whole[j] {
+            self.steps.push(Step::Bound { j: j as u32, up, v, split: self.split });
+        }
         Ok(())
     }
 
@@ -731,6 +743,15 @@ impl Work {
             } else {
                 self.row_lo[i] = -limit;
             }
+            self.note(i);
+        }
+    }
+
+    /// Remembers a row as it is now.
+    fn note(&mut self, i: usize) {
+        self.clean_row(i);
+        if self.rows[i].len() < 100 {
+            self.steps.push(Step::Row { entries: self.rows[i].clone(), lo: self.row_lo[i], hi: self.row_hi[i] });
         }
     }
 
@@ -1776,6 +1797,7 @@ impl Reduced {
         for step in self.steps.iter().rev() {
             match step {
                 Step::Fix { j, value } => out[*j as usize] = *value,
+                Step::Bound { .. } | Step::Row { .. } => {}
                 Step::Substitute { j, base, terms } => out[*j as usize] = base + dot(terms, &out),
                 Step::Slack { j, a, lo, hi, low, high, whole, rest } => {
                     let sum = dot(rest, &out);
@@ -1802,6 +1824,71 @@ impl Reduced {
                     out[*k as usize] = (y - s * v).clamp(low[1], high[1]);
                 }
             }
+        }
+        out
+    }
+
+    /// What the reduced model says about the columns of the input. Some of it may only hold for one optimal point.
+    pub fn claims(&self) -> Vec<Claim> {
+        // Meaning of the columns that no longer stand for themselves.
+        let mut meaning: HashMap<u32, (Vec<(usize, f64)>, f64)> = HashMap::new();
+        let mut out = Vec::new();
+        let mut claim = |meaning: &HashMap<u32, (Vec<(usize, f64)>, f64)>, row: &mut dyn Iterator<Item = (u32, f64)>, lo: f64, hi: f64, split: Option<usize>| {
+            let mut sum: BTreeMap<usize, f64> = BTreeMap::new();
+            let mut base = 0.0;
+            for (j, a) in row {
+                match meaning.get(&j) {
+                    Some((terms, b)) => {
+                        base += a * b;
+                        terms.iter().for_each(|t| *sum.entry(t.0).or_default() += a * t.1);
+                    }
+                    None => *sum.entry(j as usize).or_default() += a,
+                }
+            }
+            sum.retain(|_, a| a.abs() > 1e-9);
+            if sum.is_empty() {
+                return;
+            }
+            if lo > -INF {
+                out.push(Claim { row: sum.iter().map(|(&j, &a)| (j, a)).collect(), right: lo - base, split });
+            }
+            if hi < INF {
+                out.push(Claim { row: sum.iter().map(|(&j, &a)| (j, -a)).collect(), right: base - hi, split });
+            }
+        };
+        for step in &self.steps {
+            match step {
+                Step::Bound { j, up, v, split } => {
+                    let split = (*split != u32::MAX).then_some(*split as usize);
+                    let (lo, hi) = if *up { (-INF, *v) } else { (*v, INF) };
+                    claim(&meaning, &mut [(*j, 1.0)].into_iter(), lo, hi, split);
+                }
+                Step::Row { entries, lo, hi } => claim(&meaning, &mut entries.iter().copied(), *lo, *hi, None),
+                Step::Fix { j, value } => claim(&meaning, &mut [(*j, 1.0)].into_iter(), *value, *value, None),
+                Step::Substitute { j, base, terms } => {
+                    claim(&meaning, &mut [(*j, 1.0)].into_iter().chain(terms.iter().map(|t| (t.0, -t.1))), *base, *base, None);
+                }
+                Step::Merge { j, k, s, .. } => {
+                    let own = |j: u32| meaning.get(&j).cloned().unwrap_or((vec![(j as usize, 1.0)], 0.0));
+                    let (more, mut sum) = (own(*j), own(*k));
+                    sum.0.extend(more.0.iter().map(|t| (t.0, s * t.1)));
+                    sum.1 += s * more.1;
+                    meaning.insert(*k, sum);
+                }
+                Step::Scale { j, step, base } => {
+                    let own = meaning.entry(*j).or_insert((vec![(*j as usize, 1.0)], 0.0));
+                    own.0.iter_mut().for_each(|t| t.1 /= step);
+                    own.1 = (own.1 - base) / step;
+                }
+                Step::Slack { .. } | Step::Push { .. } => {}
+            }
+        }
+        let m = &self.model;
+        for (k, &j) in self.columns.iter().enumerate() {
+            claim(&meaning, &mut [(j, 1.0)].into_iter(), m.lower[k], m.upper[k], None);
+        }
+        for (i, row) in m.rows.iter().enumerate() {
+            claim(&meaning, &mut row.iter().map(|&(k, a)| (self.columns[k], a)), m.row_lower[i], m.row_upper[i], None);
         }
         out
     }
