@@ -182,14 +182,14 @@ def evolution(lang, report):
     </section>'''
 
 
-def fold(anchor, title, gist, body):
-    return f'''<details class="oa-fold" data-holds="{anchor}"><summary><strong>{title}</strong><span>{gist}</span></summary>
+def fold(anchor, title, gist, body, shown=False):
+    return f'''<details class="oa-fold" data-holds="{anchor}"{" open" if shown else ""}><summary><strong>{title}</strong><span>{gist}</span></summary>
     {body}
     </details>'''
 
 
 def full(lang, comparison, card, deadlines, rounds, report):
-    """All detailed results. They stay closed until a reader or a link asks for them."""
+    """All detailed results. The main tables are open, the long lists wait until a reader or a link asks for them."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -201,16 +201,16 @@ def full(lang, comparison, card, deadlines, rounds, report):
     return f'''<section class="section oa-full" id="full-results" aria-labelledby="full-title">
       <div class="section-heading"><div class="eyebrow">{t('Everything else', '完整结果')}</div>
       <h2 id="full-title">{t('All evaluation results', '全部评测结果')}</h2>
-      <p>{t('Open what you need. Nothing was left out, including timeouts, missing solutions and weaker bounds.', '按需展开。超时、缺解和更弱的界都如实列出。')}
+      <p>{t('The main tables come first, and the closed parts have the details for each model and round. Nothing was left out, including timeouts, missing solutions and weaker bounds.', '主要的对照表直接列出，逐题和逐轮的明细按需展开。超时、缺解和更弱的界都如实列出。')}
         {t(f'The <a href="{report}">full report</a> has the evidence for each round.', f'逐轮证据见<a href="{report}">完整报告</a>。')}</p></div>
       <h3>{t('Compared with other solvers', '和其他求解器对照')}</h3>
       {fold('library-results', t('Eight public test sets and new routing problems', '八个公开题库与全新路径题'),
-            t('Against LKH, HiGHS, SCIP, CP-SAT, PyVRP and more', '对手有 LKH、HiGHS、SCIP、CP-SAT、PyVRP 等'), wrap(tracks.render(lang)))}
+            t('Against LKH, HiGHS, SCIP, CP-SAT, PyVRP and more', '对手有 LKH、HiGHS、SCIP、CP-SAT、PyVRP 等'), wrap(tracks.render(lang)), True)}
       {fold('gap', t('Model by model against HiGHS and COPT', '与 HiGHS、COPT 逐题对照'), t('Same models and limits, with search and filters', '同样的题和时限，可搜索筛选'), wrap(comparison))}
       {fold('benchmarks', t('Proved optimal within each time limit', '各档时限内证明最优的题数'), t('From one second up', '从 1 秒起'), deadlines)}
       {fold('scorecard', t('What has been measured', '哪些测过，哪些还没测'), t('Six problem families, ten dimensions', '六类问题，十个维度'), f'<div class="progress-story oa-lead">{card}</div>')}
       <h3>{t('Round by round', '逐轮结果')}</h3>
-      {fold('latest-round', t(f'Latest round, v{total}', f'最新一轮 v{total}'), t('Acceptance on all 240 MIPLIB models', '240 道 MIPLIB 全量验收'), wrap(latest))}
-      {fold('all-rounds', t(f'All {total} rounds in one table', f'全部 {total} 轮一览'), t('What changed, result and verdict', '改了什么、结果和判定'), wrap(every))}
+      {fold('latest-round', t(f'Latest round, v{total}', f'最新一轮 v{total}'), t('Acceptance on all 240 MIPLIB models', '240 道 MIPLIB 全量验收'), wrap(latest), True)}
+      {fold('all-rounds', t(f'All {total} rounds in one table', f'全部 {total} 轮一览'), t('What changed, result and verdict', '改了什么、结果和判定'), wrap(every), True)}
       {fold('progress', t('Charts for each round', '每轮的图表'), t('Quality and time next to the previous version', '与上一版对比的质量和耗时'), wrap(rounds))}
     </section>'''
