@@ -66,20 +66,13 @@ def origins(t):
              f'v57 因规模或语法拒绝的题中，v61 能读入 {s["newly_read"]} 题。新增的 {gained["bounded"]} 个下界全部来自这些题，{gained["feasible"]} 个新可行解中也有 {new["feasible"]} 个。其余 {gained["feasible"] - new["feasible"]} 个可行解和全部 {gained["optimal"]} 个新最优都在两版均能读入的题上。这些题中有 {s["stronger_bounds"]} 题下界变强，1 题变弱：<code>dano3_5</code> 从 {old} 降到 {now}。')
 
 
-def render(lang, report):
+def latest(lang):
+    """The accepted session of the newest round."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
     rows, data = load(), server.acceptance()
-    counts = Counter(r['verdict'] for r in rows)
     old, new, peer = (data['counts'][k] for k in ('baseline', 'candidate', 'highs'))
-    lines = []
-    for r in reversed(rows):
-        n, verdict = r['round'], r['verdict']
-        lines.append(f'<tr class="oa-{verdict}"><th scope="row"><a href="{report}#round-{n}">v{n}</a></th>'
-                     f'<td>{t(*AREAS[r["area"]])}</td><td>{r["change"][lang]}</td><td>{r["result"][lang]}</td>'
-                     f'<td><span class="oa-verdict">{t(*VERDICTS[verdict])}</span></td></tr>')
-    title = t(f'All {len(rows)} rounds', f'全部 {len(rows)} 轮')
     return f'''<section id="latest-round" aria-labelledby="latest-title">
       <span class="oa-index">{t('Latest round', '最新一轮')} · v{len(rows)}</span>
       <h2 id="latest-title">{t(f'v61 was accepted: {old["feasible"]} → {new["feasible"]} MIPLIB models with a verified solution',
@@ -94,8 +87,24 @@ def render(lang, report):
         <a href="../benchmarks/server/results/{server.ACCEPTANCE}/summary.json" download>{t('Summary', '汇总')} JSON ↓</a></p>
       <p><b>{t('Where the gains come from.', '增量从哪里来。')}</b> {origins(t)}</p>
       <p>{long_status(t)}</p>
-    </section>
-    <section id="all-rounds" aria-labelledby="all-title">
+    </section>'''
+
+
+def overview(lang, report):
+    """One line per round."""
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    rows = load()
+    counts = Counter(r['verdict'] for r in rows)
+    lines = []
+    for r in reversed(rows):
+        n, verdict = r['round'], r['verdict']
+        lines.append(f'<tr class="oa-{verdict}"><th scope="row"><a href="{report}#round-{n}">v{n}</a></th>'
+                     f'<td>{t(*AREAS[r["area"]])}</td><td>{r["change"][lang]}</td><td>{r["result"][lang]}</td>'
+                     f'<td><span class="oa-verdict">{t(*VERDICTS[verdict])}</span></td></tr>')
+    title = t(f'All {len(rows)} rounds', f'全部 {len(rows)} 轮')
+    return f'''<section id="all-rounds" aria-labelledby="all-title">
       <span class="oa-index">{t('Overview', '总览')}</span>
       <h2 id="all-title">{title}</h2>
       <p>{t(f'{counts["passed"]} rounds met the target set before the run and {counts["missed"]} missed it. {counts["measured"]} were measured without a pass mark, {counts["stage"]} were stages scored together with v53 and {counts["development"]} never had its own evaluation. Test sets, limits and hosts differ between rounds, so read each line against its own baseline. The lines do not add up to a curve.',
@@ -104,5 +113,4 @@ def render(lang, report):
       <table><thead><tr><th scope="col">{t('Round', '轮次')}</th><th scope="col">{t('Area', '问题')}</th>
         <th scope="col">{t('What changed', '改了什么')}</th><th scope="col">{t('Result', '结果')}</th>
         <th scope="col">{t('Verdict', '判定')}</th></tr></thead><tbody>{''.join(lines)}</tbody></table></div>
-    </section>
-    '''
+    </section>'''

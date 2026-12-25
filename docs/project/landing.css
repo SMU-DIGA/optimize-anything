@@ -498,11 +498,70 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-results td {color:inherit;font-weight:400}
 .progress-story .oa-results td:nth-of-type(2) {color:inherit;font-weight:400}
 .progress-story .oa-results td.oa-ahead {color:var(--green);font-weight:650}
-.progress-story #results>h3 {margin-top:34px}
+.progress-story #library-results>h3 {margin-top:34px}
 /* Losses must be in view next to the wins on a phone. */
 @media (max-width:640px) {
   .progress-story .oa-results :is(th,td) {padding:9px 5px;font-size:13px}
   .progress-story .oa-results th {white-space:normal}
   .progress-story .oa-results tr th:first-child {min-width:84px;max-width:104px}
   .progress-story .oa-results th small {font-size:11.5px}
+}
+
+/* Overview: one verdict for plans and one for proofs per kind of problem. The mark and the word carry the state, not the color alone. */
+.progress-story .oa-board table {table-layout:fixed;min-width:0}
+.progress-story .oa-board :is(th,td) {text-align:left;vertical-align:top;white-space:normal;padding:12px 14px;color:var(--ink);background:none}
+.progress-story .oa-board thead th {color:var(--muted);font-size:14px}
+.progress-story .oa-board tbody th {font-size:16px}
+.progress-story .oa-board small {display:block;font-weight:400;font-size:13px;line-height:1.5;color:var(--muted)}
+.progress-story .oa-board td b {display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink)}
+.progress-story .oa-board td i {font-style:normal;font-size:12px;width:14px;text-align:center}
+.progress-story .oa-board td.oa-ahead {background:#e6f3ed}
+.progress-story .oa-board td.oa-ahead i {color:var(--green)}
+.progress-story .oa-board td.oa-level i {color:#7d918d}
+.progress-story .oa-board td.oa-behind {background:#fbefe9}
+.progress-story .oa-board td.oa-behind i {color:#994521}
+.progress-story .oa-board td.oa-none b {font-weight:400;color:var(--muted)}
+/* Steps of the development, each with one result before and after. */
+.progress-story .oa-steps {list-style:none;margin:26px 0 0;padding:0}
+.progress-story .oa-steps>li {position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px 48px;margin:0;padding:0 0 28px 30px;border:0;border-left:2px solid var(--line)}
+.progress-story .oa-steps>li:last-child {border-color:transparent;padding-bottom:6px}
+.progress-story .oa-steps>li::before {content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--paper);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.progress-story .oa-steps small {display:block;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.progress-story .oa-steps h3 {margin:2px 0 4px;font-size:18.5px;line-height:1.4}
+.progress-story .oa-steps p {margin:0;font-size:15.5px;line-height:1.65}
+.progress-story .oa-effect p {display:flex;align-items:baseline;gap:7px;color:var(--muted)}
+.progress-story .oa-effect strong {font-size:25px;line-height:1.2;color:var(--ink);letter-spacing:-.02em}
+.progress-story .oa-gain {display:flex;gap:2px;height:8px;margin:8px 0;background:#e4ece9;border-radius:0 4px 4px 0;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.progress-story .oa-gain i {background:#8fb5a9}
+.progress-story .oa-gain b {background:var(--green);border-radius:0 4px 4px 0}
+.progress-story .oa-rounds p {display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 10px;font-size:14px;color:var(--muted)}
+.progress-story .oa-rounds span {display:inline-flex;align-items:center;gap:7px}
+.progress-story .oa-strip {list-style:none;display:flex;flex-wrap:wrap;gap:4px 3px;margin:0;padding:0}
+.progress-story .oa-strip li {display:block;margin:0;padding:0;border:0}
+.progress-story .oa-strip li::before {content:none}
+.progress-story .oa-strip a {display:block;width:14px;height:24px;border-radius:3px;box-sizing:border-box;text-decoration:none}
+.progress-story .oa-strip a:is(:hover,:focus-visible) {outline:2px solid var(--ink);outline-offset:1px}
+.progress-story .oa-strip span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.progress-story .oa-rounds p i {width:12px;height:14px;border-radius:3px;box-sizing:border-box}
+.progress-story .oa-met :is(a,i),.progress-story .oa-rounds .oa-met i {background:var(--green);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.progress-story .oa-missed :is(a,i) {background:repeating-linear-gradient(135deg,#994521 0 3px,#f6dfd3 3px 6px);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.progress-story .oa-other :is(a,i) {border:1.5px solid #8fb5a9}
+/* Detailed results, closed until asked for. */
+.oa-full>h3 {margin:30px 0 8px;font-size:18px}
+.oa-fold {border-top:1px solid var(--line)}
+.oa-fold:last-of-type {border-bottom:1px solid var(--line)}
+.oa-fold>summary {display:flex;align-items:baseline;gap:4px 16px;flex-wrap:wrap;padding:15px 4px;cursor:pointer;list-style:none}
+.oa-fold>summary::-webkit-details-marker {display:none}
+.oa-fold>summary::before {content:"+";flex:none;width:16px;font:600 18px/1 var(--mono);color:var(--green)}
+.oa-fold[open]>summary::before {content:"−"}
+.oa-fold>summary strong {font-size:16.5px}
+.oa-fold>summary span {color:var(--muted);font-size:14.5px}
+.oa-fold>summary:hover strong {color:var(--green);text-decoration:underline;text-underline-offset:4px}
+.oa-fold section[id] {scroll-margin-top:96px}
+@media (max-width:640px) {
+  .progress-story .oa-board :is(th,td) {padding:10px 7px}
+  .progress-story .oa-board tbody th,.progress-story .oa-board td b {font-size:14.5px}
+  .progress-story .oa-board small {font-size:12px}
+  .progress-story .oa-steps>li {grid-template-columns:minmax(0,1fr);padding-left:22px}
+  .oa-fold>summary span {flex-basis:100%;padding-left:32px}
 }

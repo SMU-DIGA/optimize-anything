@@ -1,6 +1,6 @@
 # RSI v56 · Verified search on larger sparse MIPs
 
-[简体中文](README.zh-CN.md) · [Interactive results](https://smu-diga.github.io/optimize-anything/solvers.html#miplib-study) · [Changes by model](summary.json) · [Proof scope](lean.md)
+[简体中文](README.zh-CN.md) · [Interactive results](https://smu-diga.github.io/optimize-anything/progress.html#miplib-study) · [Changes by model](summary.json) · [Proof scope](lean.md)
 
 **On all 240 MIPLIB 2017 benchmark models, the default CLI increased verified feasible solutions from 72 to 96 and exact optima from 8 to 13.** Standalone HiGHS reported 124 feasible solutions and 18 optima in the v56 campaign. OA still trails by 28 feasible solutions and 5 optima.
 

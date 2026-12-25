@@ -205,7 +205,7 @@ def render(lang, guide, report, families, dashboard):
     base_time, joint_time, peer_time = (joint[k]['median_ms']/1000 for k in ('v40', 'v41', 'highs'))
     return f'''<div class="progress-story oa-benchmarks">
     <section id="benchmarks" aria-labelledby="benchmarks-title">
-      <span class="oa-index">{t('03 / Time', '03 / 时间')}</span>
+      <span class="oa-index">{t('Time limits', '时限')}</span>
       <h2 id="benchmarks-title">{t('How many problems can we prove optimal in time?', '限时内能证明多少题最优？')}</h2>
       {final_standard.headline(t)}
       <h3>RSI v57 · MIPLIB 2017 · {t(f'All {n} models', f'全量 {n} 题')} · 2 × 10 s</h3>

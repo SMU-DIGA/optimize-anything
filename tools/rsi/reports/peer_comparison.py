@@ -57,7 +57,7 @@ def render(lang, homepage, preview=''):
     refused = sum(study['engines']['copt']['license_limit'] for study in (lp, mip))
     prefix = '../' if homepage else ''
     report = t('../rsi.en.html', '../rsi.html') if homepage else ''
-    index = '05' if homepage else '02'
+    index = '' if homepage else '02 / '
 
     def bars(study, metric, ours):
         items = [(study['version'], study['version'], ours)]
@@ -106,7 +106,7 @@ def render(lang, homepage, preview=''):
         {''.join(f'<p class="oa-foot">{row}</p>' for row in rows)}
         <p class="oa-foot">{t(f'{w} proved {integer["optimal"]} MILP optima. HiGHS reported {highs["optimal"]} and COPT reported {copt["optimal"]}. For costs we compare the worst of three runs. Differences within 10⁻⁶ × max(1, |peer cost|) count as ties.',
                               f'{w} 证明了 {integer["optimal"]} 道混合整数规划题最优。HiGHS 和 COPT 分别报告 {highs["optimal"]} 道和 {copt["optimal"]} 道最优。比较成本时每题取三次中的最高值，差值不超过 10⁻⁶ × max(1, |对照成本|) 计平。')}</p>'''
-    return f'''<span class="oa-index">{index} / {t('Solver comparison', '求解器对照')}</span>
+    return f'''<span class="oa-index">{index}{t('Solver comparison', '求解器对照')}</span>
       <h2 id="gap-title">{t('How do we compare with other solvers?', '与其他求解器相比，差距有多大？')}</h2>
       {preview}{release.comparison(t, prefix, table)}
       <h3>{t('Earlier research on the full v16 and v19 panels', '早期研究 · v16 和 v19 全部计时题')}</h3>

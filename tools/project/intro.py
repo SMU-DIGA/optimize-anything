@@ -4,17 +4,12 @@ import json
 from pathlib import Path
 import re
 
-from . import benchmarks, scorecard, tracks, vision
-if __package__.startswith('tools.'):
-    from ..rsi.reports import ledger
-else:
-    from rsi.reports import ledger
+from . import benchmarks, scorecard, story, vision
 
 ROOT = Path(__file__).resolve().parents[2]
 REPO = 'https://github.com/SMU-DIGA/optimize-anything'
 # Page key, file stem and the label in the site navigation.
-SITE = [('home', 'index', 'Home', '首页'), ('evaluation', 'evaluation', 'Evaluation', '评测'),
-        ('rounds', 'rsi-log', 'RSI log', 'RSI 日志'), ('solvers', 'solvers', 'Solvers', '求解器对照'),
+SITE = [('home', 'index', 'Home', '首页'), ('progress', 'progress', 'Progress', '进展'),
         ('roadmap', 'roadmap', 'Plan', '计划')]
 
 
@@ -140,7 +135,7 @@ def render(lang, rounds, comparison, upcoming, dashboard):
     lead = f'''<div class="progress-story oa-lead">
     {vision.render(lang, resource)}
     {vision.proof(lang, resource)}
-    {tracks.render(lang)}
+    {story.board(lang, 'results')}
     {vision.solver_updates(lang, resource, latest)}
   </div>'''
     grid = ''.join(f'<path d="M{40+92*i} 22V214M40 {214-48*i}H424"/>' for i in range(5))
@@ -240,34 +235,17 @@ def render(lang, rounds, comparison, upcoming, dashboard):
   <script src="../comparison/dashboard.js" defer></script>'''
     return {
         'home': shell('home', title, description, home),
-        'evaluation': subpage(
-            'evaluation', t('Evaluation', '评测'), t('What can it do today?', '现在能做到什么？'),
-            t('The scorecard shows what the experiments measure across six problem families. The time limits show how many public problems are proved optimal before each cutoff.',
-              '记分卡说明六类问题上的实验量到了什么。时限曲线说明各档时限内能证明多少道公开题最优。'),
+        'progress': subpage(
+            'progress', t('Progress', '进展'), t('How good is it, and how did it get here?', '现在到什么水平，怎么走到这里'),
+            t(f'First the comparison with other solvers, then the steps of {latest} rounds of recursive self-improvement (RSI). All results follow at the end.',
+              f'先看和其他求解器的差距，再看 {latest} 轮递归自我改进（RSI）怎样一步步走来。全部评测结果放在最后。'),
             f'''<div class="progress-story oa-lead">
-    {scorecard.render(lang, plan, card)}
+    {story.board(lang, 'standing')}
+    {story.evolution(lang, report)}
   </div>
-    {public}''',
-            t('Scorecard for six problem families and ten dimensions, and the number of public problems proved optimal within each time limit.',
-              '六类问题、十个维度的记分卡，以及各档时限内证明最优的公开题数。')),
-        'rounds': subpage(
-            'rounds', t('RSI log', 'RSI 日志'), t(f'{latest} rounds of recursive self-improvement', f'{latest} 轮递归自我改进实验'),
-            t(f'Follow the algorithm changes, the baseline for each comparison and which evaluations remain open. The <a href="{report}">full report</a> gives the evidence for each round.',
-              f'这里记录每一轮改了什么算法、用哪一版作对照，哪些评测还没完成。逐轮证据见<a href="{report}">完整报告</a>。'),
-            f'''<div class="progress-story">
-    {ledger.render(lang, report)}{rounds}
-  </div>''',
-            t(f'What each of the {latest} RSI rounds changed, how it was tested and what the results were.',
-              f'{latest} 轮 RSI 实验分别改了什么、怎样测试、结果如何。')),
-        'solvers': subpage(
-            'solvers', t('Solver comparison', '求解器对照'), t('Same models, same limits', '同样的题，同样的时限'),
-            t('Model-by-model results against HiGHS and COPT, including the cases where we time out, find no solution or prove less.',
-              '与 HiGHS 和 COPT 逐题对照，如实列出我们超时、缺解和证明更弱的题。'),
-            f'''<div class="progress-story">
-    {comparison}
-  </div>''',
-            t('Model-by-model comparison with HiGHS and COPT under the same limits, with the full MIPLIB and Netlib results.',
-              '在相同时限下与 HiGHS、COPT 逐题对照，包含 MIPLIB 和 Netlib 全量结果。'),
+    {story.full(lang, comparison, scorecard.render(lang, plan, card), public, rounds, report)}''',
+            t(f'Where the solver stands against other solvers, how {latest} RSI rounds got it there, and all evaluation results.',
+              f'求解器与其他求解器相比的水平，{latest} 轮 RSI 的演化过程，以及全部评测结果。'),
             dashboard_assets),
         'roadmap': subpage(
             'roadmap', t('Plan', '计划'), t('Five milestones', '接下来的五项里程碑'),

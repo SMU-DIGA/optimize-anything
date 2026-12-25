@@ -39,6 +39,8 @@ PUBLISHED = {
     REPORTS['en']: 'docs/rsi.html',
     REPORTS['zh']: 'docs/rsi.zh.html',
 }
+# Pages that are now part of the progress page. Their addresses send visitors there.
+MERGED = ('evaluation', 'rsi-log', 'solvers')
 COMMERCIAL = ROOT / 'docs/scaling/commercial'
 JOURNAL = COMMERCIAL / 'matched.jsonl'
 REPLAY = COMMERCIAL / 'round4.jsonl'
@@ -163,16 +165,30 @@ def publish_tree(dest, pages):
         english = lang == 'en'
         for key, page in site.items():
             (dest / public(key, lang)).write_text(published_links(page, page_path(key, lang)))
+        target = public('progress', lang)
+        for stem in MERGED:
+            (dest / target.replace('progress', stem)).write_text(f'''<!doctype html>
+<html lang="{'en' if english else 'zh-CN'}">
+<head>
+  <meta charset="utf-8">
+  <title>Optimize Anything · {'Progress' if english else '进展'}</title>
+  <link rel="canonical" href="{target}">
+  <script>location.replace('{target}' + location.search + location.hash);</script>
+  <meta http-equiv="refresh" content="0; url={target}">
+</head>
+<body><a href="{target}">{'This page moved to Progress' if english else '本页已并入“进展”'}</a></body>
+</html>
+''')
         report = published_links((ROOT / REPORTS[lang]).read_text(), REPORTS[lang])
         # Preserve the interactive report and replace its source download panel
         # with public navigation. Experiment patches and raw logs stay private.
         title = 'Optimize Anything · Project' if english else 'Optimize Anything · 项目主页'
-        log = 'RSI log' if english else 'RSI 日志'
+        log = 'Progress' if english else '进展'
         switch = posixpath.basename(PUBLISHED[REPORTS['zh' if english else 'en']])
         switch_label = '中文' if english else 'English'
         report = re.sub(r'<a [^>]*href="rsi(?:\.zh)?\.html"[^>]*>[^<]*</a>', '', report)
         links = (f'<a href="../{public("home", lang)}">{title}</a>'
-                 f'<a href="../{public("rounds", lang)}#progress">{log}</a>'
+                 f'<a href="../{public("progress", lang)}">{log}</a>'
                  f'<a href="{switch}" hreflang="{"zh-CN" if english else "en"}">{switch_label}</a>')
         report, count = re.subn(r'<div class="files">.*?</div>', f'<div class="files">{links}'
                                 + ('<a href="rsi-search-v4.csv">Round 4 data</a><a href="rsi-defaults-v4.csv">v4 defaults</a>'
