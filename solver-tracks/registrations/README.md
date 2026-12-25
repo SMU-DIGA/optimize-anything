@@ -62,3 +62,30 @@ What was known before the test: the same program or a slightly older one ran on 
 ```sh
 nice python3 -m tools.tracks.proof_unseen run solver-tracks/registrations/proof-unseen-1.json --binary PROGRAM --output FOLDER --jobs 8
 ```
+
+### Result
+
+All 720 runs finished on 2026-12-25. No certificate was refused and no run was stopped. [Runs](proof-unseen-1/runs.jsonl), [beacon value](proof-unseen-1/beacon.json). Seconds are medians over all instances of the row, proved or not.
+
+| Problem | Instances | Proved by us | Seconds | Other solver | Claims | Seconds | only ours | only other | p | verdict | plan better | worse |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| knapsack | 48 | 38 | 1.8 | highs | 7 | 29.9 | 31 | 0 | 9.3e-10 | ahead | 25 | 1 |
+| knapsack | 48 | 38 | 1.8 | scip | 14 | 30.0 | 24 | 0 | 1.2e-07 | ahead | 14 | 0 |
+| knapsack | 48 | 38 | 1.8 | cpsat | 3 | 29.7 | 35 | 0 | 5.8e-11 | ahead | 31 | 0 |
+| assignment | 48 | 34 | 3.4 | highs | 34 | 5.0 | 0 | 0 | 1 | open | 10 | 3 |
+| assignment | 48 | 34 | 3.4 | scip | 33 | 2.9 | 1 | 0 | 1 | open | 14 | 1 |
+| assignment | 48 | 34 | 3.4 | cpsat | 28 | 18.4 | 6 | 0 | 0.031 | open | 20 | 0 |
+| set-cover | 48 | 46 | 3.8 | highs | 46 | 5.4 | 1 | 1 | 1 | open | 0 | 0 |
+| set-cover | 48 | 46 | 3.8 | scip | 46 | 3.7 | 1 | 1 | 1 | open | 0 | 0 |
+| set-cover | 48 | 46 | 3.8 | cpsat | 35 | 9.0 | 11 | 0 | 0.00098 | ahead | 7 | 0 |
+| facility | 48 | 48 | 3.0 | highs | 33 | 4.0 | 15 | 0 | 6.1e-05 | ahead | 9 | 0 |
+| facility | 48 | 48 | 3.0 | scip | 33 | 5.2 | 15 | 0 | 6.1e-05 | ahead | 15 | 0 |
+
+- **The columns of ours and of the others are different things.** The others write no certificate in this test. SCIP 10 has an exact mode that writes VIPR certificates for the search after presolve, but the installed build lacks it, and CP-SAT has options for proofs that we did not use. A comparison with them is still to come.
+- **Knapsacks and warehouses are ahead of all others that took part.** There is no instance of the two that another solver claims and ours does not prove. All 48 warehouse instances are proved, also those with 100 sites, where HiGHS and SCIP both claim only one and the same of 16.
+- **Assignment and set cover are level with HiGHS and SCIP**, as expected. CP-SAT is behind on set cover and open on assignment.
+- **Nobody proves an instance of assignment type d**, 0 of 12 for every solver. Of the 8 knapsacks with 10 rows and 250 items ours proves one.
+- On one set cover instance with 400 rows at 5 %, HiGHS and SCIP claim an optimum that ours does not prove.
+- The plan was more expensive than that of HiGHS on 4 instances and than that of SCIP on 1.
+- Looked at after the test: ours may stop at one part in a million, the others count only with their own claim. Counting them also when their own bound is that close changes no number in the table.
+- The others are general solvers with default settings apart from one thread, the seed and a gap of zero. A specialised or commercial solver could do better.

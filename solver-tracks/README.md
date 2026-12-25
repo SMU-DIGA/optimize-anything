@@ -107,18 +107,18 @@ All numbers are integers, so nothing depends on rounding. `tools/tracks/check/tr
 | `facility` | branch and cut with cuts on the capacity of sites. Costs have no common step here, so a proof stops at 1e-7 of the value. |
 | `portfolio`, `branch-and-cut` | second search on the original model with bounds, tightened rows and mixed-integer rounding cuts as lemmas |
 
-Development figures from a shared host, 30 seconds on one thread, whole OR-Library sets. The methods were developed on these inputs. Ours counts with checked evidence only, the others with their own claim:
+Development figures from a shared host, 30 seconds on one thread, whole OR-Library sets. The methods were developed on these inputs. Ours counts with checked evidence only, the others with their own claim, **so the two columns are different things**. The program is that of `proof-unseen-1`:
 
-| Set | Inputs | Proved | Most claims of one other solver |
+| Set | Inputs | Optimal with a certificate | Most that one other solver reports itself |
 |---|---|---|---|
 | warehouses | 49 | 49 | 37 |
 | assignment | 84 | 78 | 78 |
 | set cover | 87 | 51 | 51 |
-| knapsacks | 325 | 194 | 97 |
+| knapsacks | 325 | 188 | 97 |
 
 The time for proofs is not free: on the 60 largest knapsacks no proof succeeds, and the plans can be slightly worse than without the attempt.
 
-`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration, see [`proof-unseen-1`](registrations/README.md#proof-unseen-1).
+`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration, see [`proof-unseen-1`](registrations/README.md#proof-unseen-1). On 48 new instances per problem ours proved 38 knapsacks (best other solver 14), 34 assignments (34), 46 set covers (46) and 48 warehouses (33).
 
 ## Run
 
