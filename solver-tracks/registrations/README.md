@@ -41,3 +41,24 @@ All 560 runs finished on 2026-12-24. [Runs](routing-unseen-1/runs.jsonl), [beaco
 - **At 60 seconds the lead over HGS-CVRP comes from large instances only.** Above 500 customers our program uses string removals (SISR, Christiaens and Vanden Berghe 2020): 23 to 1, mean −0.78 %. Below, both use hybrid genetic search: 4 to 8 with 4 ties, mean 0.00 %. This split was made after the test.
 - **17 runs of OR-Tools have no plan because our tool stopped them**, not because OR-Tools failed: they were more than 10 seconds over the limit. The table leaves them out. Repeated after the test with 600 seconds of grace, all 17 gave a plan, up to 54 seconds late, and each costs more than ours, by 6.6 to 30.7 % of its own cost. [Repeated runs](routing-unseen-1/late.jsonl). They are not part of the registered result.
 - **The bounds are weak with time windows.** The median distance between plan and checked bound at 300 seconds is 1.0 % for the CVRP (40 of 40 with a bound, 1 proved optimal), 28 % for the VRPTW (36 of 40) and 66 % for the PDPTW (37 of 40).
+
+## `proof-unseen-1`
+
+[Registration](proof-unseen-1.json). How many new instances does each solver prove optimal? 48 instances each of four integer programs, one run per solver at 30 seconds, one thread, shared host, all runs in random order. The seed is beacon round 35123413 of 2026-12-25 04:40 UTC.
+
+| Problem | Sizes, in turn |
+|---|---|
+| multidimensional knapsack | 5×100, 5×250, 10×100, 10×250, 30×100, 5×500 (rows × items) |
+| generalized assignment | a 10×100, b 10×100, b 20×100, c 10×100, c 20×100, c 20×200, d 5×100, d 10×100 (type, agents × jobs) |
+| set cover | 200×1000, 200×2000, 300×3000, 400×4000 (rows × columns) at 2 %, the last two also at 5 % |
+| capacitated warehouses | 16×50, 25×50, 50×50, 50×200, 100×500, 100×1000 (sites × customers) |
+
+The other solvers are HiGHS 1.10.0, SCIP (PySCIPOpt 6.3.0) and CP-SAT (OR-Tools 9.15.6755), the last not on warehouses, whose shares are continuous. They are general solvers, ours has a method for each problem. Commercial solvers do not take part.
+
+**The count is not symmetric.** Ours needs a certificate that `tree-checker` accepts, with a bound within one millionth of the cost of the plan. The others give no evidence and count with their own claim of an optimal solution. A run that is stopped more than 10 seconds after its limit proves nothing.
+
+What was known before the test: the same program or a slightly older one ran on 18 instances per problem with the seed `dev1` and on 8 with `dev2`, neither used again. In `dev2` it proved 6, 5, 8 and 8 instances of the four problems, HiGHS claimed 3, 5, 7 and 6, SCIP 4, 6, 7 and 6, CP-SAT 2, 5 and 7. So we expect a lead on knapsacks and warehouses, and an open result on assignment and set cover, where most instances are proved by all. Assignment type d joined the sizes after `dev1`, because it is the hard one and was missing. The sizes are those where a proof is in reach for some solver. On larger knapsacks nobody proves anything in this time.
+
+```sh
+nice python3 -m tools.tracks.proof_unseen run solver-tracks/registrations/proof-unseen-1.json --binary PROGRAM --output FOLDER --jobs 8
+```

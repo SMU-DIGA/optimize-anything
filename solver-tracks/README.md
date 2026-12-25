@@ -118,7 +118,7 @@ Development figures from a shared host, 30 seconds on one thread, whole OR-Libra
 
 The time for proofs is not free: on the 60 largest knapsacks no proof succeeds, and the plans can be slightly worse than without the attempt.
 
-`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration. No registered run has taken place yet.
+`proof_unseen` repeats the comparison on new instances from `structured_random`, with a public random seed after a registration, see [`proof-unseen-1`](registrations/README.md#proof-unseen-1).
 
 ## Run
 
