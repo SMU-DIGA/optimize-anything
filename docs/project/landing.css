@@ -522,6 +522,9 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-board td.oa-level i {color:#7d918d}
 .progress-story .oa-board td.oa-behind {background:#fbefe9}
 .progress-story .oa-board td.oa-behind i {color:#994521}
+.progress-story .oa-terms {display:grid;grid-template-columns:repeat(4,1fr);gap:12px 24px;margin:18px 0 6px}
+.progress-story .oa-terms dt {font-weight:700;font-size:14.5px;color:var(--ink)}
+.progress-story .oa-terms dd {margin:3px 0 0;font-size:13px;line-height:1.6;color:var(--muted)}
 .progress-story .oa-board td.oa-certified b {font-variant-numeric:tabular-nums}
 /* Steps of the development, each with one result before and after. */
 .progress-story .oa-steps {list-style:none;margin:26px 0 0;padding:0}
@@ -564,6 +567,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
   .progress-story .oa-board :is(th,td) {padding:10px 7px}
   .progress-story .oa-board tbody th,.progress-story .oa-board td b {font-size:14.5px}
   .progress-story .oa-board small {font-size:12px}
+  .progress-story .oa-terms {grid-template-columns:1fr}
   .progress-story .oa-steps>li {grid-template-columns:minmax(0,1fr);padding-left:22px}
   .oa-fold>summary span {flex-basis:100%;padding-left:32px}
 }

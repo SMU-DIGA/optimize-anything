@@ -514,7 +514,11 @@ class PublicDocs(unittest.TestCase):
         rows = re.findall(r'<tr data-track=.*?</tr>', table)
         self.assertEqual(len(rows), 8)
         for row in rows:
-            total, *outcomes, proved, claimed = re.findall(r'<td[^>]*>(\d+|–)</td>', row)
+            cells = re.findall(r'<td[^>]*>(\d+|–)(?:<small>\D*(\d+)</small>)?</td>', row)
+            total, *outcomes, proved, claimed = (value for value, _ in cells)
+            # A note says how many bounds equal the cost of the plan where not all do.
+            self.assertTrue(all(not strict or int(strict) < int(value) for value, strict in cells))
+            self.assertEqual([bool(strict) for _, strict in cells[:-2]], [False] * (len(cells) - 2))
             self.assertEqual(int(total), sum(map(int, outcomes)))
             self.assertLessEqual(int(proved), int(total))
             # LKH and OR-Tools claim no optimal tours.
