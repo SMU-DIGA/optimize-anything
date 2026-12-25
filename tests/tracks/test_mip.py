@@ -52,7 +52,7 @@ def write(rows, cost, box, integer):
         columns.append(f" M{j} 'MARKER' '{'INTORG' if integer[j] else 'INTEND'}'" if integer[j] else '')
         columns += [f' x{j} C {c}', *(f' x{j} r{i} {row[j]}' for i, (_, row, _) in enumerate(rows) if row[j])]
         columns.append(f" N{j} 'MARKER' 'INTEND'" if integer[j] else '')
-        bounds += [f' LO b x{j} {box[j][0]}', f' UP b x{j} {box[j][1]}']
+        bounds += [f' LO b x{j} {box[j][0]}', f' PL b x{j}' if box[j][1] is None else f' UP b x{j} {box[j][1]}']
     text = ['NAME T', 'ROWS', ' N C', *kinds, 'COLUMNS', *filter(None, columns), 'RHS', *sides,
             *(['RANGES', *ranges] if ranges else []), 'BOUNDS', *bounds, 'ENDATA', '']
     return '\n'.join(text).encode()
@@ -187,6 +187,30 @@ class Native(unittest.TestCase):
         self.assertAlmostEqual(float(checked['objective']), 100, 6)
         self.assertGreater(checked['bound'], 99.999)
         self.assertTrue(result['evidence']['tree']['lemmas'])
+
+    def test_lemma_with_the_number_of_its_place(self):
+        """Here a proved row has the same number in the exact model as in the program, and was once left out."""
+        rows = [(14, [2, 5, 0, 0, -1, 0, 7, 0], None), (-7, [0, 0, -2, 5, 1, -8, -5, 0], -7), (-14, [0, 0, 0, -5, -8, 8, 1, -4], None)]
+        raw = write(rows, [3, 14, 11, -6, 14, 3, 2, 19], [(0, 7)] + [(0, 1)]*6 + [(0, None)], [True]*7 + [False])
+        result = solve(raw, 'portfolio')
+        self.assertNotIn('status', result['stats'])
+        checked = mip.check(raw, result)
+        self.assertEqual(checked['objective'], 25)
+        self.assertGreater(checked['bound'], 24.999)
+
+    def test_whole_columns_without_a_bound(self):
+        """The upper end of a whole column may come from a lemma, or only from the value to beat. Both get splits."""
+        # Parity: x1 + x2 + x3 - 2 y = 1 and similar rows, with y free upwards.
+        rows = [(1, [1, 1, 1, 0, -2, 0], 1), (1, [0, 1, 1, 1, 0, -2], 1), (1, [1, 0, 0, 1, 0, 0], None)]
+        raw = write(rows, [3, 2, 4, 3, 0, 0], [(0, 1)]*4 + [(0, None)]*2, [True]*6)
+        checked = mip.check(raw, solve(raw, 'portfolio'))
+        self.assertEqual((checked['objective'], checked['bound']), (6, 6))
+        # Nothing but the cost bounds these columns.
+        rows = [(3.5, [2, 3, -1], None), (None, [3, -5, 1], 0.5)]
+        raw = write(rows, [5, 7, 1], [(0, None)]*3, [True]*3)
+        checked = mip.check(raw, solve(raw, 'portfolio'))
+        best = min(5*a + 7*b + c for a in range(9) for b in range(9) for c in range(20) if 2*a + 3*b - c >= 3.5 and 3*a - 5*b + c <= 0.5)
+        self.assertEqual((checked['objective'], checked['bound']), (best, best))
 
     def test_decimals_stay_exact(self):
         # 0.1 a + 0.7 b + c = 0.8 with continuous c in [0, 0.05]: the only integer choice is a = b = 1 or a = 8.

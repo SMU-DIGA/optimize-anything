@@ -1028,7 +1028,9 @@ fn problem(model: &Model, e: &Exact, origin: &[usize]) -> Problem {
     let end = |j: usize, high: bool| e.end(j, high) / e.fine[j];
     let mut lists = model.rows.clone();
     let (mut row_lo, mut row_hi) = (model.row_lower.clone(), model.row_upper.clone());
-    for (i, &k) in origin.iter().enumerate().filter(|(i, k)| i != *k) {
+    // Rows behind those of the model are lemmas and never there yet, whatever their number is.
+    let own = model.rows.len();
+    for (i, &k) in origin.iter().enumerate().filter(|(i, k)| *i >= own || i != *k) {
         let row = e.floating(k);
         if i < lists.len() {
             (lists[i], row_lo[i], row_hi[i]) = row;
