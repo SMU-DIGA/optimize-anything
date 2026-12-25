@@ -7,7 +7,7 @@
     // and round bookmarks to the detailed report in the same language.
     const aliases = new Map([
       ['roadmap', 'next'], ['research-plan', 'next'], ['mission', 'main'],
-      ['commercial', 'gap'], ['impact', 'progress'], ['evolution', 'progress'],
+      ['commercial', 'gap'], ['impact', 'progress'],
       ['validation', 'benchmarks'], ['discrete', 'problems'], ['first-loop', 'example'],
       ['project', 'quickstart'], ['evidence', 'progress']
     ]);
@@ -31,13 +31,29 @@
       url.hash = fragment;
       location.replace(url.href);
     }
-    window.addEventListener('hashchange', followBookmark);
-    followBookmark();
+    // Detailed results stay closed until a link points into them.
+    function reveal(node) {
+      if (!node) return;
+      const closed = node.closest('details:not([open])');
+      for (let fold = node.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
+      if (closed) node.scrollIntoView({behavior: 'instant'});
+    }
+    function openTarget() {
+      followBookmark();
+      try { reveal(byId(decodeURIComponent(location.hash.slice(1)))); } catch (error) { /* Not a valid address. */ }
+    }
+    window.addEventListener('hashchange', openTarget);
+    openTarget();
+    // A second click on the same link does not change the address.
+    document.addEventListener('click', event => {
+      const link = event.target.closest('a[href^="#"]');
+      if (link) reveal(byId(link.hash.slice(1)));
+    });
 
     const params = new URLSearchParams(location.search);
     const deadlines = [...document.querySelectorAll('input[name="deadline"]')];
     const restored = deadlines.find(input => input.value === params.get('deadline'));
-    if (restored) restored.checked = true;
+    if (restored) { restored.checked = true; reveal(restored); }
 
     // Try selections in examples/knapsack.json without sending anything to a server.
     const projects = byId('project-choices');
@@ -131,6 +147,7 @@
     // Keep the current section, time limit and production example across translations.
     const alternate = document.querySelector('.language a:not([aria-current])');
     const sections = [...document.querySelectorAll('main section[id]')];
+    const shown = node => node.getClientRects().length > 0;
     const landmarks = ['deadlines', 'example'].map(byId).filter(Boolean);
     const progress = byId('reading-progress');
     let reading = '';
@@ -139,7 +156,7 @@
       const extent = document.documentElement.scrollHeight - innerHeight;
       progress.style.width = (extent > 0 ? Math.min(100, Math.max(0, scrollY / extent * 100)) : 100) + '%';
       const threshold = Math.max(155, innerHeight / 4);
-      const active = sections.filter(node => node.getBoundingClientRect().top <= threshold).pop();
+      const active = sections.filter(node => shown(node) && node.getBoundingClientRect().top <= threshold).pop();
       reading = active?.id || '';
       for (const node of landmarks) {
         const rect = node.getBoundingClientRect();

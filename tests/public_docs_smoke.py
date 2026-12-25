@@ -20,13 +20,15 @@ OVERVIEWS = ('README.md', 'README.zh-CN.md')
 PLANS = ('docs/plan.md', 'docs/plan.zh-CN.md')
 HOMEPAGES = ('docs/project/index.html', 'docs/project/index.zh-CN.html')
 # The site has one page per topic. Each tuple lists the home page first.
-STEMS = ('index', 'evaluation', 'rsi-log', 'solvers', 'roadmap')
+STEMS = ('index', 'progress', 'roadmap')
+MERGED = ('evaluation', 'rsi-log', 'solvers')
 LOCAL_PAGES = {HOMEPAGES[0]: tuple(f'docs/project/{stem}.html' for stem in STEMS),
                HOMEPAGES[1]: tuple(f'docs/project/{stem}.zh-CN.html' for stem in STEMS)}
 SITE_PAGES = {'index.html': tuple(f'{stem}.html' for stem in STEMS),
               'zh.html': ('zh.html', *(f'{stem}.zh.html' for stem in STEMS[1:]))}
-SECTIONS = (['vision', 'guarantees', 'results', 'solver-updates', 'quickstart'], ['scorecard', 'benchmarks'],
-            ['latest-round', 'all-rounds', 'progress'], ['gap'], ['next'])
+SECTIONS = (['vision', 'guarantees', 'results', 'solver-updates', 'quickstart'],
+            ['standing', 'evolution', 'full-results', 'library-results', 'gap', 'benchmarks', 'scorecard',
+             'latest-round', 'all-rounds', 'progress'], ['next'])
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
     OVERVIEWS, PLANS, GUIDES,
@@ -172,7 +174,7 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(document(self.site / page).lang, lang)
             self.check_links(self.site / page)
             text = self.site_text(home)
-            solvers = SITE_PAGES[home][3]
+            solvers = SITE_PAGES[home][1]
             links = document(self.site / solvers).links
             self.assertNotIn(page, links)
             self.assertNotIn('dashboard.js', (self.site / home).read_text())
@@ -181,7 +183,7 @@ class PublicDocs(unittest.TestCase):
             self.assertIn('class="button primary" href="#vision"', text)
             actions = text.split('class="actions"', 1)[1].split('id="highlights"', 1)[0]
             self.assertTrue({'#vision', '#solver-updates', '#quickstart'} <= Page(actions).links)
-            self.assertIn(f'href="{SITE_PAGES[home][3]}#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn('href="#gap"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             gap = text.split('id="gap"', 1)[1].split('</section>', 1)[0]
             radar, folds = gap.split('<div class="folds">', 1)
             for html in (radar,(self.site/page).read_text()):
@@ -205,10 +207,10 @@ class PublicDocs(unittest.TestCase):
                     self.assertIn(token, netlib)
                 guide = 'README.md' if lang == 'en' else 'README.zh-CN.md'
                 self.assertIn(SOURCE + 'blob/main/docs/rsi-v60/' + guide, Page(netlib).links)
-            self.assertIn(solvers + '#final-eval', document(self.site / SITE_PAGES[home][1]).links)
+            self.assertIn('#final-eval', document(self.site / SITE_PAGES[home][1]).links)
             core = radar.split('id="core-study"',1)[1].split('id="adaptive-study"',1)[0]
             timing = text.split('id="benchmarks"',1)[1].split('</section>',1)[0]
-            for token in ('RSI v61', '128/240', '20/240', 'RSI v60', *goals, f'href="{solvers}#netlib-standard"'):
+            for token in ('RSI v61', '128/240', '20/240', 'RSI v60', *goals, 'href="#netlib-standard"'):
                 self.assertIn(token, timing)
             self.assertIn(f'v59 proved {prev_second} optima and v60 proved {now_second}' if lang == 'en'
                           else f'v59 为 {prev_second} 题，v60 为 {now_second} 题', timing)
@@ -219,9 +221,9 @@ class PublicDocs(unittest.TestCase):
                           '22,887','22,702','--adaptive','mknapcb4-10','3/12','250','0/6','5/6','6/6'):
                 self.assertIn(token,batch)
             self.assertIn('docs/rsi-v55/external.csv',links)
-            for token in (f'href="{solvers}#batch-study"','7.84','0.78','8.74'):
+            for token in ('href="#batch-study"','7.84','0.78','8.74'):
                 self.assertIn(token,timing)
-            for token in (f'href="{solvers}#core-study"', '4.80', '0.25', '6.68', '7.70'):
+            for token in ('href="#core-study"', '4.80', '0.25', '6.68', '7.70'):
                 self.assertIn(token,timing)
             for token in ('RSI v54','6/12','4/12','12/12','0.184%','0.363%','0.751%','0.343%',
                           'mknapcb4-4','22,772','22,941','169','--adaptive'):
@@ -229,21 +231,21 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(core.count('class="gap-line '),6)
             self.assertIn('docs/rsi-v54/external.csv',links)
             adaptive = radar.split('id="adaptive-study"', 1)[1].split('id="tree-study"', 1)[0]
-            self.assertIn(f'href="{solvers}#adaptive-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn('href="#adaptive-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('v53', 'HiGHS', '19/25', '22/25', '0.175605%', '0.175341%', '12/25', '4/25',
                           'MIPLIB', '--adaptive', '3.02 s', '0.53 s', '0.27 s'):
                 self.assertIn(token, adaptive)
             self.assertEqual([adaptive.count(f'<i class="{k}" title=') for k in ('both','peer','open')], [19, 3, 3])
             self.assertIn('docs/rsi-v53/external.csv', links)
             current = radar.split('id="tree-study"', 1)[1].split('id="cover-study"', 1)[0]
-            self.assertIn(f'href="{solvers}#tree-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn('href="#tree-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('RSI v43', 'OR-Library', '10,618', '10,629', 'mknap1-6', '2.47 s', '0.22 s', 'MIPLIB', '16.66%', '14.29%'):
                 self.assertIn(token, current)
             self.assertIn('docs/rsi-v43/external.csv', links)
             self.assertEqual(re.findall(r'<td>([0-9]+/[0-9]+)</td>', current),
                              ['16/16']*3 + ['8/16', '16/16', '16/16', '1/16', '15/16', '16/16'])
             latest = radar.split('id="cover-study"', 1)[1].split('<div class="overview"', 1)[0]
-            self.assertIn(f'href="{solvers}#cover-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn('href="#cover-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('RSI v42', '9.02%', '3.33%', 'relief-4', '9.23%', '27.31%', '0.37%'):
                 self.assertIn(token, latest)
             self.assertEqual(re.findall(r'<td>(\d+/\d+)</td>', latest),
@@ -251,7 +253,7 @@ class PublicDocs(unittest.TestCase):
             for name in ('transfer','cli','starts','ablation'):
                 self.assertIn('docs/rsi-v42/' + name + '.csv', links)
             new = radar.split('id="joint-study"', 1)[1].split('id="equality-study"', 1)[0]
-            self.assertIn(f'href="{solvers}#joint-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn('href="#joint-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             for token in ('--joint', 'backbone-3', '59.55%', '9.75%', 'RSI v41', '31.67%'):
                 self.assertIn(token, new)
             self.assertEqual(re.findall(r'<td>(\d+/\d+)<i', new),
@@ -260,7 +262,7 @@ class PublicDocs(unittest.TestCase):
                 self.assertIn('docs/rsi-v41/' + name + '.csv', links)
             app = json.loads((ROOT / 'docs/rsi-v40/transfer.json').read_bytes())
             study = radar.split('id="equality-study"', 1)[1].split('id="highs-challenge"', 1)[0]
-            self.assertIn(f'href="{solvers}#equality-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
+            self.assertIn('href="#equality-study"', text.split('id="benchmarks"', 1)[1].split('</section>', 1)[0])
             self.assertEqual(re.findall(r'<td>(\d+/\d+)<i', study), [
                 f'{app[e][field]}/{app["models"]}' for field in ('point', 'tight', 'optimal')
                 for e in ('v39', 'v40', 'highs')])
@@ -306,7 +308,7 @@ class PublicDocs(unittest.TestCase):
                 self.assertIn(Path(other).name, local.links)
                 # Every page reaches every other page in its language.
                 self.assertTrue({Path(peer).name for peer in pages} - {Path(page).name} <= local.links)
-            self.assertIn(SOURCE + 'blob/main/' + PLANS[i], document(ROOT / pages[4]).links)
+            self.assertIn(SOURCE + 'blob/main/' + PLANS[i], document(ROOT / pages[2]).links)
             self.assertIn(PLANS[i], document(ROOT / OVERVIEWS[i]).links)
         for en, zh in (('index.html', 'zh.html'), ('docs/rsi.html', 'docs/rsi.zh.html')):
             for name, other, lang in ((en, zh, 'en'), (zh, en, 'zh-CN')):
@@ -488,8 +490,9 @@ class PublicDocs(unittest.TestCase):
     def check_homepage(self, name, content):
         # A short overview links directly to the full evidence in the same language.
         report = 'docs/rsi.html' if name == 'index.html' else 'docs/rsi.zh.html'
-        outside_comparison = re.sub(r'<section id="gap".*?</section>', '', content, flags=re.S)
-        self.assertNotRegex(outside_comparison, r'<(?:details|summary)\b|role="tabpanel"')
+        # Only the detailed results of the progress page are folded.
+        overview = content.replace((self.site / SITE_PAGES[name][1]).read_text().split('id="full-results"', 1)[1], '')
+        self.assertNotRegex(overview, r'<(?:details|summary)\b|role="tabpanel"')
         self.assertNotIn('RSH', content)
         self.assertIn('CVRPLIB', content)
         scope = 'formal-verification.en.md' if name == 'index.html' else 'formal-verification.md'
@@ -497,16 +500,17 @@ class PublicDocs(unittest.TestCase):
         # Bookmarks to the former single page lead to the page that now holds the section.
         home = (self.site / name).read_text()
         moved = json.loads(re.search(r'<script id="moved" type="application/json">(.*?)</script>', home)[1])
-        for anchor, key in (('scorecard', 'evaluation'), ('deadlines', 'evaluation'), ('progress', 'rounds'),
-                            ('gap', 'solvers'), ('final-eval', 'solvers'), ('miplib-study', 'solvers'),
-                            ('next', 'roadmap')):
+        for anchor, key in (('scorecard', 'progress'), ('deadlines', 'progress'), ('progress', 'progress'),
+                            ('gap', 'progress'), ('final-eval', 'progress'), ('miplib-study', 'progress'),
+                            ('evolution', 'progress'), ('next', 'roadmap')):
             self.assertEqual(moved[anchor], key)
-            page = SITE_PAGES[name][('home', 'evaluation', 'rounds', 'solvers', 'roadmap').index(key)]
+            page = SITE_PAGES[name][('home', 'progress', 'roadmap').index(key)]
             self.assertIn(anchor, document(self.site / page).ids)
         self.assertFalse(set(moved) & document(self.site / name).ids)
         self.assertIn('git clone https://github.com/SMU-DIGA/optimize-anything.git', home.split('id="local-run"', 1)[1])
         # Every problem of the comparison has one outcome, and its runs are published.
-        table = home.split('id="results"', 1)[1].split('</table>', 1)[0]
+        details = (self.site / SITE_PAGES[name][1]).read_text()
+        table = details.split('id="library-results"', 1)[1].split('</table>', 1)[0]
         rows = re.findall(r'<tr data-track=.*?</tr>', table)
         self.assertEqual(len(rows), 8)
         for row in rows:
@@ -515,7 +519,20 @@ class PublicDocs(unittest.TestCase):
             self.assertLessEqual(int(proved), int(total))
             # LKH and OR-Tools claim no optimal tours.
             self.assertEqual(claimed == '–', 'data-track="tsp"' in row)
-        self.assertIn('docs/benchmarks/tracks/runs.csv', Page(home).links)
+        self.assertIn('docs/benchmarks/tracks/runs.csv', Page(details).links)
+        # The home page and the progress page open with the same overview of seven kinds of problems.
+        boards = [re.search(r'<tbody>.*?</tbody>', text.split(f'id="{anchor}"', 1)[1], re.S)[0]
+                  for text, anchor in ((home, 'results'), (details, 'standing'))]
+        self.assertEqual(*boards)
+        self.assertEqual(boards[0].count('<tr data-family='), 7)
+        # Every round is one square, and all detailed results start closed and keep their anchors.
+        steps = details.split('id="evolution"', 1)[1].split('</section>', 1)[0]
+        self.assertEqual(re.findall(r'#round-(\d+)" title=', steps), list(map(str, range(1, 62))))
+        self.assertNotIn('<details open', details)
+        self.assertEqual(re.findall(r'class="oa-fold" data-holds="([^"]+)"', details), SECTIONS[1][3:])
+        for stem in MERGED:
+            old = (self.site / SITE_PAGES[name][1].replace('progress', stem)).read_text()
+            self.assertIn(f"location.replace('{SITE_PAGES[name][1]}' + location.search + location.hash)", old)
         # The scorecard on the page and its published data come from the same archived results.
         card = json.loads((ROOT / 'docs/scorecard/scorecard.json').read_text())
         self.assertEqual((self.site / 'docs/scorecard/scorecard.json').read_bytes(),
@@ -602,8 +619,8 @@ class PublicDocs(unittest.TestCase):
                       f'{current["37"]["feasible"]}/38', f'{current["37"]["near"]}/36',
                       'v16', 'v19', 'v21', 'v23'):
             self.assertIn(token, timing)
-        self.assertIn(SITE_PAGES[name][3] + '#mps-comparison', Page(timing).links)
-        self.assertIn(SITE_PAGES[name][3] + '#mps-expanded', Page(timing).links)
+        self.assertIn('#mps-comparison', Page(timing).links)
+        self.assertIn('#mps-expanded', Page(timing).links)
         self.assertEqual(cvrp['version'], 'v23')
         self.assertEqual(cvrp['cells']['panel'], {'state': 'part', 'done': 154, 'total': 10100})
         self.assertNotIn('full', {c['state'] for c in cvrp['cells'].values()})
@@ -774,7 +791,7 @@ class PublicDocs(unittest.TestCase):
             self.assertIn(token, updates)
         self.assertEqual(re.findall(r'class="oa-step oa-(\w+)"', updates),
                          ['dev', 'check', 'stable', 'install'])
-        self.assertTrue({SITE_PAGES[name][2] + '#progress', SITE_PAGES[name][4] + '#next'} <= Page(updates).links)
+        self.assertTrue({SITE_PAGES[name][1] + '#evolution', SITE_PAGES[name][2] + '#next'} <= Page(updates).links)
         # The six families sit in the first chapter and lead to the scorecard.
         overview = vision.split('id="problems"', 1)[1]
         self.assertIn(SITE_PAGES[name][1] + '#scorecard', Page(overview).links)
@@ -825,7 +842,7 @@ class PublicDocs(unittest.TestCase):
             'size_bands': {'small': 37, 'medium': 42, 'large': 41}, 'boundary_cases': 4, 'by_area': groups})
         for home, guide in [('index.html', 'README.md'), ('zh.html', 'README.zh-CN.md')]:
             docs = SOURCE + 'blob/main/docs/benchmarks/feedback/' + guide
-            evaluation, _, solvers, _ = SITE_PAGES[home][1:]
+            evaluation = solvers = SITE_PAGES[home][1]
             for filename, anchor in [(evaluation, 'benchmarks'), (solvers, 'final-eval')]:
                 section = self.site_text(filename).split(f'id="{anchor}"', 1)[1].split('</section>', 1)[0]
                 self.assertTrue({path, expanded, docs} <= Page(section).links)
@@ -1181,7 +1198,7 @@ class PublicDocs(unittest.TestCase):
             self.assertEqual(sum(r[side + '_claim'] == 'exact_integer_optimal'
                                  for r in native['knapsack']), proofs)
             self.assertTrue(all(r[side + '_checked_objective'] == r['optimum'] for r in native['knapsack']))
-        for name in (*(pages[2] for pages in LOCAL_PAGES.values()), 'docs/rsi.en.html', 'docs/rsi.html'):
+        for name in (*(pages[1] for pages in LOCAL_PAGES.values()), 'docs/rsi.en.html', 'docs/rsi.html'):
             content = (ROOT / name).read_text().split('id="progress"', 1)[1].split('</section>', 1)[0]
             for token in ('RSI v1–v23', 'RSI v24–v61', 'RSI v61', 'RSI v60', 'native-release.csv', 'native-controls.csv', '12 → 30 / 30',
                           '40 → 80 / 80', '205 → 218 / 240', '33/40', '21/54'):
@@ -1191,7 +1208,7 @@ class PublicDocs(unittest.TestCase):
         """The overview lists every round once, newest first, and states the accepted session."""
         rounds = json.loads((ROOT/'docs/rsi-history/rounds.json').read_text())
         counts = json.loads((ROOT/'docs/benchmarks/server/results/v61-milp-acceptance-2/summary.json').read_bytes())['counts']
-        for lang, name in (('en', 'docs/project/rsi-log.html'), ('zh', 'docs/project/rsi-log.zh-CN.html')):
+        for lang, name in (('en', 'docs/project/progress.html'), ('zh', 'docs/project/progress.zh-CN.html')):
             page = (ROOT/name).read_text()
             table = page.split('id="all-rounds"', 1)[1].split('</section>', 1)[0]
             listed = [int(n) for n in re.findall(r'<a href="[^"]*#round-(\d+)">v\d+</a>', table)]
@@ -1601,13 +1618,14 @@ class PublicDocs(unittest.TestCase):
         for name in ('index.html', 'zh.html', 'docs/rsi.html', 'docs/rsi.zh.html'):
             with self.subTest(page=name):
                 content = self.site_text(name)
-                # The report tells the three parts as one story. The site gives each its own page.
-                self.assertEqual(content.count('<div class="progress-story">'), 3 if name in SITE_PAGES else 1)
+                # The report tells the three parts as one story. The site folds the first two into the progress page.
+                self.assertEqual(content.count('<div class="progress-story">'), 6 if name in SITE_PAGES else 1)
                 story = content.split('<div class="progress-story">', 1)[1]
                 sections = re.findall(r'<section\b[^>]*\bid="(progress|gap|next)"[^>]*>(.*?)</section>',
                                       story, re.S)
-                self.assertEqual([key for key, _ in sections], ['progress', 'gap', 'next'])
-                progress, gap, upcoming = [body for _, body in sections]
+                self.assertEqual([key for key, _ in sections], ['gap', 'progress', 'next'] if name in SITE_PAGES
+                                 else ['progress', 'gap', 'next'])
+                progress, gap, upcoming = map(dict(sections).get, ('progress', 'gap', 'next'))
                 self.assertEqual(re.findall(r'data-round="([^"]+)"', progress), list(map(str, range(1, 62))))
                 rows = re.findall(r'<a\b[^>]*\bdata-round="[^"]+"[^>]*>.*?</a>', progress, re.S)
                 self.assertEqual(len(rows), len(changes))

@@ -145,9 +145,9 @@ def render(lang):
     arms = {arm: ', '.join(f'{trial[f"{arm}-{k}"]["gap"]:.3f}%' for k in (1, 2, 3)) for arm in ('with', 'without')}
     start = trial['original']['gap']
     head = ''.join(f'<th scope="col">{v}</th>' for v in (t('Ahead', '更好'), t('Same', '相同'), t('Behind', '更差'), t('Not compared', '未比较')))
-    return f'''<section id="results" aria-labelledby="results-title">
+    return f'''<section id="library-results" aria-labelledby="library-title">
       <div class="eyebrow">{t('Development version v0.1 · December 2026', '开发版 v0.1 · 2026 年 12 月')}</div>
-      <h2 id="results-title">{t('How good are the plans, compared with other solvers?', '和其他求解器比，方案好不好？')}</h2>
+      <h2 id="library-title">{t('How good are the plans, compared with other solvers?', '和其他求解器比，方案好不好？')}</h2>
       <p>{t('Our result against the <b>best</b> result of all other solvers listed, on whole public test sets. Each solver had one thread and 30 seconds per problem, 60 for MIPLIB. A separate checker recomputed every plan.',
             '在完整的公开题库上，用我们的结果对比所列求解器中<b>最好的</b>那个。每个求解器单线程，每题 30 秒，MIPLIB 为 60 秒。每个方案都由独立的检查器重新核算。')}</p>
       <div class="oa-scroll oa-results" role="region" tabindex="0" aria-label="{t('Results against other solvers', '与其他求解器对比的结果')}"><table>

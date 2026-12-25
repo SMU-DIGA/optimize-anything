@@ -135,7 +135,7 @@ We measure **quality at a fixed deadline** and **time to reach the same quality*
 
 **[Public benchmark review](docs/benchmarks/README.md)** · We cataloged 578 entries and timed 111 models. On 71 previously unused Netlib LPs, v9 proved 23 optima against 9 for v6. Of 234 additional MIPLIB models, seven met the size limits. Neither v8 nor v10 returned a verified solution on those seven. New convex and nonconvex quadratic models exceeded current limits. [See every outcome](docs/benchmarks/results.csv).
 
-**[How many problems can we prove optimal in time?](https://smu-diga.github.io/optimize-anything/evaluation.html#deadlines)** Within one second, v16 proved 81 of 98 linear programs optimal, v19 proved 2 of 64 mixed-integer programs optimal and v21 proved 25 of 40 traveling salesman problems optimal. At ten seconds the counts were 86, 2 and 36 respectively. Every run must meet the cutoff including internal checks. See the [historical v6 and v9 curve](docs/benchmarks/deadlines.svg) and [solve and verification times by round](docs/rsi-history/quality-time.csv).
+**[How many problems can we prove optimal in time?](https://smu-diga.github.io/optimize-anything/progress.html#deadlines)** Within one second, v16 proved 81 of 98 linear programs optimal, v19 proved 2 of 64 mixed-integer programs optimal and v21 proved 25 of 40 traveling salesman problems optimal. At ten seconds the counts were 86, 2 and 36 respectively. Every run must meet the cutoff including internal checks. See the [historical v6 and v9 curve](docs/benchmarks/deadlines.svg) and [solve and verification times by round](docs/rsi-history/quality-time.csv).
 
 The rounds below include generated tests, scored separately from public benchmarks.
 
@@ -156,7 +156,7 @@ The rounds below include generated tests, scored separately from public benchmar
 
 </details>
 
-The [five product milestones](docs/plan.md#five-milestones-for-the-next-rounds) define the acceptance tests. Our [algorithm and proof research](docs/plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) aims to cover [six classic optimization families](https://smu-diga.github.io/optimize-anything/#problems) and outperform leading open-source and commercial solvers under matched conditions. See [progress by round](https://smu-diga.github.io/optimize-anything/rsi-log.html#progress) and [comparisons with HiGHS and COPT](https://smu-diga.github.io/optimize-anything/solvers.html#gap).
+The [five product milestones](docs/plan.md#five-milestones-for-the-next-rounds) define the acceptance tests. Our [algorithm and proof research](docs/plan.md#phase-1--have-rsi-develop-algorithms-and-proofs-together) aims to cover [six classic optimization families](https://smu-diga.github.io/optimize-anything/#problems) and outperform leading open-source and commercial solvers under matched conditions. See [progress by round](https://smu-diga.github.io/optimize-anything/progress.html#progress) and [comparisons with HiGHS and COPT](https://smu-diga.github.io/optimize-anything/progress.html#gap).
 
 ## Documentation and development
 

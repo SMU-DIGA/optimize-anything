@@ -237,7 +237,7 @@ def solver_updates(lang, resource, rounds):
         <h3 id="loop-title">{t('Community pipeline: how a contribution reaches the stable version', '社区共建：贡献怎样进入所有人的稳定版')}</h3>
         <p class="oa-feeds" id="team-research">{t(f'Candidates come from two sources. The team runs the same RSI process on public benchmarks and has reached round {rounds}. Voluntary user contributions are planned.',
             f'开发版候选有两个来源。团队用同一套 RSI 在公开基准上持续研发，已进行到第 {rounds} 轮。用户自愿贡献的入口仍在规划中。')}
-          <a href="#progress">{t('See the research rounds', '查看逐轮实验')} ↓</a></p>
+          <a href="#evolution">{t('See the research rounds', '查看逐轮实验')} ↓</a></p>
         <div class="oa-loop" role="list" aria-labelledby="loop-title">{loop}</div>
         <p class="oa-return">{t(f'Today, <a href="{rsi}">RSI runs from source</a>. Source users <a href="{install}">rebuild or reinstall</a> to upgrade. The solver and the optional RSI tools are planned to ship together, and each works on its own. <a href="#next">Milestones ↓</a>',
             f'目前 <a href="{rsi}">RSI 从源码运行</a>，源码用户通过<a href="{install}">重新构建或安装</a>升级。求解器和可选的 RSI 工具计划配套发布，两者可以单独使用。<a href="#next">查看里程碑 ↓</a>')}</p>

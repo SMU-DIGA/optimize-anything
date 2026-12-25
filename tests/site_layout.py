@@ -108,7 +108,7 @@ def check_home_navigation(page):
 def check_site_navigation(page):
     """Every page lists the same pages, marks itself and reaches its translation."""
     current = page.locator('#sections a[aria-current="page"]')
-    assert page.locator('#sections a').count() == 5 and current.count() == 1
+    assert page.locator('#sections a').count() == 3 and current.count() == 1
     here = page.url.split('#')[0].split('?')[0]
     assert current.evaluate('a => a.href') == here
     alternate = page.locator('.language a:not([aria-current])').evaluate('a => a.href')
@@ -119,12 +119,14 @@ def check_old_bookmarks(page, live):
     """Anchors of the former single page lead to the page that now holds the section."""
     home = page.url.split('#')[0].split('?')[0]
     zh = page.locator('html').get_attribute('lang') != 'en'
-    for anchor, stem in (('scorecard', 'evaluation'), ('deadlines', 'evaluation'), ('progress', 'rsi-log'),
-                         ('gap', 'solvers'), ('miplib-study', 'solvers'), ('next', 'roadmap'), ('roadmap', 'roadmap')):
+    for anchor, stem in (*((name, 'progress') for name in ('evolution', 'scorecard', 'deadlines', 'progress', 'gap', 'miplib-study')),
+                         ('next', 'roadmap'), ('roadmap', 'roadmap')):
         page.goto(home + '#' + anchor)
         suffix = ('.zh.html' if live else '.zh-CN.html') if zh else '.html'
         page.wait_for_url(lambda url: url.split('#')[0].endswith('/' + stem + suffix), timeout=5000)
         assert page.url.endswith('#' + ('next' if anchor == 'roadmap' else anchor)), page.url
+        # Results that are folded away open for a link into them.
+        page.wait_for_function("id => document.getElementById(id).getClientRects().length > 0", arg=page.url.split('#')[1], timeout=5000)
     page.goto(home + '#round-12')
     page.wait_for_url(lambda url: 'rsi' in url.split('/')[-1] and url.endswith('#round-12'), timeout=5000)
     page.goto(home + '#vision')
@@ -203,7 +205,7 @@ def main():
         browser = playwright.chromium.launch()
         for local, deployed in [
             ('project/index.html', 'index.html'), ('project/index.zh-CN.html', 'zh.html'),
-            *((f'project/{stem}{end}', f'{stem}{out}') for stem in ('evaluation', 'rsi-log', 'solvers', 'roadmap')
+            *((f'project/{stem}{end}', f'{stem}{out}') for stem in ('progress', 'roadmap')
               for end, out in (('.html', '.html'), ('.zh-CN.html', '.zh.html'))),
             ('comparison/index.html', 'docs/comparison/index.html'),
             ('comparison/index.zh-CN.html', 'docs/comparison/index.zh-CN.html'),

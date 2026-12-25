@@ -312,7 +312,7 @@ def rounds(lang, homepage, panels, generated, measurements):
     benchmark = '#final-eval' if homepage else ('https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/benchmarks/final/'
                                                 + t('README.md','README.zh-CN.md'))
     return f'''<section id="progress" aria-labelledby="progress-title">
-      <span class="oa-index">{t('04 / RSI progress', '04 / RSI 进展') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
+      <span class="oa-index">{t('Charts', '逐轮图表') if homepage else t('01 / RSI progress', '01 / RSI 进展')}</span>
       <h2 id="progress-title">{t('What changed in each round?', '每轮 RSI 分别改进了什么？')}</h2>
       <p><b>{t('Development experiments', '开发实验')}</b> · {t('Samples help diagnose changes. Final results require every problem in the relevant track.',
           '各轮样本用于诊断改动。最终汇报须覆盖对应赛道的全部题目。')}
@@ -574,7 +574,7 @@ def parts(lang, homepage=False, roadmap=None, preview=''):
         if roadmap is None:
             raise ValueError('The homepage needs its milestones')
         steps, more = roadmap(lang, plan), ''
-        index = t('06 / Plan', '06 / 计划')
+        index = t('Plan', '计划')
         question = t('What comes next?', '接下来做什么？')
     else:
         track = release.miplib('v56-package', 'v57')

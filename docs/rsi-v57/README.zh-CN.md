@@ -1,6 +1,6 @@
 # RSI v57 · 在混合整数规划中识别匹配结构
 
-[English](README.md) · [浏览全部 240 题](https://smu-diga.github.io/optimize-anything/solvers.zh.html#miplib-study) · [逐题变化](summary.json) · [证明范围](lean.md)
+[English](README.md) · [浏览全部 240 题](https://smu-diga.github.io/optimize-anything/progress.zh.html#miplib-study) · [逐题变化](summary.json) · [证明范围](lean.md)
 
 **MIPLIB 2017 Benchmark v2 全量 240 题中，默认 CLI 两次都找到可行解的有 104 题，两次都证明最优的有 14 题。v56 打包复测为 95 和 13 题。与 v57 同轮独立运行的 HiGHS 为 124 和 19 题。**
 

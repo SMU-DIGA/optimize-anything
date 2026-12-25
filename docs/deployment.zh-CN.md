@@ -2,7 +2,7 @@
 
 [English](deployment.md) · **简体中文** · [项目介绍](../README.zh-CN.md) · [部署工作流](../.github/workflows/pages.yml)
 
-静态网站的项目页面和 RSI 报告均有中英文两版。首页介绍愿景、方法和试用方式。评测、RSI 日志、求解器对照和计划各占一页。生产计划交互示例由浏览器根据该模型的精确公式响应工时变化。求解器和证书检查器在用户本机运行。部署网站无需 AI 密钥、Rust 服务器或自定义域名。要让用户直接下载命令行程序，另看[二进制发布流程](releasing.md)。
+静态网站的项目页面和 RSI 报告均有中英文两版。首页介绍愿景、方法和试用方式。“进展”页先讲与其他求解器相比的水平，再讲 RSI 的演化过程，最后是全部评测结果。计划单独一页。原来的 `evaluation.html`、`rsi-log.html` 和 `solvers.html` 会跳转到“进展”页。生产计划交互示例由浏览器根据该模型的精确公式响应工时变化。求解器和证书检查器在用户本机运行。部署网站无需 AI 密钥、Rust 服务器或自定义域名。要让用户直接下载命令行程序，另看[二进制发布流程](releasing.md)。
 
 ## 公开仓库前
 
@@ -22,9 +22,7 @@
 | 页面 | English | 简体中文 |
 | --- | --- | --- |
 | 项目主页 | [默认英文首页](https://smu-diga.github.io/optimize-anything/) | [中文首页](https://smu-diga.github.io/optimize-anything/zh.html) |
-| 评测 | [Evaluation](https://smu-diga.github.io/optimize-anything/evaluation.html) | [记分卡与时限](https://smu-diga.github.io/optimize-anything/evaluation.zh.html) |
-| RSI 日志 | [RSI log](https://smu-diga.github.io/optimize-anything/rsi-log.html) | [逐轮实验](https://smu-diga.github.io/optimize-anything/rsi-log.zh.html) |
-| 求解器对照 | [Solver comparison](https://smu-diga.github.io/optimize-anything/solvers.html) | [HiGHS 与 COPT](https://smu-diga.github.io/optimize-anything/solvers.zh.html) |
+| 进展 | [Progress](https://smu-diga.github.io/optimize-anything/progress.html) | [水平、演化与评测](https://smu-diga.github.io/optimize-anything/progress.zh.html) |
 | 计划 | [Plan](https://smu-diga.github.io/optimize-anything/roadmap.html) | [里程碑](https://smu-diga.github.io/optimize-anything/roadmap.zh.html) |
 | 实验报告 | [英文报告](https://smu-diga.github.io/optimize-anything/docs/rsi.html) | [中文报告](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html) |
 

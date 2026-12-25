@@ -2,7 +2,7 @@
 
 **English** · [简体中文](deployment.zh-CN.md) · [Project overview](../README.md) · [Pages workflow](../.github/workflows/pages.yml)
 
-The static site has English and Chinese editions of the project pages and RSI report. The home page presents the vision, the method and how to try it. Evaluation, the RSI log, the solver comparison and the plan each have their own page. The browser updates the interactive production example using the exact formula for this one model. The solver and certificate checker run on the user's machine. Publishing the site requires no AI key, Rust server or custom domain. For CLI downloads, see the separate [binary release procedure](releasing.en.md).
+The static site has English and Chinese editions of the project pages and RSI report. The home page presents the vision, the method and how to try it. The progress page starts with the comparison with other solvers and the steps of the RSI rounds, and ends with all evaluation results. The plan has its own page. The former addresses `evaluation.html`, `rsi-log.html` and `solvers.html` lead to the progress page. The browser updates the interactive production example using the exact formula for this one model. The solver and certificate checker run on the user's machine. Publishing the site requires no AI key, Rust server or custom domain. For CLI downloads, see the separate [binary release procedure](releasing.en.md).
 
 ## Before making the repository public
 
@@ -22,9 +22,7 @@ The [default project URLs](https://docs.github.com/en/pages/getting-started-with
 | Page | English | 简体中文 |
 | --- | --- | --- |
 | Home | [Default](https://smu-diga.github.io/optimize-anything/) | [中文首页](https://smu-diga.github.io/optimize-anything/zh.html) |
-| Evaluation | [Scorecard and time limits](https://smu-diga.github.io/optimize-anything/evaluation.html) | [评测](https://smu-diga.github.io/optimize-anything/evaluation.zh.html) |
-| RSI log | [Rounds](https://smu-diga.github.io/optimize-anything/rsi-log.html) | [RSI 日志](https://smu-diga.github.io/optimize-anything/rsi-log.zh.html) |
-| Solver comparison | [HiGHS and COPT](https://smu-diga.github.io/optimize-anything/solvers.html) | [求解器对照](https://smu-diga.github.io/optimize-anything/solvers.zh.html) |
+| Progress | [Standing, steps and results](https://smu-diga.github.io/optimize-anything/progress.html) | [进展](https://smu-diga.github.io/optimize-anything/progress.zh.html) |
 | Plan | [Milestones](https://smu-diga.github.io/optimize-anything/roadmap.html) | [计划](https://smu-diga.github.io/optimize-anything/roadmap.zh.html) |
 | Experiment report | [RSI report](https://smu-diga.github.io/optimize-anything/docs/rsi.html) | [中文报告](https://smu-diga.github.io/optimize-anything/docs/rsi.zh.html) |
 

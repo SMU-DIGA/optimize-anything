@@ -639,7 +639,7 @@ def render(lang, plan, data):
     timed = lp_n + mip_n
     require(ran['highs'] == timed and quality['state'] == 'full', 'Review the scorecard introduction')
     return f'''<section id="scorecard" aria-labelledby="scorecard-title">
-      <span class="oa-index">{t('02 / Evaluation', '02 / 评测')}</span>
+      <span class="oa-index">{t('Coverage', '评测覆盖')}</span>
       <h2 id="scorecard-title">{t('How complete is the feedback RSI gets?', 'RSI 得到的反馈有多全面？')}</h2>
       <p><a href="#final-eval">{t('See the full benchmark results', '查看全量基准评测')} →</a>
         {t('This table describes the evidence available during development. A complete cell covers the historical experiment.',
