@@ -73,6 +73,17 @@ def count(track, ours='oa'):
     return out
 
 
+def claimed(track):
+    """The most problems that any one other solver reports as solved to optimality. LKH and OR-Tools claim no optimal tours."""
+    if track == 'tsp':
+        return None
+    claims = defaultdict(int)
+    for row in table('runs.csv'):
+        if row['track'] == track:
+            claims[row['method']] += row['solver_status'].lower() in ('optimal', 'solved', 'status.piqp_solved')
+    return max(claims.values())
+
+
 def routing():
     costs = defaultdict(dict)
     for row in table('routing-unseen-1.csv'):
@@ -114,12 +125,13 @@ def render(lang):
         return en if lang == 'en' else zh
 
     counts = {track: count(track) for track in TRACKS}
-    claimed = sum(r['track'] == 'milp' and r['method'] == 'highs' and r['solver_status'] == 'Optimal' for r in table('runs.csv'))
+    claims = {track: claimed(track) for track in TRACKS}
     rows = ''
     for track, (_, en, zh, peers) in TRACKS.items():
         c = counts[track]
         rows += (f'<tr data-track="{track}"><th scope="row">{t(en, zh)}<small>{peers}</small></th><td>{c["total"]}</td><td class="oa-ahead">{c["ahead"]}</td>'
-                 f'<td>{c["same"]}</td><td>{c["behind"]}</td><td>{c["open"]}</td><td>{c["proved"]}</td></tr>')
+                 f'<td>{c["same"]}</td><td>{c["behind"]}</td><td>{c["open"]}</td><td>{c["proved"]}</td>'
+                 f'<td class="oa-claimed">{"–" if claims[track] is None else claims[track]}</td></tr>')
     names = {'hgs': 'HGS-CVRP', 'pyvrp': 'PyVRP', 'ortools': 'OR-Tools'}
     kinds = {'CVRP': t('Vehicle routing', '车辆路径'), 'VRPTW': t('With time windows', '带时间窗'), 'PDPTW': t('Pickup and delivery', '取送货')}
     verdicts = {'ahead': t('ahead', '领先'), 'behind': t('behind', '落后'), 'open': t('open', '未定')}
@@ -132,8 +144,6 @@ def render(lang):
     top = trial['with-2']
     arms = {arm: ', '.join(f'{trial[f"{arm}-{k}"]["gap"]:.3f}%' for k in (1, 2, 3)) for arm in ('with', 'without')}
     start = trial['original']['gap']
-    proved = t(f'{counts["knapsack"]["proved"]} of {after["total"]} knapsacks and {counts["qplib"]["proved"]} of {counts["qplib"]["total"]} QPLIB problems',
-               f'背包 {after["total"]} 题证明了 {counts["knapsack"]["proved"]} 题，QPLIB {counts["qplib"]["total"]} 题证明了 {counts["qplib"]["proved"]} 题')
     head = ''.join(f'<th scope="col">{v}</th>' for v in (t('Ahead', '更好'), t('Same', '相同'), t('Behind', '更差'), t('Not compared', '未比较')))
     return f'''<section id="results" aria-labelledby="results-title">
       <div class="eyebrow">{t('Development version v0.1 · December 2026', '开发版 v0.1 · 2026 年 12 月')}</div>
@@ -141,10 +151,10 @@ def render(lang):
       <p>{t('Our result against the <b>best</b> result of all other solvers listed, on whole public test sets. Each solver had one thread and 30 seconds per problem, 60 for MIPLIB. A separate checker recomputed every plan.',
             '在完整的公开题库上，用我们的结果对比所列求解器中<b>最好的</b>那个。每个求解器单线程，每题 30 秒，MIPLIB 为 60 秒。每个方案都由独立的检查器重新核算。')}</p>
       <div class="oa-scroll oa-results" role="region" tabindex="0" aria-label="{t('Results against other solvers', '与其他求解器对比的结果')}"><table>
-        <thead><tr><th scope="col">{t('Problems', '问题')}</th><th scope="col">{t('Total', '题数')}</th>{head}<th scope="col">{t('We proved optimal', '我们证明最优')}</th></tr></thead>
+        <thead><tr><th scope="col">{t('Problems', '问题')}</th><th scope="col">{t('Total', '题数')}</th>{head}<th scope="col">{t('We proved optimal', '我们证明最优')}</th><th scope="col">{t('Others report optimal', '对手自报最优')}</th></tr></thead>
         <tbody>{rows}</tbody></table></div>
-      <p class="oa-foot"><b>{t('Good plans, few proofs.', '方案有竞争力，证明还很弱。')}</b> {t(f'We proved optimal {proved}. On MIPLIB we proved {counts["milp"]["proved"]}, while HiGHS reported {claimed} as optimal by its own account. Closing this gap is the next goal. A proof here means that plan and bound agree to one part in a million.',
-          f'{proved}。MIPLIB 上我们证明了 {counts["milp"]["proved"]} 题，HiGHS 自报最优 {claimed} 题。这是下一步的重点。这里的“证明最优”指方案与界的相对误差不超过百万分之一。')}</p>
+      <p class="oa-foot"><b>{t('Good plans, few proofs.', '方案有竞争力，证明还很弱。')}</b> {t(f'Of {after["total"]} knapsacks we proved {counts["knapsack"]["proved"]} optimal, while one other solver reports {claims["knapsack"]}. Only for the TSP and convex QP do we prove most problems. Closing this gap is the next goal. Our count needs a bound that a separate checker recomputed and that agrees with the plan to one part in a million. The last column is the most that any one other solver reports by its own account.',
+          f'背包 {after["total"]} 题，我们证明了 {counts["knapsack"]["proved"]} 题最优，而对手中有一个自报 {claims["knapsack"]} 题。只有旅行商和凸二次规划，我们能证明大部分题。这是下一步的重点。我们的数字要求界由独立检查器重算，并且和方案的相对误差不超过百万分之一。最后一列是其他求解器中自报最多的那个。')}</p>
       <p class="oa-foot">{t('These are development runs, one per problem, on a shared server. Our methods were tuned on these same libraries, so this table does not show how they do on new problems. Commercial solvers such as Gurobi did not take part. “Not compared” means that no other solver returned a plan that passed the check, that nobody found a plan, or that the problem has none. On MIPLIB, finding a plan where HiGHS found none counts as ahead. Parts of our mixed-integer solver follow HiGHS.',
             '这是共享服务器上的开发测试，每题只跑一次。我们的方法就是在这些题库上调的，所以这张表不能说明新题上的表现。Gurobi 等商业求解器没有参加。“未比较”指其他求解器没有给出通过检查的方案，或大家都没有找到方案，或题目本身无解。MIPLIB 上，我们找到方案而 HiGHS 没有找到，计为更好。我们的混合整数求解器有一部分参照了 HiGHS。')}</p>
       <h3>{t('Routing on new problems', '路径规划：在全新的题上测试')}</h3>
