@@ -31,7 +31,8 @@ from .unseen import CHAIN, GENESIS, PERIOD, digest, sign
 OTHERS = ['base:highs', 'base:scip', 'base:cpsat']
 RULE = ('For each problem and other solver: ours is ahead if it proves more instances optimal, with a two-sided exact sign test '
         'below 0.01 over the instances that exactly one of both proves. It is behind if the same holds the other way round. '
-        'Otherwise the result is open. Plans count apart: a lower cost by more than one millionth is better.')
+        'Otherwise the result is open. The eleven comparisons are tested one by one, without a correction. '
+        'Plans count apart: a lower cost by more than one millionth is better.')
 FILES = [f'tools/tracks/{f}.py' for f in ('proof_unseen', 'structured_random', 'unseen', 'routing_duel', 'run', 'check/mip', 'check/tree',
                                           'baselines/__init__', 'baselines/mip')] + ['tree-checker/src/main.rs']
 CHECKER = ROOT/'tree-checker/target/release/tree-checker'
@@ -131,7 +132,7 @@ def main():
     parser.add_argument('--binary', type=Path)
     parser.add_argument('--after', help='Time with zone. The beacon round is the first one after it')
     parser.add_argument('--seed', help='For development, instead of a registration')
-    parser.add_argument('--count', type=int, default=30)
+    parser.add_argument('--count', type=int, default=48)
     parser.add_argument('--limit', type=int, default=30)
     parser.add_argument('--tracks', nargs='+', default=list(MAKE), choices=list(MAKE))
     parser.add_argument('--output', type=Path)
