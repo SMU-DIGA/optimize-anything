@@ -510,9 +510,11 @@ class PublicDocs(unittest.TestCase):
         rows = re.findall(r'<tr data-track=.*?</tr>', table)
         self.assertEqual(len(rows), 8)
         for row in rows:
-            total, *outcomes, proved = map(int, re.findall(r'<td[^>]*>(\d+)</td>', row))
-            self.assertEqual(total, sum(outcomes))
-            self.assertLessEqual(proved, total)
+            total, *outcomes, proved, claimed = re.findall(r'<td[^>]*>(\d+|–)</td>', row)
+            self.assertEqual(int(total), sum(map(int, outcomes)))
+            self.assertLessEqual(int(proved), int(total))
+            # LKH and OR-Tools claim no optimal tours.
+            self.assertEqual(claimed == '–', 'data-track="tsp"' in row)
         self.assertIn('docs/benchmarks/tracks/runs.csv', Page(home).links)
         # The scorecard on the page and its published data come from the same archived results.
         card = json.loads((ROOT / 'docs/scorecard/scorecard.json').read_text())
