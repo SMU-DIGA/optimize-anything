@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..3eed0a0e01a64929df041fab8d57c707638e5e2c 100644
+index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..d2fcb7a10db5dbd96ce9c84d3cfed3852e99d455 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -635,6 +635,7 @@ dependencies = [
@@ -18,7 +18,7 @@ index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..3eed0a0e01a64929df041fab8d57c707
  ]
  
  [[package]]
-@@ -809,6 +811,13 @@ dependencies = [
+@@ -809,6 +811,14 @@ dependencies = [
   "windows-sys 0.52.0",
  ]
  
@@ -26,13 +26,14 @@ index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..3eed0a0e01a64929df041fab8d57c707
 +name = "route-checker"
 +version = "0.1.0"
 +dependencies = [
++ "num-rational",
 + "serde_json",
 +]
 +
  [[package]]
  name = "rustc-hash"
  version = "2.1.3"
-@@ -1022,6 +1031,13 @@ dependencies = [
+@@ -1022,6 +1032,13 @@ dependencies = [
   "solver-core",
  ]
  
@@ -77,10 +78,14 @@ index 3b3f48cc137d5046420289b2e08555276f83434a..9014ac04f4e9e18d4d05befed156905e
 +[profile.release.package.route-checker]
 +overflow-checks = true
 diff --git a/crates/optimize-cli/src/lib.rs b/crates/optimize-cli/src/lib.rs
-index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..eebe35f94bf5b5df42107492e6bcdd5f4f24f779 100644
+index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..a4e57e5017f1b9cd8ad75baf8749dca2f8893abd 100644
 --- a/crates/optimize-cli/src/lib.rs
 +++ b/crates/optimize-cli/src/lib.rs
-@@ -4,6 +4,7 @@ mod metrics;
+@@ -1,9 +1,11 @@
+ mod dashboard;
+ mod interrupt;
+ mod metrics;
++mod models;
  mod mps;
  mod presentation;
  mod resources;
@@ -88,26 +93,49 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..eebe35f94bf5b5df42107492e6bcdd5f
  mod session;
  mod terminal;
  mod visual;
-@@ -31,7 +32,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
+@@ -30,16 +32,21 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
+   optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
    optimize-anything --load PATH              恢复会话或导入模型
    optimize-anything solve MODEL.json [--json] [--output CERT.json]
-   optimize-anything solve MODEL.mps [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
+-  optimize-anything solve MODEL.mps [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
 -  optimize-anything verify CERT.json --model MODEL.mps [--json]
++  optimize-anything solve MODEL.mps [--time-limit SECONDS] [--json]
++  optimize-anything solve MODEL.mps --prove [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
 +  optimize-anything solve ROUTES.vrp|TOUR.tsp [--time-limit SECONDS] [--json] [--output CERT.json]
 +  optimize-anything verify CERT.json --model MODEL.mps|ROUTES.vrp|TOUR.tsp [--json]
    optimize-anything verify CERT.json [--json]
    optimize-anything --no-color               禁用颜色
    optimize-anything --inline                 使用滚动对话模式
-@@ -40,6 +42,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
- 符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
+ 
+ 若已安装短命令，oa 与 optimize-anything 等效。
+-符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
++MPS 默认只求解，较久没有改进时提前返回，方案会精确核验。加 --prove 才尝试逐题证明，需要 Python 和 HiGHS。
++--output 及以下各选项也会启用 --prove。符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
  MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
- MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
+-MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
++MPS 求解默认限时 10 秒。--time-limit 可设为 1 到 3600 秒，使用 --prove 时为 10 到 600 秒，各搜索阶段的用时等比放大。
 +路线文件采用 CVRPLIB、VRPLIB（含时间窗、取送货）和 TSPLIB 格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
 +JSON 路线模型默认最多搜索 10 秒，也可用 --time-limit 调整。证明最优后会提前结束。
  
  不知道怎么描述时输入 /guide，或直接说一句你拿不准的事。/help 查看命令。
  交互终端按 F8 或输入 /voice 录音，停止后由 Codex 转写，核对文字后再提交。
-@@ -413,8 +417,8 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -381,6 +388,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+     let mut json = false;
+     let mut output: Option<PathBuf> = None;
+     let mut original = None;
++    let mut prove = false;
+     let mut hybrid = false;
+     let mut tree = None;
+     let mut adaptive = false;
+@@ -399,6 +407,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+                         .ok_or("--model 需要原始 MPS 路径。")?,
+                 ));
+             }
++            "--prove" if operation == "solve" && !prove => prove = true,
+             "--hybrid" if !hybrid => hybrid = true,
+             "--adaptive" if tree.is_none() => {
+                 tree = Some(true);
+@@ -413,8 +422,8 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
                  limit = Some(
                      args.get(index)
                          .and_then(|s| s.parse::<u32>().ok())
@@ -118,7 +146,7 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..eebe35f94bf5b5df42107492e6bcdd5f
                  );
              }
              "--output" if operation == "solve" && output.is_none() => {
-@@ -433,13 +437,25 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -433,13 +442,28 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
          if hybrid || trace || joint || tree.is_some() {
              return Err("复验时不接受搜索选项。".into());
          }
@@ -128,7 +156,7 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..eebe35f94bf5b5df42107492e6bcdd5f
          return mps::run(model, Some(path), None, json, mps::Options::default());
      }
 +    if operation == "solve" && routes::is_file(path) {
-+        if hybrid || trace || joint || tree.is_some() {
++        if prove || hybrid || trace || joint || tree.is_some() {
 +            return Err("路线文件只接受 --time-limit、--json 和 --output。".into());
 +        }
 +        return routes::solve(path, output.as_deref(), json, limit, terminal);
@@ -138,25 +166,28 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..eebe35f94bf5b5df42107492e6bcdd5f
              .extension()
              .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
      {
++        if !(prove || hybrid || trace || joint || tree.is_some() || output.is_some()) {
++            return models::solve(path, json, limit, terminal);
++        }
 +        if limit.is_some_and(|s| !(10..=600).contains(&s)) {
-+            return Err("MPS 求解的 --time-limit 需要 10 到 600 之间的整数秒数。".into());
++            return Err("使用 --prove 时，MPS 求解的 --time-limit 需要 10 到 600 之间的整数秒数。".into());
 +        }
          return mps::run(
              path,
              None,
-@@ -455,9 +471,9 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -455,9 +479,9 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
              },
          );
      }
 -    if hybrid || trace || joint || tree.is_some() || limit.is_some() {
-+    if hybrid || trace || joint || tree.is_some() {
++    if prove || hybrid || trace || joint || tree.is_some() {
          return Err(
 -            "--hybrid、--joint、--adaptive、--tree、--no-tree、--time-limit 和 --rsi-trace 仅适用于 MPS 求解。"
-+            "--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
++            "--prove、--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
                  .into(),
          );
      }
-@@ -482,8 +498,15 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
+@@ -482,8 +506,15 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
              }
          }
          prototype_api::optimization::validate_problem(&model)?;
@@ -348,7 +379,7 @@ index c41d11b16ed13d8d34b458d1d42248a2ed890379..8c9bb5c90af4b25d14ffecf8d76b7fbf
 +    }
 +}
 diff --git a/crates/prototype-api/Cargo.toml b/crates/prototype-api/Cargo.toml
-index 2a327614b3a11542fa2d58ff339502ad1459d259..9fde04bb7cf152161565a94e7e3cbff8c4145ffe 100644
+index 2a327614b3a11542fa2d58ff339502ad1459d259..e6efce1512f5b972b7da66ef46870e778e442d0e 100644
 --- a/crates/prototype-api/Cargo.toml
 +++ b/crates/prototype-api/Cargo.toml
 @@ -9,5 +9,7 @@ solver-checker = { path = "../solver-checker" }
@@ -356,11 +387,11 @@ index 2a327614b3a11542fa2d58ff339502ad1459d259..9fde04bb7cf152161565a94e7e3cbff8
  solver-quadratic = { path = "../solver-quadratic" }
  solver-global = { path = "../solver-global" }
 +route-checker = { path = "../route-checker" }
-+solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp", "vrp", "pdptw"] }
++solver-tracks = { path = "../../solver-tracks", default-features = false, features = ["tsp", "cvrp", "vrp", "pdptw", "mip"] }
  serde = { version = "1", features = ["derive"] }
  serde_json = "1"
 diff --git a/crates/prototype-api/src/optimization.rs b/crates/prototype-api/src/optimization.rs
-index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..6ee02e824777b04a66ab930a649608958e0e8345 100644
+index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..5a3033550e391757c425c5ab068568094a5a4e3e 100644
 --- a/crates/prototype-api/src/optimization.rs
 +++ b/crates/prototype-api/src/optimization.rs
 @@ -6,6 +6,7 @@ mod exclusion;
@@ -375,7 +406,7 @@ index 1f079af66f1cb7eba37558c5906cfce65e45d9c1..6ee02e824777b04a66ab930a64960895
  use solver_global::{PolynomialConstraint, PolynomialProblem, Term};
  use solver_quadratic::QpProblem;
  use std::sync::atomic::{AtomicBool, Ordering};
-+pub use proof::{route_family, FileCheck, FileProof, RouteProof};
++pub use proof::{plan_model, route_family, FileCheck, FileProof, Plan, RouteProof};
  pub use tour::TourCertificate;
  pub use vehicle::{VehicleCertificate, VehicleRouting};
  

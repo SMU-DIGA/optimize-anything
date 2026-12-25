@@ -1,6 +1,7 @@
 mod dashboard;
 mod interrupt;
 mod metrics;
+mod models;
 mod mps;
 mod presentation;
 mod resources;
@@ -31,7 +32,8 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --demo [production|quadratic|nonconvex|knapsack|assignment|tsp|tour|cvrp]
   optimize-anything --load PATH              恢复会话或导入模型
   optimize-anything solve MODEL.json [--json] [--output CERT.json]
-  optimize-anything solve MODEL.mps [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
+  optimize-anything solve MODEL.mps [--time-limit SECONDS] [--json]
+  optimize-anything solve MODEL.mps --prove [--time-limit SECONDS] [--adaptive|--tree|--no-tree] [--joint] [--hybrid] [--json] [--output CERT.json]
   optimize-anything solve ROUTES.vrp|TOUR.tsp [--time-limit SECONDS] [--json] [--output CERT.json]
   optimize-anything verify CERT.json --model MODEL.mps|ROUTES.vrp|TOUR.tsp [--json]
   optimize-anything verify CERT.json [--json]
@@ -39,9 +41,10 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --inline                 使用滚动对话模式
 
 若已安装短命令，oa 与 optimize-anything 等效。
-符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
+MPS 默认只求解，较久没有改进时提前返回，方案会精确核验。加 --prove 才尝试逐题证明，需要 Python 和 HiGHS。
+--output 及以下各选项也会启用 --prove。符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
 MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
-MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。
+MPS 求解默认限时 10 秒。--time-limit 可设为 1 到 3600 秒，使用 --prove 时为 10 到 600 秒，各搜索阶段的用时等比放大。
 路线文件采用 CVRPLIB、VRPLIB（含时间窗、取送货）和 TSPLIB 格式，--time-limit 可设为 1 到 3600 秒，默认 30 秒。
 JSON 路线模型默认最多搜索 10 秒，也可用 --time-limit 调整。证明最优后会提前结束。
 
@@ -385,6 +388,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
     let mut json = false;
     let mut output: Option<PathBuf> = None;
     let mut original = None;
+    let mut prove = false;
     let mut hybrid = false;
     let mut tree = None;
     let mut adaptive = false;
@@ -403,6 +407,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
                         .ok_or("--model 需要原始 MPS 路径。")?,
                 ));
             }
+            "--prove" if operation == "solve" && !prove => prove = true,
             "--hybrid" if !hybrid => hybrid = true,
             "--adaptive" if tree.is_none() => {
                 tree = Some(true);
@@ -443,7 +448,7 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
         return mps::run(model, Some(path), None, json, mps::Options::default());
     }
     if operation == "solve" && routes::is_file(path) {
-        if hybrid || trace || joint || tree.is_some() {
+        if prove || hybrid || trace || joint || tree.is_some() {
             return Err("路线文件只接受 --time-limit、--json 和 --output。".into());
         }
         return routes::solve(path, output.as_deref(), json, limit, terminal);
@@ -453,8 +458,11 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             .extension()
             .is_some_and(|v| v.eq_ignore_ascii_case("mps"))
     {
+        if !(prove || hybrid || trace || joint || tree.is_some() || output.is_some()) {
+            return models::solve(path, json, limit, terminal);
+        }
         if limit.is_some_and(|s| !(10..=600).contains(&s)) {
-            return Err("MPS 求解的 --time-limit 需要 10 到 600 之间的整数秒数。".into());
+            return Err("使用 --prove 时，MPS 求解的 --time-limit 需要 10 到 600 之间的整数秒数。".into());
         }
         return mps::run(
             path,
@@ -471,9 +479,9 @@ fn batch(args: &[String], terminal: &Terminal) -> Result<(), String> {
             },
         );
     }
-    if hybrid || trace || joint || tree.is_some() {
+    if prove || hybrid || trace || joint || tree.is_some() {
         return Err(
-            "--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
+            "--prove、--hybrid、--joint、--adaptive、--tree、--no-tree 和 --rsi-trace 仅适用于 MPS 求解。"
                 .into(),
         );
     }

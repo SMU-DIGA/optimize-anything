@@ -3,6 +3,7 @@
 They were written separately from the same rules. Both see proposals of the solver and many damaged copies.
 """
 import copy
+from fractions import Fraction
 import json
 import os
 from pathlib import Path
@@ -12,7 +13,7 @@ import tempfile
 import unittest
 
 from tools.tracks import routing_random
-from tools.tracks.check import cvrp, pdptw, tsp, vrp
+from tools.tracks.check import cvrp, mip, pdptw, tsp, vrp
 from tools.tracks.cvrp_random import generate
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,6 +113,68 @@ class Agreement(unittest.TestCase):
                 rows = ''.join(f'{i} {rng.randint(0, 999)} {rng.randint(0, 999)}\n' for i in range(1, n + 1))
                 raw = f'TYPE : TSP\nDIMENSION : {n}\nEDGE_WEIGHT_TYPE : EUC_2D\nNODE_COORD_SECTION\n{rows}EOF\n'.encode()
                 self.compare('tsp', tsp, raw, 1, 100, seed)
+
+
+def program(rng):
+    """A small integer program that uses every section, with rows of every kind."""
+    n, m = rng.randint(2, 7), rng.randint(1, 6)
+    number = lambda: rng.choice((str(rng.randint(-9, 9) or 1), f'{rng.uniform(-9, 9):.3f}', f'{rng.randint(1, 99)}E-1', f'{rng.randint(1, 9)}.5D0'))  # noqa: E731
+    kinds = [rng.choice('LGLGLGE') for _ in range(m)]
+    # Most rows leave room around zero.
+    sides = [rng.choice(('', number(), {'L': '40.5', 'G': '-3E1', 'E': '0'}[k], {'L': '9', 'G': '-9', 'E': ''}[k])) for k in kinds]
+    whole = sorted(rng.sample(range(n), rng.randint(0, n)))
+    lines = ['* a comment', 'NAME  T', 'ROWS', ' N  C', ' N  UNUSED', *(f' {kind}  R{i}' for i, kind in enumerate(kinds)), 'COLUMNS']
+    for j in range(n):
+        if j in whole:
+            lines.append(f"    M{j}  'MARKER'  'INTORG'")
+        entries = [('C', number()), ('UNUSED', '1')] + [(f'R{i}', number()) for i in range(m) if rng.random() < .7]
+        for k in range(0, len(entries), 2):
+            lines.append(f'    X{j}  ' + '  '.join(f'{a}  {b}' for a, b in entries[k:k + 2]))
+        if j in whole:
+            lines.append(f"    M{j}  'MARKER'  'INTEND'")
+    lines += ['RHS', '    B  C  ' + number(), *(f'    B  R{i}  {side}' for i, side in enumerate(sides) if side)]
+    lines += ['RANGES', *(f'    G  R{i}  {number()}' for i in range(m) if rng.random() < .3), 'BOUNDS']
+    for j in range(n):
+        kind = rng.choice(('', 'UP', 'UP', 'UI', 'UI', 'BV', 'BV', 'FR', 'MI', 'LO', 'FX', 'PL'))
+        value = {'UP': rng.randint(0, 9), 'UI': rng.randint(0, 9), 'LO': -rng.randint(0, 9), 'FX': rng.randint(-2, 2)}.get(kind, '')
+        if kind:
+            lines.append(f' {kind}  W  X{j}  {value}'.rstrip())
+    return '\n'.join([*lines, 'ENDATA', '']).encode(), n, m
+
+
+@unittest.skipUnless(CHECKER.exists(), 'needs route_check')
+class Programs(unittest.TestCase):
+    def test_plans_and_prices_of_integer_programs(self):
+        """Random proposals for random models: both refuse, or both find the same numbers."""
+        rng = random.Random(11)
+        accepted = bounded = 0
+        for _ in range(400):
+            raw, n, m = program(rng)
+            rows = []
+            for _ in range(60):
+                x = [rng.choice((0, 0, 0, 0, 1, 1, 2, -1, .5, '1/3', 1e-7)) for _ in range(n)]
+                y = [rng.choice((0, 0, 0, 1, -1, .25, round(rng.uniform(-3, 3), 4))) for _ in range(m)]
+                rows.append(dict(solution=x, evidence=rng.choice((dict(row_prices=y), {}))))
+            with tempfile.TemporaryDirectory() as tmp:
+                source, proposals = Path(tmp)/'input', Path(tmp)/'proposals'
+                source.write_bytes(raw)
+                proposals.write_text(''.join(json.dumps(r) + '\n' for r in rows))
+                out = subprocess.run([CHECKER, 'mip', source, proposals], check=True, capture_output=True, text=True).stdout
+            for row, line in zip(rows, out.splitlines(), strict=True):
+                mine = json.loads(line)
+                try:
+                    want = mip.check(raw, row)
+                except ValueError as error:
+                    self.assertIn('error', mine, (raw.decode(), row, str(error)))
+                    continue
+                self.assertNotIn('error', mine, (raw.decode(), row))
+                self.assertEqual(Fraction(mine['objective']), want['objective'])
+                self.assertAlmostEqual(float(Fraction(mine['violation'])), want['violation'])
+                self.assertEqual(mine['bound'] and Fraction(mine['bound']), want['bound'])
+                accepted += 1
+                bounded += want['bound'] is not None
+        self.assertGreater(accepted, 500)
+        self.assertGreater(bounded, 100)
 
 
 if __name__ == '__main__':

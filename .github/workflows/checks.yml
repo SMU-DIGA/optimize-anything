@@ -41,6 +41,7 @@ jobs:
           python3 -S tests/cli/rsi_products.py
           python3 -S tests/cli/rsi_routes.py
           python3 -S tests/cli/advance_mps.py
+          python3 -S tests/cli/models.py
           python3 -S tests/cli/reader56.py
           python3 -S tests/cli/exact56.py
           python3 -S tests/cli/cover56.py

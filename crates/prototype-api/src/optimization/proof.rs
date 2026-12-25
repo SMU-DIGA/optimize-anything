@@ -3,7 +3,8 @@
 use super::{vehicle, Evidence, VehicleRouting};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use solver_tracks::{cvrp, pdptw, tsp, util::Clock, vrp, Context, Solver};
+use route_checker::program;
+use solver_tracks::{cvrp, mip, pdptw, tsp, util::Clock, vrp, Context, Outcome, Solver};
 use std::fmt::Write;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -38,18 +39,32 @@ fn run(
     cancel: &AtomicBool,
     seconds: f64,
 ) -> Result<(Value, Value, bool), String> {
+    let outcome = launch(solver, text.as_bytes(), cancel, seconds, true)?;
+    let proved = outcome.objective.is_some() && outcome.objective == outcome.bound;
+    Ok((outcome.solution, outcome.evidence, proved))
+}
+
+/// Without `prove` the search only looks for a solution, and may end before the time is over.
+fn launch(
+    solver: Solver,
+    data: &[u8],
+    cancel: &AtomicBool,
+    seconds: f64,
+    prove: bool,
+) -> Result<Outcome, String> {
     // The clock of a search is copied freely, so its flag has to outlive it. One byte per run.
     let stop: &'static AtomicBool = Box::leak(Box::new(AtomicBool::new(false)));
+    let clock = Clock::new(seconds).until(stop);
     let context = Context {
-        clock: Clock::new(seconds).until(stop),
+        clock: if prove { clock } else { clock.until_quiet() },
         seed: 1,
         method: None,
-        bound: true,
+        bound: prove,
     };
     let outcome = std::thread::scope(|scope| {
         let worker = std::thread::Builder::new()
             .stack_size(64 << 20)
-            .spawn_scoped(scope, || solver(text.as_bytes(), &context))
+            .spawn_scoped(scope, || solver(data, &context))
             .map_err(|e| e.to_string())?;
         while !worker.is_finished() {
             if cancel.load(Ordering::Relaxed) {
@@ -57,13 +72,64 @@ fn run(
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        worker.join().map_err(|_| "路线搜索异常退出".to_string())?
+        worker.join().map_err(|_| "搜索异常退出".to_string())?
     })?;
     if cancel.load(Ordering::Relaxed) {
         return Err("求解已取消".into());
     }
-    let proved = outcome.objective.is_some() && outcome.objective == outcome.bound;
-    Ok((outcome.solution, outcome.evidence, proved))
+    Ok(outcome)
+}
+
+/// A plan for an MPS model that `route-checker` accepted, with all numbers as exact texts.
+#[derive(Clone, Debug, Serialize)]
+pub struct Plan {
+    pub claim: &'static str,
+    pub columns: Vec<String>,
+    pub solution: Vec<String>,
+    pub objective: String,
+    /// The most by which a row is missed, `0` for an exactly feasible plan.
+    pub violation: String,
+    /// No plan costs less. It comes with the search and needs no proof of its own.
+    pub global_bound: Option<String>,
+    pub absolute_gap: Option<String>,
+    pub relative_gap: Option<f64>,
+    /// The method, and what its theorem promises for every model of this kind.
+    pub method: String,
+    pub guarantee: Value,
+}
+
+/// Looks for a good plan for up to `seconds` without a proof for this model. `None` if none was found.
+pub fn plan_model(raw: &[u8], cancel: &AtomicBool, seconds: f64) -> Result<Option<Plan>, String> {
+    let model = program::Program::read(raw)?;
+    let outcome = launch(mip::run, raw, cancel, seconds, false)?;
+    if !outcome.solution.is_array() {
+        return Ok(None);
+    }
+    let prices = outcome.evidence.get("row_prices");
+    let checked = model.check(&outcome.solution, prices)?;
+    let exact = program::text(&checked.violation) == "0";
+    let gap = checked.bound.as_ref().map(|b| &checked.objective - b);
+    let float = |v| program::float(v);
+    let solution = outcome.solution.as_array().into_iter().flatten();
+    Ok(Some(Plan {
+        claim: match &gap {
+            _ if !exact => "feasible_within_tolerance",
+            Some(g) if program::text(g) == "0" => "exact_optimal",
+            Some(_) => "certified_global_gap",
+            None => "exact_feasible",
+        },
+        relative_gap: gap.as_ref().map(|g| float(g) / float(&checked.objective).abs().max(1e-9)),
+        absolute_gap: gap.as_ref().map(program::text),
+        global_bound: checked.bound.as_ref().map(program::text),
+        objective: program::text(&checked.objective),
+        violation: program::text(&checked.violation),
+        columns: model.columns,
+        solution: solution
+            .map(|v| v.as_str().map_or_else(|| v.to_string(), str::to_string))
+            .collect(),
+        guarantee: outcome.stats["guarantee"].clone(),
+        method: outcome.method,
+    }))
 }
 
 fn search(

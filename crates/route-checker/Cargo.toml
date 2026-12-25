@@ -3,7 +3,8 @@ name = "route-checker"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Checks tours, routes and lower bounds from the original input, without any solver code"
+description = "Checks tours, routes, plans of integer programs and lower bounds from the original input, without any solver code"
 
 [dependencies]
+num-rational = "0.4.2"
 serde_json.workspace = true

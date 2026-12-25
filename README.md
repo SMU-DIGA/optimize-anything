@@ -42,7 +42,7 @@ We plan to ship RSI alongside the solver. Volunteers could connect a GPT or RM i
 
 **[RSI v39 · Integer search against HiGHS](docs/rsi-v39/README.md)** · The default CLI adds binary flips and LP-guided neighborhoods. On new models the number within 1% in every run rose from 1/38 to 5/38. HiGHS reached 7/38. One reference conflict limits the comparison to diagnostics.
 
-**[RSI v24–v38 · Sparse MPS](docs/rsi-v38/README.md)** · The Release build supports `oa solve model.mps` with Python, NumPy and HiGHS. By default HiGHS solves continuous LPs. Use `--hybrid` to also request integer candidates. Native JSON solving needs none of these dependencies. [Setup and example](docs/rsi-v31/README.md).
+**[RSI v24–v38 · Sparse MPS](docs/rsi-v38/README.md)** · `oa solve model.mps` looks for a good plan with the built-in search, checks it exactly against the file and needs no other software. It does not prove that the plan is optimal. Add `--prove` or `--output proof.json` to try for a proof of this one model, which needs Python, NumPy and HiGHS. There HiGHS solves continuous LPs by default. Use `--hybrid` to also request integer candidates. Native JSON solving needs none of these dependencies. [Setup and example](docs/rsi-v31/README.md).
 
 ## Solve a first model
 

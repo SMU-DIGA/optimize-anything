@@ -13,6 +13,7 @@ pub mod cvrp;
 mod input;
 mod listing;
 pub mod pdptw;
+pub mod program;
 mod set;
 mod timed;
 pub mod tsp;
