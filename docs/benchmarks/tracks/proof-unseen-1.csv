@@ -1,0 +1,721 @@
+track,input,method,limit,status,objective,bound,seconds,solver_status
+assignment,assignment-000-a-10-100,oa,30,ok,1326,1326,0.01,
+assignment,assignment-000-a-10-100,highs,30,ok,1326,,0.19,Optimal
+assignment,assignment-000-a-10-100,scip,30,ok,1326,,0.25,optimal
+assignment,assignment-000-a-10-100,cpsat,30,ok,1326,,0.97,OPTIMAL
+assignment,assignment-001-b-10-100,oa,30,ok,1414,1414,3.45,
+assignment,assignment-001-b-10-100,highs,30,ok,1414,,1.97,Optimal
+assignment,assignment-001-b-10-100,scip,30,ok,1414,,2.37,optimal
+assignment,assignment-001-b-10-100,cpsat,30,ok,1414,,3.3,OPTIMAL
+assignment,assignment-002-b-20-100,oa,30,ok,1155,1155,3.01,
+assignment,assignment-002-b-20-100,highs,30,ok,1155,,0.33,Optimal
+assignment,assignment-002-b-20-100,scip,30,ok,1155,,0.27,optimal
+assignment,assignment-002-b-20-100,cpsat,30,ok,1155,,1.44,OPTIMAL
+assignment,assignment-003-c-10-100,oa,30,ok,1528,1528,4.07,
+assignment,assignment-003-c-10-100,highs,30,ok,1528,,9.44,Optimal
+assignment,assignment-003-c-10-100,scip,30,ok,1528,,4.61,optimal
+assignment,assignment-003-c-10-100,cpsat,30,ok,1528,,25.16,OPTIMAL
+assignment,assignment-004-c-20-100,oa,30,ok,1227,1227,3.37,
+assignment,assignment-004-c-20-100,highs,30,ok,1227,,6.1,Optimal
+assignment,assignment-004-c-20-100,scip,30,ok,1227,,4.5,optimal
+assignment,assignment-004-c-20-100,cpsat,30,ok,1228,,28.91,FEASIBLE
+assignment,assignment-005-c-20-200,oa,30,ok,2434,2433,30.0,
+assignment,assignment-005-c-20-200,highs,30,ok,2436,,29.96,Time limit reached
+assignment,assignment-005-c-20-200,scip,30,ok,2436,,30.04,timelimit
+assignment,assignment-005-c-20-200,cpsat,30,ok,2441,,30.02,FEASIBLE
+assignment,assignment-006-d-5-100,oa,30,ok,6402,6393,29.99,
+assignment,assignment-006-d-5-100,highs,30,ok,6403,,29.95,Time limit reached
+assignment,assignment-006-d-5-100,scip,30,ok,6409,,29.98,timelimit
+assignment,assignment-006-d-5-100,cpsat,30,ok,6407,,28.39,FEASIBLE
+assignment,assignment-007-d-10-100,oa,30,ok,6227,6205,30.0,
+assignment,assignment-007-d-10-100,highs,30,ok,6225,,29.96,Time limit reached
+assignment,assignment-007-d-10-100,scip,30,ok,6242,,29.99,timelimit
+assignment,assignment-007-d-10-100,cpsat,30,ok,6269,,29.02,FEASIBLE
+assignment,assignment-008-a-10-100,oa,30,ok,1293,1293,0.01,
+assignment,assignment-008-a-10-100,highs,30,ok,1293,,0.14,Optimal
+assignment,assignment-008-a-10-100,scip,30,ok,1293,,0.22,optimal
+assignment,assignment-008-a-10-100,cpsat,30,ok,1293,,0.83,OPTIMAL
+assignment,assignment-009-b-10-100,oa,30,ok,1439,1439,3.56,
+assignment,assignment-009-b-10-100,highs,30,ok,1439,,2.63,Optimal
+assignment,assignment-009-b-10-100,scip,30,ok,1439,,1.78,optimal
+assignment,assignment-009-b-10-100,cpsat,30,ok,1439,,3.12,OPTIMAL
+assignment,assignment-010-b-20-100,oa,30,ok,1240,1240,3.07,
+assignment,assignment-010-b-20-100,highs,30,ok,1240,,1.48,Optimal
+assignment,assignment-010-b-20-100,scip,30,ok,1240,,1.2,optimal
+assignment,assignment-010-b-20-100,cpsat,30,ok,1240,,3.63,OPTIMAL
+assignment,assignment-011-c-10-100,oa,30,ok,1413,1413,3.53,
+assignment,assignment-011-c-10-100,highs,30,ok,1413,,5.18,Optimal
+assignment,assignment-011-c-10-100,scip,30,ok,1413,,3.99,optimal
+assignment,assignment-011-c-10-100,cpsat,30,ok,1413,,22.36,OPTIMAL
+assignment,assignment-012-c-20-100,oa,30,ok,1234,1234,3.06,
+assignment,assignment-012-c-20-100,highs,30,ok,1234,,2.19,Optimal
+assignment,assignment-012-c-20-100,scip,30,ok,1234,,0.52,optimal
+assignment,assignment-012-c-20-100,cpsat,30,ok,1234,,2.59,OPTIMAL
+assignment,assignment-013-c-20-200,oa,30,ok,2375,2375,3.35,
+assignment,assignment-013-c-20-200,highs,30,ok,2375,,7.78,Optimal
+assignment,assignment-013-c-20-200,scip,30,ok,2375,,2.54,optimal
+assignment,assignment-013-c-20-200,cpsat,30,ok,2382,,27.89,FEASIBLE
+assignment,assignment-014-d-5-100,oa,30,ok,6427,6417,29.98,
+assignment,assignment-014-d-5-100,highs,30,ok,6425,,29.96,Time limit reached
+assignment,assignment-014-d-5-100,scip,30,ok,6435,,29.97,timelimit
+assignment,assignment-014-d-5-100,cpsat,30,ok,6432,,29.81,FEASIBLE
+assignment,assignment-015-d-10-100,oa,30,ok,6250,6230,30.0,
+assignment,assignment-015-d-10-100,highs,30,ok,6266,,29.96,Time limit reached
+assignment,assignment-015-d-10-100,scip,30,ok,6283,,29.99,timelimit
+assignment,assignment-015-d-10-100,cpsat,30,ok,6283,,29.4,FEASIBLE
+assignment,assignment-016-a-10-100,oa,30,ok,1319,1319,0.02,
+assignment,assignment-016-a-10-100,highs,30,ok,1319,,0.18,Optimal
+assignment,assignment-016-a-10-100,scip,30,ok,1319,,0.2,optimal
+assignment,assignment-016-a-10-100,cpsat,30,ok,1319,,0.9,OPTIMAL
+assignment,assignment-017-b-10-100,oa,30,ok,1448,1448,3.13,
+assignment,assignment-017-b-10-100,highs,30,ok,1448,,2.54,Optimal
+assignment,assignment-017-b-10-100,scip,30,ok,1448,,1.98,optimal
+assignment,assignment-017-b-10-100,cpsat,30,ok,1448,,2.96,OPTIMAL
+assignment,assignment-018-b-20-100,oa,30,ok,1174,1174,3.04,
+assignment,assignment-018-b-20-100,highs,30,ok,1174,,1.05,Optimal
+assignment,assignment-018-b-20-100,scip,30,ok,1174,,0.54,optimal
+assignment,assignment-018-b-20-100,cpsat,30,ok,1174,,2.45,OPTIMAL
+assignment,assignment-019-c-10-100,oa,30,ok,1459,1459,3.4,
+assignment,assignment-019-c-10-100,highs,30,ok,1459,,6.61,Optimal
+assignment,assignment-019-c-10-100,scip,30,ok,1459,,4.23,optimal
+assignment,assignment-019-c-10-100,cpsat,30,ok,1459,,23.74,OPTIMAL
+assignment,assignment-020-c-20-100,oa,30,ok,1200,1200,3.73,
+assignment,assignment-020-c-20-100,highs,30,ok,1200,,9.99,Optimal
+assignment,assignment-020-c-20-100,scip,30,ok,1200,,4.29,optimal
+assignment,assignment-020-c-20-100,cpsat,30,ok,1205,,28.77,FEASIBLE
+assignment,assignment-021-c-20-200,oa,30,ok,2362,2362,5.81,
+assignment,assignment-021-c-20-200,highs,30,ok,2362,,29.74,Optimal
+assignment,assignment-021-c-20-200,scip,30,ok,2362,,3.84,optimal
+assignment,assignment-021-c-20-200,cpsat,30,ok,2383,,27.89,FEASIBLE
+assignment,assignment-022-d-5-100,oa,30,ok,6252,6245,29.98,
+assignment,assignment-022-d-5-100,highs,30,ok,6255,,29.96,Time limit reached
+assignment,assignment-022-d-5-100,scip,30,ok,6259,,30.01,timelimit
+assignment,assignment-022-d-5-100,cpsat,30,ok,6255,,29.84,FEASIBLE
+assignment,assignment-023-d-10-100,oa,30,ok,6355,6340,30.0,
+assignment,assignment-023-d-10-100,highs,30,ok,6384,,29.99,Time limit reached
+assignment,assignment-023-d-10-100,scip,30,ok,6391,,29.99,timelimit
+assignment,assignment-023-d-10-100,cpsat,30,ok,6376,,29.89,FEASIBLE
+assignment,assignment-024-a-10-100,oa,30,ok,1334,1334,0.02,
+assignment,assignment-024-a-10-100,highs,30,ok,1334,,0.19,Optimal
+assignment,assignment-024-a-10-100,scip,30,ok,1334,,0.22,optimal
+assignment,assignment-024-a-10-100,cpsat,30,ok,1334,,0.73,OPTIMAL
+assignment,assignment-025-b-10-100,oa,30,ok,1373,1373,3.34,
+assignment,assignment-025-b-10-100,highs,30,ok,1373,,4.19,Optimal
+assignment,assignment-025-b-10-100,scip,30,ok,1373,,2.47,optimal
+assignment,assignment-025-b-10-100,cpsat,30,ok,1373,,3.08,OPTIMAL
+assignment,assignment-026-b-20-100,oa,30,ok,1192,1192,3.05,
+assignment,assignment-026-b-20-100,highs,30,ok,1192,,1.96,Optimal
+assignment,assignment-026-b-20-100,scip,30,ok,1192,,1.0,optimal
+assignment,assignment-026-b-20-100,cpsat,30,ok,1192,,3.03,OPTIMAL
+assignment,assignment-027-c-10-100,oa,30,ok,1340,1340,3.58,
+assignment,assignment-027-c-10-100,highs,30,ok,1340,,6.5,Optimal
+assignment,assignment-027-c-10-100,scip,30,ok,1340,,2.06,optimal
+assignment,assignment-027-c-10-100,cpsat,30,ok,1340,,14.43,OPTIMAL
+assignment,assignment-028-c-20-100,oa,30,ok,1238,1238,3.06,
+assignment,assignment-028-c-20-100,highs,30,ok,1238,,3.67,Optimal
+assignment,assignment-028-c-20-100,scip,30,ok,1238,,1.88,optimal
+assignment,assignment-028-c-20-100,cpsat,30,ok,1238,,8.58,OPTIMAL
+assignment,assignment-029-c-20-200,oa,30,ok,2377,2377,12.52,
+assignment,assignment-029-c-20-200,highs,30,ok,2377,,18.6,Optimal
+assignment,assignment-029-c-20-200,scip,30,ok,2380,,30.0,timelimit
+assignment,assignment-029-c-20-200,cpsat,30,ok,2384,,29.87,FEASIBLE
+assignment,assignment-030-d-5-100,oa,30,ok,6632,6624,29.98,
+assignment,assignment-030-d-5-100,highs,30,ok,6631,,29.97,Time limit reached
+assignment,assignment-030-d-5-100,scip,30,ok,6642,,29.99,timelimit
+assignment,assignment-030-d-5-100,cpsat,30,ok,6634,,30.02,FEASIBLE
+assignment,assignment-031-d-10-100,oa,30,ok,6321,6307,29.99,
+assignment,assignment-031-d-10-100,highs,30,ok,6344,,29.99,Time limit reached
+assignment,assignment-031-d-10-100,scip,30,ok,6352,,29.98,timelimit
+assignment,assignment-031-d-10-100,cpsat,30,ok,6359,,29.92,FEASIBLE
+assignment,assignment-032-a-10-100,oa,30,ok,1334,1334,0.01,
+assignment,assignment-032-a-10-100,highs,30,ok,1334,,0.19,Optimal
+assignment,assignment-032-a-10-100,scip,30,ok,1334,,0.2,optimal
+assignment,assignment-032-a-10-100,cpsat,30,ok,1334,,1.02,OPTIMAL
+assignment,assignment-033-b-10-100,oa,30,ok,1364,1364,3.25,
+assignment,assignment-033-b-10-100,highs,30,ok,1364,,3.1,Optimal
+assignment,assignment-033-b-10-100,scip,30,ok,1364,,3.28,optimal
+assignment,assignment-033-b-10-100,cpsat,30,ok,1364,,3.33,OPTIMAL
+assignment,assignment-034-b-20-100,oa,30,ok,1163,1163,3.01,
+assignment,assignment-034-b-20-100,highs,30,ok,1163,,0.37,Optimal
+assignment,assignment-034-b-20-100,scip,30,ok,1163,,0.45,optimal
+assignment,assignment-034-b-20-100,cpsat,30,ok,1163,,1.47,OPTIMAL
+assignment,assignment-035-c-10-100,oa,30,ok,1381,1381,3.38,
+assignment,assignment-035-c-10-100,highs,30,ok,1381,,3.19,Optimal
+assignment,assignment-035-c-10-100,scip,30,ok,1381,,4.62,optimal
+assignment,assignment-035-c-10-100,cpsat,30,ok,1381,,26.07,OPTIMAL
+assignment,assignment-036-c-20-100,oa,30,ok,1213,1213,3.1,
+assignment,assignment-036-c-20-100,highs,30,ok,1213,,4.75,Optimal
+assignment,assignment-036-c-20-100,scip,30,ok,1213,,1.1,optimal
+assignment,assignment-036-c-20-100,cpsat,30,ok,1213,,3.48,OPTIMAL
+assignment,assignment-037-c-20-200,oa,30,ok,2365,2363,30.0,
+assignment,assignment-037-c-20-200,highs,30,ok,2366,,29.99,Time limit reached
+assignment,assignment-037-c-20-200,scip,30,ok,2366,,30.01,timelimit
+assignment,assignment-037-c-20-200,cpsat,30,ok,2384,,28.77,FEASIBLE
+assignment,assignment-038-d-5-100,oa,30,ok,6282,6277,29.98,
+assignment,assignment-038-d-5-100,highs,30,ok,6287,,29.95,Time limit reached
+assignment,assignment-038-d-5-100,scip,30,ok,6280,,29.98,timelimit
+assignment,assignment-038-d-5-100,cpsat,30,ok,6291,,29.99,FEASIBLE
+assignment,assignment-039-d-10-100,oa,30,ok,6346,6334,29.99,
+assignment,assignment-039-d-10-100,highs,30,ok,6365,,29.97,Time limit reached
+assignment,assignment-039-d-10-100,scip,30,ok,6377,,30.0,timelimit
+assignment,assignment-039-d-10-100,cpsat,30,ok,6376,,29.95,FEASIBLE
+assignment,assignment-040-a-10-100,oa,30,ok,1327,1327,0.04,
+assignment,assignment-040-a-10-100,highs,30,ok,1327,,0.17,Optimal
+assignment,assignment-040-a-10-100,scip,30,ok,1327,,0.21,optimal
+assignment,assignment-040-a-10-100,cpsat,30,ok,1327,,0.74,OPTIMAL
+assignment,assignment-041-b-10-100,oa,30,ok,1347,1347,3.44,
+assignment,assignment-041-b-10-100,highs,30,ok,1347,,3.63,Optimal
+assignment,assignment-041-b-10-100,scip,30,ok,1347,,2.29,optimal
+assignment,assignment-041-b-10-100,cpsat,30,ok,1347,,2.98,OPTIMAL
+assignment,assignment-042-b-20-100,oa,30,ok,1156,1156,3.03,
+assignment,assignment-042-b-20-100,highs,30,ok,1156,,0.38,Optimal
+assignment,assignment-042-b-20-100,scip,30,ok,1156,,0.53,optimal
+assignment,assignment-042-b-20-100,cpsat,30,ok,1156,,2.03,OPTIMAL
+assignment,assignment-043-c-10-100,oa,30,ok,1411,1411,3.02,
+assignment,assignment-043-c-10-100,highs,30,ok,1411,,1.22,Optimal
+assignment,assignment-043-c-10-100,scip,30,ok,1411,,2.06,optimal
+assignment,assignment-043-c-10-100,cpsat,30,ok,1411,,2.36,OPTIMAL
+assignment,assignment-044-c-20-100,oa,30,ok,1225,1225,3.13,
+assignment,assignment-044-c-20-100,highs,30,ok,1225,,3.87,Optimal
+assignment,assignment-044-c-20-100,scip,30,ok,1225,,2.23,optimal
+assignment,assignment-044-c-20-100,cpsat,30,ok,1225,,7.78,OPTIMAL
+assignment,assignment-045-c-20-200,oa,30,ok,2336,2336,7.58,
+assignment,assignment-045-c-20-200,highs,30,ok,2336,,19.93,Optimal
+assignment,assignment-045-c-20-200,scip,30,ok,2336,,9.36,optimal
+assignment,assignment-045-c-20-200,cpsat,30,ok,2339,,28.18,FEASIBLE
+assignment,assignment-046-d-5-100,oa,30,ok,6634,6628,29.98,
+assignment,assignment-046-d-5-100,highs,30,ok,6634,,29.98,Time limit reached
+assignment,assignment-046-d-5-100,scip,30,ok,6642,,29.98,timelimit
+assignment,assignment-046-d-5-100,cpsat,30,ok,6640,,29.88,FEASIBLE
+assignment,assignment-047-d-10-100,oa,30,ok,6310,6289,30.0,
+assignment,assignment-047-d-10-100,highs,30,ok,6315,,29.97,Time limit reached
+assignment,assignment-047-d-10-100,scip,30,ok,6316,,29.98,timelimit
+assignment,assignment-047-d-10-100,cpsat,30,ok,6348,,29.79,FEASIBLE
+facility,facility-000-16-50,oa,30,ok,73573369/100,9643407657227/13107200,0.01,
+facility,facility-000-16-50,highs,30,ok,73573369/100,,0.34,Optimal
+facility,facility-000-16-50,scip,30,ok,1436979863281250068199231721835393693557906365130377533/1953125000000000000000000000000000000000000000000,,0.36,optimal
+facility,facility-001-25-50,oa,30,ok,324036307/500,8494416516779/13107200,3.01,
+facility,facility-001-25-50,highs,30,ok,6480726139999998788260453/10000000000000000000,,0.28,Optimal
+facility,facility-001-25-50,scip,30,ok,1620181535000000091350800744137859925521001683443683128877/2500000000000000000000000000000000000000000000000000,,0.47,optimal
+facility,facility-002-50-50,oa,30,ok,4557066282228624581063/6250000000000000,4778429856111/6553600,3.21,
+facility,facility-002-50-50,highs,30,ok,2278533141114311861370019190307319383/3125000000000000000000000000000,,6.28,Optimal
+facility,facility-002-50-50,scip,30,ok,182282651289144987678101019617444584263/250000000000000000000000000000000,,5.58,optimal
+facility,facility-003-50-200,oa,30,ok,444921677/250,2915838410803/1638400,3.05,
+facility,facility-003-50-200,highs,30,ok,2224608384999999999235027/1250000000000000000,,2.75,Optimal
+facility,facility-003-50-200,scip,30,ok,17796867080000002740562116538224474265453600701965561717/10000000000000000000000000000000000000000000000000,,4.01,optimal
+facility,facility-004-100-500,oa,30,ok,8898868347230769231769/2500000000000000,1457990444211/409600,3.09,
+facility,facility-004-100-500,highs,30,ok,1112358543403846114096489/312500000000000000,,30.21,Time limit reached
+facility,facility-004-100-500,scip,30,ok,721961509/100,,30.11,timelimit
+facility,facility-005-100-1000,oa,30,ok,1059242229499780712810967/100000000000000000,867731147633/81920,14.71,
+facility,facility-005-100-1000,highs,30,ok,53473550573267198151271137/5000000000000000000,,30.36,stopped after the limit
+facility,facility-005-100-1000,scip,30,ok,227254426525605821514544012785378414514031049569105645383/10000000000000000000000000000000000000000000000000,,30.27,timelimit
+facility,facility-006-16-50,oa,30,ok,1616115/2,5295685102431/6553600,3.0,
+facility,facility-006-16-50,highs,30,ok,1616115/2,,0.56,Optimal
+facility,facility-006-16-50,scip,30,ok,404028750000000629082468564201144866829892066044206376641/500000000000000000000000000000000000000000000000000,,3.79,optimal
+facility,facility-007-25-50,oa,30,ok,30986533/50,4061466447229/6553600,0.01,
+facility,facility-007-25-50,highs,30,ok,309865329999999999594313/500000000000000000,,0.23,Optimal
+facility,facility-007-25-50,scip,30,ok,38733166250000003990342343936328064234813052338098930881/62500000000000000000000000000000000000000000000000,,0.23,optimal
+facility,facility-008-50-50,oa,30,ok,14972280305596218948781/25000000000000000,7849786111881/13107200,3.01,
+facility,facility-008-50-50,highs,30,ok,1497228030559621875506327/2500000000000000000,,0.61,Optimal
+facility,facility-008-50-50,scip,30,ok,37430700763990547080757514061416154621/62500000000000000000000000000000,,4.3,optimal
+facility,facility-009-50-200,oa,30,ok,7944261/5,1301587592081/819200,0.02,
+facility,facility-009-50-200,highs,30,ok,7944261/5,,1.61,Optimal
+facility,facility-009-50-200,scip,30,ok,794426100000000021466932313096445121192937812644608992277/500000000000000000000000000000000000000000000000000,,1.53,optimal
+facility,facility-010-100-500,oa,30,ok,369140753517630084773941/100000000000000000,189000046901/51200,4.88,
+facility,facility-010-100-500,highs,30,ok,46142594189703767593104696912372504043/12500000000000000000000000000000,,30.24,Time limit reached
+facility,facility-010-100-500,scip,30,ok,14754158961671026301922557130190284959557894341217788060039/2500000000000000000000000000000000000000000000000000,,30.26,timelimit
+facility,facility-011-100-1000,oa,30,ok,473826584316242656335639/50000000000000000,7763173981119/819200,3.39,
+facility,facility-011-100-1000,highs,30,ok,96952751930667360690988977/10000000000000000000,,30.32,stopped after the limit
+facility,facility-011-100-1000,scip,30,ok,1408745123/50,,30.33,timelimit
+facility,facility-012-16-50,oa,30,ok,37753119/50,494837631873/655360,0.01,
+facility,facility-012-16-50,highs,30,ok,37753119/50,,0.25,Optimal
+facility,facility-012-16-50,scip,30,ok,15101247600000002344520430977036716663060626190492172289/20000000000000000000000000000000000000000000000000,,0.26,optimal
+facility,facility-013-25-50,oa,30,ok,79856984573195877970943/100000000000000000,2616753408819/3276800,3.02,
+facility,facility-013-25-50,highs,30,ok,3992849228659792159425479/5000000000000000000,,1.15,Optimal
+facility,facility-013-25-50,scip,30,ok,1996424614329896896144784282743720429503497179539745737/2500000000000000000000000000000000000000000000000,,8.15,optimal
+facility,facility-014-50-50,oa,30,ok,50653063224987557087219/100000000000000000,1327839527821/2621440,3.02,
+facility,facility-014-50-50,highs,30,ok,50653063224987578566850615813805400447/100000000000000000000000000000000,,5.02,Optimal
+facility,facility-014-50-50,scip,30,ok,253265316124937775807128670640075501012685187406817209/500000000000000000000000000000000000000000000000,,3.89,optimal
+facility,facility-015-50-200,oa,30,ok,25434373109280303043217/12500000000000000,1666866909403/819200,3.03,
+facility,facility-015-50-200,highs,30,ok,50868746218561812809022693249928947593/25000000000000000000000000000000,,9.79,Optimal
+facility,facility-015-50-200,scip,30,ok,203474984874242425854634067357822134849220500067005743207/100000000000000000000000000000000000000000000000000,,20.24,optimal
+facility,facility-016-100-500,oa,30,ok,105241501178307139419223/20000000000000000,2155345728597/409600,4.93,
+facility,facility-016-100-500,highs,30,ok,13189668645330494294758809/2500000000000000000,,30.17,Time limit reached
+facility,facility-016-100-500,scip,30,ok,2781132561820865017880717981108517664699201293013772644889/250000000000000000000000000000000000000000000000000,,30.14,timelimit
+facility,facility-017-100-1000,oa,30,ok,485797549221107266756677/50000000000000000,7959306250507/819200,4.52,
+facility,facility-017-100-1000,highs,30,ok,50796706241025640940607603/5000000000000000000,,30.32,stopped after the limit
+facility,facility-017-100-1000,scip,30,ok,143124820176436079080365470803013186215399/5000000000000000000000000000000000,,30.3,timelimit
+facility,facility-018-16-50,oa,30,ok,90206217/100,738969255767/819200,0.01,
+facility,facility-018-16-50,highs,30,ok,90206217/100,,0.47,Optimal
+facility,facility-018-16-50,scip,30,ok,45103108500000021096098017578733976807769402994442709169/50000000000000000000000000000000000000000000000000,,0.28,optimal
+facility,facility-019-25-50,oa,30,ok,17660398103846153893231/25000000000000000,1851826775031/2621440,3.01,
+facility,facility-019-25-50,highs,30,ok,353207962076923044235573/500000000000000000,,0.41,Optimal
+facility,facility-019-25-50,scip,30,ok,7064159241538473831589990377381082215220996822109099471/10000000000000000000000000000000000000000000000000,,1.01,optimal
+facility,facility-020-50-50,oa,30,ok,46456891/100,761149626029/1638400,3.01,
+facility,facility-020-50-50,highs,30,ok,46456891/100,,0.42,Optimal
+facility,facility-020-50-50,scip,30,ok,1451777843750000246524131141764129161334973725980010861/3125000000000000000000000000000000000000000000000,,0.62,optimal
+facility,facility-021-50-200,oa,30,ok,17270661008433734971159/10000000000000000,2829624816659/1638400,3.05,
+facility,facility-021-50-200,highs,30,ok,26985407825677710900454649550062249857/15625000000000000000000000000000,,1.64,Optimal
+facility,facility-021-50-200,scip,30,ok,17270661008433734933594564000000001839301987835154037559/10000000000000000000000000000000000000000000000000,,2.42,optimal
+facility,facility-022-100-500,oa,30,ok,84860745484158090648273/25000000000000000,2780716629953/819200,3.15,
+facility,facility-022-100-500,highs,30,ok,848607454841580899558103/250000000000000000,,30.16,Time limit reached
+facility,facility-022-100-500,scip,30,ok,150963250258068497314575819604914047668186265585687689757657753188815429/25000000000000000000000000000000000000000000000000000000000000000,,30.11,timelimit
+facility,facility-023-100-1000,oa,30,ok,496512440760880545027649/50000000000000000,406742950797/40960,21.51,
+facility,facility-023-100-1000,highs,30,ok,2002541807425452448663645957253523813263/200000000000000000000000000000000,,30.32,stopped after the limit
+facility,facility-023-100-1000,scip,30,ok,14865093762225927593435457189616834775529/500000000000000000000000000000000,,30.33,timelimit
+facility,facility-024-16-50,oa,30,ok,85488567/100,2801289083327/3276800,0.0,
+facility,facility-024-16-50,highs,30,ok,42744283499999999697873/50000000000000000,,0.4,Optimal
+facility,facility-024-16-50,scip,30,ok,8548856700000000247638032975002179456509662976824460533/10000000000000000000000000000000000000000000000000,,0.23,optimal
+facility,facility-025-25-50,oa,30,ok,60920091750000000030009/100000000000000000,1996229366841/3276800,3.01,
+facility,facility-025-25-50,highs,30,ok,609200917500000000130039/1000000000000000000,,0.28,Optimal
+facility,facility-025-25-50,scip,30,ok,30460045875000002635429302225598821466887/50000000000000000000000000000000000,,0.26,optimal
+facility,facility-026-50-50,oa,30,ok,628799698407696863303/1250000000000000,6593442066231/13107200,3.02,
+facility,facility-026-50-50,highs,30,ok,125759939681538435638922737721143547/250000000000000000000000000000,,1.11,Optimal
+facility,facility-026-50-50,scip,30,ok,503039758726157562140895175475236633939508192122251461/1000000000000000000000000000000000000000000000000,,6.96,optimal
+facility,facility-027-50-200,oa,30,ok,978278947/400,8014060332417/3276800,3.03,
+facility,facility-027-50-200,highs,30,ok,9553505341796874532073/3906250000000000,,13.83,Optimal
+facility,facility-027-50-200,scip,30,ok,61142434187500004503451910688919860293088860802956175793/25000000000000000000000000000000000000000000000000,,16.83,optimal
+facility,facility-028-100-500,oa,30,ok,387845286366156915690553/100000000000000000,6354456536377/1638400,3.34,
+facility,facility-028-100-500,highs,30,ok,4848066079576961432295267/1250000000000000000,,30.2,Time limit reached
+facility,facility-028-100-500,scip,30,ok,20887424534920071482229611097212584924690735005478961295253/2500000000000000000000000000000000000000000000000000,,30.13,timelimit
+facility,facility-029-100-1000,oa,30,ok,222009981198491606663671/25000000000000000,7274822336429/819200,3.34,
+facility,facility-029-100-1000,highs,30,ok,22773153727545937119578189/2500000000000000000,,30.41,stopped after the limit
+facility,facility-029-100-1000,scip,30,ok,307799054484619635377721882352877621102001/12500000000000000000000000000000000,,30.43,stopped after the limit
+facility,facility-030-16-50,oa,30,ok,18778328/25,4922625522969/6553600,0.01,
+facility,facility-030-16-50,highs,30,ok,18778328/25,,0.25,Optimal
+facility,facility-030-16-50,scip,30,ok,150226624000000011057914185894119829425710890262820380917/200000000000000000000000000000000000000000000000000,,0.32,optimal
+facility,facility-031-25-50,oa,30,ok,53233654414634147102759/100000000000000000,697744085369/1310720,3.01,
+facility,facility-031-25-50,highs,30,ok,133084136036585359369001/250000000000000000,,0.31,Optimal
+facility,facility-031-25-50,scip,30,ok,133084136036585365695110780814334655359179211392150776847/250000000000000000000000000000000000000000000000000,,0.2,optimal
+facility,facility-032-50-50,oa,30,ok,7081279741183466939319/10000000000000000,4640787027103/6553600,3.1,
+facility,facility-032-50-50,highs,30,ok,7081279741183460942672990290910560611/10000000000000000000000000000000,,6.93,Optimal
+facility,facility-032-50-50,scip,30,ok,3540639870591733765561802141911226518441/5000000000000000000000000000000000,,7.11,optimal
+facility,facility-033-50-200,oa,30,ok,259419887684115037548601/100000000000000000,1700134005913/655360,3.09,
+facility,facility-033-50-200,highs,30,ok,129709943842057513209934313878000177363/50000000000000000000000000000000,,9.02,Optimal
+facility,facility-033-50-200,scip,30,ok,4053435745064301752899698280086000158579371684700405295162707528729/1562500000000000000000000000000000000000000000000000000000000,,28.42,optimal
+facility,facility-034-100-500,oa,30,ok,330006281118622112104611/100000000000000000,1081364473833/327680,3.51,
+facility,facility-034-100-500,highs,30,ok,330006281118622064256039436748669240741/100000000000000000000000000000000,,30.26,Time limit reached
+facility,facility-034-100-500,scip,30,ok,1442874507783458343063255039752777915730890271399595377233/250000000000000000000000000000000000000000000000000,,30.11,timelimit
+facility,facility-035-100-1000,oa,30,ok,31927288388128328805753/5000000000000000,2615483203207/409600,3.47,
+facility,facility-035-100-1000,highs,30,ok,15980509419064164399951929/2500000000000000000,,30.36,stopped after the limit
+facility,facility-035-100-1000,scip,30,ok,107771671184943239454616543952068923052753/10000000000000000000000000000000000,,30.32,timelimit
+facility,facility-036-16-50,oa,30,ok,65472711/100,2145409579507/3276800,3.01,
+facility,facility-036-16-50,highs,30,ok,65472711/100,,0.24,Optimal
+facility,facility-036-16-50,scip,30,ok,65472711/100,,0.46,optimal
+facility,facility-037-25-50,oa,30,ok,79231731790738675062423/100000000000000000,649066281923/819200,3.01,
+facility,facility-037-25-50,highs,30,ok,1584634635814773455784169/2000000000000000000,,0.44,Optimal
+facility,facility-037-25-50,scip,30,ok,15846346358147734565687587180836938468877982494959847721/20000000000000000000000000000000000000000000000000,,1.9,optimal
+facility,facility-038-50-50,oa,30,ok,9122014746726204139321/20000000000000000,2989101493297/6553600,3.03,
+facility,facility-038-50-50,highs,30,ok,4561007373363101863603477/10000000000000000000,,0.82,Optimal
+facility,facility-038-50-50,scip,30,ok,2280503686681551202032984097773397901853/5000000000000000000000000000000000,,3.22,optimal
+facility,facility-039-50-200,oa,30,ok,89574999/50,234815461897/131072,0.06,
+facility,facility-039-50-200,highs,30,ok,89574999/50,,2.9,Optimal
+facility,facility-039-50-200,scip,30,ok,35829999600000005504194586391274523731817/20000000000000000000000000000000000,,3.84,optimal
+facility,facility-040-100-500,oa,30,ok,63168953/20,5174800112279/1638400,0.25,
+facility,facility-040-100-500,highs,30,ok,63168953/20,,15.05,Optimal
+facility,facility-040-100-500,scip,30,ok,987014890625001779767124882432225644777957303415649171/312500000000000000000000000000000000000000000000,,29.24,optimal
+facility,facility-041-100-1000,oa,30,ok,644154076563193480980431/100000000000000000,2638454833757/409600,3.99,
+facility,facility-041-100-1000,highs,30,ok,2012981489259979596337189/312500000000000000,,30.35,stopped after the limit
+facility,facility-041-100-1000,scip,30,ok,114774579/10,,30.4,stopped after the limit
+facility,facility-042-16-50,oa,30,ok,44030801/50,5771204571551/6553600,3.0,
+facility,facility-042-16-50,highs,30,ok,44030801/50,,0.23,Optimal
+facility,facility-042-16-50,scip,30,ok,8806160200000002197485159422294265210131/10000000000000000000000000000000000,,2.05,optimal
+facility,facility-043-25-50,oa,30,ok,1633840371/2500,1713205629541/2621440,3.01,
+facility,facility-043-25-50,highs,30,ok,326768074199999977144423/500000000000000000,,0.29,Optimal
+facility,facility-043-25-50,scip,30,ok,326768074200000015954601393934119616350484320625889525971/500000000000000000000000000000000000000000000000000,,1.38,optimal
+facility,facility-044-50-50,oa,30,ok,11737321323323811301829/20000000000000000,1923042533309/3276800,3.06,
+facility,facility-044-50-50,highs,30,ok,29343303308309706282310824670605580109/50000000000000000000000000000000,,5.37,Optimal
+facility,facility-044-50-50,scip,30,ok,1467165165415476549924916586161972163/2500000000000000000000000000000,,5.22,optimal
+facility,facility-045-50-200,oa,30,ok,39880617270969793325121/20000000000000000,6534039680271/3276800,3.02,
+facility,facility-045-50-200,highs,30,ok,99701543177424481732118290150062003591/50000000000000000000000000000000,,9.24,Optimal
+facility,facility-045-50-200,scip,30,ok,199403086354848992239592724765040475094680665550819064033/100000000000000000000000000000000000000000000000000,,5.25,optimal
+facility,facility-046-100-500,oa,30,ok,91175175873737373745061/25000000000000000,1195051145707/327680,3.23,
+facility,facility-046-100-500,highs,30,ok,364793239494950469535088788607792847539/100000000000000000000000000000000,,30.2,Time limit reached
+facility,facility-046-100-500,scip,30,ok,1426825279393789538071966363983668971617705366093279198309/200000000000000000000000000000000000000000000000000,,30.17,timelimit
+facility,facility-047-100-1000,oa,30,ok,152401885707943518745219/20000000000000000,6242380614359/819200,6.55,
+facility,facility-047-100-1000,highs,30,ok,19226088736122489432643301/2500000000000000000,,30.33,stopped after the limit
+facility,facility-047-100-1000,scip,30,ok,157058650680386968368290699190954033933363868383321692779/10000000000000000000000000000000000000000000000000,,30.41,stopped after the limit
+knapsack,knapsack-000-5-100,oa,30,ok,-59148,-59148,0.27,
+knapsack,knapsack-000-5-100,highs,30,ok,-59148,,11.98,Optimal
+knapsack,knapsack-000-5-100,scip,30,ok,-59148,,9.59,optimal
+knapsack,knapsack-000-5-100,cpsat,30,ok,-59148,,9.4,OPTIMAL
+knapsack,knapsack-001-5-250,oa,30,ok,-151728,-151728,2.62,
+knapsack,knapsack-001-5-250,highs,30,ok,-151710,,29.95,Time limit reached
+knapsack,knapsack-001-5-250,scip,30,ok,-151728,,29.98,timelimit
+knapsack,knapsack-001-5-250,cpsat,30,ok,-151711,,29.7,FEASIBLE
+knapsack,knapsack-002-10-100,oa,30,ok,-60660,-60660,0.49,
+knapsack,knapsack-002-10-100,highs,30,ok,-60660,,29.95,Time limit reached
+knapsack,knapsack-002-10-100,scip,30,ok,-60660,,21.14,optimal
+knapsack,knapsack-002-10-100,cpsat,30,ok,-60648,,28.49,FEASIBLE
+knapsack,knapsack-003-10-250,oa,30,ok,-108552,-108690,29.21,
+knapsack,knapsack-003-10-250,highs,30,ok,-108553,,29.95,Time limit reached
+knapsack,knapsack-003-10-250,scip,30,ok,-108552,,29.98,timelimit
+knapsack,knapsack-003-10-250,cpsat,30,ok,-108448,,27.3,FEASIBLE
+knapsack,knapsack-004-30-100,oa,30,ok,-60155,-60155,0.75,
+knapsack,knapsack-004-30-100,highs,30,ok,-60079,,29.95,Time limit reached
+knapsack,knapsack-004-30-100,scip,30,ok,-60155,,30.0,timelimit
+knapsack,knapsack-004-30-100,cpsat,30,ok,-60079,,28.47,FEASIBLE
+knapsack,knapsack-005-5-500,oa,30,ok,-222251,-222338,29.98,
+knapsack,knapsack-005-5-500,highs,30,ok,-222251,,29.96,Time limit reached
+knapsack,knapsack-005-5-500,scip,30,ok,-222237,,29.96,timelimit
+knapsack,knapsack-005-5-500,cpsat,30,ok,-222222,,29.59,FEASIBLE
+knapsack,knapsack-006-5-100,oa,30,ok,-59749,-59749,0.44,
+knapsack,knapsack-006-5-100,highs,30,ok,-59700,,29.95,Time limit reached
+knapsack,knapsack-006-5-100,scip,30,ok,-59749,,14.2,optimal
+knapsack,knapsack-006-5-100,cpsat,30,ok,-59707,,29.98,FEASIBLE
+knapsack,knapsack-007-5-250,oa,30,ok,-60235,-60235,1.85,
+knapsack,knapsack-007-5-250,highs,30,ok,-60235,,29.95,Time limit reached
+knapsack,knapsack-007-5-250,scip,30,ok,-60221,,29.98,timelimit
+knapsack,knapsack-007-5-250,cpsat,30,ok,-60219,,29.73,FEASIBLE
+knapsack,knapsack-008-10-100,oa,30,ok,-60325,-60325,0.47,
+knapsack,knapsack-008-10-100,highs,30,ok,-60271,,29.94,Time limit reached
+knapsack,knapsack-008-10-100,scip,30,ok,-60325,,27.83,optimal
+knapsack,knapsack-008-10-100,cpsat,30,ok,-60325,,28.72,FEASIBLE
+knapsack,knapsack-009-10-250,oa,30,ok,-105273,-105392,29.49,
+knapsack,knapsack-009-10-250,highs,30,ok,-105179,,29.95,Time limit reached
+knapsack,knapsack-009-10-250,scip,30,ok,-105238,,29.98,timelimit
+knapsack,knapsack-009-10-250,cpsat,30,ok,-105146,,29.91,FEASIBLE
+knapsack,knapsack-010-30-100,oa,30,ok,-60559,-60559,0.23,
+knapsack,knapsack-010-30-100,highs,30,ok,-60559,,29.95,Time limit reached
+knapsack,knapsack-010-30-100,scip,30,ok,-60559,,25.48,optimal
+knapsack,knapsack-010-30-100,cpsat,30,ok,-60559,,27.51,FEASIBLE
+knapsack,knapsack-011-5-500,oa,30,ok,-305775,-305775,15.18,
+knapsack,knapsack-011-5-500,highs,30,ok,-305734,,29.96,Time limit reached
+knapsack,knapsack-011-5-500,scip,30,ok,-305742,,29.96,timelimit
+knapsack,knapsack-011-5-500,cpsat,30,ok,-305726,,27.02,FEASIBLE
+knapsack,knapsack-012-5-100,oa,30,ok,-59630,-59630,0.14,
+knapsack,knapsack-012-5-100,highs,30,ok,-59630,,10.93,Optimal
+knapsack,knapsack-012-5-100,scip,30,ok,-59630,,2.5,optimal
+knapsack,knapsack-012-5-100,cpsat,30,ok,-59630,,2.59,OPTIMAL
+knapsack,knapsack-013-5-250,oa,30,ok,-150291,-150291,0.82,
+knapsack,knapsack-013-5-250,highs,30,ok,-150291,,29.95,Time limit reached
+knapsack,knapsack-013-5-250,scip,30,ok,-150291,,29.96,timelimit
+knapsack,knapsack-013-5-250,cpsat,30,ok,-150270,,29.77,FEASIBLE
+knapsack,knapsack-014-10-100,oa,30,ok,-60142,-60142,0.68,
+knapsack,knapsack-014-10-100,highs,30,ok,-60113,,29.96,Time limit reached
+knapsack,knapsack-014-10-100,scip,30,ok,-60142,,29.95,timelimit
+knapsack,knapsack-014-10-100,cpsat,30,ok,-60142,,28.0,FEASIBLE
+knapsack,knapsack-015-10-250,oa,30,ok,-154359,-154359,3.89,
+knapsack,knapsack-015-10-250,highs,30,ok,-154258,,29.96,Time limit reached
+knapsack,knapsack-015-10-250,scip,30,ok,-154359,,29.95,timelimit
+knapsack,knapsack-015-10-250,cpsat,30,ok,-154269,,29.89,FEASIBLE
+knapsack,knapsack-016-30-100,oa,30,ok,-61081,-61081,4.93,
+knapsack,knapsack-016-30-100,highs,30,ok,-61081,,29.95,Time limit reached
+knapsack,knapsack-016-30-100,scip,30,ok,-61081,,29.95,timelimit
+knapsack,knapsack-016-30-100,cpsat,30,ok,-61009,,29.65,FEASIBLE
+knapsack,knapsack-017-5-500,oa,30,ok,-305362,-305362,13.04,
+knapsack,knapsack-017-5-500,highs,30,ok,-305339,,29.94,Time limit reached
+knapsack,knapsack-017-5-500,scip,30,ok,-305360,,29.96,timelimit
+knapsack,knapsack-017-5-500,cpsat,30,ok,-305332,,29.48,FEASIBLE
+knapsack,knapsack-018-5-100,oa,30,ok,-43197,-43197,0.26,
+knapsack,knapsack-018-5-100,highs,30,ok,-43197,,13.66,Optimal
+knapsack,knapsack-018-5-100,scip,30,ok,-43197,,6.22,optimal
+knapsack,knapsack-018-5-100,cpsat,30,ok,-43197,,29.46,FEASIBLE
+knapsack,knapsack-019-5-250,oa,30,ok,-150501,-150501,0.68,
+knapsack,knapsack-019-5-250,highs,30,ok,-150469,,29.95,Time limit reached
+knapsack,knapsack-019-5-250,scip,30,ok,-150501,,29.95,timelimit
+knapsack,knapsack-019-5-250,cpsat,30,ok,-150437,,29.8,FEASIBLE
+knapsack,knapsack-020-10-100,oa,30,ok,-23816,-23816,1.16,
+knapsack,knapsack-020-10-100,highs,30,ok,-23779,,29.96,Time limit reached
+knapsack,knapsack-020-10-100,scip,30,ok,-23794,,29.96,timelimit
+knapsack,knapsack-020-10-100,cpsat,30,ok,-23794,,29.96,FEASIBLE
+knapsack,knapsack-021-10-250,oa,30,ok,-149722,-149782,29.51,
+knapsack,knapsack-021-10-250,highs,30,ok,-149722,,29.95,Time limit reached
+knapsack,knapsack-021-10-250,scip,30,ok,-149722,,29.97,timelimit
+knapsack,knapsack-021-10-250,cpsat,30,ok,-149722,,29.81,FEASIBLE
+knapsack,knapsack-022-30-100,oa,30,ok,-21884,-21884,2.91,
+knapsack,knapsack-022-30-100,highs,30,ok,-21884,,29.95,Time limit reached
+knapsack,knapsack-022-30-100,scip,30,ok,-21884,,29.96,timelimit
+knapsack,knapsack-022-30-100,cpsat,30,ok,-21884,,27.68,FEASIBLE
+knapsack,knapsack-023-5-500,oa,30,ok,-221746,-221785,29.41,
+knapsack,knapsack-023-5-500,highs,30,ok,-221710,,29.95,Time limit reached
+knapsack,knapsack-023-5-500,scip,30,ok,-221721,,29.97,timelimit
+knapsack,knapsack-023-5-500,cpsat,30,ok,-221700,,29.76,FEASIBLE
+knapsack,knapsack-024-5-100,oa,30,ok,-24222,-24222,0.03,
+knapsack,knapsack-024-5-100,highs,30,ok,-24222,,2.19,Optimal
+knapsack,knapsack-024-5-100,scip,30,ok,-24222,,1.52,optimal
+knapsack,knapsack-024-5-100,cpsat,30,ok,-24222,,3.01,OPTIMAL
+knapsack,knapsack-025-5-250,oa,30,ok,-109997,-109997,1.33,
+knapsack,knapsack-025-5-250,highs,30,ok,-109997,,29.95,Time limit reached
+knapsack,knapsack-025-5-250,scip,30,ok,-109997,,29.95,timelimit
+knapsack,knapsack-025-5-250,cpsat,30,ok,-109983,,29.85,FEASIBLE
+knapsack,knapsack-026-10-100,oa,30,ok,-22128,-22128,0.52,
+knapsack,knapsack-026-10-100,highs,30,ok,-22128,,29.52,Optimal
+knapsack,knapsack-026-10-100,scip,30,ok,-22128,,19.99,optimal
+knapsack,knapsack-026-10-100,cpsat,30,ok,-22128,,29.95,FEASIBLE
+knapsack,knapsack-027-10-250,oa,30,ok,-154514,-154738,29.98,
+knapsack,knapsack-027-10-250,highs,30,ok,-154453,,29.95,Time limit reached
+knapsack,knapsack-027-10-250,scip,30,ok,-154479,,29.95,timelimit
+knapsack,knapsack-027-10-250,cpsat,30,ok,-154350,,29.68,FEASIBLE
+knapsack,knapsack-028-30-100,oa,30,ok,-42976,-42976,2.31,
+knapsack,knapsack-028-30-100,highs,30,ok,-42827,,29.95,Time limit reached
+knapsack,knapsack-028-30-100,scip,30,ok,-42976,,29.95,timelimit
+knapsack,knapsack-028-30-100,cpsat,30,ok,-42976,,27.81,FEASIBLE
+knapsack,knapsack-029-5-500,oa,30,ok,-121187,-121315,29.99,
+knapsack,knapsack-029-5-500,highs,30,ok,-121136,,29.96,Time limit reached
+knapsack,knapsack-029-5-500,scip,30,ok,-121182,,29.96,timelimit
+knapsack,knapsack-029-5-500,cpsat,30,ok,-121142,,29.86,FEASIBLE
+knapsack,knapsack-030-5-100,oa,30,ok,-23130,-23130,0.66,
+knapsack,knapsack-030-5-100,highs,30,ok,-23130,,29.95,Time limit reached
+knapsack,knapsack-030-5-100,scip,30,ok,-23130,,24.02,optimal
+knapsack,knapsack-030-5-100,cpsat,30,ok,-23130,,29.49,FEASIBLE
+knapsack,knapsack-031-5-250,oa,30,ok,-60574,-60574,1.39,
+knapsack,knapsack-031-5-250,highs,30,ok,-60574,,29.95,Time limit reached
+knapsack,knapsack-031-5-250,scip,30,ok,-60574,,29.96,timelimit
+knapsack,knapsack-031-5-250,cpsat,30,ok,-60501,,29.91,FEASIBLE
+knapsack,knapsack-032-10-100,oa,30,ok,-23119,-23119,1.75,
+knapsack,knapsack-032-10-100,highs,30,ok,-23116,,29.95,Time limit reached
+knapsack,knapsack-032-10-100,scip,30,ok,-23119,,29.96,timelimit
+knapsack,knapsack-032-10-100,cpsat,30,ok,-23052,,29.96,FEASIBLE
+knapsack,knapsack-033-10-250,oa,30,ok,-58369,-58529,28.99,
+knapsack,knapsack-033-10-250,highs,30,ok,-58333,,29.95,Time limit reached
+knapsack,knapsack-033-10-250,scip,30,ok,-58333,,29.97,timelimit
+knapsack,knapsack-033-10-250,cpsat,30,ok,-58286,,29.75,FEASIBLE
+knapsack,knapsack-034-30-100,oa,30,ok,-42232,-42232,4.2,
+knapsack,knapsack-034-30-100,highs,30,ok,-42232,,29.95,Time limit reached
+knapsack,knapsack-034-30-100,scip,30,ok,-42232,,29.95,timelimit
+knapsack,knapsack-034-30-100,cpsat,30,ok,-42114,,26.9,FEASIBLE
+knapsack,knapsack-035-5-500,oa,30,ok,-305724,-305724,11.16,
+knapsack,knapsack-035-5-500,highs,30,ok,-305718,,29.95,Time limit reached
+knapsack,knapsack-035-5-500,scip,30,ok,-305718,,29.96,timelimit
+knapsack,knapsack-035-5-500,cpsat,30,ok,-305617,,29.74,FEASIBLE
+knapsack,knapsack-036-5-100,oa,30,ok,-45606,-45606,0.28,
+knapsack,knapsack-036-5-100,highs,30,ok,-45606,,29.94,Time limit reached
+knapsack,knapsack-036-5-100,scip,30,ok,-45606,,15.81,optimal
+knapsack,knapsack-036-5-100,cpsat,30,ok,-45606,,29.96,FEASIBLE
+knapsack,knapsack-037-5-250,oa,30,ok,-108502,-108502,2.54,
+knapsack,knapsack-037-5-250,highs,30,ok,-108486,,29.95,Time limit reached
+knapsack,knapsack-037-5-250,scip,30,ok,-108502,,29.95,timelimit
+knapsack,knapsack-037-5-250,cpsat,30,ok,-108492,,29.94,FEASIBLE
+knapsack,knapsack-038-10-100,oa,30,ok,-23228,-23228,0.17,
+knapsack,knapsack-038-10-100,highs,30,ok,-23228,,29.95,Time limit reached
+knapsack,knapsack-038-10-100,scip,30,ok,-23228,,29.96,timelimit
+knapsack,knapsack-038-10-100,cpsat,30,ok,-23228,,29.59,FEASIBLE
+knapsack,knapsack-039-10-250,oa,30,ok,-150481,-150587,29.04,
+knapsack,knapsack-039-10-250,highs,30,ok,-150458,,29.95,Time limit reached
+knapsack,knapsack-039-10-250,scip,30,ok,-150461,,29.97,timelimit
+knapsack,knapsack-039-10-250,cpsat,30,ok,-150442,,29.92,FEASIBLE
+knapsack,knapsack-040-30-100,oa,30,ok,-60329,-60329,1.21,
+knapsack,knapsack-040-30-100,highs,30,ok,-60284,,29.95,Time limit reached
+knapsack,knapsack-040-30-100,scip,30,ok,-60329,,29.95,timelimit
+knapsack,knapsack-040-30-100,cpsat,30,ok,-60273,,28.52,FEASIBLE
+knapsack,knapsack-041-5-500,oa,30,ok,-219725,-219725,15.52,
+knapsack,knapsack-041-5-500,highs,30,ok,-219717,,29.96,Time limit reached
+knapsack,knapsack-041-5-500,scip,30,ok,-219725,,29.96,timelimit
+knapsack,knapsack-041-5-500,cpsat,30,ok,-219667,,29.79,FEASIBLE
+knapsack,knapsack-042-5-100,oa,30,ok,-41803,-41803,0.44,
+knapsack,knapsack-042-5-100,highs,30,ok,-41772,,29.95,Time limit reached
+knapsack,knapsack-042-5-100,scip,30,ok,-41803,,13.17,optimal
+knapsack,knapsack-042-5-100,cpsat,30,ok,-41803,,28.47,FEASIBLE
+knapsack,knapsack-043-5-250,oa,30,ok,-153325,-153325,1.38,
+knapsack,knapsack-043-5-250,highs,30,ok,-153325,,20.0,Optimal
+knapsack,knapsack-043-5-250,scip,30,ok,-153325,,22.68,optimal
+knapsack,knapsack-043-5-250,cpsat,30,ok,-153268,,29.83,FEASIBLE
+knapsack,knapsack-044-10-100,oa,30,ok,-61842,-61842,0.09,
+knapsack,knapsack-044-10-100,highs,30,ok,-61842,,11.25,Optimal
+knapsack,knapsack-044-10-100,scip,30,ok,-61842,,12.38,optimal
+knapsack,knapsack-044-10-100,cpsat,30,ok,-61842,,29.27,FEASIBLE
+knapsack,knapsack-045-10-250,oa,30,ok,-59064,-59192,29.15,
+knapsack,knapsack-045-10-250,highs,30,ok,-58985,,29.95,Time limit reached
+knapsack,knapsack-045-10-250,scip,30,ok,-59051,,29.96,timelimit
+knapsack,knapsack-045-10-250,cpsat,30,ok,-58912,,29.76,FEASIBLE
+knapsack,knapsack-046-30-100,oa,30,ok,-21513,-21513,2.41,
+knapsack,knapsack-046-30-100,highs,30,ok,-21513,,29.96,Time limit reached
+knapsack,knapsack-046-30-100,scip,30,ok,-21513,,29.96,timelimit
+knapsack,knapsack-046-30-100,cpsat,30,ok,-21513,,28.48,FEASIBLE
+knapsack,knapsack-047-5-500,oa,30,ok,-121202,-121202,19.1,
+knapsack,knapsack-047-5-500,highs,30,ok,-121139,,29.94,Time limit reached
+knapsack,knapsack-047-5-500,scip,30,ok,-121180,,29.96,timelimit
+knapsack,knapsack-047-5-500,cpsat,30,ok,-121118,,29.57,FEASIBLE
+set-cover,set-cover-000-200-1000-0.02,oa,30,ok,559,559,3.07,
+set-cover,set-cover-000-200-1000-0.02,highs,30,ok,559,,0.23,Optimal
+set-cover,set-cover-000-200-1000-0.02,scip,30,ok,559,,0.21,optimal
+set-cover,set-cover-000-200-1000-0.02,cpsat,30,ok,559,,6.22,OPTIMAL
+set-cover,set-cover-001-200-2000-0.02,oa,30,ok,294,294,3.01,
+set-cover,set-cover-001-200-2000-0.02,highs,30,ok,294,,1.13,Optimal
+set-cover,set-cover-001-200-2000-0.02,scip,30,ok,294,,0.7,optimal
+set-cover,set-cover-001-200-2000-0.02,cpsat,30,ok,294,,6.11,OPTIMAL
+set-cover,set-cover-002-300-3000-0.02,oa,30,ok,298,298,3.4,
+set-cover,set-cover-002-300-3000-0.02,highs,30,ok,298,,5.01,Optimal
+set-cover,set-cover-002-300-3000-0.02,scip,30,ok,298,,3.47,optimal
+set-cover,set-cover-002-300-3000-0.02,cpsat,30,ok,298,,7.69,OPTIMAL
+set-cover,set-cover-003-300-3000-0.05,oa,30,ok,77,77,4.44,
+set-cover,set-cover-003-300-3000-0.05,highs,30,ok,77,,8.57,Optimal
+set-cover,set-cover-003-300-3000-0.05,scip,30,ok,77,,4.87,optimal
+set-cover,set-cover-003-300-3000-0.05,cpsat,30,ok,77,,16.75,OPTIMAL
+set-cover,set-cover-004-400-4000-0.02,oa,30,ok,208,208,4.07,
+set-cover,set-cover-004-400-4000-0.02,highs,30,ok,208,,6.24,Optimal
+set-cover,set-cover-004-400-4000-0.02,scip,30,ok,208,,4.01,optimal
+set-cover,set-cover-004-400-4000-0.02,cpsat,30,ok,208,,8.2,OPTIMAL
+set-cover,set-cover-005-400-4000-0.05,oa,30,ok,75,75,13.08,
+set-cover,set-cover-005-400-4000-0.05,highs,30,ok,75,,19.84,Optimal
+set-cover,set-cover-005-400-4000-0.05,scip,30,ok,75,,13.88,optimal
+set-cover,set-cover-005-400-4000-0.05,cpsat,30,ok,75,,30.06,FEASIBLE
+set-cover,set-cover-006-200-1000-0.02,oa,30,ok,587,587,0.03,
+set-cover,set-cover-006-200-1000-0.02,highs,30,ok,587,,0.17,Optimal
+set-cover,set-cover-006-200-1000-0.02,scip,30,ok,587,,0.19,optimal
+set-cover,set-cover-006-200-1000-0.02,cpsat,30,ok,587,,5.77,OPTIMAL
+set-cover,set-cover-007-200-2000-0.02,oa,30,ok,285,285,0.01,
+set-cover,set-cover-007-200-2000-0.02,highs,30,ok,285,,0.21,Optimal
+set-cover,set-cover-007-200-2000-0.02,scip,30,ok,285,,0.2,optimal
+set-cover,set-cover-007-200-2000-0.02,cpsat,30,ok,285,,4.28,OPTIMAL
+set-cover,set-cover-008-300-3000-0.02,oa,30,ok,239,239,3.32,
+set-cover,set-cover-008-300-3000-0.02,highs,30,ok,239,,1.69,Optimal
+set-cover,set-cover-008-300-3000-0.02,scip,30,ok,239,,1.53,optimal
+set-cover,set-cover-008-300-3000-0.02,cpsat,30,ok,239,,8.96,OPTIMAL
+set-cover,set-cover-009-300-3000-0.05,oa,30,ok,74,74,5.6,
+set-cover,set-cover-009-300-3000-0.05,highs,30,ok,74,,8.22,Optimal
+set-cover,set-cover-009-300-3000-0.05,scip,30,ok,74,,6.1,optimal
+set-cover,set-cover-009-300-3000-0.05,cpsat,30,ok,74,,28.48,FEASIBLE
+set-cover,set-cover-010-400-4000-0.02,oa,30,ok,212,212,9.88,
+set-cover,set-cover-010-400-4000-0.02,highs,30,ok,212,,13.9,Optimal
+set-cover,set-cover-010-400-4000-0.02,scip,30,ok,212,,8.93,optimal
+set-cover,set-cover-010-400-4000-0.02,cpsat,30,ok,212,,29.06,FEASIBLE
+set-cover,set-cover-011-400-4000-0.05,oa,30,ok,64,64,12.73,
+set-cover,set-cover-011-400-4000-0.05,highs,30,ok,64,,17.6,Optimal
+set-cover,set-cover-011-400-4000-0.05,scip,30,ok,64,,15.54,optimal
+set-cover,set-cover-011-400-4000-0.05,cpsat,30,ok,64,,29.38,FEASIBLE
+set-cover,set-cover-012-200-1000-0.02,oa,30,ok,530,530,3.12,
+set-cover,set-cover-012-200-1000-0.02,highs,30,ok,530,,0.39,Optimal
+set-cover,set-cover-012-200-1000-0.02,scip,30,ok,530,,0.22,optimal
+set-cover,set-cover-012-200-1000-0.02,cpsat,30,ok,530,,6.12,OPTIMAL
+set-cover,set-cover-013-200-2000-0.02,oa,30,ok,325,325,0.03,
+set-cover,set-cover-013-200-2000-0.02,highs,30,ok,325,,0.26,Optimal
+set-cover,set-cover-013-200-2000-0.02,scip,30,ok,325,,0.23,optimal
+set-cover,set-cover-013-200-2000-0.02,cpsat,30,ok,325,,6.34,OPTIMAL
+set-cover,set-cover-014-300-3000-0.02,oa,30,ok,211,211,3.09,
+set-cover,set-cover-014-300-3000-0.02,highs,30,ok,211,,0.7,Optimal
+set-cover,set-cover-014-300-3000-0.02,scip,30,ok,211,,0.43,optimal
+set-cover,set-cover-014-300-3000-0.02,cpsat,30,ok,211,,8.77,OPTIMAL
+set-cover,set-cover-015-300-3000-0.05,oa,30,ok,78,78,5.79,
+set-cover,set-cover-015-300-3000-0.05,highs,30,ok,78,,9.26,Optimal
+set-cover,set-cover-015-300-3000-0.05,scip,30,ok,78,,6.74,optimal
+set-cover,set-cover-015-300-3000-0.05,cpsat,30,ok,79,,28.29,FEASIBLE
+set-cover,set-cover-016-400-4000-0.02,oa,30,ok,241,241,7.08,
+set-cover,set-cover-016-400-4000-0.02,highs,30,ok,241,,15.78,Optimal
+set-cover,set-cover-016-400-4000-0.02,scip,30,ok,241,,11.24,optimal
+set-cover,set-cover-016-400-4000-0.02,cpsat,30,ok,241,,29.05,FEASIBLE
+set-cover,set-cover-017-400-4000-0.05,oa,30,ok,76,76,23.73,
+set-cover,set-cover-017-400-4000-0.05,highs,30,ok,76,,30.01,Time limit reached
+set-cover,set-cover-017-400-4000-0.05,scip,30,ok,76,,29.99,timelimit
+set-cover,set-cover-017-400-4000-0.05,cpsat,30,ok,78,,30.02,FEASIBLE
+set-cover,set-cover-018-200-1000-0.02,oa,30,ok,460,460,3.1,
+set-cover,set-cover-018-200-1000-0.02,highs,30,ok,460,,0.14,Optimal
+set-cover,set-cover-018-200-1000-0.02,scip,30,ok,460,,0.31,optimal
+set-cover,set-cover-018-200-1000-0.02,cpsat,30,ok,460,,3.76,OPTIMAL
+set-cover,set-cover-019-200-2000-0.02,oa,30,ok,284,284,3.1,
+set-cover,set-cover-019-200-2000-0.02,highs,30,ok,284,,0.63,Optimal
+set-cover,set-cover-019-200-2000-0.02,scip,30,ok,284,,0.26,optimal
+set-cover,set-cover-019-200-2000-0.02,cpsat,30,ok,284,,6.8,OPTIMAL
+set-cover,set-cover-020-300-3000-0.02,oa,30,ok,252,252,0.02,
+set-cover,set-cover-020-300-3000-0.02,highs,30,ok,252,,0.63,Optimal
+set-cover,set-cover-020-300-3000-0.02,scip,30,ok,252,,0.41,optimal
+set-cover,set-cover-020-300-3000-0.02,cpsat,30,ok,252,,7.23,OPTIMAL
+set-cover,set-cover-021-300-3000-0.05,oa,30,ok,77,77,4.43,
+set-cover,set-cover-021-300-3000-0.05,highs,30,ok,77,,8.08,Optimal
+set-cover,set-cover-021-300-3000-0.05,scip,30,ok,77,,4.18,optimal
+set-cover,set-cover-021-300-3000-0.05,cpsat,30,ok,77,,22.36,OPTIMAL
+set-cover,set-cover-022-400-4000-0.02,oa,30,ok,226,226,5.8,
+set-cover,set-cover-022-400-4000-0.02,highs,30,ok,226,,6.8,Optimal
+set-cover,set-cover-022-400-4000-0.02,scip,30,ok,226,,6.12,optimal
+set-cover,set-cover-022-400-4000-0.02,cpsat,30,ok,226,,9.07,OPTIMAL
+set-cover,set-cover-023-400-4000-0.05,oa,30,ok,64,64,6.95,
+set-cover,set-cover-023-400-4000-0.05,highs,30,ok,64,,11.21,Optimal
+set-cover,set-cover-023-400-4000-0.05,scip,30,ok,64,,6.04,optimal
+set-cover,set-cover-023-400-4000-0.05,cpsat,30,ok,64,,29.95,FEASIBLE
+set-cover,set-cover-024-200-1000-0.02,oa,30,ok,503,503,3.01,
+set-cover,set-cover-024-200-1000-0.02,highs,30,ok,503,,1.88,Optimal
+set-cover,set-cover-024-200-1000-0.02,scip,30,ok,503,,0.74,optimal
+set-cover,set-cover-024-200-1000-0.02,cpsat,30,ok,503,,5.82,OPTIMAL
+set-cover,set-cover-025-200-2000-0.02,oa,30,ok,318,318,3.03,
+set-cover,set-cover-025-200-2000-0.02,highs,30,ok,318,,1.23,Optimal
+set-cover,set-cover-025-200-2000-0.02,scip,30,ok,318,,1.15,optimal
+set-cover,set-cover-025-200-2000-0.02,cpsat,30,ok,318,,7.23,OPTIMAL
+set-cover,set-cover-026-300-3000-0.02,oa,30,ok,240,240,3.59,
+set-cover,set-cover-026-300-3000-0.02,highs,30,ok,240,,6.19,Optimal
+set-cover,set-cover-026-300-3000-0.02,scip,30,ok,240,,3.12,optimal
+set-cover,set-cover-026-300-3000-0.02,cpsat,30,ok,240,,7.88,OPTIMAL
+set-cover,set-cover-027-300-3000-0.05,oa,30,ok,70,70,4.19,
+set-cover,set-cover-027-300-3000-0.05,highs,30,ok,70,,4.42,Optimal
+set-cover,set-cover-027-300-3000-0.05,scip,30,ok,70,,4.25,optimal
+set-cover,set-cover-027-300-3000-0.05,cpsat,30,ok,70,,16.89,OPTIMAL
+set-cover,set-cover-028-400-4000-0.02,oa,30,ok,249,249,5.49,
+set-cover,set-cover-028-400-4000-0.02,highs,30,ok,249,,6.33,Optimal
+set-cover,set-cover-028-400-4000-0.02,scip,30,ok,249,,3.9,optimal
+set-cover,set-cover-028-400-4000-0.02,cpsat,30,ok,249,,8.96,OPTIMAL
+set-cover,set-cover-029-400-4000-0.05,oa,30,ok,73,65,29.98,
+set-cover,set-cover-029-400-4000-0.05,highs,30,ok,73,,18.61,Optimal
+set-cover,set-cover-029-400-4000-0.05,scip,30,ok,73,,23.83,optimal
+set-cover,set-cover-029-400-4000-0.05,cpsat,30,ok,79,,29.82,FEASIBLE
+set-cover,set-cover-030-200-1000-0.02,oa,30,ok,521,521,0.01,
+set-cover,set-cover-030-200-1000-0.02,highs,30,ok,521,,0.14,Optimal
+set-cover,set-cover-030-200-1000-0.02,scip,30,ok,521,,0.17,optimal
+set-cover,set-cover-030-200-1000-0.02,cpsat,30,ok,521,,3.99,OPTIMAL
+set-cover,set-cover-031-200-2000-0.02,oa,30,ok,244,244,0.04,
+set-cover,set-cover-031-200-2000-0.02,highs,30,ok,244,,0.27,Optimal
+set-cover,set-cover-031-200-2000-0.02,scip,30,ok,244,,0.33,optimal
+set-cover,set-cover-031-200-2000-0.02,cpsat,30,ok,244,,4.92,OPTIMAL
+set-cover,set-cover-032-300-3000-0.02,oa,30,ok,251,251,3.13,
+set-cover,set-cover-032-300-3000-0.02,highs,30,ok,251,,1.0,Optimal
+set-cover,set-cover-032-300-3000-0.02,scip,30,ok,251,,1.91,optimal
+set-cover,set-cover-032-300-3000-0.02,cpsat,30,ok,251,,8.85,OPTIMAL
+set-cover,set-cover-033-300-3000-0.05,oa,30,ok,71,71,5.07,
+set-cover,set-cover-033-300-3000-0.05,highs,30,ok,71,,8.56,Optimal
+set-cover,set-cover-033-300-3000-0.05,scip,30,ok,71,,4.3,optimal
+set-cover,set-cover-033-300-3000-0.05,cpsat,30,ok,71,,14.37,OPTIMAL
+set-cover,set-cover-034-400-4000-0.02,oa,30,ok,224,224,10.96,
+set-cover,set-cover-034-400-4000-0.02,highs,30,ok,224,,16.39,Optimal
+set-cover,set-cover-034-400-4000-0.02,scip,30,ok,224,,14.97,optimal
+set-cover,set-cover-034-400-4000-0.02,cpsat,30,ok,225,,26.85,FEASIBLE
+set-cover,set-cover-035-400-4000-0.05,oa,30,ok,65,65,9.11,
+set-cover,set-cover-035-400-4000-0.05,highs,30,ok,65,,14.15,Optimal
+set-cover,set-cover-035-400-4000-0.05,scip,30,ok,65,,7.93,optimal
+set-cover,set-cover-035-400-4000-0.05,cpsat,30,ok,68,,29.88,FEASIBLE
+set-cover,set-cover-036-200-1000-0.02,oa,30,ok,586,586,3.01,
+set-cover,set-cover-036-200-1000-0.02,highs,30,ok,586,,0.45,Optimal
+set-cover,set-cover-036-200-1000-0.02,scip,30,ok,586,,0.44,optimal
+set-cover,set-cover-036-200-1000-0.02,cpsat,30,ok,586,,6.67,OPTIMAL
+set-cover,set-cover-037-200-2000-0.02,oa,30,ok,318,318,0.03,
+set-cover,set-cover-037-200-2000-0.02,highs,30,ok,318,,0.49,Optimal
+set-cover,set-cover-037-200-2000-0.02,scip,30,ok,318,,0.21,optimal
+set-cover,set-cover-037-200-2000-0.02,cpsat,30,ok,318,,6.53,OPTIMAL
+set-cover,set-cover-038-300-3000-0.02,oa,30,ok,223,223,3.11,
+set-cover,set-cover-038-300-3000-0.02,highs,30,ok,223,,0.69,Optimal
+set-cover,set-cover-038-300-3000-0.02,scip,30,ok,223,,0.39,optimal
+set-cover,set-cover-038-300-3000-0.02,cpsat,30,ok,223,,9.16,OPTIMAL
+set-cover,set-cover-039-300-3000-0.05,oa,30,ok,67,67,4.11,
+set-cover,set-cover-039-300-3000-0.05,highs,30,ok,67,,5.83,Optimal
+set-cover,set-cover-039-300-3000-0.05,scip,30,ok,67,,6.11,optimal
+set-cover,set-cover-039-300-3000-0.05,cpsat,30,ok,67,,9.64,OPTIMAL
+set-cover,set-cover-040-400-4000-0.02,oa,30,ok,237,237,4.46,
+set-cover,set-cover-040-400-4000-0.02,highs,30,ok,237,,10.62,Optimal
+set-cover,set-cover-040-400-4000-0.02,scip,30,ok,237,,3.89,optimal
+set-cover,set-cover-040-400-4000-0.02,cpsat,30,ok,237,,12.03,OPTIMAL
+set-cover,set-cover-041-400-4000-0.05,oa,30,ok,68,68,14.73,
+set-cover,set-cover-041-400-4000-0.05,highs,30,ok,68,,22.26,Optimal
+set-cover,set-cover-041-400-4000-0.05,scip,30,ok,68,,28.14,optimal
+set-cover,set-cover-041-400-4000-0.05,cpsat,30,ok,71,,29.64,FEASIBLE
+set-cover,set-cover-042-200-1000-0.02,oa,30,ok,488,488,3.09,
+set-cover,set-cover-042-200-1000-0.02,highs,30,ok,488,,0.42,Optimal
+set-cover,set-cover-042-200-1000-0.02,scip,30,ok,488,,0.25,optimal
+set-cover,set-cover-042-200-1000-0.02,cpsat,30,ok,488,,6.87,OPTIMAL
+set-cover,set-cover-043-200-2000-0.02,oa,30,ok,337,337,3.1,
+set-cover,set-cover-043-200-2000-0.02,highs,30,ok,337,,0.67,Optimal
+set-cover,set-cover-043-200-2000-0.02,scip,30,ok,337,,0.59,optimal
+set-cover,set-cover-043-200-2000-0.02,cpsat,30,ok,337,,6.04,OPTIMAL
+set-cover,set-cover-044-300-3000-0.02,oa,30,ok,254,254,3.46,
+set-cover,set-cover-044-300-3000-0.02,highs,30,ok,254,,3.79,Optimal
+set-cover,set-cover-044-300-3000-0.02,scip,30,ok,254,,2.05,optimal
+set-cover,set-cover-044-300-3000-0.02,cpsat,30,ok,254,,7.91,OPTIMAL
+set-cover,set-cover-045-300-3000-0.05,oa,30,ok,64,64,5.39,
+set-cover,set-cover-045-300-3000-0.05,highs,30,ok,64,,11.33,Optimal
+set-cover,set-cover-045-300-3000-0.05,scip,30,ok,64,,6.09,optimal
+set-cover,set-cover-045-300-3000-0.05,cpsat,30,ok,64,,27.74,OPTIMAL
+set-cover,set-cover-046-400-4000-0.02,oa,30,ok,247,247,6.0,
+set-cover,set-cover-046-400-4000-0.02,highs,30,ok,247,,10.56,Optimal
+set-cover,set-cover-046-400-4000-0.02,scip,30,ok,247,,6.74,optimal
+set-cover,set-cover-046-400-4000-0.02,cpsat,30,ok,247,,15.11,OPTIMAL
+set-cover,set-cover-047-400-4000-0.05,oa,30,ok,87,76,29.99,
+set-cover,set-cover-047-400-4000-0.05,highs,30,ok,87,,29.98,Time limit reached
+set-cover,set-cover-047-400-4000-0.05,scip,30,ok,87,,30.04,timelimit
+set-cover,set-cover-047-400-4000-0.05,cpsat,30,ok,90,,29.93,FEASIBLE

@@ -46,12 +46,12 @@ def grade(better, worse):
 
 
 def share(ours, theirs, total):
-    """Proved optima differ in kind and are compared by count. Two percent of the test set count as level."""
+    """Models with a plan are compared by count. Two percent of the test set count as level."""
     return 'level' if abs(ours - theirs) <= .02 * total else 'ahead' if ours > theirs else 'behind'
 
 
 def standing(t):
-    """Rows of the overview: key, name, test set, others, evidence, plan and proof with a verdict each."""
+    """Rows of the overview: key, name, test set, others, evidence, plan with a verdict, and certified optima."""
     count = {name: tracks.count(name) for name in tracks.TRACKS}
     claims = {name: tracks.claimed(name) for name in tracks.TRACKS}
     routes = tracks.routing()
@@ -64,28 +64,29 @@ def standing(t):
         raise ValueError('Reword the linear programming row')
     mip = server.acceptance()['counts']
     a, b = mip['candidate'], mip['highs']
-    group = {key: sum(count[name][key] for name in COMBINATORIAL) for key in ('total', 'ahead', 'same', 'behind', 'proved')}
-    group['claimed'] = sum(claims[name] for name in COMBINATORIAL)
+    tested = tracks.proofs()
+    group = {key: sum(tested[name][key] for name in COMBINATORIAL) for key in ('total', 'ahead', 'same', 'behind', 'proved', 'claimed')}
 
     def plans(c):
         return grade(c['ahead'], c['behind']), t(f'better on {c["ahead"]}, same on {c["same"]}, worse on {c["behind"]}',
                                                  f'{c["ahead"]} 题更好，{c["same"]} 题相同，{c["behind"]} 题更差')
 
     def proofs(c, claimed):
-        return share(c['proved'], claimed, c['total']), t(f'{c["proved"]} proved, others up to {claimed}', f'证明 {c["proved"]} 题，对手最多 {claimed} 题')
+        """Two different things, so there is no verdict: optima with a certificate, and what others say of themselves."""
+        return (c['proved'], c['total'], t(f'others report up to {claimed}', f'对手自报最多 {claimed} 题'))
 
     new, dev, accepted = (t('New problems, registered test', '全新题 · 事先登记'), t('Public problems, development run', '公开题 · 开发测试'),
                           t('Public problems, accepted round', '公开题 · 正式验收'))
-    silent = t('these solvers give no proof', '对手不给出证明')
+    silent = t('others do not report optimality', '对手不判断是否最优')
     return (
         ('routes', t('Vehicle routing', '车辆路径'), '', 'HGS-CVRP, PyVRP, OR-Tools', new,
          ('ahead', t(f'cheaper in {len(routes) - 1} of {len(routes)} comparisons, undecided against HGS-CVRP at 300 s',
-                     f'{len(routes)} 组对比 {len(routes) - 1} 组领先，300 秒时与 HGS-CVRP 未分胜负')), ('none', silent)),
-        ('combinatorial', t('Knapsack, assignment, facility, covering', '背包、指派、选址、覆盖'), group['total'], 'HiGHS, SCIP, CP-SAT', dev,
+                     f'{len(routes)} 组对比 {len(routes) - 1} 组领先，300 秒时与 HGS-CVRP 未分胜负')), (None, None, t('Lower bounds only, rarely a proof. Not counted in this test.', '主要给出下界，很少能证到最优。这组测试没有统计'))),
+        ('combinatorial', t('Knapsack, assignment, facility, covering', '背包、指派、选址、覆盖'), group['total'], 'HiGHS, SCIP, CP-SAT', new,
          plans(group), proofs(group, group['claimed'])),
         ('nonconvex', t('Nonconvex', '非凸优化'), count['qplib']['total'], 'SCIP, CP-SAT, HiGHS', dev, plans(count['qplib']), proofs(count['qplib'], claims['qplib'])),
         ('tours', t('Traveling salesman', '旅行商'), count['tsp']['total'], 'LKH, OR-Tools', dev, plans(count['tsp']),
-         ('none', t(f'{count["tsp"]["proved"]} proved, {silent}', f'我们证明 {count["tsp"]["proved"]} 题，{silent}'))),
+         (count['tsp']['proved'], count['tsp']['total'], silent)),
         ('convex', t('Convex quadratic', '凸二次规划'), count['convex-qp']['total'], 'HiGHS, OSQP, Clarabel, PIQP', dev,
          plans(count['convex-qp']), proofs(count['convex-qp'], claims['convex-qp'])),
         ('linear', t('Linear', '线性规划'), lp['results']['oa']['models'], 'HiGHS', accepted,
@@ -103,37 +104,44 @@ def board(lang, anchor):
         return en if lang == 'en' else zh
 
     rows = standing(t)
-    plan, proof = (Counter(row[i][0] for row in rows) for i in (5, 6))
-    if plan != dict(ahead=3, level=3, behind=1) or proof != dict(none=2, level=2, behind=3):
+    plan = Counter(row[5][0] for row in rows)
+    tested, count = tracks.proofs(), {name: tracks.count(name) for name in ('qplib', 'milp')}
+    better = [name for name, c in tested.items() if c['proved'] > c['claimed']]
+    if plan != dict(ahead=3, level=3, behind=1) or sorted(better) != ['facility', 'knapsack'] or any(c['proved'] >= tracks.claimed(name) for name, c in count.items()):
         raise ValueError('Reword the summary of the overview')
-    words = {'ahead': t('Ahead', '领先'), 'level': t('Level', '持平'), 'behind': t('Behind', '落后'), 'none': t('Not compared', '未比较')}
+    words = {'ahead': t('Ahead', '领先'), 'level': t('Level', '持平'), 'behind': t('Behind', '落后')}
 
     def cell(verdict):
         key, text = verdict
         return f'<td class="oa-{key}"><b><i aria-hidden="true">{MARKS[key]}</i>{words[key]}</b><small>{text}</small></td>'
 
+    def certified(found):
+        proved, total, text = found
+        head = '' if proved is None else f'<b>{proved} / {total}</b>'
+        return f'<td class="oa-certified">{head}<small>{text}</small></td>'
+
     body = ''.join(f'<tr data-family="{key}"><th scope="row">{name}<small>{others}</small><small>{evidence}{t(f", {total} problems", f" · {total} 题") if total else ""}</small></th>'
-                   f'{cell(quality)}{cell(proved)}</tr>' for key, name, total, others, evidence, quality, proved in rows)
+                   f'{cell(quality)}{certified(proved)}</tr>' for key, name, total, others, evidence, quality, proved in rows)
     mip = tracks.count('milp')
     home = anchor == 'results'
     more = (f'<a href="#evolution">{t("How it got here", "怎样一步步走到这里")} →</a> · <a href="#full-results">{t("All results", "全部评测结果")} →</a>' if home else
             f'<a href="#library-results">{t("Every test set in numbers", "各题库的完整数字")} ↓</a>')
     return f'''<section id="{anchor}" aria-labelledby="{anchor}-title">
       <span class="oa-index">{t('Today, against other solvers', '现在的水平 · 和其他求解器比')}</span>
-      <h2 id="{anchor}-title">{t('Plans have mostly caught up. Proofs of optimality lag far behind.', '找方案大多已经追上，证明最优还差得远')}</h2>
-      <p>{t(f'Against widely used open-source solvers, our plans are ahead on {plan["ahead"]} kinds of problems, level on {plan["level"]} and behind on {plan["behind"]}. Proving that a plan is optimal is behind on {proof["behind"]} of the {proof["behind"] + proof["level"]} kinds we can compare.',
-            f'和常用的开源求解器比，我们找到的方案在 {plan["ahead"]} 类问题上领先，{plan["level"]} 类持平，{plan["behind"]} 类落后。证明方案最优，在能比较的 {proof["behind"] + proof["level"]} 类里有 {proof["behind"]} 类落后。')}</p>
+      <h2 id="{anchor}-title">{t('Plans have mostly caught up, and our optima come with certificates', '方案大多已经追上，最优答案附证书')}</h2>
+      <p>{t(f'Against widely used open-source solvers, our plans are ahead on {plan["ahead"]} kinds of problems, level on {plan["level"]} and behind on {plan["behind"]}. When we call a plan optimal, a certificate comes with it that anyone can check again. In these tests the other solvers only report their own verdict. On knapsacks and facility location we certify more optima than others report, on nonconvex and general mixed-integer problems far fewer.',
+            f'和常用的开源求解器比，我们找到的方案在 {plan["ahead"]} 类问题上领先，{plan["level"]} 类持平，{plan["behind"]} 类落后。我们说一个方案最优，就附上一份别人可以重新检查的证书；其他求解器在这些测试里只报告自己的结论。背包和选址上，我们附证书的最优比对手自报的还多；非凸和一般混合整数则少得多。')}</p>
       <div class="oa-scroll oa-board" role="region" tabindex="0" aria-label="{t('Standing against other solvers', '与其他求解器相比的水平')}"><table>
-        <thead><tr><th scope="col">{t('Problem', '问题')}</th><th scope="col">{t('How good are the plans?', '方案好不好')}</th><th scope="col">{t('Proved optimal?', '能否证明最优')}</th></tr></thead>
+        <thead><tr><th scope="col">{t('Problem', '问题')}</th><th scope="col">{t('How good are the plans?', '方案好不好')}</th><th scope="col">{t('Optimal with a certificate', '附证书的最优')}</th></tr></thead>
         <tbody>{body}</tbody></table></div>
-      <p class="oa-foot">{t(f'Others report optimality themselves, ours is replayed by a separate checker. Gurobi and Concorde did not take part. Development runs use libraries on which we tuned, so they do not predict new problems. A newer mixed-integer search does better there (better on {mip["ahead"]}, worse on {mip["behind"]}) but is not accepted yet, so it does not count here.',
-                            f'对手的最优题数是自报的，我们的由独立检查器复核。Gurobi 和 Concorde 没有参加。“开发测试”用的是我们调参的题库，不能说明新题上的表现。混合整数有一个更新的搜索，在开发测试中 {mip["ahead"]} 题更好、{mip["behind"]} 题更差，但还没有正式验收，所以这里不算。')}</p>
+      <p class="oa-foot">{t(f'The two counts of optima are different things: ours are replayed by a separate checker, the others rest on trust in the program and its rounding. Linear and convex solvers also return dual values, which we did not check. SCIP 10 and CP-SAT have options that write proofs, and a comparison with them is still to come. Gurobi and Concorde did not take part. Development runs use libraries on which we tuned, so they do not predict new problems. A newer mixed-integer search does better there (better on {mip["ahead"]}, worse on {mip["behind"]}) but is not accepted yet, so it does not count here.',
+                            f'两种最优题数不是一回事：我们的由独立检查器复核，对手的要靠相信程序和它的舍入误差。线性规划和凸优化求解器还会返回对偶值，我们没有检查。SCIP 10 和 CP-SAT 有输出证明的选项，与它们的对比还没有做。Gurobi 和 Concorde 没有参加。“开发测试”用的是我们调参的题库，不能说明新题上的表现。混合整数有一个更新的搜索，在开发测试中 {mip["ahead"]} 题更好、{mip["behind"]} 题更差，但还没有正式验收，所以这里不算。')}</p>
       <p class="oa-foot">{more}</p>
     </section>'''
 
 
 def evolution(lang, report):
-    """Seven steps, each with the change of one published result."""
+    """Eight steps, each with the change of one published result."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -160,19 +168,24 @@ def evolution(lang, report):
         # A result that names no library gets its kind of problem.
         label = found[1] if re.search('Netlib|LIB|Library', found[1]) else f'{t(*ledger.AREAS[entry["area"]])} · {found[1]}'
         items += step(f'v{first}–v{last}', t(en, zh), t(text, text_zh), f'{label} · <a href="{report}#round-{shown}">v{shown}</a>', *map(int, found.groups()[1:]))
-    old, new = tracks.count('knapsack', 'oa-before'), tracks.count('knapsack')
+    old, new = tracks.count('knapsack', 'oa-before'), tracks.count('knapsack', 'oa-first')
     trial = tracks.control()['with-2']
     items += step(t('v0.1, in development', 'v0.1 · 开发版'), t('One search per kind of problem', '一类问题配一种专用搜索'),
                   t(f'Vehicle routing now beats PyVRP and OR-Tools on new problems. An AI agent improved the knapsack search in four rounds, without manual edits, and it beat the original on {trial["ahead"]} of {trial["total"]} new problems.',
                     f'车辆路径在全新的题上超过了 PyVRP 和 OR-Tools。AI 用四轮自主改进背包搜索，没有人手工修改，在 {trial["total"]} 道新题上有 {trial["ahead"]} 题好于原版。'),
                   t('Knapsacks where no other solver is better', '背包：没有对手比我们更好的题'), old['total'] - old['behind'], new['total'] - new['behind'], new['total'])
+    first, last = ([tracks.count(name, ours) for name in COMBINATORIAL] for ours in ('oa-first', 'oa'))
+    items += step(t('v0.1, in development', 'v0.1 · 开发版'), t('A proof with every optimum', '最优答案附上可以检查的证明'),
+                  t('One kind of certificate now covers knapsacks, assignment, set cover and facility location. The rules of its checker are proved in Lean. On new knapsacks and facility location problems it certifies more optima than other solvers report.',
+                    '背包、指派、集合覆盖和设施选址共用一种最优性证书，检查规则经过 Lean 证明。在全新的背包和选址题上，附证书的最优比对手自报的还多。'),
+                  t('Optima with a certificate, public problems', '公开题上附证书的最优'), *(sum(c['proved'] for c in part) for part in (first, last)), sum(c['total'] for c in last))
     kind = {'passed': 'met', 'missed': 'missed'}
     strip = ''.join(f'<li class="oa-{kind.get(r["verdict"], "other")}"><a href="{report}#round-{r["round"]}" title="v{r["round"]} · {r["change"][lang]} · {t(*ledger.VERDICTS[r["verdict"]])}">'
                     f'<span>v{r["round"]} {t(*ledger.VERDICTS[r["verdict"]])}</span></a></li>' for r in rounds)
     tally = Counter(kind.get(r['verdict'], 'other') for r in rounds)
     return f'''<section id="evolution" aria-labelledby="evolution-title">
       <span class="oa-index">{t('How it got here', '一步步怎么走来')}</span>
-      <h2 id="evolution-title">{t('Seven steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共七步')}</h2>
+      <h2 id="evolution-title">{t('Eight steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共八步')}</h2>
       <p>{t('In each round AI agents change the algorithm, and a fixed checker decides whether the result counts. Each step below shows one result before and after. The test sets differ, so compare a step only with itself.',
             '每一轮由 AI 智能体修改算法，再由固定的检查器判定结果算不算数。下面每一步给出一项前后对比。各步的题组不同，只能和自己的上一版比。')}</p>
       <ol class="oa-steps">{items}</ol>
@@ -204,7 +217,7 @@ def full(lang, comparison, card, deadlines, rounds, report):
       <p>{t('The main tables come first, and the closed parts have the details for each model and round. Nothing was left out, including timeouts, missing solutions and weaker bounds.', '主要的对照表直接列出，逐题和逐轮的明细按需展开。超时、缺解和更弱的界都如实列出。')}
         {t(f'The <a href="{report}">full report</a> has the evidence for each round.', f'逐轮证据见<a href="{report}">完整报告</a>。')}</p></div>
       <h3>{t('Compared with other solvers', '和其他求解器对照')}</h3>
-      {fold('library-results', t('Eight public test sets and new routing problems', '八个公开题库与全新路径题'),
+      {fold('library-results', t('Eight public test sets and two tests on new problems', '八个公开题库与两组全新题测试'),
             t('Against LKH, HiGHS, SCIP, CP-SAT, PyVRP and more', '对手有 LKH、HiGHS、SCIP、CP-SAT、PyVRP 等'), wrap(tracks.render(lang)), True)}
       {fold('gap', t('Model by model against HiGHS and COPT', '与 HiGHS、COPT 逐题对照'), t('Same models and limits, with search and filters', '同样的题和时限，可搜索筛选'), wrap(comparison))}
       {fold('benchmarks', t('Proved optimal within each time limit', '各档时限内证明最优的题数'), t('From one second up', '从 1 秒起'), deadlines)}
