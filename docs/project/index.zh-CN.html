@@ -162,6 +162,29 @@
       <p class="oa-foot">证明适用于你确认的模型，不保证实际收益符合预测。若使用有理论保证的近似算法，要列出定理和适用前提，并核实本题满足这些前提。
         <a href="https://github.com/SMU-DIGA/optimize-anything/blob/main/docs/formal-verification.md">证明覆盖哪些范围？ ↗</a></p>
     </section>
+    <section id="results" aria-labelledby="results-title">
+      <div class="eyebrow">开发版 v0.1 · 2026 年 12 月</div>
+      <h2 id="results-title">和其他求解器比，方案好不好？</h2>
+      <p>在完整的公开题库上，用我们的结果对比所列求解器中<b>最好的</b>那个。每个求解器单线程，每题 30 秒，MIPLIB 为 60 秒。每个方案都由独立的检查器重新核算。</p>
+      <div class="oa-scroll oa-results" role="region" tabindex="0" aria-label="与其他求解器对比的结果"><table>
+        <thead><tr><th scope="col">问题</th><th scope="col">题数</th><th scope="col">更好</th><th scope="col">相同</th><th scope="col">更差</th><th scope="col">未比较</th><th scope="col">我们证明最优</th></tr></thead>
+        <tbody><tr data-track="tsp"><th scope="row">旅行商 · TSPLIB<small>LKH, OR-Tools</small></th><td>111</td><td class="oa-ahead">9</td><td>91</td><td>3</td><td>8</td><td>70</td></tr><tr data-track="assignment"><th scope="row">指派 · OR-Library<small>HiGHS, SCIP, CP-SAT</small></th><td>84</td><td class="oa-ahead">4</td><td>76</td><td>3</td><td>1</td><td>4</td></tr><tr data-track="facility"><th scope="row">设施选址 · OR-Library<small>HiGHS, SCIP</small></th><td>49</td><td class="oa-ahead">12</td><td>37</td><td>0</td><td>0</td><td>0</td></tr><tr data-track="set-cover"><th scope="row">集合覆盖 · OR-Library<small>HiGHS, SCIP, CP-SAT</small></th><td>87</td><td class="oa-ahead">25</td><td>61</td><td>0</td><td>1</td><td>13</td></tr><tr data-track="knapsack"><th scope="row">背包 · OR-Library<small>HiGHS, SCIP, CP-SAT</small></th><td>325</td><td class="oa-ahead">138</td><td>180</td><td>7</td><td>0</td><td>0</td></tr><tr data-track="convex-qp"><th scope="row">凸二次规划 · Maros–Mészáros<small>HiGHS, OSQP, Clarabel, PIQP</small></th><td>138</td><td class="oa-ahead">0</td><td>137</td><td>0</td><td>1</td><td>133</td></tr><tr data-track="qplib"><th scope="row">非凸 · QPLIB<small>SCIP, CP-SAT, HiGHS</small></th><td>453</td><td class="oa-ahead">202</td><td>100</td><td>44</td><td>107</td><td>6</td></tr><tr data-track="milp"><th scope="row">混合整数 · MIPLIB 2017<small>HiGHS</small></th><td>240</td><td class="oa-ahead">109</td><td>41</td><td>52</td><td>38</td><td>5</td></tr></tbody></table></div>
+      <p class="oa-foot"><b>方案有竞争力，证明还很弱。</b> 背包 325 题证明了 0 题，QPLIB 453 题证明了 6 题。MIPLIB 上我们证明了 5 题，HiGHS 自报最优 38 题。这是下一步的重点。这里的“证明最优”指方案与界的相对误差不超过百万分之一。</p>
+      <p class="oa-foot">这是共享服务器上的开发测试，每题只跑一次。我们的方法就是在这些题库上调的，所以这张表不能说明新题上的表现。Gurobi 等商业求解器没有参加。“未比较”指其他求解器没有给出通过检查的方案，或大家都没有找到方案，或题目本身无解。MIPLIB 上，我们找到方案而 HiGHS 没有找到，计为更好。我们的混合整数求解器有一部分参照了 HiGHS。</p>
+      <h3>路径规划：在全新的题上测试</h3>
+      <p>为了排除针对已知题目调参，我们先固定程序和判定规则，再用之后才产生的公开随机数，为每类问题生成 40 道新题。取送货的对手 OR-Tools 是通用工具，不是专门的求解器。</p>
+      <div class="oa-scroll oa-results" role="region" tabindex="0" aria-label="路径规划新题测试结果"><table>
+        <thead><tr><th scope="col">问题与对手</th><th scope="col">更好</th><th scope="col">相同</th><th scope="col">更差</th><th scope="col">未比较</th><th scope="col">平均成本</th><th scope="col">结论</th></tr></thead>
+        <tbody><tr><th scope="row">车辆路径<small>HGS-CVRP · 60 s</small></th><td class="oa-ahead">27</td><td>4</td><td>9</td><td>0</td><td>-0.47%</td><td>领先</td></tr><tr><th scope="row">车辆路径<small>HGS-CVRP · 300 s</small></th><td class="oa-ahead">20</td><td>6</td><td>14</td><td>0</td><td>+0.02%</td><td>未定</td></tr><tr><th scope="row">车辆路径<small>PyVRP · 60 s</small></th><td class="oa-ahead">39</td><td>1</td><td>0</td><td>0</td><td>-1.68%</td><td>领先</td></tr><tr><th scope="row">车辆路径<small>PyVRP · 300 s</small></th><td class="oa-ahead">37</td><td>2</td><td>1</td><td>0</td><td>-1.06%</td><td>领先</td></tr><tr><th scope="row">带时间窗<small>PyVRP · 60 s</small></th><td class="oa-ahead">39</td><td>0</td><td>1</td><td>0</td><td>-2.21%</td><td>领先</td></tr><tr><th scope="row">带时间窗<small>PyVRP · 300 s</small></th><td class="oa-ahead">32</td><td>0</td><td>8</td><td>0</td><td>-0.74%</td><td>领先</td></tr><tr><th scope="row">取送货<small>OR-Tools · 60 s</small></th><td class="oa-ahead">38</td><td>0</td><td>0</td><td>2</td><td>-23.66%</td><td>领先</td></tr><tr><th scope="row">取送货<small>OR-Tools · 300 s</small></th><td class="oa-ahead">25</td><td>0</td><td>0</td><td>15</td><td>-18.36%</td><td>领先</td></tr></tbody></table></div>
+      <h3>RSI 真的能改进求解器吗？</h3>
+      <p>在背包题上可以。AI 用四轮改写了搜索算法，没有人手工修改。在 90 道新题上，六个最终版本中最好的那个有 <b>69</b> 题好于原版，1 题更差。在公开题库上，落后于其他求解器的题从 <b>61 道降到 7 道</b>。上表用的就是这个版本。</p>
+      <p class="oa-foot">“看到前几轮的结果会不会更好”还没有定论。能看到的三组，平均差距是 0.040%, 0.012%, 0.023%；看不到的三组是 0.028%, 0.039%, 0.038%；原版是 0.037%。按事先定下的规则，这不足以下结论。</p>
+      <p class="oa-foot"><a href="../benchmarks/tracks/runs.csv">逐题数据 ↓</a> ·
+        <a href="../benchmarks/tracks/routing-unseen-1.csv">路径规划测试 ↓</a> ·
+        <a href="../benchmarks/tracks/rsi-control.csv">RSI 实验 ↓</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/ded19e31035ed2614a7ff663d417c46b040c457e/solver-tracks/README.md">方法与局限 ↗</a> ·
+        <a href="https://github.com/SMU-DIGA/optimize-anything/blob/ded19e31035ed2614a7ff663d417c46b040c457e/solver-tracks/registrations">事先登记的规则 ↗</a></p>
+    </section>
     <section id="solver-updates" aria-labelledby="solver-updates-title">
       <span class="oa-index oa-chapter"><b aria-hidden="true">3</b>难题让求解器变强</span>
       <h2 id="solver-updates-title">遇到难题？接入自己的模型，改进算法</h2>

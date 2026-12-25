@@ -14,6 +14,7 @@ from project import benchmarks as project_benchmarks
 from project import matched as project_matched
 from project import roadmap as project_roadmap
 from project import scorecard as project_scorecard
+from project import tracks as project_tracks
 from project import validation as project_validation
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -142,6 +143,7 @@ def publish_tree(dest, pages):
                   *('comparison/'+item for item in comparison.ASSETS),
                   'rsi-v41/stress.json', 'rsi-v41/stress.csv', 'rsi-v41/stress-protocol.json',
                   *('benchmarks/'+item for item in project_benchmarks.ASSETS),
+                  *('benchmarks/tracks/'+item for item in project_tracks.ASSETS),
                   *(f'rsi-v{v}/'+item for v in (12, 14, 16, 19, 21, 23)
                     for item in ('results.csv','summary.json','protocol.json','run.json','trials.jsonl.gz',
                                  'proofs.jsonl.gz','curves.svg','curves.zh-CN.svg')),
