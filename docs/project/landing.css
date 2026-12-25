@@ -498,6 +498,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-results th small {display:block;font-weight:400;font-size:13px;color:var(--muted)}
 .progress-story .oa-results td {color:inherit;font-weight:400}
 .progress-story .oa-results td:nth-of-type(2) {color:inherit;font-weight:400}
+.progress-story .oa-results td small {display:block;font-weight:400;font-size:12.5px;color:var(--muted)}
 .progress-story .oa-results td.oa-ahead {color:var(--green);font-weight:650}
 .progress-story #library-results>h3 {margin-top:34px}
 /* Losses must be in view next to the wins on a phone. */
@@ -521,7 +522,7 @@ body {line-height:1.7; -webkit-font-smoothing:antialiased}
 .progress-story .oa-board td.oa-level i {color:#7d918d}
 .progress-story .oa-board td.oa-behind {background:#fbefe9}
 .progress-story .oa-board td.oa-behind i {color:#994521}
-.progress-story .oa-board td.oa-none b {font-weight:400;color:var(--muted)}
+.progress-story .oa-board td.oa-certified b {font-variant-numeric:tabular-nums}
 /* Steps of the development, each with one result before and after. */
 .progress-story .oa-steps {list-style:none;margin:26px 0 0;padding:0}
 .progress-story .oa-steps>li {position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px 48px;margin:0;padding:0 0 28px 30px;border:0;border-left:2px solid var(--line)}

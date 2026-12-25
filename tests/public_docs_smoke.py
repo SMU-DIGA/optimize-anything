@@ -525,7 +525,7 @@ class PublicDocs(unittest.TestCase):
                   for text, anchor in ((home, 'results'), (details, 'standing'))]
         self.assertEqual(*boards)
         self.assertEqual(boards[0].count('<tr data-family='), 7)
-        # Every round is one square, and all detailed results start closed and keep their anchors.
+        # Every round is one square, and all detailed results keep their anchors.
         steps = details.split('id="evolution"', 1)[1].split('</section>', 1)[0]
         self.assertEqual(re.findall(r'#round-(\d+)" title=', steps), list(map(str, range(1, 62))))
         self.assertNotIn('<details open', details)
