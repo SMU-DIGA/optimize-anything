@@ -88,6 +88,11 @@ Presolve, then the root relaxation with cuts, then time slots for a branch and c
 - The bound of the tree is found in floating point and has no evidence. It is reported as `stats.tree.unchecked_bound`, never as `bound`.
 - If the search ends early, the rest of the time goes to a second branch and cut that writes evidence, see the next section. `stats.proof` says how far it came. **It still proves far fewer library models than general solvers report as solved.**
 - The answer is the better of the best exactly feasible point and the best point within the tolerance of the checker, the exact one on a near tie. `stats.exact_objective` has the value of the exact one.
+- A run without a plan after a full turn of all parts also searches the original model, because presolve may remove every plan that is easy to find. It also goes on with continuous parts that ran out of time, first without costs. Before that point the search is unchanged.
+
+The last item passed a test whose rule was fixed before its models were downloaded. Of 211 MIPLIB models that were in no earlier test, share no group with those and have at most 200,000 rows and columns, 25 have indicator rows, which the reader did not support then, and 34 had no plan within the first 10 s of a screening run. On these 34, with three new seeds and 20 s, runs without a plan fell from 95 to 87 of 102 (95 % interval of the change -17 to -1), no model lost plans, and the mean gap, 100 % without a plan, went from 97.7 % to 96.8 % (-2.9 to 0.2 points). The gain comes from four models. Two earlier versions, which used the new steps from the start, gained nothing or lost as much elsewhere.
+
+**Indicator rows.** A row that counts only while a 0-1 column has a given value is rewritten as a plain row, with the most that the row can reach as its coefficient. This needs bounds on the columns of the row, otherwise the model is refused. Both checkers read the row as it stands in the file. There is no bound with evidence for such models, because prices for the rewritten rows cannot be checked against the file. Of the 25 models above, 16 get a plan within 20 s with either of two seeds, 11 and 10 of them with the published value. None beats it, and all satisfy the rows exactly. `LAZYCONS` is read as ordinary rows.
 
 ### Starts with a proved distance
 

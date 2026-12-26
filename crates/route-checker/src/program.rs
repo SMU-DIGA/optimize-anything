@@ -2,7 +2,8 @@
 //!
 //! A plan is one value per column. Bounds and integrality have no tolerance, and rows may be missed by `TOLERANCE`
 //! relative to their side, which is reported. A bound comes from one price per row: by weak duality no prices whatever
-//! give a bound above the optimum. The rules are those of `tools/tracks/check/mip.py`, and the tests compare both.
+//! give a bound above the optimum. A row of `INDICATORS` counts only while its 0-1 column has the given value, and a
+//! model with such rows gets no bound. The rules are those of `tools/tracks/check/mip.py`, and the tests compare both.
 use num_rational::BigRational;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -79,6 +80,8 @@ fn number(v: &Value) -> Result<Q, String> {
 struct Row {
     entries: Vec<(u32, Decimal)>,
     sides: [Side; 2],
+    /// The row counts only while this 0-1 column has this value.
+    only: Option<(usize, bool)>,
 }
 
 pub struct Program {
@@ -145,9 +148,9 @@ impl Program {
                 continue;
             }
             if !inside {
-                section = first;
-                match (first, words.get(1)) {
-                    ("NAME" | "ROWS" | "COLUMNS" | "RHS" | "RANGES" | "BOUNDS", _) => {}
+                section = if first == "LAZYCONS" { "ROWS" } else { first };
+                match (section, words.get(1)) {
+                    ("NAME" | "ROWS" | "COLUMNS" | "RHS" | "RANGES" | "BOUNDS" | "INDICATORS", _) => {}
                     ("OBJSENSE" | "OBJNAME", None) => waiting = true,
                     ("OBJSENSE", Some(w)) if w.to_ascii_uppercase().starts_with("MIN") => {}
                     ("OBJNAME", Some(w)) => goal = Some(w),
@@ -174,7 +177,7 @@ impl Program {
                             kinds.push(kind.chars().next().unwrap_or('E'));
                             sides.push(zero());
                             ranges.push(None);
-                            p.rows.push(Row { entries: Vec::new(), sides: [None, None] });
+                            p.rows.push(Row { entries: Vec::new(), sides: [None, None], only: None });
                         }
                         _ => return Err(fail("invalid row type")),
                     }
@@ -260,6 +263,14 @@ impl Program {
                     }
                     p.integer[j] |= matches!(first, "LI" | "UI" | "BV");
                 }
+                "INDICATORS" => {
+                    let ["IF", name, switch, value] = words[..] else { return Err(fail("invalid indicator")) };
+                    let (&i, &j) = row.get(name).zip(column.get(switch)).ok_or_else(|| fail("unknown row or column"))?;
+                    let v = Decimal::read(value).map_err(|e| fail(&e))?.exact();
+                    if (v != zero() && v != whole(1)) || p.rows[i].only.replace((j, v != zero())).is_some() {
+                        return Err(fail("invalid indicator"));
+                    }
+                }
                 _ => return Err(fail("stray data")),
             }
         }
@@ -270,6 +281,12 @@ impl Program {
             // An integer column without any bound is binary.
             if p.integer[j] && *given == [false; 2] {
                 p.boxes[j][1] = Some(whole(1));
+            }
+        }
+        for (j, _) in p.rows.iter().filter_map(|r| r.only) {
+            let [low, high] = &p.boxes[j];
+            if !p.integer[j] || low.as_ref().is_none_or(|v| *v < zero()) || high.as_ref().is_none_or(|v| *v > whole(1)) {
+                return Err(format!("The indicator {} is not a 0-1 column", p.columns[j]));
             }
         }
         for (i, kind) in kinds.iter().enumerate() {
@@ -304,6 +321,10 @@ impl Program {
         let tolerance = Q::new(1.into(), 1_000_000.into());
         let mut violation = zero();
         for (i, row) in self.rows.iter().enumerate() {
+            // The switch is integral and within 0 and 1 here.
+            if row.only.is_some_and(|(j, on)| (x[j] != zero()) != on) {
+                continue;
+            }
             let mut sum = zero();
             for &(j, a) in &row.entries {
                 if x[j as usize] != zero() {
@@ -324,6 +345,7 @@ impl Program {
         }
         let objective = self.cost.iter().zip(&x).filter(|(c, v)| **c != zero() && **v != zero()).fold(self.offset.clone(), |t, (c, v)| t + c * v);
         let bound = match prices {
+            Some(_) if self.rows.iter().any(|r| r.only.is_some()) => return Err("Prices prove nothing for a model with indicator rows".into()),
             Some(y) if self.rows.iter().map(|r| r.entries.len()).sum::<usize>() <= MOST => self.bound(y)?,
             _ => None,
         };

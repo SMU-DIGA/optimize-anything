@@ -137,6 +137,47 @@ class Native(unittest.TestCase):
         self.assertEqual(reached['portfolio'], cases, reached)
         self.assertGreaterEqual(reached['local-mip'], cases - 2, reached)
 
+    def test_rows_with_indicators(self):
+        """The optimum of small models by brute force, where some rows count only while a 0-1 column has a value."""
+        rng = random.Random(23)
+        reached = active = 0
+        for case in range(20):
+            n = rng.randint(4, 6)
+            box = [(0, 1), (0, 1)] + [(a := rng.randint(-2, 1), a + rng.randint(1, 3)) for _ in range(n - 2)]
+            inside = [rng.randint(*b) for b in box]
+            rows, only = [], {}
+            for i in range(rng.randint(2, 5)):
+                row = [rng.randint(-4, 5) for _ in range(n)]
+                v = sum(a*b for a, b in zip(row, inside))
+                rows.append(rng.choice([(v, row, v), (None, row, v + 1), (v - 1, row, None), (v - 1, row, v + 2)]))
+                if rng.random() < .7:
+                    only[i] = rng.randint(0, 1), rng.randint(0, 1)
+            cost = [rng.randint(-5, 5) for _ in range(n)]
+            raw = write(rows, cost, box, [True]*n)
+            extra = ''.join(f' IF r{i} x{j} {v}\n' for i, (j, v) in only.items())
+            raw = raw.replace(b'ENDATA', b'INDICATORS\n' + extra.encode() + b'ENDATA')
+
+            def fits(x, only):
+                return all((low is None or low <= s) and (high is None or s <= high) for i, (low, row, high) in enumerate(rows)
+                           if i not in only or x[only[i][0]] == only[i][1] for s in [sum(a*v for a, v in zip(row, x))])
+            points = list(product(*(range(a, b + 1) for a, b in box)))
+            best = min(sum(c*v for c, v in zip(cost, x)) for x in points if fits(x, only))
+            active += best < min(sum(c*v for c, v in zip(cost, x)) for x in points if fits(x, {}))
+            for x in rng.sample(points, 20):
+                if fits(x, only):
+                    self.assertTrue(mip.check(raw, dict(solution=list(x)))['exact_feasible'])
+                else:
+                    with self.assertRaises(ValueError):
+                        mip.check(raw, dict(solution=list(x)))
+            result = solve(raw, 'auto', 0.5, case + 1)
+            if only:
+                self.assertIsNone(result['bound'])
+            r = mip.check(raw, result)
+            self.assertGreaterEqual(r['objective'], best, case)
+            reached += r['objective'] == best
+        self.assertGreater(active, 5)
+        self.assertEqual(reached, 20)
+
     def test_certified_optimum(self):
         """Small mixed models get a tree that proves the optimum, and the same tree proves no more than that."""
         rng = random.Random(11)

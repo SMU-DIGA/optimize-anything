@@ -72,6 +72,7 @@ impl Pool {
             row_lower: least,
             row_upper: most,
             quadratic: Vec::new(),
+            sizes: Vec::new(),
         };
         let found = mip::solve(model, &Context { clock, seed, method: Some("branch-and-cut".into()), bound: true }).ok()?;
         let x = found.solution.as_array()?;

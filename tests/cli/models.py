@@ -55,6 +55,14 @@ class Models(unittest.TestCase):
         self.assertEqual(result['violation'] == '0', checked['exact_feasible'])
         return result
 
+    def test_rows_with_an_indicator(self):
+        """x + y <= 3 counts only while z is 1, which would save 1 but costs 1/2."""
+        raw = (b"NAME I\nROWS\n N C\nLAZYCONS\n L A\nCOLUMNS\n M 'MARKER' 'INTORG'\n x C -1 A 1\n y C -1 A 1\n z C -0.5\n N 'MARKER' 'INTEND'\n"
+               b"RHS\n R A 3\nBOUNDS\n UP B x 2\n UP B y 2\n BV B z\nINDICATORS\n IF A z 1\nENDATA\n")
+        result = self.answer(raw, '--time-limit', '1')
+        self.assertEqual((result['objective'], result['solution'], result['claim']), ('-4', ['2', '2', '0'], 'exact_feasible'))
+        self.assertIsNone(result['global_bound'])
+
     def test_a_small_model(self):
         result = self.answer(SMALL, '--time-limit', '2')
         self.assertEqual((result['columns'], result['objective'], result['violation']), (['x', 'y'], '-3', '0'))

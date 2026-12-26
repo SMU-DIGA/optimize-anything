@@ -1828,6 +1828,20 @@ impl Reduced {
         out
     }
 
+    /// The place of a point of the input in the reduced model. It may break rows there, since a reduction
+    /// may leave out good points as long as it keeps one of the best.
+    pub fn place(&self, x: &[f64]) -> Vec<f64> {
+        let mut full = x.to_vec();
+        for step in &self.steps {
+            match step {
+                Step::Scale { j, step, base } => full[*j as usize] = (full[*j as usize] - base) / step,
+                Step::Merge { j, k, s, .. } => full[*k as usize] += s * full[*j as usize],
+                _ => {}
+            }
+        }
+        self.columns.iter().map(|&j| full[j as usize]).collect()
+    }
+
     /// What the reduced model says about the columns of the input. Some of it may only hold for one optimal point.
     pub fn claims(&self) -> Vec<Claim> {
         // Meaning of the columns that no longer stand for themselves.
@@ -1895,16 +1909,8 @@ impl Reduced {
 
     /// The reduced point behind an original one, or `None` when the reductions have cut it off.
     pub fn project(&self, x: &[f64]) -> Option<Vec<f64>> {
-        let mut full = x.to_vec();
-        for step in &self.steps {
-            match step {
-                Step::Merge { j, k, s, .. } => full[*k as usize] += s * full[*j as usize],
-                Step::Scale { j, step, base } => full[*j as usize] = (full[*j as usize] - base) / step,
-                _ => {}
-            }
-        }
         let m = &self.model;
-        let mut out: Vec<f64> = self.columns.iter().map(|&j| full[j as usize]).collect();
+        let mut out = self.place(x);
         for (j, v) in out.iter_mut().enumerate() {
             let near = if m.integer[j] { v.round() } else { *v }.clamp(m.lower[j], m.upper[j]);
             if (near - *v).abs() > FEASIBLE {

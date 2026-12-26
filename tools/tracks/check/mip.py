@@ -4,6 +4,8 @@
 decimal that was printed, a string for an exact decimal or a fraction such as `3/7`. `evidence.row_prices` lists
 one price per row in input order and proves the Lagrangian bound over the box.
 `evidence.tree` is a priced search tree and proves a better one, see `tree.py`.
+`LAZYCONS` holds ordinary rows. A row of `INDICATORS` counts only while its 0-1 column has
+the given value, and evidence for a bound is refused for models with such rows.
 """
 from fractions import Fraction as F
 from functools import lru_cache
@@ -24,11 +26,44 @@ DECIMAL = re.compile(r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,3})?|\d+/0*[
 FLAG = re.compile(rb'(?m)^([ \t]+(?:FR|BV|MI|PL)[ \t]+\S+[ \t]+\S+)[ \t]+[-+.0-9eEdD]+[ \t]*(\r?)$')
 
 
+SWITCHES = re.compile(rb'(?m)^INDICATORS[ \t]*\r?\n((?:[ \t*].*\n|[ \t\r]*\n)*)')
+LAZY = re.compile(rb'(?m)^LAZYCONS[ \t]*\r?\n')
+
+
+def switches(m, raw, lines):
+    """`{row: (column, value)}` for rows that count only while the column has the value."""
+    rows = [line.split()[1].decode() for line in re.search(rb'(?ms)^ROWS[^\n]*\n(.*?)^COLUMNS', raw)[1].splitlines()
+            if not line.startswith(b'*') and len(line.split()) == 2 and line.split()[0] != b'N']
+    if len(rows) != len(m['rows']):
+        raise ValueError('Indicators need plain row names')
+    rows, columns, out = {n: i for i, n in enumerate(rows)}, {n: j for j, n in enumerate(m['names'])}, {}
+    for line in lines.decode().splitlines():
+        if line.startswith('*') or not line.strip():
+            continue
+        try:
+            word, row, column, value = line.split()
+            i, j, value = rows[row], columns[column], F(value)
+        except (KeyError, ValueError):
+            raise ValueError(f'Invalid indicator {line.strip()[:60]}') from None
+        low, high = m['lower'][j], m['upper'][j]
+        if word != 'IF' or value not in (0, 1) or i in out:
+            raise ValueError(f'Invalid indicator {line.strip()[:60]}')
+        if not m['integer'][j] or low is None or low < 0 or high is None or high > 1:
+            raise ValueError(f'The indicator {column} is not a 0-1 column')
+        out[i] = j, value
+    return out
+
+
 @lru_cache(maxsize=2)
 def model(raw):
     """Some writers put a number after a bound type that takes none. It has no meaning and the parser refuses it."""
-    head, mark, tail = raw.partition(b'\nBOUNDS')
-    return parse(head + mark + FLAG.sub(rb'\1\2', tail))
+    raw = LAZY.sub(b'', raw)
+    found = SWITCHES.findall(raw)
+    if len(found) > 1:
+        raise ValueError('Two sections of indicators')
+    head, mark, tail = SWITCHES.sub(b'', raw).partition(b'\nBOUNDS')
+    m = parse(head + mark + FLAG.sub(rb'\1\2', tail))
+    return {**m, 'switches': switches(m, raw, found[0]) if found else {}}
 
 
 def exact(value):
@@ -54,6 +89,9 @@ def point(m, x):
             raise ValueError(f'Column {name} is not integral')
     worst = F(0)
     for i, (low, row, high) in enumerate(m['rows']):
+        switch = m['switches'].get(i)
+        if switch and x[switch[0]] != switch[1]:
+            continue
         activity = sum((a*x[j] for j, a in row.items() if x[j]), F(0))
         for side, away in ((low, None if low is None else low - activity),
                            (high, None if high is None else activity - high)):
@@ -102,6 +140,8 @@ def check(raw: bytes, result: dict) -> dict:
         value, worst = point(m, numbers(result['solution'], len(m['cost']), 'A solution'))
         out.update(objective=value, exact_feasible=worst == 0, violation=float(worst))
     evidence = result.get('evidence') or {}
+    if m['switches'] and (evidence.get('row_prices') is not None or evidence.get('tree') is not None):
+        raise ValueError('Evidence proves nothing for a model with indicator rows')
     prices = evidence.get('row_prices')
     if prices is not None:
         bound = lagrangian(m, numbers(prices, len(m['rows']), 'Row prices'))

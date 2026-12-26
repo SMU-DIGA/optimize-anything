@@ -50,9 +50,14 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
 
 /// `run` for a model in memory.
 pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
+    if !model.sizes.is_empty() && context.bound {
+        // The rows were rewritten, so no evidence about them can be checked against the file.
+        return solve(model, &Context { bound: false, ..context.clone() });
+    }
+    let rewritten = !model.sizes.is_empty();
     let mut method = context.method.as_deref().unwrap_or(METHODS[0]).to_string();
     if method == "auto" {
-        if structured::detect(&model).is_some() {
+        if !rewritten && structured::detect(&model).is_some() {
             // A model beyond the size limits of its method is refused there.
             if let Ok(outcome) = structured::run(&model, &Context { method: None, ..context.clone() }) {
                 return Ok(outcome);
@@ -61,6 +66,9 @@ pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
         method = "portfolio".into();
     }
     if structured::METHODS.contains(&method.as_str()) {
+        if rewritten {
+            return Err("This method does not support indicator rows".into());
+        }
         return structured::run(&model, context);
     }
     let clock = context.clock;
@@ -81,6 +89,10 @@ pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
         .map_err(|e| e.to_string())?;
     let end = finished.recv_timeout(Duration::from_secs_f64((clock.left() - reserve).max(0.0)));
     let mut b = board.lock().map(|b| b.clone()).unwrap_or_default();
+    if rewritten {
+        (b.bound, b.evidence) = (None, Value::Null);
+        b.stats.insert("indicators".into(), json!("rewritten as plain rows, so there is no bound with evidence"));
+    }
     b.stats.insert("read".into(), json!(read));
     b.stats.insert("source".into(), json!(b.source));
     b.stats.insert("cut_off".into(), json!(end == Err(mpsc::RecvTimeoutError::Timeout)));

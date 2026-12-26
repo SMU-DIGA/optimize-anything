@@ -115,8 +115,8 @@ class Agreement(unittest.TestCase):
                 self.compare('tsp', tsp, raw, 1, 100, seed)
 
 
-def program(rng):
-    """A small integer program that uses every section, with rows of every kind."""
+def program(rng, switched=False):
+    """A small integer program that uses every section, with rows of every kind. `switched` adds lazy and indicator rows."""
     n, m = rng.randint(2, 7), rng.randint(1, 6)
     number = lambda: rng.choice((str(rng.randint(-9, 9) or 1), f'{rng.uniform(-9, 9):.3f}', f'{rng.randint(1, 99)}E-1', f'{rng.randint(1, 9)}.5D0'))  # noqa: E731
     kinds = [rng.choice('LGLGLGE') for _ in range(m)]
@@ -139,6 +139,14 @@ def program(rng):
         value = {'UP': rng.randint(0, 9), 'UI': rng.randint(0, 9), 'LO': -rng.randint(0, 9), 'FX': rng.randint(-2, 2)}.get(kind, '')
         if kind:
             lines.append(f' {kind}  W  X{j}  {value}'.rstrip())
+    if switched:
+        # The reference refuses a second bound for a column.
+        lines = [line for line in lines if not any(line.startswith(' ') and line.split()[1:3] == ['W', f'X{j}'] for j in whole[:2])]
+        lines += [f' BV  W  X{j}' for j in whole[:2]]
+        if m > 1:
+            lines.insert(lines.index('COLUMNS') - 1, 'LAZYCONS')
+        lines.append('INDICATORS')
+        lines += [f' IF  R{i}  X{rng.choice(whole[:2] or [0])}  {rng.randint(0, 1)}' for i in range(m) if rng.random() < .6]
     return '\n'.join([*lines, 'ENDATA', '']).encode(), n, m
 
 
@@ -146,10 +154,18 @@ def program(rng):
 class Programs(unittest.TestCase):
     def test_plans_and_prices_of_integer_programs(self):
         """Random proposals for random models: both refuse, or both find the same numbers."""
-        rng = random.Random(11)
+        accepted, bounded = self.compare(random.Random(11), 400, False)
+        self.assertGreater(accepted, 500)
+        self.assertGreater(bounded, 100)
+
+    def test_rows_with_indicators(self):
+        accepted, bounded = self.compare(random.Random(12), 300, True)
+        self.assertGreater(accepted, 500)
+
+    def compare(self, rng, models, switched):
         accepted = bounded = 0
-        for _ in range(400):
-            raw, n, m = program(rng)
+        for _ in range(models):
+            raw, n, m = program(rng, switched)
             rows = []
             for _ in range(60):
                 x = [rng.choice((0, 0, 0, 0, 1, 1, 2, -1, .5, '1/3', 1e-7)) for _ in range(n)]
@@ -173,8 +189,7 @@ class Programs(unittest.TestCase):
                 self.assertEqual(mine['bound'] and Fraction(mine['bound']), want['bound'])
                 accepted += 1
                 bounded += want['bound'] is not None
-        self.assertGreater(accepted, 500)
-        self.assertGreater(bounded, 100)
+        return accepted, bounded
 
 
 if __name__ == '__main__':

@@ -31,6 +31,9 @@ pub const METHODS: &[&str] = &["ipm", "admm", "pdhg"];
 
 pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let model = mps::parse(data)?;
+    if !model.sizes.is_empty() {
+        return Err("Indicator rows need integer columns".into());
+    }
     if model.integer.iter().any(|&b| b) {
         return Err("Integer columns are not supported".into());
     }
