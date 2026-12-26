@@ -113,6 +113,19 @@ Six methods first find a plan whose distance to the best one is proved in Lean f
 
 A normal run does not need a proof for its input. The guarantee above belongs to the method and costs no time. `--bound no` leaves out the proof for the input in `cvrp` and `mip`, and `--until quiet` ends the run once it lasted one second and five times as long as the search took to its last better plan. Covers, knapsacks, assignments and warehouses support the second option. The answer keeps its feasible plan, the guarantee of the method and the bound of its row prices, which is free. Warehouses do better: their search uses Lagrangian prices, and these are written down as evidence with a single node. On the 49 library models the plan is then within 0.04 % of the bound (median, at most 0.44 %) instead of 18 %, in the same time. On 24 random models made for this comparison it is 0.09 % (at most 1.8 %) instead of 27 %.
 
+The other three problems raise their bound after the search, in at most a fifth of its time or 0.05 s. Whole costs allow a proof in steps: first that no plan costs less than the next whole number above the bound, then a higher one, until the time is over (`climb` in `mip/structured/certify.rs`). A run with a proof does the same if the proof of the optimum fails for covers and assignments. Quiet runs on 120 library models used in development and on 60 new random models, with the bound as a checker accepts it:
+
+| Problem | Models | Mean gap before | Mean gap now | Bound meets the plan, before | now | Mean seconds |
+|---|---|---|---|---|---|---|
+| Set cover, library | 40 | 7.86 % | 5.02 % | 6 | 22 | 1.8 → 1.9 |
+| Set cover, new | 20 | 3.28 % | 1.70 % | 2 | 11 | 0.9 → 1.0 |
+| Assignment, library | 40 | 0.87 % | 0.05 % | 1 | 33 | 2.0 → 2.1 |
+| Assignment, new | 20 | 0.72 % | 0.09 % | 2 | 11 | 2.8 → 3.5 |
+| Knapsack, library | 40 | 1.08 % | 0.22 % | 0 | 18 | 1.4 → 1.7 |
+| Knapsack, new | 20 | 0.68 % | 0.31 % | 0 | 3 | 3.0 → 3.5 |
+
+Covers in which all columns cost the same keep gaps of 20 % and more, since their relaxation is weak and the proof grows quickly with each step.
+
 The rule comes from 64 runs of 16 s. On 56 other models, 28 random with a seed drawn afterwards and 28 from the libraries, with a limit of 30 s, this took 1.5 s on average instead of 4.3 s with proof. 52 plans cost the same and 4 cost more, by 6.4 % on one cover and at most 0.05 % on the others. General integer programs do not stop early: half of 25 MIPLIB models still improved after 12 of 20 s.
 
 ### Proofs of optimality in `mip`

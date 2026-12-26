@@ -14,7 +14,7 @@ use super::{
 };
 use super::super::branch::{self, End, Rules, Step};
 use super::advice::{Net, FACTS};
-use crate::{mps::Model, util::Clock};
+use crate::{mps::Model, util::Clock, Context};
 use serde_json::{json, Value};
 
 /// Columns whose loss is measured per node, and the dual steps for each.
@@ -801,6 +801,68 @@ pub fn prove(
 }
 
 /// Cost of a point whose columns are all integral.
+/// Share of the time of the search that may go into a better bound afterwards, and seconds that are always fine.
+const CLIMB: f64 = 0.2;
+const MOMENT: f64 = 0.05;
+
+/// The clock of a search after a proof has failed, which leaves room for `climb`. Without a wish for a proof
+/// that only runs in time that nobody asked for.
+pub fn room(context: &Context, clock: &Clock) -> Clock {
+    let kept = CLIMB / (1.0 + CLIMB) * context.clock.limit();
+    if context.bound { clock.slice(1.0 - kept / clock.left().max(1e-9)) } else { *clock }
+}
+
+/// Raises a bound without reaching for the optimum: proves that no point costs less than a target, and then
+/// takes a higher one until the time is over. Only for integral costs. `from` is a known bound and `value` the
+/// cost of the best point, both with the offset. `cut` prepares the root as in `prove`.
+pub fn climb(
+    model: &Model,
+    (from, value): (f64, f64),
+    prices: &[f64],
+    context: &Context,
+    stats: &mut Value,
+    mut cut: impl FnMut(&mut Certifier, Vec<Cut>, &Clock),
+) -> Option<(Value, f64)> {
+    const LONGEST: usize = 1 << 21;
+    let whole = |v: &f64| v.fract() == 0.0;
+    if !from.is_finite() || !value.is_finite() || !model.integer.iter().all(|&w| w) || !model.cost.iter().all(whole) {
+        return None;
+    }
+    let used = context.clock.elapsed();
+    // A search that fell silent has stopped its own clock.
+    let clock = Clock::new((CLIMB * used).max(MOMENT).min(0.98 * context.clock.limit() - used));
+    let (low, high) = ((from - model.offset - 1e-9 * from.abs()).ceil(), (value - model.offset).round());
+    if low >= high {
+        return None;
+    }
+    let (mut out, mut at, mut step) = (None, low, ((high - low) / 64.0).ceil().max(1.0));
+    let mut tried = 0;
+    let mut known = Vec::new();
+    while at < high && !clock.over() {
+        step = step.min(high - at);
+        tried += 1;
+        let begun = clock.elapsed();
+        let part = clock.slice(0.6);
+        let Some(mut c) = Certifier::new(model, at + step, prices, LONGEST) else { break };
+        cut(&mut c, std::mem::take(&mut known), &part);
+        if matches!(c.run(&part), Verdict::Closed) {
+            out = Some(c.certificate(model.offset));
+            at += step;
+            // The effort grows quickly with the target, so only cheap steps get longer.
+            if clock.elapsed() - begun < 0.05 * clock.left() {
+                step *= 2.0;
+            }
+        } else if step > 1.0 {
+            step = (step / 2.0).floor();
+        } else {
+            break;
+        }
+        known = c.cuts;
+    }
+    stats["climb"] = json!({"targets": tried, "from": low + model.offset, "to": at + model.offset, "seconds": clock.elapsed()});
+    out
+}
+
 pub fn plain(model: &Model, x: &[bool]) -> f64 {
     model.offset + x.iter().zip(&model.cost).filter(|e| *e.0).map(|e| e.1).sum::<f64>()
 }

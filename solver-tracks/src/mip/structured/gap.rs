@@ -658,13 +658,24 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         s.offer(&Plan::new(&jobs, pick));
     }
     if !proof.best && !clock.over() {
+        s.clock = certify::room(context, &clock);
         let start = s.best.clone().unwrap_or_else(|| Plan::new(&jobs, start));
         rounds += improve(&mut s, start, &reduced, bound).1;
     }
     stats["rounds"] = json!(rounds);
     stats["tree_nodes"] = json!(s.nodes);
+    let mut tree = proof.tree;
+    if let Some(b) = &s.best {
+        // The bound of the search leaves out options that are too large, so the one of the row prices may be lower.
+        let from = tree.as_ref().map_or_else(|| super::box_bound(model, &mut prices.clone()), |t| t.1);
+        let better = certify::climb(model, (from, b.cost + model.offset), &prices, context, &mut stats, |c, known, clock| {
+            let part = clock.slice(CUTTING);
+            c.cut(MOST_ROWS, known, &part, |x| jobs.facets(x, &part));
+        });
+        tree = better.or(tree);
+    }
     let solution = s.best.as_ref().map(|b| (binary_values(&b.columns(&jobs, model.cost.len())), b.cost + model.offset));
-    Ok(report(model, Report { method: "gap", solution, prices, tree: proof.tree, trace: s.trace, stats }))
+    Ok(report(model, Report { method: "gap", solution, prices, tree, trace: s.trace, stats }))
 }
 
 fn improve(s: &mut Search, start: Plan, reduced: &[Vec<f64>], bound: f64) -> (bool, usize) {

@@ -145,8 +145,14 @@ struct Report {
     stats: Value,
 }
 
+/// All points cost a whole number if columns and costs are integral, so the bound may be rounded up. The checkers do the same.
+fn lifted(model: &Model, bound: f64) -> f64 {
+    let whole = |v: f64| v.fract() == 0.0 && v.abs() < 1e12;
+    if model.integer.iter().all(|&w| w) && model.cost.iter().all(|&c| whole(c)) && whole(model.offset) { bound.ceil() } else { bound }
+}
+
 fn report(model: &Model, mut r: Report) -> Outcome {
-    let bound = box_bound(model, &mut r.prices);
+    let bound = lifted(model, box_bound(model, &mut r.prices));
     let priced = bound.is_finite();
     let mut evidence = if priced { json!({"row_prices": r.prices}) } else { json!({}) };
     let mut best = priced.then_some(bound);

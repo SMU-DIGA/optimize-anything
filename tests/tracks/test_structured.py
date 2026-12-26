@@ -192,7 +192,7 @@ class Structured(unittest.TestCase):
             self.assertLessEqual(float(bound), float(best) + 1e-6)
 
     def test_solving_without_a_proof_ends_early(self):
-        """The plan is as good on small models, no tree is searched, and the run does not wait for the limit."""
+        """The plan is as good on small models, there is no search for a proof of the optimum, and the run does not wait for the limit."""
         rng = random.Random(8)
         for make, method in ((cover, 'set-cover'), (knapsack, 'mkp'), (assignment, 'gap'), (warehouses, 'facility')):
             for k in range(6):
@@ -209,8 +209,6 @@ class Structured(unittest.TestCase):
                     if a['objective'] is None:
                         continue
                     self.assertLess(time.monotonic() - begun, 30)
-                    # Warehouses write the prices of their search down, as a tree with one node.
-                    self.assertTrue(method == 'facility' or 'tree' not in (b['evidence'] or {}))
                     self.assertFalse(b['stats'].get('proof_nodes'))
                     self.assertAlmostEqual(a['objective'], b['objective'], 6)
                     self.assertTrue(mip.check(raw, b)['exact_feasible'])
@@ -226,6 +224,33 @@ class Structured(unittest.TestCase):
 
     def test_warehouses(self):
         self.agree(warehouses, 'facility', flow_optimum, 100)
+
+    def test_bounds_climb_after_the_search(self):
+        """A quiet run raises its bound step by step in a small part of the time. The bound never passes the optimum."""
+        rng = random.Random(41)
+        for make, method in ((cover, 'set-cover'), (knapsack, 'mkp'), (assignment, 'gap')):
+            climbed = met = 0
+            for k in range(40):
+                rows, cost, shares = shuffled(rng, *make(rng))
+                raw, best = write(rows, cost, shares), binary_optimum(rows, cost)
+                done = solve(raw, method, 5, k, ('--bound', 'no', '--until', 'quiet'))
+                with self.subTest(method=method, k=k):
+                    if best is None or done.returncode:
+                        self.assertIsNone(best, done.stderr)
+                        continue
+                    result = json.loads(done.stdout)
+                    verdict = mip.check(raw, result)
+                    self.assertEqual(verdict['objective'], best)
+                    self.assertLessEqual(verdict['bound'], best)
+                    self.assertLessEqual(F(result['bound']), verdict['bound'])
+                    self.refuse_more(raw, result, best)
+                    climb = result['stats'].get('climb') or {'from': 0, 'to': 0}
+                    self.assertGreaterEqual(climb['to'], climb['from'])
+                    climbed += climb['to'] > climb['from']
+                    met += verdict['bound'] == best
+            with self.subTest(method=method):
+                self.assertGreater(met, 30)
+                self.assertGreater(climbed, 0)
 
     def test_free_bound_of_warehouses(self):
         """Without a search for a proof the bound still holds, and it halves the gap of the relaxation even with few sites."""

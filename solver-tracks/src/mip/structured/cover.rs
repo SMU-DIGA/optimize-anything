@@ -869,6 +869,10 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     for (k, &i) in kept.iter().enumerate() {
         prices[i as usize] = dyadic(s.prices[k]).max(0.0);
     }
+    if tree.is_none() && kept.len() <= MOST_ROWS && !s.hopeless(s.bound) {
+        let known = (s.bound + shift, s.value + shift);
+        tree = certify::climb(model, known, &prices, context, &mut stats, |c, _, _| c.advice = Net::trained());
+    }
     let solution = s.value.is_finite().then(|| (binary_values(&x), s.value + shift));
     Ok(report(model, Report { method: "set-cover", solution, prices, tree, trace: s.trace, stats }))
 }
@@ -931,6 +935,7 @@ fn improve(s: &mut Search, model: &Model, kept: &[u32], tree: &mut Option<(Value
             if tree.is_some() {
                 break;
             }
+            s.clock = certify::room(s.context, &s.clock);
         }
         let begun = s.work;
         let (fixed, covered) = if dives == 0 { (Vec::new(), vec![false; m]) } else { s.refix(share) };

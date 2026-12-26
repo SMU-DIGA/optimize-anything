@@ -1142,6 +1142,10 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         let mut found = Some((x.clone(), model.offset));
         tree = certify::prove(model, &mut found, &prices, &s.clock, &mut stats, |_, _| (), |x| certify::plain(model, x)).tree;
     }
+    if tree.is_none() {
+        let from = super::box_bound(model, &mut prices.clone());
+        tree = certify::climb(model, (from, model.offset - s.value), &prices, context, &mut stats, |_, _, _| ());
+    }
     let solution = Some((binary_values(&x), model.offset - s.value));
     Ok(report(model, Report { method: "mkp", solution, prices, tree, trace: s.trace, stats }))
 }
