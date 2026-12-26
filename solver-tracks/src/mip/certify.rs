@@ -1224,7 +1224,7 @@ pub fn prove(model: &Model, best: Option<f64>, hopeful: bool, claims: &[Claim], 
             let sign = if high < INF { 1.0 } else { -1.0 };
             Some((row, entries.into_iter().map(|(j, a)| (j, sign * a)).collect(), if high < INF { high } else { -low }))
         };
-        strengthen(&p, &mut lp, &mut cuts, &p.lo, &p.hi, goal + extra, 200, Some(&mut judge), &own);
+        strengthen(&p, &mut lp, &mut cuts, &p.lo, &p.hi, goal + extra, 200, Some(&mut judge), &own, &own);
     }
     note("judged", json!(judged));
     let basis = lp.basis();

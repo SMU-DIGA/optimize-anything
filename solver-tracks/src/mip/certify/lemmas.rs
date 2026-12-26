@@ -161,7 +161,9 @@ impl Prover {
                 let mut look = |own: usize, more: f64| {
                     let (j, v) = (self.columns[own], self.lp.value(own));
                     let off = (v - v.round()).abs();
-                    if e.integer[j] && off > 1e-6 && e.bounds[j][0].is_some() && e.bounds[j][1].is_some() && best.is_none_or(|b| off + more > b.0) {
+                    // A column with a single value left cannot be split, even if tolerances move it a little.
+                    let open = matches!(e.bounds[j], [Some(lo), Some(hi)] if lo < hi);
+                    if e.integer[j] && off > 1e-6 && open && best.is_none_or(|b| off + more > b.0) {
                         best = Some((off + more, own));
                     }
                 };

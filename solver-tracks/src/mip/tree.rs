@@ -12,7 +12,7 @@
 //! plunging and node order (`HighsSearch.cpp`, `HighsMipSolver.cpp`), the score of a
 //! column (`HighsPseudocost.h`) and reduced cost fixing (`HighsRedcostFixing.cpp`).
 //!
-//! Simplifications: no conflict analysis, cliques, symmetry or cuts below the root. Bounds are floating point statements, so they are reported as unchecked. `certify` repeats the search with evidence.
+//! Simplifications: no conflict analysis, symmetry or cuts below the root. Bounds are floating point statements, so they are reported as unchecked. `certify` repeats the search with evidence.
 use super::cuts::{strengthen, Cut};
 use super::dive::finish;
 use super::fix::Domain;
@@ -33,6 +33,8 @@ const RELIABLE: [f64; 2] = [8.0, 0.0];
 const ROUNDS: [usize; 2] = [200, 10];
 /// Share of the time of the call that the cuts of the root may take.
 const CUTTING: f64 = 0.4;
+/// The same while the cuts still gain.
+const LONGER: f64 = 0.8;
 /// A new root pays when less than this share of the integer columns is still open.
 const SHRUNK: f64 = 0.8;
 /// Bytes of stored bases before nodes go to the queue without one.
@@ -421,7 +423,7 @@ impl<'p> Tree<'p> {
             let limit = tools.sink.limit();
             if self.root_value == -INF {
                 // One pass only, because a second one would start its stall count again.
-                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], None, &clock.slice(CUTTING)) {
+                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], None, &clock.slice(CUTTING), &clock.slice(LONGER)) {
                     None => {
                         self.stage = Stage::Done;
                         return true;

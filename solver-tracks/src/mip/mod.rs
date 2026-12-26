@@ -2,14 +2,17 @@
 pub mod bound;
 pub mod branch;
 pub mod certify;
+pub mod cliques;
 pub mod cuts;
 pub mod dive;
 pub mod exact;
 pub mod exchange;
 pub mod fix;
+pub mod implied;
 pub mod jump;
 pub mod lns;
 pub mod local;
+pub mod parity;
 pub mod portfolio;
 pub mod presolve;
 pub mod problem;

@@ -23,7 +23,11 @@ pub struct Domain<'p> {
     most: Vec<(f64, u32)>,
     /// Largest change that one column with finite bounds can cause.
     reach: Vec<f64>,
-    trail: Vec<(u32, f64, f64)>,
+    /// Column, its old bounds, and the row that narrowed it.
+    trail: Vec<(u32, f64, f64, u32)>,
+    /// Row that is propagated now, and the one that failed last.
+    cause: u32,
+    failed: u32,
     queue: Vec<u32>,
     queued: Vec<bool>,
     pub work: usize,
@@ -39,6 +43,8 @@ impl<'p> Domain<'p> {
             most: vec![(0.0, 0); p.m],
             reach: vec![0.0; p.m],
             trail: Vec::new(),
+            cause: u32::MAX,
+            failed: u32::MAX,
             queue: Vec::new(),
             queued: vec![false; p.m],
             work: 0,
@@ -64,7 +70,7 @@ impl<'p> Domain<'p> {
     }
     pub fn undo(&mut self, mark: usize) {
         while self.trail.len() > mark {
-            if let Some((j, lo, hi)) = self.trail.pop() {
+            if let Some((j, lo, hi, _)) = self.trail.pop() {
                 self.replace(j as usize, lo, hi);
             }
         }
@@ -91,7 +97,7 @@ impl<'p> Domain<'p> {
         (self.lo[j], self.hi[j]) = (lo, hi);
     }
     fn set(&mut self, j: usize, lo: f64, hi: f64) {
-        self.trail.push((j as u32, self.lo[j], self.hi[j]));
+        self.trail.push((j as u32, self.lo[j], self.hi[j], self.cause));
         self.replace(j, lo, hi);
         for (i, _) in self.p.cols.at(j) {
             if !self.queued[i] {
@@ -101,6 +107,37 @@ impl<'p> Domain<'p> {
         }
     }
 
+    /// Columns that were narrowed after `mark`, with their old bounds and the row behind each step.
+    pub fn moved(&self, mark: usize) -> impl Iterator<Item = &(u32, f64, f64, u32)> {
+        self.trail[mark..].iter()
+    }
+
+    /// Rows that narrowed column `y`, or that led to the last contradiction, and the rows behind those.
+    /// The second list has the columns among them that `narrow` was called for.
+    pub fn behind(&self, y: Option<usize>) -> (Vec<usize>, Vec<u32>) {
+        let mut wanted = std::collections::HashSet::new();
+        let (mut rows, mut chosen) = (Vec::new(), Vec::new());
+        let mut open = |i: u32, wanted: &mut std::collections::HashSet<u32>| {
+            if i != u32::MAX && !rows.contains(&(i as usize)) {
+                rows.push(i as usize);
+                wanted.extend(self.p.rows.at(i as usize).map(|e| e.0 as u32));
+            }
+        };
+        match y {
+            Some(y) => drop(wanted.insert(y as u32)),
+            None => open(self.failed, &mut wanted),
+        }
+        for &(j, _, _, row) in self.trail.iter().rev() {
+            if wanted.contains(&j) {
+                if row == u32::MAX {
+                    chosen.push(j);
+                }
+                open(row, &mut wanted);
+            }
+        }
+        (rows, chosen)
+    }
+
     /// Fixes a column without propagation, for dives that gave up on consistency.
     pub fn force(&mut self, j: usize, v: f64) {
         self.replace(j, v, v);
@@ -108,6 +145,7 @@ impl<'p> Domain<'p> {
 
     /// Narrows column `j` and propagates. False on a conflict, which the caller undoes.
     pub fn narrow(&mut self, j: usize, lo: f64, hi: f64) -> bool {
+        self.cause = u32::MAX;
         self.set(j, lo.max(self.lo[j]), hi.min(self.hi[j]));
         let mut ok = self.lo[j] <= self.hi[j];
         let mut next = 0;
@@ -116,7 +154,11 @@ impl<'p> Domain<'p> {
             let i = self.queue[next] as usize;
             next += 1;
             self.queued[i] = false;
+            self.cause = i as u32;
             ok = self.row(i);
+            if !ok {
+                self.failed = i as u32;
+            }
             // Slow convergence on continuous chains is not worth its time.
             if self.work > budget {
                 break;

@@ -152,7 +152,7 @@ All numbers are integers, so nothing depends on rounding. `tools/tracks/check/tr
 For general models the presolve and the cut generators only propose inequalities. What the relaxation violates is then proved from the original rows, and dropped if that fails:
 
 - **Claims of the presolve**, such as tightened coefficients, fixed columns and merged cliques. Propagation from the negation finds the few rows that a claim rests on, other claims among them, which are proved first (`mip/certify/library.rs`). A small program without costs then gives the prices, after a few splits if need be (`mip/certify/lemmas.rs`).
-- **Rounding cuts** have one split with prices on either side. **Cover cuts** are proved like claims.
+- **Rounding cuts** have one split with prices on either side. **Cover cuts, clique cuts and implied bounds** name the rows they rest on and are proved like claims. Zero-half cuts are rounding cuts of a sum of rows with halves.
 - **Not possible as lemmas** are reductions that keep only some optimal points, such as dominated columns, since a lemma holds for every feasible point.
 
 Development figures from a shared host, 30 seconds on one thread, whole OR-Library sets. The methods were developed on these inputs. Ours counts with checked evidence only, the others with their own claim, **so the two columns are different things**. The program is that of `proof-unseen-1`:
