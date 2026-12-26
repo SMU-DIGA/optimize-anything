@@ -78,6 +78,22 @@ class Models(unittest.TestCase):
                 self.assertEqual(Fraction(result['absolute_gap']), value - bound)
                 self.assertEqual(result['claim'], 'exact_optimal' if bound == value else 'certified_global_gap')
 
+    def test_a_model_of_no_special_kind_gets_a_bound(self):
+        """Whole and continuous columns, rows of all kinds and decimals. The bound comes from a tree, which the command replays."""
+        rng = random.Random(5)
+        n, m = 40, 25
+        lines = ['NAME G', 'ROWS', ' N C', *(f' {"LG"[i % 2]} R{i}' for i in range(m)), 'COLUMNS', " M 'MARKER' 'INTORG'"]
+        for j in range(n):
+            if j == 30:
+                lines.append(" N 'MARKER' 'INTEND'")
+            rows = [f' X{j} R{i} {rng.randint(1, 40)/4 if i % 2 else rng.randint(1, 30)/10}' for i in range(m) if rng.random() < .5]
+            lines += [f' X{j} C {rng.randint(20, 90)/10}', *rows]
+        lines += ['RHS', *(f' B R{i} {rng.randint(60, 90) if i % 2 else rng.randint(80, 120)}.5' for i in range(m)), 'BOUNDS', *(f' UP W X{j} {rng.randint(1, 4)}' for j in range(n))]
+        result = self.answer('\n'.join([*lines, 'ENDATA', '']).encode(), '--time-limit', '5')
+        self.assertEqual(result['method'], 'portfolio')
+        self.assertLessEqual(Fraction(result['global_bound']), Fraction(result['objective']))
+        self.assertLess(result['relative_gap'], .2)
+
     def test_the_text_says_what_is_known(self):
         run = self.run_cli(cover(random.Random(7)), '--time-limit', '5')
         self.assertEqual(run.returncode, 0, run.stderr[:500])

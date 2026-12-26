@@ -75,7 +75,7 @@ ROUTES_ADDITIONS = {
     'crates/optimize-cli/src/routes.rs',
     'crates/prototype-api/src/optimization/proof.rs',
 }
-ROUTES_CRATES = ('crates/route-checker', 'solver-tracks')
+ROUTES_CRATES = ('crates/route-checker', 'solver-tracks', 'tree-checker')
 COVER_ENTRY = PATCH.with_name('cover-entry.patch')
 PROJECT_ENTRY = PATCH.with_name('project-entry.patch')
 MPS = PATCH.with_name('mps-cli.patch')
@@ -115,7 +115,7 @@ RELEASE_ADDITIONS = {
     'examples/tour.json',
 }
 PATCH_HASHES = {
-    ROUTES: '2c8000499d035230a77f73343acf67f70e250c9fb75834054074d5d0726dbc99',
+    ROUTES: 'ccc1f40a1376278d70f1fb9cdcc84f65889321f731de2c26209229724e3eb290',
     PROJECT_ENTRY: 'aa8d89a911812fa35d77c48ba20d527d41556376614a64a33e5481ed644f3147',
     COVER_ENTRY: '0aac96cba9defdf4110b7b475d5ae7aee772d88232bfa5ebde48621111532406',
     BATCH_ENTRY: '7e85ec5d4305f2808bc38aa0a241f4280dbee64a810ccb993739cffa33a7b707',

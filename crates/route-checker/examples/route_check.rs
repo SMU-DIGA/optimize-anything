@@ -9,7 +9,7 @@ fn main() {
     for line in std::fs::read_to_string(proposals).expect("proposals").lines() {
         let p: Value = serde_json::from_str(line).expect("JSON");
         if track == "mip" {
-            let out = Program::read(&raw).and_then(|m| m.check(&p["solution"], p["evidence"].get("row_prices")));
+            let out = Program::read(&raw).and_then(|m| m.check(&p["solution"], p["evidence"].get("row_prices"), p["evidence"].get("tree")));
             println!("{}", match out {
                 Ok(c) => json!({"objective": c.objective.to_string(), "violation": text(&c.violation), "bound": c.bound.map(|b| b.to_string())}),
                 Err(e) => json!({ "error": e }),

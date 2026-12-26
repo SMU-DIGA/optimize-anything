@@ -12,7 +12,7 @@ members = [
   "crates/route-checker",
 ]
 default-members = ["crates/optimize-cli"]
-exclude = ["solver-tracks"]
+exclude = ["solver-tracks", "tree-checker"]
 resolver = "2"
 
 [workspace.package]
@@ -34,6 +34,9 @@ strip = true
 opt-level = 3
 
 [profile.dev.package.route-checker]
+opt-level = 3
+
+[profile.dev.package.tree-checker]
 opt-level = 3
 
 # A checker must stop at an overflow and not go on with a wrong number.

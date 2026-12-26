@@ -28,7 +28,7 @@ Start with a JSON model or a decision you need to make. The terminal shows you t
 
 **[RSI v39 · Integer search against HiGHS](rsi-v39/README.md)** · The default CLI adds binary flips and LP-guided neighborhoods. On new models the number within 1% in every run rose from 1/38 to 5/38. HiGHS reached 7/38. One reference conflict limits the comparison to diagnostics.
 
-**[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · Run `oa solve model.mps --output proof.json` and keep the input file for `oa verify proof.json --model model.mps`. This proof for one model needs Python, NumPy and HiGHS. Without `--output` or `--prove` the built-in search only solves, checks the plan and needs none of them. Replay needs only the Python standard library. [Setup and shipping example](rsi-v31/README.md).
+**[RSI v24–v38 · Sparse MPS](rsi-v38/README.md)** · Run `oa solve model.mps --output proof.json` and keep the input file for `oa verify proof.json --model model.mps`. This proof for one model needs Python, NumPy and HiGHS. Without `--output` or `--prove` the built-in search checks the plan, gives a lower bound that a separate checker accepted, and needs none of them. Replay needs only the Python standard library. [Setup and shipping example](rsi-v31/README.md).
 
 For example, a shipment of exactly three items in full two-item boxes is impossible. Run both commands from the repository root to generate and replay the contradiction. Both should return `exact_infeasible`.
 

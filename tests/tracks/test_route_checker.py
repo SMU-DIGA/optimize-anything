@@ -162,6 +162,44 @@ class Programs(unittest.TestCase):
         accepted, bounded = self.compare(random.Random(12), 300, True)
         self.assertGreater(accepted, 500)
 
+    def test_trees_of_integer_programs(self):
+        """Trees of the search for models with decimals everywhere, and spoiled ones: the same verdict and the same bound."""
+        rng = random.Random(13)
+        trees = refused = 0
+        with tempfile.TemporaryDirectory() as tmp:
+            source, proposals = Path(tmp)/'input', Path(tmp)/'proposals'
+            for case in range(100):
+                raw, n, m = program(rng)
+                source.write_bytes(raw)
+                done = subprocess.run([SOLVER, 'mip', source, '--time', '1', '--method', 'branch-and-cut', '--seed', str(case)], capture_output=True, text=True)
+                found = json.loads(done.stdout) if not done.returncode else {}
+                tree = (found.get('evidence') or {}).get('tree')
+                if not tree or found.get('solution') is None:
+                    continue
+                trees += 1
+                scale, target = int(tree['scale']), int(tree['target'])
+                spoiled = [{}, {'target': str(target + abs(target)//50 + 3*scale)}, {'target': str(target - 1)}, {'scale': '0'}, {'scale': str(scale + 1)},
+                           {'proof': tree['proof'][4:]}, {'proof': tree['proof'][:-4]}, {'proof': tree['proof'] + 'AAAA'}, {'proof': 'A'},
+                           {'forms': [[[0, 1], [0, 1]]]}, {'forms': [[[n, 1]]]}, {'more': 1}]
+                if tree.get('lemmas'):
+                    f, s, t, p = tree['lemmas'][0]
+                    spoiled += [{'lemmas': [[f, s, t + abs(t) + 5*s, p], *tree['lemmas'][1:]]}, {'lemmas': tree['lemmas'][1:]}, {'lemmas': [[f + 999, s, t, p]]}]
+                rows = [dict(solution=found['solution'], evidence=dict(tree={**tree, **c})) for c in spoiled]
+                proposals.write_text(''.join(json.dumps(r) + '\n' for r in rows))
+                out = subprocess.run([CHECKER, 'mip', source, proposals], check=True, capture_output=True, text=True).stdout
+                for row, line in zip(rows, out.splitlines(), strict=True):
+                    mine = json.loads(line)
+                    try:
+                        want = mip.check(raw, row)
+                    except (ValueError, IndexError) as error:
+                        self.assertIn('error', mine, (raw.decode(), row, str(error)))
+                        refused += 1
+                        continue
+                    self.assertNotIn('error', mine, (raw.decode(), row))
+                    self.assertEqual(Fraction(mine['bound']), want['bound'])
+        self.assertGreater(trees, 15)
+        self.assertGreater(refused, 5*trees)
+
     def compare(self, rng, models, switched):
         accepted = bounded = 0
         for _ in range(models):

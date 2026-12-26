@@ -42,7 +42,7 @@
 
 **[RSI v39 · 整数搜索与 HiGHS](docs/rsi-v39/README.zh-CN.md)** · 默认模式新增二元翻转和线性松弛引导的邻域搜索。新题中三次均距参考值不超过 1% 的题数从 1/38 升至 5/38，HiGHS 为 7/38。发现一处参考冲突，本轮仅作诊断。
 
-**[RSI v24–v38 · 稀疏 MPS](docs/rsi-v38/README.zh-CN.md)** · `oa solve model.mps` 用内置搜索寻找好方案，并按原文件精确核验，无需其他软件，也不证明方案最优。加 `--prove` 或 `--output proof.json` 才尝试逐题证明，这时需要 Python、NumPy 和 HiGHS，默认只用 HiGHS 解连续松弛，显式指定 `--hybrid` 后也会调用其整数搜索。原生 JSON 求解无需这些依赖。[安装与示例](docs/rsi-v31/README.zh-CN.md)。
+**[RSI v24–v38 · 稀疏 MPS](docs/rsi-v38/README.zh-CN.md)** · `oa solve model.mps` 用内置搜索寻找好方案，并按原文件精确核验，无需其他软件。它还会给出经独立检查的下界，说明方案离最优最多差多少，两者相等时方案就是最优。加 `--prove` 或 `--output proof.json` 才尝试逐题证明，这时需要 Python、NumPy 和 HiGHS，默认只用 HiGHS 解连续松弛，显式指定 `--hybrid` 后也会调用其整数搜索。原生 JSON 求解无需这些依赖。[安装与示例](docs/rsi-v31/README.zh-CN.md)。
 
 ## 跑通第一个模型
 

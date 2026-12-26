@@ -38,7 +38,7 @@ RULE = ('New against old program, per problem: ahead if the checked relative gap
         'Behind if the same holds the other way round, otherwise open. The fifteen comparisons are tested one by one, without a correction. '
         'A run that fails, is refused or is stopped has an infinite gap and no claim. Plans count apart: a lower cost by more than one millionth is better.')
 FILES = [f'tools/tracks/{f}.py' for f in ('bound_unseen', 'proof_unseen', 'structured_random', 'unseen', 'routing_duel', 'run', 'check/mip',
-                                          'check/tree', 'baselines/__init__', 'baselines/mip')] + ['tree-checker/src/main.rs']
+                                          'check/tree', 'baselines/__init__', 'baselines/mip')] + ['tree-checker/src/lib.rs', 'tree-checker/src/main.rs']
 
 
 def between(rng, low, high):

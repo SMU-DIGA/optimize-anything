@@ -105,8 +105,12 @@ pub fn plan_model(raw: &[u8], cancel: &AtomicBool, seconds: f64) -> Result<Optio
     if !outcome.solution.is_array() {
         return Ok(None);
     }
-    let prices = outcome.evidence.get("row_prices");
-    let checked = model.check(&outcome.solution, prices)?;
+    let evidence = |key| outcome.evidence.get(key);
+    let (prices, tree) = (evidence("row_prices"), evidence("tree"));
+    // A refused tree says nothing about the plan, which is then checked with the prices alone.
+    let checked = model
+        .check(&outcome.solution, prices, tree)
+        .or_else(|_| model.check(&outcome.solution, prices, None))?;
     let exact = program::text(&checked.violation) == "0";
     let gap = checked.bound.as_ref().map(|b| &checked.objective - b);
     let float = |v| program::float(v);

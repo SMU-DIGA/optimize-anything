@@ -29,6 +29,17 @@ impl Clock {
     pub fn until_quiet(self) -> Self {
         Self { quiet: Some(Box::leak(Box::default())), ..self }
     }
+    pub fn is_quiet(&self) -> bool {
+        self.quiet.is_some()
+    }
+    /// Time for what follows a search that may have fallen silent: a share of the time so far, but at least a moment,
+    /// and never past the limit. A request to stop still counts.
+    pub fn after(&self, share: f64) -> Self {
+        const MOMENT: f64 = 0.05;
+        let used = self.elapsed();
+        let seconds = (share * used).max(MOMENT).min(0.98 * self.limit() - used);
+        Self { stop: self.stop, ..Self::new(seconds) }
+    }
     pub fn improved(&self) {
         if let Some(last) = self.quiet {
             last.fetch_max(self.start.elapsed().as_nanos() as u64, Ordering::Relaxed);

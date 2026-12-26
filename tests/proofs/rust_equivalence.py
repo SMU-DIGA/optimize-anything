@@ -166,7 +166,7 @@ def build_rust(tmp):
     # layout differs across toolchains and can be outside target/debug/deps.
     for name in ('Cargo.toml', 'Cargo.lock'):
         shutil.copyfile(ROOT / name, tmp / name)
-    for name in ('crates', 'solver-tracks'):
+    for name in ('crates', 'solver-tracks', 'tree-checker'):
         shutil.copytree(ROOT / name, tmp / name, ignore=shutil.ignore_patterns('target'))
     examples = tmp / 'crates/solver-checker/examples'
     examples.mkdir(exist_ok=True)

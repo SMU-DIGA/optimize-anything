@@ -41,7 +41,7 @@ const USAGE: &str = "Optimize Anything — 终端优化助手
   optimize-anything --inline                 使用滚动对话模式
 
 若已安装短命令，oa 与 optimize-anything 等效。
-MPS 默认只求解，较久没有改进时提前返回，方案会精确核验。加 --prove 才尝试逐题证明，需要 Python 和 HiGHS。
+MPS 默认只求解，较久没有改进时提前返回，方案会精确核验，并尽量给出离最优最多差多少。加 --prove 才专门尝试逐题证明，需要 Python 和 HiGHS。
 --output 及以下各选项也会启用 --prove。符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
 MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 MPS 求解默认限时 10 秒。--time-limit 可设为 1 到 3600 秒，使用 --prove 时为 10 到 600 秒，各搜索阶段的用时等比放大。

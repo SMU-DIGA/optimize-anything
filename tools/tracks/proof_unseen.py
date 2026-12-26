@@ -34,7 +34,7 @@ RULE = ('For each problem and other solver: ours is ahead if it proves more inst
         'Otherwise the result is open. The eleven comparisons are tested one by one, without a correction. '
         'Plans count apart: a lower cost by more than one millionth is better.')
 FILES = [f'tools/tracks/{f}.py' for f in ('proof_unseen', 'structured_random', 'unseen', 'routing_duel', 'run', 'check/mip', 'check/tree',
-                                          'baselines/__init__', 'baselines/mip')] + ['tree-checker/src/main.rs']
+                                          'baselines/__init__', 'baselines/mip')] + ['tree-checker/src/lib.rs', 'tree-checker/src/main.rs']
 CHECKER = ROOT/'tree-checker/target/release/tree-checker'
 
 

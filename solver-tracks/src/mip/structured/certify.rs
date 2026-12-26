@@ -801,9 +801,8 @@ pub fn prove(
 }
 
 /// Cost of a point whose columns are all integral.
-/// Share of the time of the search that may go into a better bound afterwards, and seconds that are always fine.
+/// Share of the time of the search that may go into a better bound afterwards.
 const CLIMB: f64 = 0.2;
-const MOMENT: f64 = 0.05;
 
 /// The clock of a search after a proof has failed, which leaves room for `climb`. Without a wish for a proof
 /// that only runs in time that nobody asked for.
@@ -828,9 +827,7 @@ pub fn climb(
     if !from.is_finite() || !value.is_finite() || !model.integer.iter().all(|&w| w) || !model.cost.iter().all(whole) {
         return None;
     }
-    let used = context.clock.elapsed();
-    // A search that fell silent has stopped its own clock.
-    let clock = Clock::new((CLIMB * used).max(MOMENT).min(0.98 * context.clock.limit() - used));
+    let clock = context.clock.after(CLIMB);
     let (low, high) = ((from - model.offset - 1e-9 * from.abs()).ceil(), (value - model.offset).round());
     if low >= high {
         return None;

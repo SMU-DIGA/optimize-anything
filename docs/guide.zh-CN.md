@@ -28,7 +28,7 @@
 
 **[RSI v39 · 整数搜索与 HiGHS](rsi-v39/README.zh-CN.md)** · 默认模式新增二元翻转和线性松弛引导的邻域搜索。新题中三次均距参考值不超过 1% 的题数从 1/38 升至 5/38，HiGHS 为 7/38。发现一处参考冲突，本轮仅作诊断。
 
-**[RSI v24–v38 · 稀疏 MPS](rsi-v38/README.zh-CN.md)** · 在终端中用 `oa solve model.mps --output proof.json` 求解，保留原文件，用 `oa verify proof.json --model model.mps` 复验。这样逐题证明需要 Python、NumPy 和 HiGHS。不加 `--output` 或 `--prove` 时，内置搜索只求解并核验方案，不需要这些软件。复验只依赖 Python 标准库。[安装方法及运费示例](rsi-v31/README.zh-CN.md)。
+**[RSI v24–v38 · 稀疏 MPS](rsi-v38/README.zh-CN.md)** · 在终端中用 `oa solve model.mps --output proof.json` 求解，保留原文件，用 `oa verify proof.json --model model.mps` 复验。这样逐题证明需要 Python、NumPy 和 HiGHS。不加 `--output` 或 `--prove` 时，内置搜索会核验方案并给出经独立检查的下界，不需要这些软件。复验只依赖 Python 标准库。[安装方法及运费示例](rsi-v31/README.zh-CN.md)。
 
 例如，每箱 2 件、需求恰好 3 件、只能按整箱配送的模型无解。用下面两条命令生成和检查不可行证书。两次运行都应返回 `exact_infeasible`。
 

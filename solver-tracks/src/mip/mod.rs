@@ -113,6 +113,8 @@ pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
 /// Share of the time for a bound with evidence if the search does not finish.
 /// On 63 library models 0.08 cost no measurable quality of the plans, and 0.15 did.
 const PROOF: f64 = 0.08;
+/// Time for the bound of a run that ends by itself, as a share of the time before.
+const AFTER: f64 = 0.2;
 
 /// Solves the relaxation or goes on with it, and publishes the bound.
 fn relax(model: &Model, r: &mut Relaxation, pool: &mut Pool, clock: &Clock) {
@@ -132,8 +134,9 @@ fn relax(model: &Model, r: &mut Relaxation, pool: &mut Pool, clock: &Clock) {
 
 fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Board>>) {
     let whole = context.clock;
-    // A bound was asked for, and the search would take all the time.
-    let clock = if context.bound && matches!(method, "portfolio" | "branch-and-cut") {
+    // The search would take all the time. A quiet run looks for no proof of the optimum, but still tells how far off it may be.
+    let bounded = (context.bound || whole.is_quiet()) && model.sizes.is_empty() && matches!(method, "portfolio" | "branch-and-cut");
+    let clock = if bounded {
         whole.slice(1.0 - PROOF)
     } else {
         whole
@@ -208,20 +211,21 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
             }
         }
     }
-    if context.bound && matches!(method, "portfolio" | "branch-and-cut") && !whole.over() {
-        let hopeful = !clock.over();
+    let hopeful = !clock.over();
+    let whole = if context.bound { whole } else { whole.after(AFTER) };
+    if bounded && !whole.over() {
         let value = pool.top().map(|b| b.objective);
         let mut stats = json!({});
         let proof = certify::prove(model, value, hopeful && value.is_some(), &claims, &whole.slice(0.95), &mut stats);
-        let mut bounded = false;
+        let mut done = false;
         pool.publish(|b| {
             if let Some((evidence, bound)) = proof.filter(|p| b.bound.is_none_or(|old| p.1 > old)) {
                 (b.evidence, b.bound) = (evidence, Some(bound));
             }
             b.stats.insert("proof".into(), stats);
-            bounded = b.bound.is_some();
+            done = b.bound.is_some();
         });
-        if !bounded && !whole.over() {
+        if !done && !whole.over() {
             // Prices of the plain relaxation need no whole numbers, and those of an unfinished one count too.
             relax(model, &mut Relaxation::new(model), &mut pool, &whole.slice(0.8));
         }

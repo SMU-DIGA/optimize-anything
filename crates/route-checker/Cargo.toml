@@ -8,3 +8,4 @@ description = "Checks tours, routes, plans of integer programs and lower bounds 
 [dependencies]
 num-rational = "0.4.2"
 serde_json.workspace = true
+tree-checker = { path = "../../tree-checker" }

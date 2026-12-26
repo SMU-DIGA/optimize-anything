@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..d2fcb7a10db5dbd96ce9c84d3cfed3852e99d455 100644
+index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..e2ff78ca57865391675e0f8e8402e45385365cca 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -635,6 +635,7 @@ dependencies = [
@@ -18,7 +18,7 @@ index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..d2fcb7a10db5dbd96ce9c84d3cfed385
  ]
  
  [[package]]
-@@ -809,6 +811,14 @@ dependencies = [
+@@ -809,6 +811,15 @@ dependencies = [
   "windows-sys 0.52.0",
  ]
  
@@ -28,12 +28,13 @@ index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..d2fcb7a10db5dbd96ce9c84d3cfed385
 +dependencies = [
 + "num-rational",
 + "serde_json",
++ "tree-checker",
 +]
 +
  [[package]]
  name = "rustc-hash"
  version = "2.1.3"
-@@ -1022,6 +1032,13 @@ dependencies = [
+@@ -1022,6 +1033,13 @@ dependencies = [
   "solver-core",
  ]
  
@@ -47,8 +48,19 @@ index 3844d82703a2eab6f1a59d94d5cd39ea1d5657da..d2fcb7a10db5dbd96ce9c84d3cfed385
  [[package]]
  name = "stable_deref_trait"
  version = "1.2.1"
+@@ -1226,6 +1244,10 @@ dependencies = [
+  "once_cell",
+ ]
+ 
++[[package]]
++name = "tree-checker"
++version = "0.1.0"
++
+ [[package]]
+ name = "try-lock"
+ version = "0.2.5"
 diff --git a/Cargo.toml b/Cargo.toml
-index 3b3f48cc137d5046420289b2e08555276f83434a..9014ac04f4e9e18d4d05befed156905ede66c3e9 100644
+index 3b3f48cc137d5046420289b2e08555276f83434a..d099aa7ce8a35859117d82967cf0d8c87c5b33d3 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -9,8 +9,10 @@ members = [
@@ -58,11 +70,11 @@ index 3b3f48cc137d5046420289b2e08555276f83434a..9014ac04f4e9e18d4d05befed156905e
 +  "crates/route-checker",
  ]
  default-members = ["crates/optimize-cli"]
-+exclude = ["solver-tracks"]
++exclude = ["solver-tracks", "tree-checker"]
  resolver = "2"
  
  [workspace.package]
-@@ -26,3 +28,14 @@ serde_json = "1.0.154"
+@@ -26,3 +28,17 @@ serde_json = "1.0.154"
  lto = true
  codegen-units = 1
  strip = true
@@ -74,11 +86,14 @@ index 3b3f48cc137d5046420289b2e08555276f83434a..9014ac04f4e9e18d4d05befed156905e
 +[profile.dev.package.route-checker]
 +opt-level = 3
 +
++[profile.dev.package.tree-checker]
++opt-level = 3
++
 +# A checker must stop at an overflow and not go on with a wrong number.
 +[profile.release.package.route-checker]
 +overflow-checks = true
 diff --git a/crates/optimize-cli/src/lib.rs b/crates/optimize-cli/src/lib.rs
-index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..a4e57e5017f1b9cd8ad75baf8749dca2f8893abd 100644
+index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..6314c58e6678ac82c54b298f7453ab3660f824d5 100644
 --- a/crates/optimize-cli/src/lib.rs
 +++ b/crates/optimize-cli/src/lib.rs
 @@ -1,9 +1,11 @@
@@ -109,7 +124,7 @@ index 489ed2171eadf4d7181bbc0ae6b99315ebb86937..a4e57e5017f1b9cd8ad75baf8749dca2
  
  若已安装短命令，oa 与 optimize-anything 等效。
 -符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
-+MPS 默认只求解，较久没有改进时提前返回，方案会精确核验。加 --prove 才尝试逐题证明，需要 Python 和 HiGHS。
++MPS 默认只求解，较久没有改进时提前返回，方案会精确核验，并尽量给出离最优最多差多少。加 --prove 才专门尝试逐题证明，需要 Python 和 HiGHS。
 +--output 及以下各选项也会启用 --prove。符合条件的 MPS 默认启用多层分支切割。使用 --no-tree 可跳过，--tree 显式启用。--adaptive 先试用自适应搜索。
  MPS 可用 --joint 试验联合调整整数决策和连续用量。可能增加用时，仍按原模型核验。
 -MPS 求解默认限时 10 秒。--time-limit 可设为 10 到 600 秒，各搜索阶段的用时等比放大。

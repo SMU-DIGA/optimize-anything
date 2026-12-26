@@ -1,5 +1,5 @@
-//! MPS files with the native search. A run looks for a good plan and does not prove anything about this one model.
-//! The plan is checked against the file in exact fractions, and `--prove` asks for more (`mps.rs`).
+//! MPS files with the native search. A run looks for a good plan and does not try hard to prove that it is the best.
+//! Plan and lower bound are checked against the file in exact fractions, and `--prove` asks for more (`mps.rs`).
 use super::{print_json, Terminal};
 use prototype_api::optimization::{plan_model, Plan};
 use serde_json::json;
@@ -52,7 +52,7 @@ fn promise(plan: &Plan) -> Option<String> {
 fn show(plan: &Plan) {
     println!("找到方案，目标值 {}", plan.objective);
     match plan.claim {
-        "exact_optimal" => println!("目标值与下界相等，因此这是最优方案。"),
+        "exact_optimal" => println!("已精确核验，方案满足全部约束。目标值与下界相等，因此这是最优方案。"),
         "feasible_within_tolerance" => {
             println!("部分约束有极小偏差，最大为 {}，在 1e-6 的相对容差内。", plan.violation);
         }
@@ -74,6 +74,6 @@ fn show(plan: &Plan) {
         println!("{} = {x}", name.escape_debug());
     }
     if plan.claim != "exact_optimal" {
-        println!("本次只求解，没有逐题证明最优。需要证明或证书时加 --prove。");
+        println!("本次没有证明最优。需要继续尝试证明或保存证书时加 --prove。");
     }
 }
