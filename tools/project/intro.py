@@ -237,10 +237,11 @@ def render(lang, rounds, comparison, upcoming, dashboard):
         'home': shell('home', title, description, home),
         'progress': subpage(
             'progress', t('Progress', '进展'), t('How good is it, and how did it get here?', '现在到什么水平，怎么走到这里'),
-            t(f'First the comparison with other solvers, then the steps of {latest} rounds of recursive self-improvement (RSI). All results follow at the end.',
-              f'先看和其他求解器的差距，再看 {latest} 轮递归自我改进（RSI）怎样一步步走来。全部评测结果放在最后。'),
+            t(f'First the comparison with other solvers and what is proved about the methods, then the steps of {latest} rounds of recursive self-improvement (RSI). All results follow at the end.',
+              f'先看和其他求解器的差距，以及算法本身证明了什么，再看 {latest} 轮递归自我改进（RSI）怎样一步步走来。全部评测结果放在最后。'),
             f'''<div class="progress-story oa-lead">
     {story.board(lang, 'standing')}
+    {story.methods(lang)}
     {story.evolution(lang, report)}
   </div>
     {story.full(lang, comparison, scorecard.render(lang, plan, card), public, rounds, report)}''',

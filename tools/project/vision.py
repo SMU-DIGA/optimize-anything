@@ -167,6 +167,7 @@ def proof(lang, resource):
       <ul class="oa-guarantees">{ladder}</ul>
       <p class="oa-foot">{t('A proof applies to the confirmed model. It cannot promise that real returns match the forecast. An approximation algorithm must state its theorem and assumptions, and the problem must be shown to meet them.',
            '证明适用于你确认的模型，不保证实际收益符合预测。若使用有理论保证的近似算法，要列出定理和适用前提，并核实本题满足这些前提。')}
+        <a href="#method-guarantees">{t('Six kinds of problems have such a theorem', '六类问题已有这样的定理')} ↓</a> ·
         <a href="{scope}">{t('What do the proofs cover?', '证明覆盖哪些范围？')} ↗</a></p>
     </section>'''
 

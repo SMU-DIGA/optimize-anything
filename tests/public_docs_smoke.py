@@ -27,7 +27,7 @@ LOCAL_PAGES = {HOMEPAGES[0]: tuple(f'docs/project/{stem}.html' for stem in STEMS
 SITE_PAGES = {'index.html': tuple(f'{stem}.html' for stem in STEMS),
               'zh.html': ('zh.html', *(f'{stem}.zh.html' for stem in STEMS[1:]))}
 SECTIONS = (['vision', 'guarantees', 'results', 'solver-updates', 'quickstart'],
-            ['standing', 'evolution', 'full-results', 'library-results', 'gap', 'benchmarks', 'scorecard',
+            ['standing', 'method-guarantees', 'evolution', 'full-results', 'library-results', 'gap', 'benchmarks', 'scorecard',
              'latest-round', 'all-rounds', 'progress'], ['next'])
 GUIDES = ('docs/guide.md', 'docs/guide.zh-CN.md')
 PAIRS = [
@@ -533,7 +533,7 @@ class PublicDocs(unittest.TestCase):
         steps = details.split('id="evolution"', 1)[1].split('</section>', 1)[0]
         self.assertEqual(re.findall(r'#round-(\d+)" title=', steps), list(map(str, range(1, 62))))
         self.assertNotIn('<details open', details)
-        self.assertEqual(re.findall(r'class="oa-fold" data-holds="([^"]+)"', details), SECTIONS[1][3:])
+        self.assertEqual(re.findall(r'class="oa-fold" data-holds="([^"]+)"', details), SECTIONS[1][4:])
         for stem in MERGED:
             old = (self.site / SITE_PAGES[name][1].replace('progress', stem)).read_text()
             self.assertIn(f"location.replace('{SITE_PAGES[name][1]}' + location.search + location.hash)", old)

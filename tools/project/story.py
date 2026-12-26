@@ -12,6 +12,8 @@ if __package__.startswith('tools.'):
 else:
     from rsi.reports import ledger, server
 
+# The theorems about whole methods and the shorter runs, at the commit that the texts describe.
+METHODS = 'https://github.com/SMU-DIGA/optimize-anything/blob/c91dce2e55f321a4714059684fe3ddfa76f04f9c/'
 NETLIB = tracks.DATA.parent / 'final/netlib-v60-30s.json'
 MARKS = {'ahead': '▲', 'level': '●', 'behind': '▼', 'none': '–'}
 COMBINATORIAL = ('knapsack', 'assignment', 'facility', 'set-cover')
@@ -109,13 +111,56 @@ def terms(t, short):
                                       '方案的成本是上界，搜索同时给出下界。两者相等，这道题就没有更好的方案。多数求解器带着舍入误差计算，自己报告结论。')),
         (t('Certificate', '证书'), t('The derivation of the lower bound, written down. Another program checks it against the problem, in exact arithmetic. It holds for this one problem.',
                                   '把下界的推导写下来，由另一个程序对照原题精确复查。它只对这一道题有效。')),
-        (t('Theorem', '定理'), t('A mathematical proof for all problems. In Lean we proved that the rules for checking certificates of integer programs never accept a wrong lower bound. We did not prove that the search always finds the best plan.',
-                              '对所有题都成立的数学证明。我们在 Lean 里证明了：整数规划证书的检查规则不会接受错误的下界。我们没有证明搜索一定能找到最好的方案。')),
+        (t('Theorem', '定理'), t('A mathematical proof for all problems. In Lean we proved that the rules for checking certificates of integer programs never accept a wrong lower bound. For six kinds of problems we also proved how far a plan can be from the best one at most. No theorem says that the fast search always finds the best plan.',
+                              '对所有题都成立的数学证明。我们在 Lean 里证明了：整数规划证书的检查规则不会接受错误的下界。对六类问题，还证明了方案离最好的最多差多远。没有定理说快速搜索一定能找到最好的方案。')),
     ]
     more = '' if short else t('<p class="oa-foot">Which other certificates have a theorem is listed in the <a href="SCOPE.en.md">proof scope</a>. The fast checker of the tests is a separate Rust program, not proved line by line. It agreed with the proved one on 3,000 certificates. In the older records below, “proved optimal” means that the bounds are strictly equal and the certificate was accepted.</p>',
                               '<p class="oa-foot">还有哪些证书有对应的定理，见<a href="SCOPE.md">证明范围</a>。测试里用的快速检查器是另一个 Rust 程序，没有逐行证明，在 3,000 份证书上与证明过的版本结论一致。下面较早的记录里，“证明最优”指上下界严格相等，而且证书通过了复查。</p>')
     more = more.replace('SCOPE', tracks.SOURCE.replace('solver-tracks/', 'docs/formal-verification'))
     return '<dl class="oa-terms">' + ''.join(f'<div><dt>{a}</dt><dd>{b}</dd></div>' for a, b in words) + '</dl>' + more
+
+
+def methods(lang):
+    """What holds for every input of a kind, before anything is solved."""
+    def t(en, zh):
+        return en if lang == 'en' else zh
+
+    metric = t('Distances are symmetric and a detour is never shorter. Rounded distances add a small term.', '距离对称，绕路不会更短。距离取整时要另加一小项。')
+    rows = (
+        ('GreedyCover', t('Set cover', '集合覆盖'), t('at most 1 + 1/2 + … + 1/d times the best cost', '成本最多是最优的 1 + 1/2 + … + 1/d 倍'),
+         t('d is the most rows that one column covers. Costs are not negative.', 'd 是一列最多覆盖的行数。成本非负。')),
+        ('TourInsertion', t('Traveling salesman', '旅行商'), t('at most 2 times the shortest tour', '长度最多是最短环游的 2 倍'), metric),
+        ('RouteSplit', t('Vehicle routing with capacities', '有载重限制的车辆路径'), t('at most 4 times the best cost', '成本最多是最优的 4 倍'),
+         metric + t(' Every order fits a vehicle.', '每个订单都装得进一辆车。')),
+        ('KnapsackGreedy', t('Knapsack with m limits', '有 m 条限制的背包'), t('at least 1/(2m) of the best profit', '利润至少是最优的 1/(2m)'),
+         t('Weights and profits are not negative. Every item fits alone.', '重量和利润非负，每件物品单独放得下。')),
+        ('WarehouseRounding', t('Facility location, demand can be split', '设施选址，需求可以拆分'),
+         t('at most the best cost plus the largest fixed cost once per customer', '成本最多比最优多出：每个客户一份最大的固定成本'), t('Fixed costs are not negative.', '固定成本非负。')),
+        ('AssignmentRounding', t('Assignment', '指派'), t('no dearer than the best plan, but each agent may get one job too much', '成本不超过最优，但每个执行者可能多接一件工作'),
+         t('A plan without overload has no fixed factor, because even finding one is NP-hard.', '不超载的方案没有固定倍数，因为光是找到一个就是 NP 难问题。')),
+    )
+    body = ''.join(f'<tr><th scope="row"><a href="{METHODS}proofs/OptimizeProofs/{name}.lean">{kind}</a></th><td><b>{bound}</b><small>{condition}</small></td></tr>'
+                   for name, kind, bound, condition in rows)
+    scope = METHODS + t('docs/formal-verification.en.md#guarantees-of-the-methods', 'docs/formal-verification.md#算法的保证')
+    return f'''<section id="method-guarantees" aria-labelledby="method-guarantees-title">
+      <span class="oa-index">{t('v0.1, in development', 'v0.1 · 开发版')}</span>
+      <h2 id="method-guarantees-title">{t('Theorems about the method, not about one answer', '证明的是算法，不只是某一道题的答案')}</h2>
+      <p>{t('A certificate covers one problem. These theorems cover a method on every problem that meets the conditions, and Lean has checked them. They cost no time when you solve. Each method starts from a simple plan with a proved limit. The search then only accepts plans that are no worse, so AI may change the search freely and the limit still holds.',
+            '证书只管一道题。下面的定理针对算法，对所有满足条件的题都成立，已由 Lean 检查，求解时不花任何时间。算法先得到一个差距有上限的简单方案，之后的搜索只接受不更差的方案。所以 AI 可以随意改动搜索，这个上限始终有效。')}</p>
+      <div class="oa-scroll oa-board oa-methods" role="region" tabindex="0" aria-label="{t('Proved limits of six methods', '六种方法已证明的上限')}"><table>
+        <thead><tr><th scope="col">{t('Problem', '问题')}</th><th scope="col">{t('Proved for the worst case', '最坏情况下已证明')}</th></tr></thead>
+        <tbody>{body}</tbody></table></div>
+      <dl class="oa-terms oa-notes">
+        <div><dt>{t('Branch and bound ends.', '分支定界一定会结束。')}</dt><dd>{t('If the integer choices allow N combinations, the search tree has at most 2N − 1 nodes, in any order. The Rust loop that our proofs use is translated to Lean automatically. The main search for general mixed-integer problems is not connected yet. N can be huge, so this is no promise about seconds.',
+              '整数变量共有 N 种取值组合时，无论按什么顺序，搜索树最多有 2N − 1 个节点。证明所用的 Rust 循环会自动翻译成 Lean 再核对，一般混合整数的主搜索还没有接上。N 可能非常大，所以这不是对秒数的承诺。')}</dd></div>
+        <div><dt>{t('A neural network can take part.', '神经网络可以参与。')}</dt><dd>{t('It only advises where to split, so no weights can break the theorem. In set cover proofs a small network cut the proof time to about a quarter on 56 problems that it was not trained on. A linear model did as well, so the gain comes from the learned rule and not from its depth.',
+              '它只建议在哪里分支，权重无论是什么都破坏不了定理。在集合覆盖的证明中，一个小网络把 56 道未参与训练的题的证明时间降到约四分之一。线性模型效果相同，所以收益来自学到的规则，不来自网络结构。')}</dd></div>
+        <div><dt>{t('Solving need not wait for a proof.', '求解不必等证明。')}</dt><dd>{t('Without a proof for each problem, 56 other knapsack, assignment, covering and facility problems took 1.5 s on average instead of 4.3 s. 52 plans cost the same, 4 cost more, one of them by 6.4%.',
+              '不逐题证明时，另外 56 道背包、指派、覆盖和选址题平均用时从 4.3 秒降到 1.5 秒。52 题成本相同，4 题更贵，其中一题贵 6.4%。')}</dd></div>
+      </dl>
+      <p class="oa-foot">{t(f'The limits are classical results of the field. What we add is the check in Lean and programs that start from these plans. They are worst cases, and plans are usually much closer. The theorems assume exact arithmetic and do not cover the Rust programs line by line. <a href="{scope}">All statements and conditions ↗</a>',
+                            f'这些上限是领域内的经典结论。我们做的是用 Lean 核对证明，并让程序从这些方案出发。它们说的是最坏情况，实际方案通常近得多。定理假设精确计算，没有逐行覆盖 Rust 程序。<a href="{scope}">全部定理和条件 ↗</a>')}</p>
+    </section>'''
 
 
 def board(lang, anchor):
@@ -146,7 +191,7 @@ def board(lang, anchor):
     tested = tracks.proofs().values()
     exact, certified = sum(c['exact']['proved'] for c in tested), sum(c['proved'] for c in tested)
     home = anchor == 'results'
-    more = (f'<a href="#evolution">{t("How it got here", "怎样一步步走到这里")} →</a> · <a href="#full-results">{t("All results", "全部评测结果")} →</a>' if home else
+    more = (f'<a href="#method-guarantees">{t("What is proved about the methods", "算法本身证明了什么")} →</a> · <a href="#evolution">{t("How it got here", "怎样一步步走到这里")} →</a> · <a href="#full-results">{t("All results", "全部评测结果")} →</a>' if home else
             f'<a href="#library-results">{t("Every test set in numbers", "各题库的完整数字")} ↓</a>')
     return f'''<section id="{anchor}" aria-labelledby="{anchor}-title">
       <span class="oa-index">{t('Today, against other solvers', '现在的水平 · 和其他求解器比')}</span>
@@ -164,7 +209,7 @@ def board(lang, anchor):
 
 
 def evolution(lang, report):
-    """Eight steps, each with the change of one published result."""
+    """Nine steps, each with the change of one published result."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -202,13 +247,18 @@ def evolution(lang, report):
                   t('One kind of certificate now covers knapsacks, assignment, set cover and facility location. A theorem in Lean says that its rules never accept a wrong lower bound. On new knapsacks and facility location problems our bounds meet more often than other solvers report.',
                     '背包、指派、集合覆盖和设施选址共用一种下界证书，Lean 里的定理保证检查规则不会接受错误的下界。在全新的背包和选址题上，上下界相遇的题比对手自报的还多。'),
                   t('Bounds meet, certificate checked, public problems', '公开题：上下界相遇，证书已复查'), *(sum(c['proved'] for c in part) for part in (first, last)), sum(c['total'] for c in last))
+    items += step(t('v0.1, in development', 'v0.1 · 开发版'), t('Prove the method', '从证明答案到证明算法'),
+                  t('A proof for each problem costs time and says nothing about the next one. Now theorems in Lean limit how far a plan can be from the best one, for every problem of a kind. Later searches cannot break them.',
+                    '逐题证明要花时间，对下一道题也没有帮助。现在由 Lean 里的定理限定方案离最优最多差多远，对一类题全部成立，之后怎么改搜索都不会失效。'),
+                  t('Kinds of problems in the table above with a proved limit for the method · <a href="#method-guarantees">details</a>',
+                    '上面对照表的 10 类问题中，方法有已证上限的类数 · <a href="#method-guarantees">详情</a>'), 0, 6, 10)
     kind = {'passed': 'met', 'missed': 'missed'}
     strip = ''.join(f'<li class="oa-{kind.get(r["verdict"], "other")}"><a href="{report}#round-{r["round"]}" title="v{r["round"]} · {r["change"][lang]} · {t(*ledger.VERDICTS[r["verdict"]])}">'
                     f'<span>v{r["round"]} {t(*ledger.VERDICTS[r["verdict"]])}</span></a></li>' for r in rounds)
     tally = Counter(kind.get(r['verdict'], 'other') for r in rounds)
     return f'''<section id="evolution" aria-labelledby="evolution-title">
       <span class="oa-index">{t('How it got here', '一步步怎么走来')}</span>
-      <h2 id="evolution-title">{t('Eight steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共八步')}</h2>
+      <h2 id="evolution-title">{t('Nine steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共九步')}</h2>
       <p>{t('In each round AI agents change the algorithm, and a fixed checker decides whether the result counts. Each step below shows one result before and after. The test sets differ, so compare a step only with itself.',
             '每一轮由 AI 智能体修改算法，再由固定的检查器判定结果算不算数。下面每一步给出一项前后对比。各步的题组不同，只能和自己的上一版比。')}</p>
       <ol class="oa-steps">{items}</ol>
