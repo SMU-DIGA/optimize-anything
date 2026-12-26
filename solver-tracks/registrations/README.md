@@ -123,3 +123,27 @@ SCIP can also solve without numerical tolerances and write a [VIPR](https://gith
 nice python3 -m tools.tracks.scip_exact FOLDER/instances --scip PATH --vipr FOLDER_WITH_VIPRCOMP_AND_VIPRCHK --output RUNS.jsonl
 python3 -m tools.tracks.scip_exact report --ours solver-tracks/registrations/proof-unseen-1/runs.jsonl --output solver-tracks/registrations/proof-unseen-1/scip-exact.jsonl
 ```
+
+## `bound-unseen-1`
+
+[Registration](bound-unseen-1.json). A run that only solves (`--bound no --until quiet`) does not search for a proof of the optimum. How close is the lower bound that it returns anyway? 48 new instances each of four integer programs, one run per solver, one thread, shared host. The seed is beacon round 35149887 of 2026-12-26 02:43:45 UTC. It also draws the sizes, which are not those of the development.
+
+| Problem | Sizes, uniform in the logarithm except the density |
+|---|---|
+| multidimensional knapsack | 5 to 30 rows, 100 to 500 items |
+| generalized assignment | types a, b, c, d in turn, 5 to 20 agents, 50 to 200 jobs |
+| set cover | 100 to 800 rows, 500 to 5000 columns, 2 to 5 % dense, every fourth with equal costs |
+| capacitated warehouses | 16 to 100 sites, 50 to 1000 customers |
+
+Two questions, with a rule for each in the registration:
+
+1. **Is the bound better than before?** The new program against the one of commit `310a4bf`, in the same mode. Only the part of a bound counts that a checker accepts.
+2. **How does this compare with other solvers in the same time?** HiGHS, SCIP and CP-SAT (not on warehouses) get the time that our new program took on the same instance, at least one second. Ours counts if the checked bound meets the plan up to one millionth, the others with their own claim of an optimal solution. They were made for longer runs, so this says nothing about 30 seconds or an hour.
+
+What was known before the test: 8 instances per problem with the seed `dev-bound-1`, not used again. The gap was smaller on 8 knapsacks, 6 assignments, 6 covers and 8 warehouses, and larger on none. The bounds met on 0, 5, 5 and 4 of 8. HiGHS claimed 0, 4, 4 and 2, SCIP 0, 5, 4 and 1, CP-SAT 0, 3 and 0. So we expect a clear yes to the first question. For the second we expect no verdict on assignment, and none on knapsacks, where hardly anybody closes an instance of these sizes in a few seconds. Large covers with equal costs keep large gaps. The program was not changed after that run.
+
+```sh
+nice python3 -m tools.tracks.bound_unseen run solver-tracks/registrations/bound-unseen-1.json --binary NEW --old OLD --output FOLDER --jobs 7
+```
+
+`NEW` and `OLD` are `oa-tracks` built from the two commits of the registration.

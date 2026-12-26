@@ -1,0 +1,39 @@
+{
+ "source_commit": "6d3950b9e57d64facc0f5f923d25d01c3cbdb724",
+ "binary": "4e614c1e540532650001a99ec4beb293e2a2051b7bebd4303032b624e7d607de",
+ "old_commit": "310a4bfea4d66f10ed4bf8ddc4370e4476ef9d1d",
+ "old_binary": "6848aa857ca754789fd4afe5dd7930e1acc037714fdc16249e84b25cd47825f3",
+ "files": {
+  "tools/tracks/bound_unseen.py": "2c86d29a3fd7bed9fd480141707af0f32ace2f9ce2d632dc5609419c811d1816",
+  "tools/tracks/proof_unseen.py": "c0dab78025f1ccecc09148de57427cecadf0f58caa73b305b02dc4087f71e1ed",
+  "tools/tracks/structured_random.py": "550f880ac103d85e479962dee93a85e7109e0a188173d53437c6f5320b2b168a",
+  "tools/tracks/unseen.py": "70c1587713742f3183b3c6a52bdb7731750a2d9d1c5de04cb32afe7cc66e3606",
+  "tools/tracks/routing_duel.py": "07896dc7ffc76999aa3c6504ed1c8c3bd6f56f21a32cb1fe47a752cc0c8699e1",
+  "tools/tracks/run.py": "5711e3a7e61529bc1d15976991bd2b234ab08ae0f9b81c688c76373546fd84a6",
+  "tools/tracks/check/mip.py": "4c6b3ec50b634acd717e9c0e7729e7b6c894c4ad7ceccb18c8d8e4d0573586df",
+  "tools/tracks/check/tree.py": "01d5b9bc9ab56b563d618fde8c029bdb3b18c5b069661261ea6767d00d06ead0",
+  "tools/tracks/baselines/__init__.py": "b653a721be9a85c98c9628b9fcba1280157ba6f5de164449c71e1fe3e0a022ed",
+  "tools/tracks/baselines/mip.py": "dca2c002206f45168185b103c8d0a2f8b839075085d98c054ebc75974b0e4de0",
+  "tree-checker/src/main.rs": "95921c8d377682f3eca708e25fcd8b00b3db7e9c2c5b310b9221f10490f85566"
+ },
+ "others": {
+  "highspy": "1.10.0",
+  "pyscipopt": "6.3.0",
+  "ortools": "9.15.6755"
+ },
+ "beacon": {
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35149887,
+  "time": "2026-12-26T02:43:45+00:00"
+ },
+ "count": 48,
+ "limit": 30,
+ "seed": 1,
+ "options": [
+  "--bound",
+  "no",
+  "--until",
+  "quiet"
+ ],
+ "rule": "New against old program, per problem: ahead if the checked relative gap between plan and bound is smaller by more than one millionth on more instances, with a two-sided exact sign test below 0.01 over the instances where it differs by more than that. New program against each other solver, per problem: ahead if its checked bound meets its plan up to one millionth on more instances than the other claims optimal in the same time, with the same test over the instances that exactly one of both has. Behind if the same holds the other way round, otherwise open. The fifteen comparisons are tested one by one, without a correction. A run that fails, is refused or is stopped has an infinite gap and no claim. Plans count apart: a lower cost by more than one millionth is better."
+}
