@@ -147,3 +147,44 @@ nice python3 -m tools.tracks.bound_unseen run solver-tracks/registrations/bound-
 ```
 
 `NEW` and `OLD` are `oa-tracks` built from the two commits of the registration.
+
+### Result
+
+All 912 runs finished on 2026-12-26. No certificate was refused, no run failed or was stopped, and no plan lies below one of our bounds. [Runs](bound-unseen-1/runs.jsonl), [beacon value](bound-unseen-1/beacon.json).
+
+New program against the old one:
+
+| Problem | Instances | Mean gap, old | new | Median gap, old | new | Bounds meet, old | new | Mean seconds, old | new | gap smaller | larger | p | verdict | plan better | worse |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| knapsack | 48 | 0.421 % | 0.246 % | 0.338 % | 0.194 % | 0 | 0 | 2.50 | 2.74 | 48 | 0 | 7.1e-15 | ahead | 0 | 1 |
+| assignment | 48 | 0.876 % | 0.188 % | 0.725 % | 0.000 % | 7 | 29 | 4.40 | 4.55 | 38 | 2 | 1.5e-09 | ahead | 2 | 2 |
+| set-cover | 48 | 9.391 % | 8.496 % | 4.875 % | 3.474 % | 7 | 15 | 1.12 | 1.16 | 25 | 0 | 6e-08 | ahead | 0 | 0 |
+| facility | 48 | 27.496 % | 0.163 % | 29.026 % | 0.049 % | 0 | 12 | 0.89 | 0.90 | 48 | 0 | 7.1e-15 | ahead | 0 | 0 |
+
+New program against the other solvers in the same time:
+
+| Problem | Instances | Bounds of ours meet | Other solver | Claims in the same time | only ours | only other | p | verdict | plan better | worse |
+|---|---|---|---|---|---|---|---|---|---|---|
+| knapsack | 48 | 0 | highs | 0 | 0 | 0 | 1 | open | 42 | 0 |
+| knapsack | 48 | 0 | scip | 0 | 0 | 0 | 1 | open | 40 | 1 |
+| knapsack | 48 | 0 | cpsat | 0 | 0 | 0 | 1 | open | 48 | 0 |
+| assignment | 48 | 29 | highs | 21 | 9 | 1 | 0.021 | open | 19 | 2 |
+| assignment | 48 | 29 | scip | 24 | 7 | 2 | 0.18 | open | 17 | 1 |
+| assignment | 48 | 29 | cpsat | 14 | 16 | 1 | 0.00027 | ahead | 33 | 0 |
+| set-cover | 48 | 15 | highs | 10 | 5 | 0 | 0.062 | open | 30 | 0 |
+| set-cover | 48 | 15 | scip | 12 | 3 | 0 | 0.25 | open | 31 | 0 |
+| set-cover | 48 | 15 | cpsat | 0 | 15 | 0 | 6.1e-05 | ahead | 48 | 0 |
+| facility | 48 | 12 | highs | 10 | 8 | 6 | 0.79 | open | 33 | 0 |
+| facility | 48 | 12 | scip | 8 | 7 | 3 | 0.34 | open | 38 | 0 |
+
+- **The bound is better on all four problems.** The gap between plan and bound is smaller on 159 of 192 instances and larger on 2. The bound meets the plan on 56 instead of 14, for 0.1 s more on average. On those two, assignments of type d, the bound is not lower than before, but the new run found a slightly more expensive plan.
+- **The gain is smaller than in development.** There the bounds met on 98 of 180 models instead of 11. The sizes here are wider: none of the 48 knapsacks closes, while 21 of 60 did in development.
+- **In the same time ours is ahead of CP-SAT on assignment and set cover. The other nine comparisons are open.** On assignment against HiGHS it is 9 to 1, p = 0.021, which misses the limit of the rule. On warehouses HiGHS claims 6 optima that our bound does not reach, ours reaches 8 that HiGHS does not claim.
+- **Plans count apart and have no verdict.** Ours were cheaper on 124 of 192 instances than those of HiGHS and more expensive on 2. Against SCIP it is 126 and 2, against CP-SAT 129 and 0 of 144.
+- These are short runs: the median of ours is 1.1 s. The limit of the others includes the start of their Python interface, except the start of Python itself. With more time the general solvers catch up, see `proof-unseen-1`.
+
+Looked at after the test:
+
+- Covers with equal costs keep a mean gap of 25.7 % (26.6 % before), and none of 12 closes. The 9 covers with more than 600 rows did not change at all, because the step is switched off there.
+- Of the assignments, 29 of 36 of the types a, b and c close, and none of the 12 of type d.
+- One assignment of type d searched until the limit of 30 s, so no time was left to raise its bound.
