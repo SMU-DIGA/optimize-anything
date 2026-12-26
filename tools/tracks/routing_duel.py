@@ -45,11 +45,11 @@ def published(checker, path):
     return F(costs[-1]) if costs else None
 
 
-def one(scenario, name, path, method, seconds, seed, binary):
+def one(scenario, name, path, method, seconds, seed, binary, extra=()):
     record = dict(scenario=scenario, name=name, method=method, seconds=seconds, seed=seed)
     start = time.monotonic()
     try:
-        done = subprocess.run(command(scenario, method, path, seconds, seed, binary), cwd=ROOT,
+        done = subprocess.run([*command(scenario, method, path, seconds, seed, binary), *extra], cwd=ROOT,
                               capture_output=True, timeout=seconds + GRACE, env=os.environ | SINGLE)
     except subprocess.TimeoutExpired:
         return record | dict(status='timeout', elapsed=time.monotonic() - start)
