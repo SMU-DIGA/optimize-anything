@@ -209,7 +209,7 @@ def board(lang, anchor):
 
 
 def evolution(lang, report):
-    """Ten steps, each with the change of one published result."""
+    """Eleven steps, each with the change of one published result."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -257,13 +257,18 @@ def evolution(lang, report):
                     '以前的证明要么全证成，要么什么都不留。现在只求解时，也会多花一点时间把下界逐级抬高，保留最后证成的一级。下界一旦追上方案，就说明方案已是最优。在登记测试的 192 道题里，方案与下界的差距在 159 道上变小，2 道上变大，但 48 道背包题没有一道相遇。'),
                   t('Registered test on new problems, four kinds: bounds meet, certificate checked · <a href="https://github.com/SMU-DIGA/optimize-anything/blob/v0.1/solver-tracks/registrations/README.md#bound-unseen-1">all results</a>',
                     '事先登记的测试，四类全新的题：上下界相遇，证书已复查 · <a href="https://github.com/SMU-DIGA/optimize-anything/blob/v0.1/solver-tracks/registrations/README.md#bound-unseen-1">全部结果</a>'), 14, 56, 192)
+    items += step(t('v0.1, in development', 'v0.1 · 开发版'), t('Catch up with HiGHS on general models', '一般混合整数：追赶 HiGHS'),
+                  t('Three new kinds of cuts tighten the bound before the search splits anything. On 140 MIPLIB models that played no part in this change, with 30 seconds each, our plan is now better than that of HiGHS 1.16.1 on 65 and worse on 26. Our bound is still behind: better on 29, worse on 70. Earlier rounds had run on these models, so this is not a test on new problems.',
+                    '搜索开始分支之前，先用三类新的割平面收紧下界。在没有参与这次改动的 140 道 MIPLIB 题上，每题 30 秒，我们的方案有 65 题好于 HiGHS 1.16.1，26 题更差。下界仍然落后：29 题更好，70 题更差。更早的轮次跑过这些题，所以这不算全新题上的测试。'),
+                  t('Development run, 140 MIPLIB models: our bound is no worse than that of HiGHS · <a href="https://github.com/SMU-DIGA/optimize-anything/commit/6d344da">the change</a>',
+                    '开发测试，140 道 MIPLIB：下界不差于 HiGHS 的题 · <a href="https://github.com/SMU-DIGA/optimize-anything/commit/6d344da">这次改动</a>'), 61, 70, 140)
     kind = {'passed': 'met', 'missed': 'missed'}
     strip = ''.join(f'<li class="oa-{kind.get(r["verdict"], "other")}"><a href="{report}#round-{r["round"]}" title="v{r["round"]} · {r["change"][lang]} · {t(*ledger.VERDICTS[r["verdict"]])}">'
                     f'<span>v{r["round"]} {t(*ledger.VERDICTS[r["verdict"]])}</span></a></li>' for r in rounds)
     tally = Counter(kind.get(r['verdict'], 'other') for r in rounds)
     return f'''<section id="evolution" aria-labelledby="evolution-title">
       <span class="oa-index">{t('How it got here', '一步步怎么走来')}</span>
-      <h2 id="evolution-title">{t('Ten steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共十步')}</h2>
+      <h2 id="evolution-title">{t('Eleven steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共十一步')}</h2>
       <p>{t('In each round AI agents change the algorithm, and a fixed checker decides whether the result counts. Each step below shows one result before and after. The test sets differ, so compare a step only with itself.',
             '每一轮由 AI 智能体修改算法，再由固定的检查器判定结果算不算数。下面每一步给出一项前后对比。各步的题组不同，只能和自己的上一版比。')}</p>
       <ol class="oa-steps">{items}</ol>
