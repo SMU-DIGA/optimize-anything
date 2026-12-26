@@ -124,7 +124,7 @@ The other three problems raise their bound after the search, in at most a fifth 
 | Knapsack, library | 40 | 1.08 % | 0.22 % | 0 | 18 | 1.4 → 1.7 |
 | Knapsack, new | 20 | 0.68 % | 0.31 % | 0 | 3 | 3.0 → 3.5 |
 
-Covers in which all columns cost the same keep gaps of 20 % and more, since their relaxation is weak and the proof grows quickly with each step.
+Large covers in which all columns cost the same stay hard: three of the seven in this table keep gaps of 26 to 34 %, since their relaxation is weak and the proof grows quickly with each step. The bounds of the other four, all small, meet the plan.
 
 The rule comes from 64 runs of 16 s. On 56 other models, 28 random with a seed drawn afterwards and 28 from the libraries, with a limit of 30 s, this took 1.5 s on average instead of 4.3 s with proof. 52 plans cost the same and 4 cost more, by 6.4 % on one cover and at most 0.05 % on the others. General integer programs do not stop early: half of 25 MIPLIB models still improved after 12 of 20 s.
 
