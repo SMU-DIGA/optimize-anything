@@ -111,9 +111,9 @@ Six methods first find a plan whose distance to the best one is proved in Lean f
 
 ### Solving without a proof
 
-A normal run does not need a proof for its input. The guarantee above belongs to the method and costs no time. `--bound no` leaves out the proof for the input in `cvrp` and `mip`, and `--until quiet` ends the run once it lasted one second and five times as long as the search took to its last better plan. Covers, knapsacks, assignments and warehouses support the second option. The answer keeps its feasible plan, the guarantee of the method and the bound of its row prices, which is free.
+A normal run does not need a proof for its input. The guarantee above belongs to the method and costs no time. `--bound no` leaves out the proof for the input in `cvrp` and `mip`, and `--until quiet` ends the run once it lasted one second and five times as long as the search took to its last better plan. Covers, knapsacks, assignments and warehouses support the second option. The answer keeps its feasible plan, the guarantee of the method and the bound of its row prices, which is free. Warehouses do better: their search uses Lagrangian prices, and these are written down as evidence with a single node. On the 49 library models the plan is then within 0.04 % of the bound (median, at most 0.44 %) instead of 18 %, in the same time. On 24 random models made for this comparison it is 0.09 % (at most 1.8 %) instead of 27 %.
 
-The rule comes from 64 runs of 16 s. On 56 other models, 28 random with a seed drawn afterwards and 28 from the libraries, with a limit of 30 s, this takes 1.5 s on average instead of 4.3 s with proof. 52 plans cost the same and 4 cost more, by 6.4 % on one cover and at most 0.05 % on the others. General integer programs do not stop early: half of 25 MIPLIB models still improved after 12 of 20 s.
+The rule comes from 64 runs of 16 s. On 56 other models, 28 random with a seed drawn afterwards and 28 from the libraries, with a limit of 30 s, this took 1.5 s on average instead of 4.3 s with proof. 52 plans cost the same and 4 cost more, by 6.4 % on one cover and at most 0.05 % on the others. General integer programs do not stop early: half of 25 MIPLIB models still improved after 12 of 20 s.
 
 ### Proofs of optimality in `mip`
 

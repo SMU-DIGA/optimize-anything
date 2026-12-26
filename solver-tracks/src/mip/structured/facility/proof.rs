@@ -293,6 +293,16 @@ impl<'a, 'b> Tree<'a, 'b> {
         (bound == total && price.iter().all(|p| *p >= 0)).then_some((total, demand))
     }
 
+    /// Takes the bound of the prices `u` as the target, so that one node without splits is the whole proof.
+    pub fn settle(&mut self, u: &[f64]) {
+        let (n, all) = (u.len(), self.exact.fixed.len());
+        let prices = Prices { demand: vec![0; n], site: vec![0; all], count: 0, lemma: Vec::new() };
+        let mut node = Node { fixed: vec![None; all], u: u.to_vec(), prices };
+        self.target = self.bound(&node, self.rounded(u)).0;
+        self.write(&mut node);
+        self.nodes = 1;
+    }
+
     pub fn run(&mut self, u: Vec<f64>, clock: &Clock) -> Verdict {
         let (n, all) = (self.s.sites.n(), self.exact.fixed.len());
         self.start.clone_from(&u);

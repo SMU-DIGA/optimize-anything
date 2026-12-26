@@ -192,7 +192,7 @@ class Structured(unittest.TestCase):
             self.assertLessEqual(float(bound), float(best) + 1e-6)
 
     def test_solving_without_a_proof_ends_early(self):
-        """The plan is as good on small models, no tree is written, and the run does not wait for the limit."""
+        """The plan is as good on small models, no tree is searched, and the run does not wait for the limit."""
         rng = random.Random(8)
         for make, method in ((cover, 'set-cover'), (knapsack, 'mkp'), (assignment, 'gap'), (warehouses, 'facility')):
             for k in range(6):
@@ -209,7 +209,9 @@ class Structured(unittest.TestCase):
                     if a['objective'] is None:
                         continue
                     self.assertLess(time.monotonic() - begun, 30)
-                    self.assertNotIn('tree', b['evidence'] or {})
+                    # Warehouses write the prices of their search down, as a tree with one node.
+                    self.assertTrue(method == 'facility' or 'tree' not in (b['evidence'] or {}))
+                    self.assertFalse(b['stats'].get('proof_nodes'))
                     self.assertAlmostEqual(a['objective'], b['objective'], 6)
                     self.assertTrue(mip.check(raw, b)['exact_feasible'])
 
@@ -224,6 +226,35 @@ class Structured(unittest.TestCase):
 
     def test_warehouses(self):
         self.agree(warehouses, 'facility', flow_optimum, 100)
+
+    def test_free_bound_of_warehouses(self):
+        """Without a search for a proof the bound still holds, and it halves the gap of the relaxation even with few sites."""
+        rng = random.Random(31)
+        gaps, relaxed = [], []
+        for k in range(120):
+            rows, cost, shares = warehouses(rng)
+            if k % 3 == 0:
+                # Sites and shares that pay for themselves.
+                cost = [c - rng.randint(0, 15) for c in cost]
+            rows, cost, shares = shuffled(rng, rows, cost, shares)
+            raw, best = write(rows, cost, shares), flow_optimum(rows, cost, shares)
+            done = solve(raw, 'facility', 0.1, k, ('--bound', 'no'))
+            if best is None or done.returncode:
+                self.assertIsNone(best, done.stderr)
+                continue
+            result = json.loads(done.stdout)
+            with self.subTest(k=k):
+                verdict = mip.check(raw, result)
+                self.assertEqual(verdict['objective'], best)
+                self.assertLessEqual(verdict['bound'], best)
+                self.assertLessEqual(F(result['bound']), verdict['bound'])
+                self.refuse_more(raw, result, best)
+                if best > 0:
+                    gaps.append(1 - verdict['bound']/best)
+                    weak = mip.check(raw, {**result, 'bound': None, 'evidence': {'row_prices': result['evidence']['row_prices']}})
+                    relaxed.append(1 - weak['bound']/best)
+        self.assertGreater(len(gaps), 60)
+        self.assertLess(float(sum(gaps)/sum(relaxed)), .6)
 
     def test_split_demand_stays_exact(self):
         # Three customers of 7 units share two sites of 11, so one share is a multiple of 1/7.

@@ -9,9 +9,10 @@
 //!   by successive shortest paths in the graph of open sites.
 //!
 //! The first certified bound is the relaxation of the model, solved as one
-//! transportation problem. A branch and cut in `proof` then raises it to the cost of
-//! the plan, exactly if 128 bits suffice for that and up to 1e-7 of the value otherwise. The Lagrangian
-//! bound appears in `stats` only. Shares leave as fractions that satisfy every row exactly.
+//! transportation problem. The search needs Lagrangian prices anyway, and `proof` writes them
+//! as evidence with a single node, which gives a much better bound at no cost. A branch and
+//! cut can raise it to the cost of the plan, exactly if 128 bits suffice for that and up to 1e-7
+//! of the value otherwise. Shares leave as fractions that satisfy every row exactly.
 use super::{decimal_scale, dyadic, linear, report, Report, Trace};
 use crate::{
     mps::Model,
@@ -691,17 +692,23 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         sites.settle(&mut f);
         first = s.evaluate(&(0..all).map(|i| f.load[i] > 0).collect::<Vec<_>>()).0;
     }
-    let (mut strong, mut rounds, u) = improve(&mut s, relaxed.as_ref());
+    let (mut strong, mut rounds, mut u) = improve(&mut s, relaxed.as_ref());
     s.clock = clock;
     let mut stats = json!({"sites": all, "customers": n, "relaxation_seconds": relaxed_at});
     if first.is_finite() {
         let most = sites.demand.iter().filter(|&&d| d > 0).count() as f64 * sites.fixed.iter().copied().fold(0.0, f64::max);
         stats["guarantee"] = json!({"factor": 1, "extra": most, "first": first + offset});
     }
-    let tree = if context.bound { lagrangian(&mut s, model, u, &clock, &mut stats) } else { None };
+    let mut tree = if context.bound { lagrangian(&mut s, model, u.clone(), &clock, &mut stats) } else { None };
     if tree.is_none() && !clock.over() {
         let more = improve(&mut s, relaxed.as_ref());
-        (strong, rounds) = (strong.max(more.0), rounds + more.1);
+        rounds += more.1;
+        if more.0 > strong {
+            (strong, u) = (more.0, more.2);
+        }
+    }
+    if tree.is_none() && strong.is_finite() {
+        tree = root(&mut s, model, &u);
     }
     let mut solution = None;
     if let Some(flow) = &mut s.best {
@@ -736,8 +743,19 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
     Ok(report(model, Report { method: "facility", solution, prices, tree, trace: s.trace, stats }))
 }
 
-/// Tries to prove the best plan optimal by Lagrangian branch and bound, for a part of the time.
-fn lagrangian(s: &mut Search, model: &Model, mut u: Vec<f64>, clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
+/// Numbers that make all sums of a proof integral.
+struct Scales {
+    /// Makes all costs integral.
+    unit: f64,
+    /// Further factor of the costs, the one to wish for and the largest that fits into 128 bits.
+    scale: i128,
+    wish: f64,
+    largest: i128,
+    /// From the price of a site to the price of its row.
+    ratio: Vec<i64>,
+}
+
+fn scales(s: &Search, model: &Model) -> Option<Scales> {
     let sites = s.sites;
     let unit = decimal_scale(model.cost.iter().copied())?;
     // Costs of all sites and of the dearest shares bound every sum in the proof.
@@ -760,6 +778,25 @@ fn lagrangian(s: &mut Search, model: &Model, mut u: Vec<f64>, clock: &Clock, sta
         let own = decimal_scale(model.rows[i].iter().map(|e| e.1))?;
         ratio.push((sites.scale / own).round() as i64);
     }
+    Some(Scales { unit, scale, wish, largest, ratio })
+}
+
+/// The bound of the demand prices `u` with its evidence, a proof without splits.
+fn root(s: &mut Search, model: &Model, u: &[f64]) -> Option<(Value, f64)> {
+    if !s.value.is_finite() {
+        return None;
+    }
+    let Scales { unit, scale, ratio, .. } = scales(s, model)?;
+    let mut tree = proof::Tree::new(s, model, unit, scale, None);
+    tree.settle(u);
+    let bound = tree.proved();
+    Some((tree.certificate(model.rows.len(), scale, &ratio), model.offset + bound - 1e-14 * bound.abs()))
+}
+
+/// Tries to prove the best plan optimal by Lagrangian branch and bound, for a part of the time.
+fn lagrangian(s: &mut Search, model: &Model, mut u: Vec<f64>, clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
+    let sites = s.sites;
+    let Scales { unit, scale, wish, largest, ratio } = scales(s, model)?;
     let begun = clock.elapsed();
     let part = clock.slice(0.8);
     // The bound should meet the cost of the plan. If no scale allows that, it only comes close.
