@@ -211,6 +211,46 @@ class Native(unittest.TestCase):
                 self.assertLessEqual(bound, verdict['objective'])
         self.assertGreaterEqual(trees, cases - 2)
 
+    def test_bound_without_a_finished_search(self):
+        """Lot sizes for several goods on one machine. A short run cannot finish, and its bound still beats the plain relaxation."""
+        rng = random.Random(23)
+        goods, periods = 6, 14
+        size = goods*periods
+        opened = better = 0
+        for case in range(3):
+            need = [[rng.randint(5, 40) for _ in range(periods)] for _ in range(goods)]
+            room = max(sum(sum(d[:t + 1]) for d in need)/(t + 1) for t in range(periods))
+            room = int(1.25*room) + 60
+            # Columns are the set-ups, the lots and the stock at the end of a period.
+            rows = []
+            for g in range(goods):
+                for t in range(periods):
+                    row = [0]*(3*size)
+                    row[size + g*periods + t] = 1
+                    row[2*size + g*periods + t] = -1
+                    if t:
+                        row[2*size + g*periods + t - 1] = 1
+                    rows.append((need[g][t], row, need[g][t]))
+                    row = [0]*(3*size)
+                    row[size + g*periods + t], row[g*periods + t] = 1, -room
+                    rows.append((None, row, 0))
+            for t in range(periods):
+                row = [0]*(3*size)
+                for g in range(goods):
+                    row[size + g*periods + t], row[g*periods + t] = 1, 12
+                rows.append((None, row, room))
+            cost = [rng.randint(80, 300) for _ in range(size)] + [0]*size + [rng.randint(1, 4) for _ in range(size)]
+            raw = write(rows, cost, [(0, 1)]*size + [(0, room)]*size + [(0, None)]*size, [True]*size + [False]*(2*size))
+            plain = mip.check(raw, solve(raw, 'relaxation', 2))['bound']
+            result = solve(raw, 'portfolio', 4, case + 1)
+            checked = mip.check(raw, result)
+            self.assertLessEqual(checked['bound'], checked['objective'])
+            self.assertLessEqual(F(result['bound']), checked['bound'] + F(1, 10**6))
+            opened += result['stats']['proof']['status'] != 'closed'
+            better += checked['bound'] > plain + (checked['objective'] - plain)/4
+        self.assertGreater(opened, 0)
+        self.assertEqual(better, 3)
+
     def test_lemmas_from_the_presolve(self):
         """Large coefficients give a weak relaxation. The presolve cuts them, and each step it needs gets its own proof."""
         n = 12

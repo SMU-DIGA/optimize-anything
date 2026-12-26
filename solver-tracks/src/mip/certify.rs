@@ -37,8 +37,12 @@ const STEPS: usize = 100;
 const RELIABLE: u32 = 4;
 /// Sizes of the integer rows of the cuts, from short proofs to exact ones.
 const GRAIN: [f64; 4] = [1048576.0, 134217728.0, 17179869184.0, 2199023255552.0];
-/// Bytes of a proof.
+/// Bytes of a proof of the optimum, and of one for a lower target.
 const LONGEST: usize = 100 << 20;
+const SHORT: usize = 1 << 22;
+/// Share of the time for lower targets if the proof of the optimum fails, and how many there are at first.
+const CLIMB: f64 = 0.2;
+const STAIRS: f64 = 32.0;
 /// Largest part of a bound, far enough below 128 bits for the sums.
 const PART: f64 = 1e35;
 
@@ -595,9 +599,22 @@ struct Search {
     /// Splits without help of the program.
     halved: usize,
     share: f64,
+    longest: usize,
 }
 
 impl Search {
+    fn reset(&mut self, target: i128) {
+        self.target = target;
+        (self.nodes, self.halved, self.share) = (0, 0, 0.0);
+        self.proof.clear();
+        self.used.fill(false);
+    }
+
+    /// The finished proof: target, steps and the rows with a price.
+    fn take(&mut self) -> (i128, Vec<u8>, Vec<bool>) {
+        (self.target, std::mem::take(&mut self.proof), self.used.clone())
+    }
+
     /// Bounds of the node in the units of the program.
     fn sync(&mut self, node: &Node) {
         let mut set = |j: usize, lo: f64, hi: f64| {
@@ -1000,7 +1017,7 @@ impl Rules for Walk<'_> {
     fn explore(&mut self, node: &mut Node) -> Step<Next> {
         let s = &mut *self.search;
         s.nodes += 1;
-        if s.proof.len() > LONGEST {
+        if s.proof.len() > s.longest {
             return Step::Stop(Next::Lost("too long"));
         }
         match s.explore(node, self.extra, self.clock) {
@@ -1091,9 +1108,22 @@ fn problem(model: &Model, e: &Exact, origin: &[usize]) -> Problem {
     }
 }
 
-/// Tries to show that no point costs less than `best`, up to the step of the costs or a small share. Returns the
-/// evidence with its bound.
-pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
+/// Tries to close the root for the target that is set.
+fn attempt(s: &mut Search, root: &Node, extra: f64, clock: &Clock) -> Next {
+    let walk = Walk { search: s, extra, clock, last: (0.0, 0.0) };
+    #[cfg(test)]
+    let walk = branch::tests::Checked { rules: walk, view: Walk::view };
+    let mut walk = walk;
+    match branch::run(&mut walk, &mut vec![root.clone()]) {
+        End::Closed => Next::Closed,
+        End::Stopped(why) => why,
+        End::Misfit => Next::Lost("numbers too large"),
+    }
+}
+
+/// Tries to show that no point costs less than `best`, up to the step of the costs or a small share, if that is
+/// `hopeful`. Otherwise it proves lower targets, first the bound of the root. Returns the evidence with its bound.
+pub fn prove(model: &Model, best: Option<f64>, hopeful: bool, claims: &[Claim], clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
     let begun = clock.elapsed();
     let n = model.cost.len();
     let mut note = |key: &str, v: Value| stats[key] = v;
@@ -1119,6 +1149,8 @@ pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &
     // The step of the costs, if all of them are whole.
     let pure = (0..n).all(|j| e.cost[j] == 0 || e.integer[j]);
     let grain = if pure { e.cost.iter().fold(0, |g, &c| gcd(g, c)) } else { 0 };
+    // Without a plan the targets may go as far as twice the relaxation, which no run gets to see.
+    let best = best.unwrap_or(lp.objective() + lp.objective().abs().max(1.0) + model.offset);
     let goal = best - model.offset;
     // A step that rounding errors hide is none.
     let step = grain as f64 / e.unit;
@@ -1238,7 +1270,7 @@ pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &
     let shown = p.lo.iter().copied().zip(p.hi.iter().copied()).collect();
     let mut s = Search {
         e, lp, back, scale: 1, target: 0, used: vec![false; sizes.len()], sizes, proof: Vec::new(), loss: vec![[(0.0, 0); 2]; n],
-        shown, reduced: Vec::new(), nodes: 0, halved: 0, share: 0.0,
+        shown, reduced: Vec::new(), nodes: 0, halved: 0, share: 0.0, longest: SHORT,
     };
     // The smallest scale that keeps the bound of the root. Larger prices leave less room at the nodes.
     let value = s.lp.objective();
@@ -1259,34 +1291,74 @@ pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &
     let scale = base * best_scale.1.exp2();
     note("scale", json!(best_scale.1));
     note("lost", json!((value - best_scale.0) / extra));
-    let target = (goal * s.e.unit * scale).ceil();
-    if target.abs() > PART {
+    if (goal * s.e.unit * scale).abs() > PART {
         note("status", json!("numbers too large"));
         return None;
     }
-    (s.scale, s.target) = (scale as i128, target as i128);
-    let walk = Walk { search: &mut s, extra, clock, last: (0.0, 0.0) };
-    #[cfg(test)]
-    let walk = branch::tests::Checked { rules: walk, view: Walk::view };
-    let mut walk = walk;
-    let end = match branch::run(&mut walk, &mut vec![root]) {
-        End::Closed => Next::Closed,
-        End::Stopped(why) => why,
-        End::Misfit => Next::Lost("numbers too large"),
-    };
+    s.scale = scale as i128;
+    // The prices of the root alone are a proof already.
+    let mut found = None;
+    let kept = s.rounded(&y, &root).and_then(|mut p| s.value(&root, &mut p));
+    if let Some(target) = kept {
+        s.reset(target);
+        if s.price(&mut root.clone(), &y, true) == Some(true) {
+            found = Some(s.take());
+        }
+    }
+    let mut end = Next::Paused;
+    if hopeful {
+        let part = if found.is_some() { clock.slice(1.0 - CLIMB) } else { *clock };
+        s.reset((goal * s.e.unit * scale).ceil() as i128);
+        s.longest = LONGEST;
+        end = attempt(&mut s, &root, extra, &part);
+        note("nodes", json!([s.nodes, s.halved]));
+        note("share", json!(s.share));
+        note("bytes", json!(s.proof.len()));
+    }
+    let closed = matches!(end, Next::Closed);
+    if closed {
+        found = Some(s.take());
+    } else if let Some(low) = kept.filter(|_| found.is_some()) {
+        // Lower targets, one after the other, as long as there is time.
+        s.longest = SHORT;
+        let level = |v: f64| if whole { (v / step - 1e-3).ceil() * step } else { v };
+        let mut at = level(low as f64 / scale / s.e.unit);
+        let from = at;
+        let high = if whole { level(goal) } else { goal };
+        let mut by = (high - at) / STAIRS;
+        let mut tried = 0;
+        while at < high && !clock.over() {
+            by = if whole { (by / step).ceil().max(1.0) * step } else { by }.min(high - at);
+            tried += 1;
+            let begun = clock.elapsed();
+            let (goal, extra) = if whole { (at + by - step + 1e-3 * step, 0.02 * step) } else { (at + by, 0.01 * by) };
+            s.reset((goal * s.e.unit * scale).ceil() as i128);
+            if matches!(attempt(&mut s, &root, extra, &clock.slice(0.6)), Next::Closed) {
+                found = Some(s.take());
+                at += by;
+                if clock.elapsed() - begun < 0.05 * clock.left() {
+                    by *= 2.0;
+                }
+            } else if by > if whole { 1.5 * step } else { 0.01 * (high - at) } {
+                by /= if whole { 2.0f64.min(by / step) } else { 2.0 };
+                if whole {
+                    by = (by / step).floor() * step;
+                }
+            } else {
+                break;
+            }
+        }
+        note("climb", json!({"from": from + model.offset, "to": at + model.offset, "targets": tried}));
+    }
     note("status", json!(match end {
         Next::Closed => "closed",
         Next::Paused => "out of time",
         Next::Lost(why) => why,
         Next::Split(..) => unreachable!(),
     }));
-    note("nodes", json!([s.nodes, s.halved]));
-    note("share", json!(s.share));
-    note("bytes", json!(s.proof.len()));
     note("seconds", json!(clock.elapsed() - begun));
-    if !matches!(end, Next::Closed) {
-        return None;
-    }
+    let (target, proof, used) = found?;
+    (s.target, s.proof, s.used) = (target, proof, used);
     // Lemmas that nothing rests on go, and their forms lose their entries, so that all numbers of rows stay.
     let mut needed = std::mem::take(&mut s.used);
     let mut kept = vec![false; s.e.lemmas.len()];
@@ -1302,7 +1374,14 @@ pub fn prove(model: &Model, best: f64, claims: &[Claim], clock: &Clock, stats: &
     let tree = json!({"scale": written(s.scale), "target": written(s.target), "forms": forms, "lemmas": lemmas, "proof": base64(&s.proof)});
     // The checker takes the claim literally, so rounding must not raise it.
     let value = s.target as f64 / s.scale as f64 / s.e.unit;
-    let bound = if whole { best } else { model.offset + value - 1e-14 * value.abs() };
+    let bound = if closed && whole {
+        best
+    } else {
+        // Costs in steps lift the bound to the next one, in whole numbers as in the checker.
+        let steps = s.scale.checked_mul(i128::from(grain)).filter(|t| whole && *t > 0).map(|t| s.target.div_euclid(t) + i128::from(s.target.rem_euclid(t) > 0));
+        let value = steps.map_or(value, |k| k as f64 * step);
+        model.offset + value - 1e-14 * (value.abs() + model.offset.abs())
+    };
     Some((json!({ "tree": tree }), bound))
 }
 
@@ -1314,7 +1393,7 @@ mod tests {
     /// Every run goes through `Checked`, which tests the conditions of `TreeDriver.lean` at each node.
     #[test]
     fn small_optima_are_proved_with_faithful_rules() {
-        let (mut rng, mut proved, mut tried) = (Rng::new(17), 0, 0);
+        let (mut rng, mut proved, mut tried, mut lower) = (Rng::new(17), 0, 0, 0);
         for _ in 0..1500 {
             let (model, best) = random(&mut rng);
             if best == INF {
@@ -1322,13 +1401,25 @@ mod tests {
             }
             tried += 1;
             let mut stats = json!({});
-            if let Some((_, bound)) = prove(&model, best, &[], &Clock::new(20.0), &mut stats) {
-                assert!(bound <= best + 1e-6 && bound >= best - 1e-3 * (1.0 + best.abs()), "{bound} {best}");
-                proved += 1;
+            if let Some((_, bound)) = prove(&model, Some(best), true, &[], &Clock::new(20.0), &mut stats) {
+                assert!(bound <= best + 1e-6, "{bound} {best}");
+                if stats["status"] == json!("closed") {
+                    assert!(bound >= best - 1e-3 * (1.0 + best.abs()), "{bound} {best}");
+                    proved += 1;
+                }
+            }
+            // Lower targets, with the best value, with a worse one and without any.
+            for known in [Some(best), Some(best + 5.0), None] {
+                let mut stats = json!({});
+                if let Some((_, bound)) = prove(&model, known, false, &[], &Clock::new(0.02), &mut stats) {
+                    assert!(bound <= best + 1e-6, "{bound} {best} {known:?} {stats}");
+                    lower += 1;
+                }
             }
             assert_ne!(stats["status"], json!("numbers too large"));
         }
         let [nodes, splits] = SEEN.get();
         assert!(tried > 300 && proved * 10 > tried * 9 && splits > 200, "{tried} {proved} {nodes} {splits}");
+        assert!(lower > 2 * tried, "{lower} {tried}");
     }
 }
