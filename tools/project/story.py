@@ -155,8 +155,8 @@ def methods(lang):
               '整数变量共有 N 种取值组合时，无论按什么顺序，搜索树最多有 2N − 1 个节点。证明所用的 Rust 循环会自动翻译成 Lean 再核对，一般混合整数的主搜索还没有接上。N 可能非常大，所以这不是对秒数的承诺。')}</dd></div>
         <div><dt>{t('A neural network can take part.', '神经网络可以参与。')}</dt><dd>{t('It only advises where to split, so no weights can break the theorem. In set cover proofs a small network cut the proof time to about a quarter on 56 problems that it was not trained on. A linear model did as well, so the gain comes from the learned rule and not from its depth.',
               '它只建议在哪里分支，权重无论是什么都破坏不了定理。在集合覆盖的证明中，一个小网络把 56 道未参与训练的题的证明时间降到约四分之一。线性模型效果相同，所以收益来自学到的规则，不来自网络结构。')}</dd></div>
-        <div><dt>{t('Solving need not wait for a proof.', '求解不必等证明。')}</dt><dd>{t('Without a proof for each problem, 56 other knapsack, assignment, covering and facility problems took 1.5 s on average instead of 4.3 s. 52 plans cost the same, 4 cost more, one of them by 6.4%.',
-              '不逐题证明时，另外 56 道背包、指派、覆盖和选址题平均用时从 4.3 秒降到 1.5 秒。52 题成本相同，4 题更贵，其中一题贵 6.4%。')}</dd></div>
+        <div><dt>{t('Solving need not wait for a proof.', '求解不必等证明。')}</dt><dd>{t('Without a proof for each problem, 56 other knapsack, assignment, covering and facility problems took 1.5 s on average instead of 4.3 s. 52 plans cost the same, 4 cost more, one of them by 6.4%. Since then such a run also raises its lower bound, for 0.1 to 0.7 s more on average. On 49 public facility problems the median gap between plan and bound fell from 18% to 0.04%, with no extra time. Large set covers whose columns all cost the same can keep gaps above 25%.',
+              '不逐题证明时，另外 56 道背包、指派、覆盖和选址题平均用时从 4.3 秒降到 1.5 秒。52 题成本相同，4 题更贵，其中一题贵 6.4%。此后这样的求解还会抬高下界，平均多用 0.1 到 0.7 秒。在 49 道公开的选址题上，方案与下界的差距中位数从 18% 降到 0.04%，不多花时间。每列成本都相同的大型集合覆盖题，差距仍可能超过 25%。')}</dd></div>
       </dl>
       <p class="oa-foot">{t(f'The limits are classical results of the field. What we add is the check in Lean and programs that start from these plans. They are worst cases, and plans are usually much closer. The theorems assume exact arithmetic and do not cover the Rust programs line by line. <a href="{scope}">All statements and conditions ↗</a>',
                             f'这些上限是领域内的经典结论。我们做的是用 Lean 核对证明，并让程序从这些方案出发。它们说的是最坏情况，实际方案通常近得多。定理假设精确计算，没有逐行覆盖 Rust 程序。<a href="{scope}">全部定理和条件 ↗</a>')}</p>
@@ -209,7 +209,7 @@ def board(lang, anchor):
 
 
 def evolution(lang, report):
-    """Nine steps, each with the change of one published result."""
+    """Ten steps, each with the change of one published result."""
     def t(en, zh):
         return en if lang == 'en' else zh
 
@@ -252,13 +252,18 @@ def evolution(lang, report):
                     '逐题证明要花时间，对下一道题也没有帮助。现在由 Lean 里的定理限定方案离最优最多差多远，对一类题全部成立，之后怎么改搜索都不会失效。'),
                   t('Kinds of problems in the table above with a proved limit for the method · <a href="#method-guarantees">details</a>',
                     '上面对照表的 10 类问题中，方法有已证上限的类数 · <a href="#method-guarantees">详情</a>'), 0, 6, 10)
+    items += step(t('v0.1, in development', 'v0.1 · 开发版'), t('A tight bound without asking for a proof', '不要求证明，也给出很紧的下界'),
+                  t('A proof used to be all or nothing. Now a run that only solves spends a little extra time on raising its lower bound step by step, and keeps the last step that holds. Often the bound reaches the plan, which shows that the plan is optimal.',
+                    '以前的证明要么全证成，要么什么都不留。现在只求解时，也会多花一点时间把下界逐级抬高，保留最后证成的一级。下界常常直接追上方案，也就说明方案已是最优。'),
+                  t('Set cover, assignment and knapsack: bounds meet, certificate checked. 120 public problems used in development and 60 new random ones, development result',
+                    '集合覆盖、指派和背包：上下界相遇，证书已复查。120 道开发时用过的公开题加 60 道新随机题，开发结果'), 11, 98, 180)
     kind = {'passed': 'met', 'missed': 'missed'}
     strip = ''.join(f'<li class="oa-{kind.get(r["verdict"], "other")}"><a href="{report}#round-{r["round"]}" title="v{r["round"]} · {r["change"][lang]} · {t(*ledger.VERDICTS[r["verdict"]])}">'
                     f'<span>v{r["round"]} {t(*ledger.VERDICTS[r["verdict"]])}</span></a></li>' for r in rounds)
     tally = Counter(kind.get(r['verdict'], 'other') for r in rounds)
     return f'''<section id="evolution" aria-labelledby="evolution-title">
       <span class="oa-index">{t('How it got here', '一步步怎么走来')}</span>
-      <h2 id="evolution-title">{t('Nine steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共九步')}</h2>
+      <h2 id="evolution-title">{t('Ten steps from round 1 to v0.1', '从第 1 轮到 v0.1，一共十步')}</h2>
       <p>{t('In each round AI agents change the algorithm, and a fixed checker decides whether the result counts. Each step below shows one result before and after. The test sets differ, so compare a step only with itself.',
             '每一轮由 AI 智能体修改算法，再由固定的检查器判定结果算不算数。下面每一步给出一项前后对比。各步的题组不同，只能和自己的上一版比。')}</p>
       <ol class="oa-steps">{items}</ol>
