@@ -149,6 +149,9 @@ pub struct Simplex {
     col_scale: Vec<f64>,
     row_scale: Vec<f64>,
     cost_scale: f64,
+    /// The smallest scaled cost that is not zero.
+    least: f64,
+    floor: f64,
     cost: Vec<f64>,
     work_cost: Vec<f64>,
     lo: Vec<f64>,
@@ -238,6 +241,8 @@ impl Simplex {
             col_scale,
             row_scale,
             cost_scale: 1.0,
+            least: INF,
+            floor: -INF,
             cost: zeros(),
             work_cost: zeros(),
             lo: zeros(),
@@ -445,6 +450,7 @@ impl Simplex {
         for j in 0..self.n {
             self.cost[j] = cost[j] * self.col_scale[j] / self.cost_scale;
         }
+        self.least = self.cost.iter().filter(|c| **c != 0.0).fold(INF, |t, c| t.min(c.abs()));
         (self.ready, self.priced, self.shifted) = (false, false, true);
     }
     pub fn value(&self, j: usize) -> f64 {
@@ -479,6 +485,21 @@ impl Simplex {
         } else {
             -INF
         }
+    }
+
+    /// After `Optimal`: a reduced cost within the tolerance pulls towards an infinite bound and is
+    /// not small beside the smallest cost. The dual bound does not see it.
+    fn vague(&self) -> bool {
+        let least = (1e-6 * self.least).max(1e-14);
+        least < DUAL && self.priced && (0..self.n + self.m).any(|j| {
+            let d = self.d[j];
+            self.place[j] == NONE && (d > least && self.lo[j] == -INF || d < -least && self.hi[j] == INF)
+        })
+    }
+
+    /// After `Optimal`: the objective, or the bound from the reduced costs where the two do not agree.
+    pub fn floor(&self) -> f64 {
+        self.floor
     }
 
     /// Dual objective for reduced costs `d` of the true costs. Signs within the tolerance count as zero
@@ -872,7 +893,25 @@ impl Simplex {
             return Status::Infeasible;
         }
         let end = self.iterations.saturating_add(max_iterations);
-        let status = self.run(clock, end);
+        let mut status = self.run(clock, end);
+        // The largest cost sets the scale, so costs that are far smaller can vanish in the tolerance.
+        for turn in 0.. {
+            if status != Status::Optimal {
+                break;
+            }
+            self.publish();
+            let (value, bound) = (self.objective(), self.dual_bound());
+            let loose = self.priced && value - bound > 1e-6 * value.abs().max(1.0);
+            self.floor = if loose { bound } else { value };
+            if turn == 2 || !loose && !self.vague() {
+                break;
+            }
+            self.cost_scale /= 1024.0;
+            self.cost.iter_mut().for_each(|c| *c *= 1024.0);
+            self.least *= 1024.0;
+            (self.ready, self.priced, self.shifted) = (false, false, true);
+            status = self.run(clock, end);
+        }
         if status == Status::Limit {
             self.unshift();
         }

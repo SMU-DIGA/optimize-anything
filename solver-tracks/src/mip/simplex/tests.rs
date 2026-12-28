@@ -419,3 +419,33 @@ fn stops_and_goes_on() {
         assert_eq!(whole.solve(&Clock::new(0.0), 100_000), Status::Limit);
     }
 }
+
+/// One huge cost must not hide the small ones. Without its column the program has the same optimum.
+#[test]
+fn small_costs_count_beside_huge_ones() {
+    let mut rng = Rng::new(11);
+    let clock = Clock::new(60.0);
+    for case in 0..3000 {
+        let (n, m) = (4 + rng.below(12), 3 + rng.below(8));
+        let mut lists = vec![Vec::new(); m];
+        for list in &mut lists {
+            for j in 0..n {
+                if rng.unit() < 0.5 {
+                    list.push((j, 1.0 + rng.below(9) as f64));
+                }
+            }
+        }
+        let cost: Vec<f64> = (0..n).map(|j| if j == 0 { 1e12 } else { -1.0 - rng.below(9) as f64 }).collect();
+        let top: Vec<f64> = (0..m).map(|_| (1 + rng.below(1000)) as f64 * 1e3).collect();
+        let solve = |first: f64, most: f64| {
+            let (mut cost, mut hi) = (cost.clone(), vec![1e5; n]);
+            (cost[0], hi[0]) = (first, most);
+            let mut lp = Simplex::new(Sparse::from_lists(lists.iter()), &cost, &vec![0.0; n], &hi, &vec![-INF; m], &top);
+            assert_eq!(lp.solve(&clock, usize::MAX), Status::Optimal, "{case}");
+            lp
+        };
+        let (lp, right) = (solve(1e12, 1e5), solve(0.0, 0.0));
+        assert!((lp.objective() - right.objective()).abs() <= 1e-5 * right.objective().abs(), "{case}: {} instead of {}", lp.objective(), right.objective());
+        assert!(lp.floor() <= right.objective() + 1e-6 * right.objective().abs(), "{case}");
+    }
+}

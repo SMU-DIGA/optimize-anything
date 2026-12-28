@@ -415,7 +415,7 @@ impl<'p> Tree<'p> {
                 }
                 _ => return false,
             }
-            self.first_value = self.lp.objective();
+            self.first_value = self.lp.floor();
             self.root = self.lp.values();
             self.stage = Stage::Cuts;
         }
@@ -439,7 +439,7 @@ impl<'p> Tree<'p> {
                 }
                 _ => return false,
             }
-            self.root_value = self.lp.objective();
+            self.root_value = self.lp.floor();
             self.root = self.lp.values();
             self.root_cost = (0..self.p.n).map(|j| if self.lp.is_basic(j) { 0.0 } else { self.lp.reduced_cost(j) }).collect();
             let basis = Some(Rc::new(self.lp.basis()));
@@ -550,7 +550,7 @@ impl<'p> Tree<'p> {
                     return Fate::Closed;
                 }
             }
-            let value = self.lp.objective();
+            let value = self.lp.floor();
             if value >= limit {
                 return Fate::Closed;
             }
@@ -586,7 +586,7 @@ impl<'p> Tree<'p> {
             let before = self.lp.iterations;
             let status = self.lp.solve(&tools.clock, iterations);
             self.probed += self.lp.iterations - before;
-            let value = self.lp.objective();
+            let value = if status == Status::Optimal { self.lp.floor() } else { self.lp.objective() };
             if status != Status::Infeasible && !(status == Status::Optimal && value >= self.lp.cutoff) {
                 result = Some((value, status == Status::Optimal));
             }

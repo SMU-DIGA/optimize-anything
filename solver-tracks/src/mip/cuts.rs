@@ -1044,7 +1044,7 @@ pub fn strengthen(
     let (lo, hi) = (&snap(lo, |v| (v - 1e-6).ceil())[..], &snap(hi, |v| (v + 1e-6).floor())[..]);
     let mut separator = Separator::new(p, judge.is_some(), lo, hi);
     let mut idle: Vec<u32> = vec![0; cuts.len()];
-    let mut last = lp.objective();
+    let mut last = lp.floor();
     let first = last;
     let mut pool: Vec<(Cut, u32)> = Vec::new();
     let mut stalled = 0;
@@ -1110,7 +1110,7 @@ pub fn strengthen(
                 return Some(last);
             }
         }
-        let value = lp.objective();
+        let value = lp.floor();
         let gain = value - last;
         gained = gain;
         // Progress is measured against what the cuts gained so far.
