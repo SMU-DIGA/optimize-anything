@@ -1,0 +1,304 @@
+--- original/mkp.rs
++++ without-1-4/mkp.rs
+@@ -5,10 +5,11 @@
+ //!   multidimensional knapsack problem", J. Heuristics 4 (1998): uniform
+ //!   crossover, mutation and a repair by profit per priced weight.
+ //! - Tabu search of Vasquez, Hao, "A hybrid approach for the 0-1
+-//!   multidimensional knapsack problem", IJCAI 2001: swaps inside a hyperplane
+-//!   `sum x = k` near the relaxation of that hyperplane, looking for the least
+-//!   violation among points better than the incumbent.
+-//! - Tree search over the same hyperplanes with reduced cost fixing, after
++//!   multidimensional knapsack problem", IJCAI 2001: the least violation among
++//!   points better than the incumbent. Here it runs on random cores of 50 to 119
++//!   items, flips single items too, and raises the price of rows that stay
++//!   violated. Its share grows with the rows, as the relaxation gets weaker.
++//! - Tree search over the hyperplanes `sum x = k` with reduced cost fixing, after
+ //!   Vimont, Boussier, Vasquez, "Reduced costs propagation in an efficient
+ //!   implicit enumeration", J. Comb. Optim. 15 (2008).
+ //! - Most of the time goes to the same tree on small cores around a slowly moving
+@@ -58,6 +59,9 @@
+ /// keeps equal seeds on equal paths.
+ const SHARE: usize = 20;
+ 
++/// Steps without a better point before a tabu search on a core ends.
++const DESCENT: usize = 1500;
++
+ struct Items {
+     m: usize,
+     /// Column of the model per item.
+@@ -217,81 +221,6 @@
+         }
+     }
+ 
+-    /// Swaps at a fixed number of items, from the rounded relaxation `start`.
+-    fn tabu(&mut self, start: &[f64], count: usize, steps: usize, clock: &Clock) -> bool {
+-        let (items, m, n) = (self.items, self.items.m, self.items.n());
+-        let mut order: Vec<usize> = (0..n).collect();
+-        let noise: Vec<f64> = (0..n).map(|_| 0.3 * self.rng.unit()).collect();
+-        order.sort_by(|&a, &b| (start[b] + noise[b]).total_cmp(&(start[a] + noise[a])).then(a.cmp(&b)));
+-        let mut x = vec![false; n];
+-        let mut left = items.capacity.clone();
+-        let mut value = 0.0;
+-        for &j in &order[..count] {
+-            x[j] = true;
+-            value += items.profit[j];
+-            for (l, w) in left.iter_mut().zip(items.of(j)) {
+-                *l -= w;
+-            }
+-        }
+-        // Points far from the relaxation stay out.
+-        let far = (2.0 * m as f64).max(20.0);
+-        let away = |j: usize, x: bool| if x { 1.0 - start[j] } else { start[j] };
+-        let mut distance: f64 = (0..n).map(|j| away(j, x[j])).sum();
+-        let scale: Vec<f64> = items.capacity.iter().map(|b| 1.0 / b.max(1.0)).collect();
+-        let mut until = vec![0usize; n];
+-        let mut found = false;
+-        let mut base = vec![0.0; m];
+-        for step in 1..=steps {
+-            if clock.over() {
+-                break;
+-            }
+-            let mut pick: Option<(f64, f64, usize, usize)> = None;
+-            let mut fallback: Option<(f64, usize, usize)> = None;
+-            for a in (0..n).filter(|&j| x[j] && until[j] < step) {
+-                for i in 0..m {
+-                    base[i] = left[i] + items.of(a)[i];
+-                }
+-                let goal = self.value + items.step() - value + items.profit[a] - 1e-9;
+-                let room = far - distance + away(a, true) - away(a, false);
+-                for b in (0..n).filter(|&j| !x[j] && until[j] < step) {
+-                    if away(b, true) - away(b, false) > room {
+-                        continue;
+-                    }
+-                    let gain = items.profit[b] - items.profit[a];
+-                    if items.profit[b] < goal {
+-                        if pick.is_none() && fallback.is_none_or(|f| gain > f.0) {
+-                            fallback = Some((gain, a, b));
+-                        }
+-                        continue;
+-                    }
+-                    let limit = pick.map_or(f64::INFINITY, |p| p.0);
+-                    let mut over = 0.0;
+-                    for ((w, s), k) in items.of(b).iter().zip(&base).zip(&scale) {
+-                        over += (w - s).max(0.0) * k;
+-                    }
+-                    if over < limit || (over == limit && pick.is_some_and(|p| gain > p.1)) {
+-                        pick = Some((over, gain, a, b));
+-                    }
+-                }
+-            }
+-            let Some((a, b)) = pick.map(|p| (p.2, p.3)).or(fallback.map(|f| (f.1, f.2))) else { continue };
+-            (x[a], x[b]) = (false, true);
+-            value += items.profit[b] - items.profit[a];
+-            distance += away(a, false) - away(a, true) + away(b, true) - away(b, false);
+-            for i in 0..m {
+-                left[i] += items.of(a)[i] - items.of(b)[i];
+-            }
+-            until[a] = step + 7 + self.rng.below(10);
+-            until[b] = step + 3 + self.rng.below(5);
+-            if left.iter().all(|&l| l >= 0.0) {
+-                let mut full = x.clone();
+-                self.repair(&mut full);
+-                found |= self.offer(&full);
+-            }
+-        }
+-        found
+-    }
+-
+     /// Depth-first search on one hyperplane. True if it is closed.
+     fn tree(&mut self, plane: &Plane, limit: usize) -> bool {
+         let items = self.items;
+@@ -366,11 +295,7 @@
+     fn neighbourhood(&mut self, h: &mut Neighbourhood, reduced: &[f64], scale: f64) {
+         let items = self.items;
+         let n = items.n();
+-        let mut keys: Vec<(f64, usize)> = (0..n)
+-            .map(|j| (-(1.0 - self.rng.unit()).ln() * (reduced[j].abs() / scale).min(30.0).exp(), j))
+-            .collect();
+-        keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+-        let core: Vec<usize> = keys.iter().take(h.size as usize).map(|k| k.1).collect();
++        let core = self.core(reduced, scale, h.size as usize);
+         let mut base = h.x.clone();
+         for &j in &core {
+             base[j] = false;
+@@ -397,6 +322,143 @@
+             h.size = (h.size * 0.95).max(10.0);
+         }
+         h.failures = if self.value > best + 1e-9 { 0 } else { h.failures + 1 };
++    }
++}
++
++/// Rows in blocks of eight, so that a swap is priced with a few vector operations.
++type Block = [f32; 8];
++
++fn blocks(row: impl Iterator<Item = f64>, size: usize) -> Vec<Block> {
++    let mut out = vec![[0.0; 8]; size];
++    for (i, v) in row.enumerate() {
++        out[i / 8][i % 8] = v as f32;
++    }
++    out
++}
++
++/// Priced violation of the rows by `weight` where `room` is left.
++#[inline(always)]
++fn excess(weight: &[Block], room: &[Block], price: &[Block]) -> f32 {
++    let mut sum = [0.0f32; 8];
++    for ((w, r), p) in weight.iter().zip(room).zip(price) {
++        for i in 0..8 {
++            let d = w[i] - r[i];
++            sum[i] += if d > 0.0 { d } else { 0.0 } * p[i];
++        }
++    }
++    (sum[0] + sum[4]) + (sum[1] + sum[5]) + ((sum[2] + sum[6]) + (sum[3] + sum[7]))
++}
++
++impl Search<'_> {
++    /// Tabu search for a feasible point above the incumbent. Only `core` moves, from `start`.
++    /// A move is a swap, an insertion or a removal that keeps the profit above the incumbent,
++    /// and the least priced violation wins. Rows that stay violated get a higher price.
++    fn descend(&mut self, start: &[bool], core: &[usize], steps: usize) -> bool {
++        let (items, m, c) = (self.items, self.items.m, core.len());
++        let size = m.div_ceil(8);
++        // The last entry is an item without weight and profit. It turns a swap into a single flip.
++        let mut weight: Vec<Block> = Vec::with_capacity((c + 1) * size);
++        for &j in core {
++            weight.extend(blocks(items.of(j).iter().copied(), size));
++        }
++        weight.extend(vec![[0.0; 8]; size]);
++        let mut profit: Vec<f64> = core.iter().map(|&j| items.profit[j]).collect();
++        profit.push(0.0);
++        let mut x = start.to_vec();
++        let mut left = items.capacity.clone();
++        let mut value = 0.0;
++        for j in (0..x.len()).filter(|&j| x[j]) {
++            value += items.profit[j];
++            for (l, w) in left.iter_mut().zip(items.of(j)) {
++                *l -= w;
++            }
++        }
++        let mean = items.capacity.iter().sum::<f64>() / m as f64;
++        let scale: Vec<f64> = items.capacity.iter().map(|b| mean / b.max(1.0)).collect();
++        let mut pressure = vec![1.0f64; m];
++        let mut until = vec![0usize; c + 1];
++        let (mut ins, mut outs): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
++        let clock = self.clock;
++        let (mut found, mut last, mut step) = (false, 0, 0);
++        while step < last + steps {
++            step += 1;
++            if step % 16 == 0 && clock.over() {
++                break;
++            }
++            ins.clear();
++            outs.clear();
++            for k in (0..c).filter(|&k| until[k] < step) {
++                if x[core[k]] { ins.push(k) } else { outs.push(k) }
++            }
++            ins.push(c);
++            outs.push(c);
++            let price = blocks((0..m).map(|i| pressure[i] * scale[i]), size);
++            let free = blocks(left.iter().copied(), size);
++            let mut room = free.clone();
++            let need = self.value + items.step() - value - 1e-9;
++            let (mut pick, mut over, mut most) = (None, f32::INFINITY, 0.0);
++            let mut fallback = (f64::NEG_INFINITY, c, c);
++            for &a in &ins {
++                for ((r, f), w) in room.iter_mut().zip(&free).zip(&weight[a * size..(a + 1) * size]) {
++                    for i in 0..8 {
++                        r[i] = f[i] + w[i];
++                    }
++                }
++                let goal = need + profit[a];
++                for &b in &outs {
++                    let gain = profit[b] - profit[a];
++                    if profit[b] < goal {
++                        if gain > fallback.0 && a != b {
++                            fallback = (gain, a, b);
++                        }
++                        continue;
++                    }
++                    let e = excess(&weight[b * size..(b + 1) * size], &room, &price);
++                    if (e < over || (e == over && gain > most)) && a != b {
++                        (pick, over, most) = (Some((a, b)), e, gain);
++                    }
++                }
++            }
++            let (a, b) = pick.unwrap_or((fallback.1, fallback.2));
++            if a == b {
++                continue;
++            }
++            if a < c {
++                x[core[a]] = false;
++                until[a] = step + 7 + self.rng.below(10);
++                for (l, w) in left.iter_mut().zip(items.of(core[a])) {
++                    *l += w;
++                }
++            }
++            if b < c {
++                x[core[b]] = true;
++                until[b] = step + 3 + self.rng.below(5);
++                for (l, w) in left.iter_mut().zip(items.of(core[b])) {
++                    *l -= w;
++                }
++            }
++            value += profit[b] - profit[a];
++            for (p, &l) in pressure.iter_mut().zip(&left) {
++                *p += 0.02 * (if l < 0.0 { 4.0 } else { 1.0 } - *p);
++            }
++            if value > self.value + 1e-9 && left.iter().all(|&l| l >= 0.0) {
++                let mut full = x.clone();
++                self.repair(&mut full);
++                if self.offer(&full) {
++                    (found, last) = (true, step);
++                }
++            }
++        }
++        found
++    }
++
++    /// The `size` items with the smallest random keys. A small reduced cost makes a small key likely.
++    fn core(&mut self, reduced: &[f64], scale: f64, size: usize) -> Vec<usize> {
++        let mut keys: Vec<(f64, usize)> = (0..reduced.len())
++            .map(|j| (-(1.0 - self.rng.unit()).ln() * (reduced[j].abs() / scale).min(30.0).exp(), j))
++            .collect();
++        keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
++        keys.iter().take(size).map(|k| k.1).collect()
+     }
+ }
+ 
+@@ -516,12 +578,12 @@
+     let gap = (planes[0].bound - s.value).max(1.0);
+     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
+     let mut limit = 200;
++    let mut due = 0.0;
+     while !total.over() {
+         let begun = s.nodes;
+         let mut open = false;
+         for p in &mut planes {
+             if !p.closed && p.bound >= s.value + s.items.step() - 1e-6 {
+-                s.tabu(&p.x, p.count, limit / 4, &total);
+                 p.closed = s.tree(p, limit);
+                 open |= !p.closed;
+             }
+@@ -536,6 +598,22 @@
+             // Small scales keep to the undecided items, large ones reach the others too.
+             let scale = gap * 0.003 * 200f64.powf(s.rng.unit());
+             s.neighbourhood(&mut h, reduced, scale);
++            // The tabu search takes cores that are too large for the tree.
++            // With few rows the relaxation is tight and the tree is the better search.
++            due += 2.0 * (s.items.m as f64 / 30.0).min(1.0).powi(2);
++            while due >= 1.0 && !total.over() {
++                due -= 1.0;
++                let scale = gap * 0.03 * 10f64.powf(s.rng.unit());
++                let size = 50 + s.rng.below(70);
++                let core = s.core(reduced, scale, size);
++                let mut from = h.x.clone();
++                if s.rng.below(2) == 0 {
++                    from = (0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
++                }
++                if s.descend(&from, &core, DESCENT) {
++                    (h.x, h.value, h.failures) = (s.best.clone(), s.value, 0);
++                }
++            }
+             if h.failures > 100 {
+                 let mut x = s.best.clone();
+                 if s.rng.below(2) == 0 {

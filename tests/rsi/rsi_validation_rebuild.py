@@ -47,6 +47,7 @@ class HistoricalSources(unittest.TestCase):
                 restored = builder.apply_stage(work, restored, builder.MPS, {'crates/optimize-cli/src/lib.rs'})
                 self.assertEqual({p: restored[p] for p in builder.BEFORE_EXACT}, builder.BEFORE_EXACT)
                 restored = builder.apply_stage(work, restored, builder.EXACT, builder.BEFORE_EXACT.keys())
+                restored = builder.apply_stage(work, restored, builder.ROUTES, builder.ROUTES_FILES)
                 self.assertEqual({p: restored[p] for p in product}, product)
         self.assertEqual({p: builder.sha(ROOT/p) for p in product}, product)
 

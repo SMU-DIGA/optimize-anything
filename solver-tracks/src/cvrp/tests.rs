@@ -15,7 +15,7 @@ fn random(n: usize, capacity: usize, seed: u64) -> String {
 }
 
 fn solve(text: &str, method: &str, seconds: f64) -> Outcome {
-    let c = Context { clock: Clock::new(seconds), seed: 1, method: Some(method.into()) };
+    let c = Context { clock: Clock::new(seconds), seed: 1, method: Some(method.into()), bound: true };
     run(text.as_bytes(), &c).unwrap()
 }
 
@@ -106,7 +106,7 @@ fn local_search_never_raises_the_penalised_cost() {
 
 #[test]
 fn unusable_inputs_are_errors() {
-    let c = Context { clock: Clock::new(0.1), seed: 1, method: None };
+    let c = Context { clock: Clock::new(0.1), seed: 1, method: None, bound: true };
     let good = random(12, 20, 3);
     for (from, to) in [
         ("DIMENSION : 13", "DIMENSION : 14"),
@@ -295,4 +295,47 @@ fn small_plans_are_proved_optimal() {
         let r = solve(&random(28, 30, seed), "auto", 4.0);
         assert_eq!(r.bound, r.objective, "{seed} {}", r.stats["bound"]);
     }
+}
+
+#[test]
+fn without_a_bound_all_time_goes_to_the_search() {
+    let text = random(60, 40, 3);
+    for method in METHODS {
+        let c = Context { clock: Clock::new(0.4), seed: 1, method: Some((*method).into()), bound: false };
+        let r = run(text.as_bytes(), &c).unwrap();
+        assert!(r.bound.is_none() && r.evidence.is_null(), "{method}");
+        assert!(r.objective.unwrap() > 0.0 && r.stats["iterations"].as_u64().unwrap() > 0);
+    }
+}
+
+/// The ratio of `RouteSplit.lean` against the best plan, and that the plan is no dearer than any of its cuts.
+#[test]
+fn the_first_plan_stays_within_the_proved_ratio() {
+    let mut worst = 1.0f64;
+    for seed in 0..300 {
+        let p = parse(random(7, [9, 14, 25][seed as usize % 3], seed).as_bytes()).unwrap();
+        let (plan, best) = (safe(&p), exact(&p));
+        let mut seen: Vec<u32> = plan.concat();
+        seen.sort_unstable();
+        assert_eq!(seen, (1..=7).collect::<Vec<_>>());
+        assert!(plan.iter().all(|r| r.iter().map(|&c| p.demand[c as usize]).sum::<i64>() <= p.capacity));
+        let cost = p.cost(&plan);
+        assert!(best <= cost && cost <= 4 * best + 7 * 7, "{seed}: {best} {cost}");
+        worst = worst.max(cost as f64 / best as f64);
+        let (tour, _) = crate::tsp::addition(8, |a, b| p.d(a as usize, b as usize));
+        for place in 0..p.capacity {
+            let (mut load, mut cut) = (place, vec![Vec::new()]);
+            for &c in &tour[1..] {
+                load += p.demand[c as usize];
+                if load < p.capacity {
+                    cut.last_mut().unwrap().push(c);
+                } else {
+                    load -= p.capacity;
+                    cut.extend([vec![c], Vec::new()]);
+                }
+            }
+            assert!(cost <= p.cost(&cut));
+        }
+    }
+    assert!(worst > 1.1);
 }

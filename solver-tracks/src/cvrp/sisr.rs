@@ -156,52 +156,56 @@ impl State<'_> {
     }
 }
 
-/// Positions until the next blink, geometrically distributed.
-fn pause(rng: &mut Rng) -> usize {
-    ((1.0 - rng.unit()).ln() / (1.0 - BLINK).ln()) as usize
+/// Everything about an instance that a search needs again and again.
+pub struct Ground {
+    near: Vec<Vec<u32>>,
+    reach: usize,
+    /// Extent of the customers in units of the published one. The temperatures scale with it.
+    width: f64,
 }
 
-pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value {
-    let n = p.n;
-    let near = p.nearest(n.min(400));
-    let reach = near[1].len().min(REACH);
-    let mut s = State {
-        p,
-        routes: best.routes.clone(),
-        load: best.routes.iter().map(|r| r.iter().map(|&c| p.demand[c as usize]).sum()).collect(),
-        route: vec![0; n + 1],
-        saved: Vec::new(),
-        is_saved: vec![false; best.routes.len()],
-        spare: Vec::new(),
-        seen: vec![0; best.routes.len()],
-        stamp: 0,
-    };
-    for (r, tour) in s.routes.iter().enumerate() {
-        tour.iter().for_each(|&c| s.route[c as usize] = r as u32);
+impl Ground {
+    pub fn new(p: &Problem) -> Self {
+        let near = p.nearest(p.n.min(400));
+        let span = |k: usize| {
+            let (a, b) = p.xy.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), q| (a.min(q[k]), b.max(q[k])));
+            b - a
+        };
+        Self { reach: near[1].len().min(REACH), width: span(0).max(span(1)) / 1000.0, near }
     }
-    let mut cost = best.cost;
-    let mut absent: Vec<u32> = Vec::new();
-    let mut done: Vec<u32> = Vec::new();
-    let mut blink = pause(rng);
-    let span = |k: usize| {
-        let (a, b) = p.xy.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), q| (a.min(q[k]), b.max(q[k])));
-        b - a
-    };
-    let width = span(0).max(span(1)) / 1000.0;
-    let (begin, total) = (clock.elapsed(), clock.left().max(1e-9));
-    let (mut temperature, mut rounds) = (0.0, 0u64);
-    loop {
-        if rounds % 32 == 0 {
-            if clock.over() {
-                break;
-            }
-            temperature = width * HOT * (COLD / HOT).powf((clock.elapsed() - begin) / total);
+}
+
+/// Reused lists of one search and the positions left until the next blink.
+struct Scratch {
+    absent: Vec<u32>,
+    done: Vec<u32>,
+    blink: usize,
+}
+
+impl<'a> State<'a> {
+    fn new(p: &'a Problem, routes: &[Vec<u32>]) -> Self {
+        let mut route = vec![0; p.n + 1];
+        for (r, tour) in routes.iter().enumerate() {
+            tour.iter().for_each(|&c| route[c as usize] = r as u32);
         }
-        rounds += 1;
-        if rounds % 512 == 0 && 2.0 * clock.left() < total {
-            best.keep(&s.routes);
+        Self {
+            p,
+            routes: routes.to_vec(),
+            load: routes.iter().map(|r| r.iter().map(|&c| p.demand[c as usize]).sum()).collect(),
+            route,
+            saved: Vec::new(),
+            is_saved: vec![false; routes.len()],
+            spare: Vec::new(),
+            seen: vec![0; routes.len()],
+            stamp: 0,
         }
-        let used = s.routes.iter().filter(|r| !r.is_empty()).count();
+    }
+
+    /// One removal and insertion, accepted at a temperature. Returns the change of cost, or None when it was undone.
+    fn step(&mut self, ground: &Ground, temperature: f64, rng: &mut Rng, scratch: &mut Scratch) -> Option<i64> {
+        let (p, n) = (self.p, self.p.n);
+        let Scratch { absent, done, blink } = scratch;
+        let used = self.routes.iter().filter(|r| !r.is_empty()).count();
         let longest = LONGEST.min(n as f64 / used as f64);
         let strings = (4.0 * REMOVED / (1.0 + longest) - 1.0).max(1.0);
         let strings = (rng.unit() * strings + 1.0) as usize;
@@ -209,33 +213,73 @@ pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value 
         let mut change = 0;
         absent.clear();
         done.clear();
-        for &c in std::iter::once(&seed).chain(&near[seed as usize]) {
+        for &c in std::iter::once(&seed).chain(&ground.near[seed as usize]) {
             if done.len() >= strings {
                 break;
             }
-            let r = s.route[c as usize];
+            let r = self.route[c as usize];
             if r == u32::MAX || done.contains(&r) {
                 continue;
             }
-            let limit = longest.min(s.routes[r as usize].len() as f64);
+            let limit = longest.min(self.routes[r as usize].len() as f64);
             let size = (rng.unit() * limit + 1.0) as usize;
-            let size = size.min(s.routes[r as usize].len());
-            change += s.cut(r as usize, c, size, rng, &mut absent);
+            let size = size.min(self.routes[r as usize].len());
+            change += self.cut(r as usize, c, size, rng, absent);
             done.push(r);
         }
-        rng.shuffle(&mut absent);
+        rng.shuffle(absent);
         match rng.below(11) {
             0..=3 => {}
             4..=7 => absent.sort_by_key(|&c| -p.demand[c as usize]),
             8..=9 => absent.sort_by_key(|&c| -p.d(0, c as usize)),
             _ => absent.sort_by_key(|&c| p.d(0, c as usize)),
         }
-        for &c in &absent {
-            change += s.insert(c, &near[c as usize][..reach], rng, &mut blink);
+        for &c in absent.iter() {
+            change += self.insert(c, &ground.near[c as usize][..ground.reach], rng, blink);
         }
         let accept = (change as f64) < -temperature * (1.0 - rng.unit()).ln();
-        s.close(accept);
-        if accept {
+        self.close(accept);
+        accept.then_some(change)
+    }
+}
+
+/// A short search from feasible routes at a low temperature that falls to the end temperature.
+/// Returns the last routes, not the best ones, as these differ more from where it began.
+pub fn shake(p: &Problem, ground: &Ground, routes: &[Vec<u32>], steps: usize, heat: f64, rng: &mut Rng) -> Vec<Vec<u32>> {
+    let mut s = State::new(p, routes);
+    let mut scratch = Scratch { absent: Vec::new(), done: Vec::new(), blink: pause(rng) };
+    for k in 0..steps {
+        let temperature = ground.width * COLD * heat.powf(1.0 - k as f64 / steps as f64);
+        s.step(ground, temperature, rng, &mut scratch);
+    }
+    s.routes.retain(|r| !r.is_empty());
+    s.routes
+}
+
+/// Positions until the next blink, geometrically distributed.
+fn pause(rng: &mut Rng) -> usize {
+    ((1.0 - rng.unit()).ln() / (1.0 - BLINK).ln()) as usize
+}
+
+pub fn run(p: &Problem, clock: &Clock, rng: &mut Rng, best: &mut Best) -> Value {
+    let ground = Ground::new(p);
+    let mut s = State::new(p, &best.routes);
+    let mut cost = best.cost;
+    let mut scratch = Scratch { absent: Vec::new(), done: Vec::new(), blink: pause(rng) };
+    let (begin, total) = (clock.elapsed(), clock.left().max(1e-9));
+    let (mut temperature, mut rounds) = (0.0, 0u64);
+    loop {
+        if rounds % 32 == 0 {
+            if clock.over() {
+                break;
+            }
+            temperature = ground.width * HOT * (COLD / HOT).powf((clock.elapsed() - begin) / total);
+        }
+        rounds += 1;
+        if rounds % 512 == 0 && 2.0 * clock.left() < total {
+            best.keep(&s.routes);
+        }
+        if let Some(change) = s.step(&ground, temperature, rng, &mut scratch) {
             cost += change;
             if cost < best.cost {
                 debug_assert_eq!(cost, p.cost(&s.routes));

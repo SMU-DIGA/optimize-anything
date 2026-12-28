@@ -7,6 +7,7 @@ from pathlib import Path
 import random
 import subprocess
 import tempfile
+import time
 import unittest
 
 from tools.tracks.check import mip
@@ -27,12 +28,12 @@ def write(rows, cost, shares=()):
     return '\n'.join([*text, *(f' UP b x{j} 1' for j in range(len(cost))), 'ENDATA', '']).encode()
 
 
-def solve(raw, method='structured', seconds=0.5, seed=1):
+def solve(raw, method='structured', seconds=0.5, seed=1, more=()):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder)/'x.mps'
         path.write_bytes(raw)
         return subprocess.run([str(BINARY), 'mip', str(path), '--time', str(seconds), '--seed', str(seed),
-                               '--method', method], capture_output=True, timeout=seconds + 10)
+                               '--method', method, *more], capture_output=True, timeout=seconds + 10)
 
 
 def shuffled(rng, rows, cost, shares=()):
@@ -73,6 +74,10 @@ def warehouses(rng):
     sites, people = rng.randint(1, 4), rng.randint(1, 5)
     demand = [rng.randint(0 if rng.random() < 0.2 else 1, 9) for _ in range(people)]
     size = [rng.randint(3, 20) for _ in range(sites)]
+    if rng.random() < 0.3 and sum(demand) >= sites:
+        # All sites together are just large enough.
+        cuts = sorted(rng.sample(range(1, sum(demand)), sites - 1))
+        size = [b - a for a, b in zip([0, *cuts], [*cuts, sum(demand)])]
     at = lambda i, j: sites + j*sites + i  # noqa: E731
     rows = [('E', {at(i, j): 1 for i in range(sites)}, 1) for j in range(people)]
     rows += [('L', {i: -size[i], **{at(i, j): demand[j] for j in range(people)}}, 0) for i in range(sites)]
@@ -145,17 +150,6 @@ def flow_optimum(rows, cost, shares):
     return best
 
 
-def full(rows, shares):
-    """Whether some warehouses are exactly as large as the demand. Exact shares may then have no decimals."""
-    if not shares:
-        return False
-    limits = [row for k, row, _ in rows if k == 'L']
-    demand = {j: v for row in limits for j, v in row.items() if j in shares}
-    need = sum(max(demand.get(j, 0) for j in row) for k, row, _ in rows if k == 'E')
-    size = [-v for row in limits for j, v in row.items() if j not in shares]
-    return any(sum(q for q, v in zip(size, pick) if v) == need for pick in product((0, 1), repeat=len(size)))
-
-
 @unittest.skipUnless(BINARY.exists(), 'oa-tracks is not built')
 class Structured(unittest.TestCase):
     def agree(self, make, method, optimum, rounds=25):
@@ -176,15 +170,48 @@ class Structured(unittest.TestCase):
                 if best is None:
                     self.assertIsNone(verdict['objective'])
                     continue
-                if verdict['objective'] is None and full(rows, shares):
-                    continue
                 self.assertTrue(verdict['exact_feasible'])
-                if full(rows, shares):
-                    self.assertGreaterEqual(float(verdict['objective']), float(best) - 1e-6)
-                else:
-                    self.assertAlmostEqual(float(verdict['objective']), float(best), delta=1e-6)
+                self.assertEqual(verdict['objective'], best)
                 self.assertLessEqual(verdict['bound'], verdict['objective'])
                 self.assertLessEqual(F(result['bound']), verdict['bound'])
+                # Small models get a certificate for the optimum itself.
+                self.assertEqual(verdict['bound'], best)
+                self.refuse_more(raw, result, best)
+
+    def refuse_more(self, raw, result, best):
+        """The same tree does not prove a bound above the optimum, and it needs its lemmas."""
+        tree = result['evidence'].get('tree')
+        if tree is None:
+            return
+        m = mip.model(raw)
+        for change in ({'target': tree['target'] + 2*tree['scale'] + abs(tree['target'])//10**6}, {'proof': tree['proof'][4:]}):
+            try:
+                bound = mip.tree.bound(m, {**tree, **change})
+            except (ValueError, IndexError):
+                continue
+            self.assertLessEqual(float(bound), float(best) + 1e-6)
+
+    def test_solving_without_a_proof_ends_early(self):
+        """The plan is as good on small models, there is no search for a proof of the optimum, and the run does not wait for the limit."""
+        rng = random.Random(8)
+        for make, method in ((cover, 'set-cover'), (knapsack, 'mkp'), (assignment, 'gap'), (warehouses, 'facility')):
+            for k in range(6):
+                rows, cost, shares = shuffled(rng, *make(rng))
+                raw = write(rows, cost, shares)
+                full = solve(raw, method, 0.3, k)
+                begun = time.monotonic()
+                quick = solve(raw, method, 40, k, ('--bound', 'no', '--until', 'quiet'))
+                with self.subTest(method=method, k=k):
+                    self.assertEqual(quick.returncode, full.returncode, quick.stderr)
+                    if quick.returncode:
+                        continue
+                    a, b = json.loads(full.stdout), json.loads(quick.stdout)
+                    if a['objective'] is None:
+                        continue
+                    self.assertLess(time.monotonic() - begun, 30)
+                    self.assertFalse(b['stats'].get('proof_nodes'))
+                    self.assertAlmostEqual(a['objective'], b['objective'], 6)
+                    self.assertTrue(mip.check(raw, b)['exact_feasible'])
 
     def test_cover(self):
         self.agree(cover, 'set-cover', lambda r, c, _: binary_optimum(r, c))
@@ -196,7 +223,63 @@ class Structured(unittest.TestCase):
         self.agree(assignment, 'gap', lambda r, c, _: binary_optimum(r, c), 15)
 
     def test_warehouses(self):
-        self.agree(warehouses, 'facility', flow_optimum)
+        self.agree(warehouses, 'facility', flow_optimum, 100)
+
+    def test_bounds_climb_after_the_search(self):
+        """A quiet run raises its bound step by step in a small part of the time. The bound never passes the optimum."""
+        rng = random.Random(41)
+        for make, method in ((cover, 'set-cover'), (knapsack, 'mkp'), (assignment, 'gap')):
+            climbed = met = 0
+            for k in range(40):
+                rows, cost, shares = shuffled(rng, *make(rng))
+                raw, best = write(rows, cost, shares), binary_optimum(rows, cost)
+                done = solve(raw, method, 5, k, ('--bound', 'no', '--until', 'quiet'))
+                with self.subTest(method=method, k=k):
+                    if best is None or done.returncode:
+                        self.assertIsNone(best, done.stderr)
+                        continue
+                    result = json.loads(done.stdout)
+                    verdict = mip.check(raw, result)
+                    self.assertEqual(verdict['objective'], best)
+                    self.assertLessEqual(verdict['bound'], best)
+                    self.assertLessEqual(F(result['bound']), verdict['bound'])
+                    self.refuse_more(raw, result, best)
+                    climb = result['stats'].get('climb') or {'from': 0, 'to': 0}
+                    self.assertGreaterEqual(climb['to'], climb['from'])
+                    climbed += climb['to'] > climb['from']
+                    met += verdict['bound'] == best
+            with self.subTest(method=method):
+                self.assertGreater(met, 30)
+                self.assertGreater(climbed, 0)
+
+    def test_free_bound_of_warehouses(self):
+        """Without a search for a proof the bound still holds, and it halves the gap of the relaxation even with few sites."""
+        rng = random.Random(31)
+        gaps, relaxed = [], []
+        for k in range(120):
+            rows, cost, shares = warehouses(rng)
+            if k % 3 == 0:
+                # Sites and shares that pay for themselves.
+                cost = [c - rng.randint(0, 15) for c in cost]
+            rows, cost, shares = shuffled(rng, rows, cost, shares)
+            raw, best = write(rows, cost, shares), flow_optimum(rows, cost, shares)
+            done = solve(raw, 'facility', 0.1, k, ('--bound', 'no'))
+            if best is None or done.returncode:
+                self.assertIsNone(best, done.stderr)
+                continue
+            result = json.loads(done.stdout)
+            with self.subTest(k=k):
+                verdict = mip.check(raw, result)
+                self.assertEqual(verdict['objective'], best)
+                self.assertLessEqual(verdict['bound'], best)
+                self.assertLessEqual(F(result['bound']), verdict['bound'])
+                self.refuse_more(raw, result, best)
+                if best > 0:
+                    gaps.append(1 - verdict['bound']/best)
+                    weak = mip.check(raw, {**result, 'bound': None, 'evidence': {'row_prices': result['evidence']['row_prices']}})
+                    relaxed.append(1 - weak['bound']/best)
+        self.assertGreater(len(gaps), 60)
+        self.assertLess(float(sum(gaps)/sum(relaxed)), .6)
 
     def test_split_demand_stays_exact(self):
         # Three customers of 7 units share two sites of 11, so one share is a multiple of 1/7.
@@ -205,15 +288,17 @@ class Structured(unittest.TestCase):
         raw = write(rows, [5, 5, 1, 2, 1, 2, 1, 2], set(range(2, 8)))
         verdict = mip.check(raw, json.loads(solve(raw).stdout))
         self.assertTrue(verdict['exact_feasible'])
-        self.assertAlmostEqual(float(verdict['objective']), 10 + 3 + F(10, 7), places=9)
+        self.assertEqual(verdict['objective'], 10 + 3 + F(10, 7))
+        self.assertEqual(verdict['bound'], verdict['objective'])
 
     def test_full_sites_stay_exact(self):
-        # No open site has room, so nothing can absorb rounding. The point must still not be wrong.
+        # No open site has room, so nothing can absorb rounding.
         rows = [('E', {2 + 2*j + i: 1 for i in range(2)}, 1) for j in range(3)]
         rows += [('L', {i: -q, **{2 + 2*j + i: 7 for j in range(3)}}, 0) for i, q in enumerate((10, 11))]
         raw = write(rows, [5, 5, 1, 2, 1, 2, 1, 2], set(range(2, 8)))
         verdict = mip.check(raw, json.loads(solve(raw).stdout))
-        self.assertIn(verdict['exact_feasible'], (True, None))
+        self.assertTrue(verdict['exact_feasible'])
+        self.assertEqual(verdict['bound'], verdict['objective'])
 
     def test_other_models_are_refused_with_a_reason(self):
         for rows, cost in (([('G', {0: 1, 1: 2}, 1)], [1, 1]), ([('L', {0: 1, 1: -1}, 1)], [-1, 1]),

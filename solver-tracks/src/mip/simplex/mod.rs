@@ -185,6 +185,8 @@ pub struct Simplex {
     /// A solve ends as `Infeasible` once the dual objective proves that no point is below this value.
     /// It can still end as `Optimal` with an objective at or slightly above it.
     pub cutoff: f64,
+    /// Row multipliers that show that no point exists, up to their sign. Empty unless a solve just found so.
+    pub ray: Vec<f64>,
     rng: Rng,
 }
 
@@ -262,6 +264,7 @@ impl Simplex {
             iterations: 0,
             feasible: false,
             cutoff: INF,
+            ray: Vec::new(),
             rng: Rng::new(7),
         };
         s.resize();
@@ -859,6 +862,7 @@ impl Simplex {
     /// Stops as `Limit` at the deadline or after `max_iterations` more pivots.
     pub fn solve(&mut self, clock: &Clock, max_iterations: usize) -> Status {
         self.feasible = false;
+        self.ray.clear();
         let empty = |s: &Self, j: usize| s.lo[j] > s.hi[j] + 1e-12;
         let crossed = if self.ready { self.changed.iter().any(|&j| empty(self, j as usize)) } else { (0..self.n + self.m).any(|j| empty(self, j)) };
         if crossed {

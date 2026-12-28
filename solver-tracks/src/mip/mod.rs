@@ -1,13 +1,18 @@
 //! General mixed-integer programs in MPS form, minimised.
 pub mod bound;
+pub mod branch;
+pub mod certify;
+pub mod cliques;
 pub mod cuts;
 pub mod dive;
 pub mod exact;
 pub mod exchange;
 pub mod fix;
+pub mod implied;
 pub mod jump;
 pub mod lns;
 pub mod local;
+pub mod parity;
 pub mod portfolio;
 pub mod presolve;
 pub mod problem;
@@ -48,9 +53,14 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
 
 /// `run` for a model in memory.
 pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
+    if !model.sizes.is_empty() && context.bound {
+        // The rows were rewritten, so no evidence about them can be checked against the file.
+        return solve(model, &Context { bound: false, ..context.clone() });
+    }
+    let rewritten = !model.sizes.is_empty();
     let mut method = context.method.as_deref().unwrap_or(METHODS[0]).to_string();
     if method == "auto" {
-        if structured::detect(&model).is_some() {
+        if !rewritten && structured::detect(&model).is_some() {
             // A model beyond the size limits of its method is refused there.
             if let Ok(outcome) = structured::run(&model, &Context { method: None, ..context.clone() }) {
                 return Ok(outcome);
@@ -59,6 +69,9 @@ pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
         method = "portfolio".into();
     }
     if structured::METHODS.contains(&method.as_str()) {
+        if rewritten {
+            return Err("This method does not support indicator rows".into());
+        }
         return structured::run(&model, context);
     }
     let clock = context.clock;
@@ -79,6 +92,10 @@ pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
         .map_err(|e| e.to_string())?;
     let end = finished.recv_timeout(Duration::from_secs_f64((clock.left() - reserve).max(0.0)));
     let mut b = board.lock().map(|b| b.clone()).unwrap_or_default();
+    if rewritten {
+        (b.bound, b.evidence) = (None, Value::Null);
+        b.stats.insert("indicators".into(), json!("rewritten as plain rows, so there is no bound with evidence"));
+    }
     b.stats.insert("read".into(), json!(read));
     b.stats.insert("source".into(), json!(b.source));
     b.stats.insert("cut_off".into(), json!(end == Err(mpsc::RecvTimeoutError::Timeout)));
@@ -95,6 +112,12 @@ pub fn solve(model: Model, context: &Context) -> Result<Outcome, String> {
         stats: Value::Object(b.stats),
     })
 }
+
+/// Share of the time for a bound with evidence if the search does not finish.
+/// On 63 library models 0.08 cost no measurable quality of the plans, and 0.15 did.
+const PROOF: f64 = 0.08;
+/// Time for the bound of a run that ends by itself, as a share of the time before.
+const AFTER: f64 = 0.2;
 
 /// Solves the relaxation or goes on with it, and publishes the bound.
 fn relax(model: &Model, r: &mut Relaxation, pool: &mut Pool, clock: &Clock) {
@@ -113,17 +136,26 @@ fn relax(model: &Model, r: &mut Relaxation, pool: &mut Pool, clock: &Clock) {
 }
 
 fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Board>>) {
-    let clock = context.clock;
+    let whole = context.clock;
+    // The search would take all the time. A quiet run looks for no proof of the optimum, but still tells how far off it may be.
+    let bounded = (context.bound || whole.is_quiet()) && model.sizes.is_empty() && matches!(method, "portfolio" | "branch-and-cut");
+    let clock = if bounded {
+        whole.slice(1.0 - PROOF)
+    } else {
+        whole
+    };
     let mut pool = Pool::new(model, clock, board.clone());
     // The methods on their own keep the original columns, so that they stay comparable.
     let reduced = matches!(method, "portfolio" | "branch-and-cut").then(|| presolve::presolve(model, &clock));
     let mut small = None;
     let mut implied = Vec::new();
+    let mut claims = Vec::new();
     match reduced {
         Some(Ok(mut r)) => {
             pool.publish(|b| drop(b.stats.insert("presolve".into(), r.stats.clone())));
             small = Some(r.model.clone());
             implied = std::mem::take(&mut r.implied);
+            claims = r.claims();
             pool.through(r);
         }
         // Presolve rounds, so its verdict is only noted and the search goes on without it.
@@ -180,6 +212,25 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
             if !r.root.is_empty() && r.root.iter().zip(&model.integer).all(|(v, &i)| !i || (v - v.round()).abs() < 1e-7) {
                 pool.offer(&r.root, "relaxation");
             }
+        }
+    }
+    let hopeful = !clock.over();
+    let whole = if context.bound { whole } else { whole.after(AFTER) };
+    if bounded && !whole.over() {
+        let value = pool.top().map(|b| b.objective);
+        let mut stats = json!({});
+        let proof = certify::prove(model, value, hopeful && value.is_some(), &claims, &whole.slice(0.95), &mut stats);
+        let mut done = false;
+        pool.publish(|b| {
+            if let Some((evidence, bound)) = proof.filter(|p| b.bound.is_none_or(|old| p.1 > old)) {
+                (b.evidence, b.bound) = (evidence, Some(bound));
+            }
+            b.stats.insert("proof".into(), stats);
+            done = b.bound.is_some();
+        });
+        if !done && !whole.over() {
+            // Prices of the plain relaxation need no whole numbers, and those of an unfinished one count too.
+            relax(model, &mut Relaxation::new(model), &mut pool, &whole.slice(0.8));
         }
     }
     let rejected = pool.rejected;

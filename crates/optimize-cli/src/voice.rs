@@ -63,6 +63,11 @@ impl Dictation {
             return Err("录音过长，请分段口述。".into());
         }
         self.phase.set(Phase::Transcribing);
+        if let Some(program) = std::env::var_os("OA_VOICE_TRANSCRIBER") {
+            return timeout(Duration::from_secs(90), own(Path::new(&program), &path))
+                .await
+                .map_err(|_| "转写程序超时，请缩短录音或检查 OA_VOICE_TRANSCRIBER。")?;
+        }
         timeout(Duration::from_secs(90), codex::transcribe(&path))
             .await
             .map_err(|_| "Codex 转写超时，请检查网络或缩短录音。")?
@@ -142,6 +147,48 @@ impl Dictation {
     }
 }
 
+/// A program of the user's choice, for example an offline one. It gets the path of the WAV file as
+/// its only argument and prints the transcript as UTF-8 text.
+async fn own(program: &Path, wav: &Path) -> Result<String, String> {
+    const TEXT_LIMIT: u64 = 64 * 1024;
+    if !program.is_absolute() {
+        return Err("OA_VOICE_TRANSCRIBER 需要指向转写程序的绝对路径。".into());
+    }
+    let mut child = Command::new(program)
+        .arg(wav)
+        .process_group(0)
+        .kill_on_drop(true)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| "无法启动转写程序，请检查 OA_VOICE_TRANSCRIBER。")?;
+    let _group = child.id().map(ProcessGroup);
+    let mut bytes = Vec::new();
+    let output = child.stdout.take().ok_or("未打开转写结果。")?;
+    output
+        .take(TEXT_LIMIT + 1)
+        .read_to_end(&mut bytes)
+        .await
+        .map_err(|_| "无法读取转写结果。")?;
+    if bytes.len() as u64 > TEXT_LIMIT {
+        return Err("转写结果过长。".into());
+    }
+    let status = child.wait().await.map_err(|_| "转写程序异常退出。")?;
+    if !status.success() {
+        return Err("转写程序未能完成转写。".into());
+    }
+    let text = String::from_utf8(bytes).map_err(|_| "转写结果不是 UTF-8 文本。")?;
+    let text = text.trim();
+    if text.is_empty() {
+        return Err("没有听清录音，请再说一次。".into());
+    }
+    if text.chars().any(|c| c.is_control() && !c.is_whitespace()) {
+        return Err("转写结果含有控制字符。".into());
+    }
+    Ok(text.to_owned())
+}
+
 fn wave(samples: &[u8]) -> Vec<u8> {
     let len = samples.len() as u32;
     let mut wav = Vec::with_capacity(44 + samples.len());
@@ -186,5 +233,30 @@ impl Drop for ProcessGroup {
         unsafe {
             libc::kill(-(self.0 as libc::pid_t), libc::SIGKILL);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[tokio::test]
+    async fn own_transcriber_gets_the_file_and_failures_are_reported() {
+        let dir = Scratch::new().unwrap();
+        let program = |name: &str, body: &str| {
+            let path = dir.0.join(name);
+            fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+            path
+        };
+        let wav = dir.0.join("clip.wav");
+        fs::write(&wav, "四个客户").unwrap();
+        let good = program("good", "cat \"$1\"; echo");
+        assert_eq!(own(&good, &wav).await.unwrap(), "四个客户");
+        for body in ["exit 3", "echo text; exit 1", "echo", "printf 'a\\033[2J'"] {
+            assert!(own(&program("bad", body), &wav).await.is_err(), "{body}");
+        }
+        assert!(own(Path::new("relative"), &wav).await.is_err());
     }
 }

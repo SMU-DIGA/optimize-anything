@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # File digests include imports, surrounding code, harnesses and erased diagnostics.
 # The digest forces review on changes. It carries no semantic guarantee.
 SOURCES = (
+    'solver-tracks/src/mip/branch.rs',
     'crates/solver-core/src/rational.rs',
     'crates/solver-core/src/lib.rs',
     'crates/solver-checker/Cargo.toml',
@@ -56,11 +57,11 @@ SOURCES = (
 )
 
 
-def rust_source(root):
+def rust_source(source):
     return subprocess.check_output([
         'cargo', 'run', '--quiet', '--locked', '--manifest-path',
         'proofs/extract-rust/Cargo.toml', '--target-dir', 'target/lift',
-        '--', str(root / 'crates/solver-core/src'),
+        '--', str(source),
     ], cwd=ROOT, text=True)
 
 
@@ -71,7 +72,8 @@ def snapshot(root):
 def generate(root):
     sources = snapshot(root)
     outputs = {
-        'proofs/OptimizeProofs/FromRust.lean': rust_source(root),
+        'proofs/OptimizeProofs/FromRust.lean': rust_source(root / 'crates/solver-core/src'),
+        'proofs/OptimizeProofs/FromTracks.lean': rust_source(root / 'solver-tracks/src/mip/branch.rs'),
         'proofs/OptimizeProofs/FromPython.lean': extract(root),
         'proofs/sources.json': json.dumps(sources, indent=2, sort_keys=True) + '\n',
     }

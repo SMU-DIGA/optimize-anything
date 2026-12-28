@@ -20,3 +20,4 @@
 
 # The paper lives in its own repository, cloned here for writing.
 /docs/optimize-anything-paper/
+/tree-checker/target/

@@ -1,0 +1,30 @@
+{
+ "source_commit": "67be82c16c07a3ade63c6d535aa5bb3a6dfa6eb7",
+ "binary": "2537ec88d5263b13296c87addc4ad6c2174bac5f177f94472c996b63843726ad",
+ "files": {
+  "tools/tracks/proof_unseen.py": "c0dab78025f1ccecc09148de57427cecadf0f58caa73b305b02dc4087f71e1ed",
+  "tools/tracks/structured_random.py": "550f880ac103d85e479962dee93a85e7109e0a188173d53437c6f5320b2b168a",
+  "tools/tracks/unseen.py": "70c1587713742f3183b3c6a52bdb7731750a2d9d1c5de04cb32afe7cc66e3606",
+  "tools/tracks/routing_duel.py": "57c61aad3478ab5e2f8decde70e1ceb2ddcb855d56f8efdac256f8c74232d523",
+  "tools/tracks/run.py": "5711e3a7e61529bc1d15976991bd2b234ab08ae0f9b81c688c76373546fd84a6",
+  "tools/tracks/check/mip.py": "9f2dc32ca340a88faa26877b54bdd4c626203a9a59e24fe05ba681d401727066",
+  "tools/tracks/check/tree.py": "287ff785a56ee404bababf46a3c12422148ea576f356387bcffcc0dbd084c478",
+  "tools/tracks/baselines/__init__.py": "b653a721be9a85c98c9628b9fcba1280157ba6f5de164449c71e1fe3e0a022ed",
+  "tools/tracks/baselines/mip.py": "dca2c002206f45168185b103c8d0a2f8b839075085d98c054ebc75974b0e4de0",
+  "tree-checker/src/main.rs": "fa12ea3d15f6eb051b955695e38fdb4b25ed8208819e97765a8df0149ee4d6bf"
+ },
+ "others": {
+  "highspy": "1.10.0",
+  "pyscipopt": "6.3.0",
+  "ortools": "9.15.6755"
+ },
+ "beacon": {
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35123413,
+  "time": "2026-12-25T04:40:03+00:00"
+ },
+ "count": 48,
+ "limit": 30,
+ "seed": 1,
+ "rule": "For each problem and other solver: ours is ahead if it proves more instances optimal, with a two-sided exact sign test below 0.01 over the instances that exactly one of both proves. It is behind if the same holds the other way round. Otherwise the result is open. The eleven comparisons are tested one by one, without a correction. Plans count apart: a lower cost by more than one millionth is better."
+}

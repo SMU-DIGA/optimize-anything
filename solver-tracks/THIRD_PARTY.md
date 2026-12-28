@@ -6,7 +6,7 @@ Parts of `src/mip/` were written after the source of [HiGHS](https://github.com/
 
 | File here | Follows |
 |---|---|
-| `cuts.rs` | lifted mixed binary cover cuts, choice of cuts by efficacy and parallelism |
+| `cuts.rs` | lifted mixed binary cover cuts, choice of cuts by efficacy and parallelism, a pool of cuts that were not taken (`HighsCutPool.cpp`) |
 | `tree.rs` | score of branching candidates from pseudocosts, node queue with two orders, costs handed to sub-problems |
 | `presolve.rs`, `presolve/probing.rs` | `HPresolve.cpp`, `HighsImplications.cpp`, `HighsCliqueTable.cpp`: dominated columns with signatures, bounds on row duals, sparsification, step of an integer column, probing and its substitutions, clique extension, order of the main loop |
 | `simplex/factor.rs` | `HFactor.cpp`: update, row etas, switch between search and scan |

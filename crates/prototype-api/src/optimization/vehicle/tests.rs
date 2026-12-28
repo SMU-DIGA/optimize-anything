@@ -11,6 +11,7 @@ fn small() -> VehicleRouting {
             vec![5, 1, 0, 1],
             vec![5, 1, 1, 0],
         ],
+        ..Default::default()
     }
 }
 
@@ -129,6 +130,7 @@ fn exact_replay_encloses_enumerated_optimum_even_for_extreme_prices() {
             capacity: 1_000_000,
             demands: vec![0; n],
             distances: vec![vec![0; n]; n],
+            ..Default::default()
         };
         for i in 1..n {
             p.demands[i] = (random() % 5) * 250_000;

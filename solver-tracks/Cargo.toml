@@ -25,6 +25,7 @@ mip = []
 vrp = ["mip"] # its bound uses the simplex
 pdptw = ["mip"] # its route pool uses the branch and cut
 blackbox = []
+learn = ["mip"] # writes training data for the network that picks splits
 
 [[bin]]
 name = "oa-tracks"

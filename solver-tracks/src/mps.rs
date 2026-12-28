@@ -4,6 +4,9 @@
 //! integer column between markers without any bound record is binary, the
 //! objective constant is minus its RHS entry. `QUADOBJ` holds one triangle of Q
 //! in `1/2 x'Qx`. Values are `f64`, so results are proposals.
+//!
+//! `LAZYCONS` holds ordinary rows. A row of `INDICATORS` counts only while its 0-1 column has the given value.
+//! It is rewritten as a plain row, see `Model::rewrite`.
 use std::collections::{HashMap, HashSet};
 
 /// `lower[i] <= rows[i] * x <= upper[i]`, minimised. Infinite ends are `±INFINITY`.
@@ -22,6 +25,9 @@ pub struct Model {
     pub row_upper: Vec<f64>,
     /// Full symmetric Q as `(i, j, value)`, both triangles, duplicates summed by the user.
     pub quadratic: Vec<(usize, usize, f64)>,
+    /// Sides that the row tolerance refers to, where rewriting has changed the row. Empty without indicators,
+    /// and otherwise the rows are not those of the file, so prices for them prove nothing about it.
+    pub sizes: Vec<f64>,
 }
 
 impl Model {
@@ -29,6 +35,49 @@ impl Model {
         let linear: f64 = self.cost.iter().zip(x).map(|(c, v)| c * v).sum();
         let square: f64 = self.quadratic.iter().map(|&(i, j, q)| q * x[i] * x[j]).sum();
         self.offset + linear + 0.5 * square
+    }
+
+    /// Rewrites row `i`, which counts only while the 0-1 column `z` is `on`. With the most `M` that the row can
+    /// reach inside the box, `a x <= u` becomes `a x + (M-u) z <= M` for `on = 1` and `a x - (M-u) z <= u` for
+    /// `on = 0`. These have the same integer points. A second side goes into a new row at the end.
+    fn rewrite(&mut self, i: usize, z: usize, on: bool) -> Result<(), String> {
+        let row = std::mem::take(&mut self.rows[i]);
+        let (low, high) = (self.row_lower[i], self.row_upper[i]);
+        let mut place = Some(i);
+        for (sign, side) in [(1.0, high), (-1.0, -low)] {
+            if side == f64::INFINITY {
+                continue;
+            }
+            let (mut most, mut size, mut whole) = (0.0, side.abs(), side == side.trunc());
+            for &(j, a) in &row {
+                let end = if sign * a > 0.0 { self.upper[j] } else { self.lower[j] };
+                let v = sign * a * end;
+                (most, size, whole) = (most + v, size + v.abs(), whole && a == a.trunc() && end == end.trunc());
+            }
+            if !size.is_finite() {
+                return Err(format!("The indicator row {} needs bounds on its columns", self.row_names[i]));
+            }
+            // Whole numbers have no rounding error here. Otherwise some room is added.
+            let gap = most - side;
+            let gap = if whole && size < 9e15 { gap } else { (gap + 1e-9 * size).ceil() }.max(0.0);
+            let mut out: Vec<(usize, f64)> = row.iter().map(|&(j, a)| (j, sign * a)).collect();
+            let step = if on { gap } else { -gap };
+            match out.iter_mut().find(|e| e.0 == z) {
+                Some(e) => e.1 += step,
+                None => out.push((z, step)),
+            }
+            out.retain(|e| e.1 != 0.0);
+            let k = place.take().unwrap_or_else(|| {
+                self.rows.push(Vec::new());
+                self.row_names.push(format!("{} (lower side)", self.row_names[i]));
+                (self.row_lower.push(0.0), self.row_upper.push(0.0), self.sizes.push(0.0));
+                self.rows.len() - 1
+            });
+            self.rows[k] = out;
+            (self.row_lower[k], self.row_upper[k]) = (f64::NEG_INFINITY, if on { side + gap } else { side });
+            self.sizes[k] = side.abs();
+        }
+        Ok(())
     }
 
     /// Entries `(row, value)` per column.
@@ -88,6 +137,8 @@ fn read(text: &str, fixed: bool) -> Result<Model, String> {
     let (mut lo, mut hi): (Vec<Option<f64>>, Vec<Option<f64>>) = (Vec::new(), Vec::new());
     let (mut marked, mut last) = (false, "");
     let mut pending = "";
+    // Row, column and value that switches the row on.
+    let mut switches: Vec<(usize, usize, bool)> = Vec::new();
     for (no, line) in text.lines().enumerate() {
         if line.starts_with('*') {
             continue;
@@ -113,9 +164,9 @@ fn read(text: &str, fixed: bool) -> Result<Model, String> {
             continue;
         }
         if !line.starts_with([' ', '\t']) {
-            section = f[0];
+            section = if f[0] == "LAZYCONS" { "ROWS" } else { f[0] };
             match section {
-                "NAME" | "ROWS" | "COLUMNS" | "RHS" | "RANGES" | "BOUNDS" | "QUADOBJ" => {}
+                "NAME" | "ROWS" | "COLUMNS" | "RHS" | "RANGES" | "BOUNDS" | "QUADOBJ" | "INDICATORS" => {}
                 "OBJSENSE" | "OBJNAME" if f.len() == 1 => pending = section,
                 "OBJSENSE" if f[1].to_ascii_uppercase().starts_with("MIN") => {}
                 "OBJNAME" => objective = Some(f[1]),
@@ -230,6 +281,17 @@ fn read(text: &str, fixed: bool) -> Result<Model, String> {
                     m.quadratic.push((j, i, v));
                 }
             }
+            "INDICATORS" => {
+                let ["IF", name, switch, value] = f[..] else { return Err(bad("invalid indicator")) };
+                let (Some(&i), Some(&z)) = (rows.get(name), columns.get(switch)) else {
+                    return Err(bad("unknown row or column"));
+                };
+                let on = number(value).map_err(|e| bad(&e))?;
+                if on != 0.0 && on != 1.0 {
+                    return Err(bad("an indicator is 0 or 1"));
+                }
+                switches.push((i, z, on == 1.0));
+            }
             _ => return Err(bad("stray data")),
         }
     }
@@ -270,6 +332,19 @@ fn read(text: &str, fixed: bool) -> Result<Model, String> {
         m.row_lower.push(low);
         m.row_upper.push(high);
     }
+    if !switches.is_empty() {
+        m.sizes = vec![f64::INFINITY; m.rows.len()];
+        let mut seen = HashSet::new();
+        for (i, z, on) in switches {
+            if !m.integer[z] || m.lower[z] < 0.0 || m.upper[z] > 1.0 {
+                return Err(format!("The indicator {} is not a 0-1 column", m.columns[z]));
+            }
+            if !seen.insert(i) {
+                return Err(format!("Row {} has two indicators", m.row_names[i]));
+            }
+            m.rewrite(i, z, on)?;
+        }
+    }
     Ok(m)
 }
 
@@ -289,6 +364,51 @@ mod tests {
         assert_eq!(m.row_upper, [4.0, f64::INFINITY, 5.0]);
         assert_eq!(m.objective(&[1.0, 2.0]), -3.0 + 1.0 - 3.0 + 0.5 * (2.0 + 4.0));
         assert!(parse(b"NAME\nROWS\n N C\n").is_err());
+    }
+
+    #[test]
+    fn indicator_rows_keep_their_points() {
+        use crate::util::Rng;
+        let mut rng = Rng::new(5);
+        let mut switched = 0;
+        for _ in 0..300 {
+            // Three columns in 0..=3, 0..=2 and 0..=1, where the last one switches both rows.
+            let a: Vec<i64> = (0..6).map(|_| rng.below(9) as i64 - 4).collect();
+            let kinds = [["E", "L", "G"][rng.below(3)], ["E", "L", "G"][rng.below(3)]];
+            let sides = [rng.below(9) as i64 - 4, rng.below(9) as i64 - 4];
+            let range = rng.below(4) as i64;
+            let on = [rng.below(2) as i64, rng.below(2) as i64];
+            let tenth = if rng.below(2) == 0 { 1 } else { 10 };
+            let show = |v: i64| format!("{}", v as f64 / tenth as f64);
+            let mut text = format!("NAME\nROWS\n N C\n {} A\nLAZYCONS\n {} B\nCOLUMNS\n M 'MARKER' 'INTORG'\n", kinds[0], kinds[1]);
+            for j in 0..3 {
+                text += &format!(" x{j} C 1\n x{j} A {} B {}\n", show(a[j]), show(a[3 + j]));
+            }
+            text += &format!("RHS\n R A {} B {}\nRANGES\n G A {}\nBOUNDS\n UP b x0 3\n UP b x1 2\n UP b x2 1\n", show(sides[0]), show(sides[1]), show(range));
+            text += &format!("INDICATORS\n IF A x2 {}\n IF B x2 {}\nENDATA\n", on[0], on[1]);
+            let m = parse(text.as_bytes()).unwrap();
+            for code in 0..24i64 {
+                let x = [code % 4, code / 4 % 3, code / 12];
+                let sum = |r: &[i64]| r.iter().zip(&x).map(|(a, v)| a * v).sum::<i64>();
+                let holds = |k: usize| {
+                    let (v, b) = (sum(&a[3 * k..3 * k + 3]), sides[k]);
+                    let (low, high) = match kinds[k] {
+                        "L" => (if k == 0 { b - range } else { i64::MIN }, b),
+                        "G" => (b, if k == 0 { b + range } else { i64::MAX }),
+                        _ => (b, if k == 0 { b + range } else { b }),
+                    };
+                    v >= low && v <= high
+                };
+                let want = (0..2).all(|k| x[2] != on[k] || holds(k));
+                let got = m.rows.iter().zip(&m.row_upper).all(|(r, u)| r.iter().map(|&(j, a)| a * x[j] as f64).sum::<f64>() <= u + 1e-9);
+                assert_eq!(got, want, "{x:?} {text}");
+                switched += usize::from(want && !(0..2).all(holds));
+            }
+        }
+        assert!(switched > 1000);
+        let text = "NAME\nROWS\n N C\n L A\nCOLUMNS\n x A 1\n M 'MARKER' 'INTORG'\n z C 1\nRHS\n R A 4\nINDICATORS\n IF A z 1\nENDATA\n";
+        assert!(parse(text.as_bytes()).unwrap_err().contains("needs bounds"));
+        assert!(parse(text.replace("IF A z", "IF A x").as_bytes()).unwrap_err().contains("0-1"));
     }
 
     #[test]

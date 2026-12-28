@@ -218,7 +218,7 @@ class Mps(unittest.TestCase):
         extended = self.round_trip(make(100001))
         self.assertEqual(extended['result']['objective'], '1')
         self.model.write_bytes(make(393217))
-        self.invoke('solve', self.model, reject=True)
+        self.invoke('solve', self.model, '--prove', reject=True)
 
     def test_empty_lattice_is_an_independent_conclusion(self):
         raw = RESIDUAL.replace(b'S OBJ 1 EQ 1', b'S OBJ 1').replace(b'EQ 3', b'EQ 1')
@@ -402,7 +402,7 @@ class Mps(unittest.TestCase):
         proof = bundle['evidence']['contradiction']
         self.assertEqual(proof['kind'], 'equality_support')
         self.assertTrue(proof['trail'])
-        self.assertIn('约束 3（RESERVE = 1）', self.text_output('solve', self.model))
+        self.assertIn('约束 3（RESERVE = 1）', self.text_output('solve', self.model, '--prove'))
         # Keep the model digest intact but reverse the first forced binary choice.
         first = proof['trail'][0]
         first[2] = '1' if first[2] == '0' else '0'

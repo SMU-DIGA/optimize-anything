@@ -327,8 +327,10 @@ impl Work {
                             budget += 100_000;
                         } else if self.whole[j] {
                             // The union of both sides holds in any case.
+                            self.split = x as u32;
                             self.set_bound(j, false, lo.min(p))?;
                             self.set_bound(j, true, hi.max(q))?;
+                            self.split = u32::MAX;
                         }
                     }
                 }
@@ -346,7 +348,11 @@ impl Work {
                 if !trial.set(self, x, one, v, u32::MAX) || !trial.propagate(self, each) {
                     return Err("Infeasible by probing".into());
                 }
-                for &(j, ..) in &trial.bounds {
+                for &(j, up, ..) in &trial.bounds {
+                    if self.whole[j as usize] {
+                        let v = if up { trial.hi[j as usize] } else { trial.lo[j as usize] };
+                        self.steps.push(Step::Bound { j, up, v, split: u32::MAX });
+                    }
                     fixed += usize::from(trial.lo[j as usize] == trial.hi[j as usize]);
                 }
                 trial.clear();

@@ -1,0 +1,583 @@
+--- original/mkp.rs
++++ with-3-4/mkp.rs
+@@ -16,6 +16,16 @@
+ //!   concept of Puchinger, Raidl, Pferschy, "The multidimensional knapsack problem:
+ //!   structure and algorithms", INFORMS J. Computing 22 (2010).
+ //!
++//! - The cores have few columns, so their relaxations use a condensed dense tableau (`Core`) that
++//!   loses a column with every fixed item. The whole tree keeps the simplex with a basis inverse.
++//!   Its rows give the penalties of Driebeek and Tomlin for every fractional item. They choose the
++//!   branch, fix items and close children before these are copied and solved.
++//! - The number of items in a core is an integral variable of its tableau, so the tree also branches
++//!   on the hyperplanes of the core, with the same penalties.
++//! - A small pool keeps the best points of earlier descents. Once a descent has settled alone, half
++//!   of the cores hold the items in which the current point and one of the pool differ first, which
++//!   recombines the two.
++//!
+ //! Simplifications: tabu tenures are random instead of reverse elimination, and
+ //! the tree branches on the most fractional item with a relaxation per node
+ //! instead of enumerating by reduced costs only.
+@@ -56,7 +66,10 @@
+ 
+ /// Nodes of the neighbourhood search per node of the whole tree. A count instead of a time
+ /// keeps equal seeds on equal paths.
+-const SHARE: usize = 20;
++const SHARE: usize = 100;
++
++/// Neighbourhoods without a better point before a descent recombines with the pool.
++const ALONE: usize = 50;
+ 
+ struct Items {
+     m: usize,
+@@ -112,6 +125,8 @@
+     value: f64,
+     /// Items by falling profit per priced weight.
+     order: Vec<usize>,
++    /// Position in `order` per item.
++    rank: Vec<usize>,
+     trace: Trace,
+     offset: f64,
+     nodes: usize,
+@@ -266,8 +281,14 @@
+                     }
+                     let limit = pick.map_or(f64::INFINITY, |p| p.0);
+                     let mut over = 0.0;
+-                    for ((w, s), k) in items.of(b).iter().zip(&base).zip(&scale) {
+-                        over += (w - s).max(0.0) * k;
++                    for ((w, s), k) in items.of(b).chunks(5).zip(base.chunks(5)).zip(scale.chunks(5)) {
++                        for ((w, s), k) in w.iter().zip(s).zip(k) {
++                            over += (w - s).max(0.0) * k;
++                        }
++                        // The sum only grows, so the pair has lost already.
++                        if over > limit {
++                            break;
++                        }
+                     }
+                     if over < limit || (over == limit && pick.is_some_and(|p| gain > p.1)) {
+                         pick = Some((over, gain, a, b));
+@@ -353,13 +374,424 @@
+     }
+ }
+ 
++/// Condensed tableau of `min -p'x, Wx <= b, 0 <= x <= 1` for a bounded dual simplex. Only the
++/// nonbasic columns are stored, and a column that is fixed is removed. Variables `0..n` are the
++/// items, the slacks follow.
++struct Core {
++    m: usize,
++    n: usize,
++    /// Columns in use, and columns per stored row.
++    width: usize,
++    stride: usize,
++    /// Single precision, which moves twice the entries per instruction. A tree starts from fresh
++    /// weights, so errors stay small, and every point is checked with the exact weights.
++    table: Vec<f32>,
++    reduced: Vec<f64>,
++    column: Vec<usize>,
++    upper: Vec<bool>,
++    basis: Vec<usize>,
++    basic: Vec<f64>,
++    /// Box per variable. Both ends are equal once it is fixed.
++    low: Vec<f64>,
++    high: Vec<f64>,
++    value: f64,
++}
++
++/// Buffers of the ratio test.
++#[derive(Default)]
++struct Scratch {
++    ratios: Vec<(f64, usize)>,
++    row: Vec<f32>,
++}
++
++/// Tolerances of `Core` for the box of a variable, a pivot and an integral value.
++const FEASIBLE: f64 = 1e-5;
++const PIVOT: f64 = 1e-5;
++const INTEGRAL: f64 = 3e-5;
++
++fn square(row: &[f32]) -> f64 {
++    let mut sums = [0.0f32; 8];
++    let chunks = row.chunks_exact(8);
++    let rest: f32 = chunks.remainder().iter().map(|a| a * a).sum();
++    for chunk in chunks {
++        for (s, a) in sums.iter_mut().zip(chunk) {
++            *s += a * a;
++        }
++    }
++    f64::from(sums.iter().sum::<f32>() + rest)
++}
++
++/// What the penalties say about a relaxed point.
++enum Branch {
++    /// The point is integral or no child can beat the goal.
++    Closed,
++    /// Some fractional items have one side left and are fixed there.
++    Fixed,
++    /// Variable to branch on, its value, and whether to try the upper side first.
++    Split(usize, f64, bool),
++}
++
++impl Core {
++    /// Variable `n`, the slack of row 0, counts the items of the core that are out. It is integral
++    /// as well, so the tree can branch on the hyperplanes `sum x = k` of the core.
++    fn new(items: &Items, core: &[usize], capacity: &[f64]) -> Self {
++        let (m, n) = (items.m + 1, core.len());
++        let mut table = vec![1.0; m * n];
++        let mut basic = vec![0.0; m];
++        for i in 1..m {
++            let most = core.iter().map(|&j| items.of(j)[i - 1]).fold(1.0, f64::max);
++            let mut left = capacity[i - 1];
++            for (k, &j) in core.iter().enumerate() {
++                table[i * n + k] = (items.of(j)[i - 1] / most) as f32;
++                left -= items.of(j)[i - 1];
++            }
++            basic[i] = left / most;
++        }
++        let reduced: Vec<f64> = core.iter().map(|&j| -items.profit[j]).collect();
++        let mut high = vec![1.0; n];
++        high.push(n as f64);
++        high.resize(n + m, f64::INFINITY);
++        Self {
++            m,
++            n,
++            width: n,
++            stride: n,
++            table,
++            value: reduced.iter().sum(),
++            reduced,
++            column: (0..n).collect(),
++            upper: vec![true; n],
++            basis: (n..n + m).collect(),
++            basic,
++            low: vec![0.0; n + m],
++            high,
++        }
++    }
++
++    /// Copy without the columns that are out of use.
++    fn copy(&self) -> Self {
++        let mut table = Vec::with_capacity(self.m * self.width);
++        for p in 0..self.m {
++            table.extend_from_slice(&self.table[p * self.stride..p * self.stride + self.width]);
++        }
++        Self {
++            m: self.m,
++            n: self.n,
++            width: self.width,
++            stride: self.width,
++            table,
++            reduced: self.reduced.clone(),
++            column: self.column.clone(),
++            upper: self.upper.clone(),
++            basis: self.basis.clone(),
++            basic: self.basic.clone(),
++            low: self.low.clone(),
++            high: self.high.clone(),
++            value: self.value,
++        }
++    }
++
++    /// Fixes nonbasic column `k` at its side.
++    fn remove(&mut self, k: usize) {
++        let j = self.column[k];
++        let v = if self.upper[k] { self.high[j] } else { self.low[j] };
++        (self.low[j], self.high[j]) = (v, v);
++        self.width -= 1;
++        for p in 0..self.m {
++            self.table[p * self.stride + k] = self.table[p * self.stride + self.width];
++        }
++        self.reduced.swap_remove(k);
++        self.column.swap_remove(k);
++        self.upper.swap_remove(k);
++    }
++
++    /// Penalties of Driebeek and Tomlin: a lower bound on the loss when a fractional item goes
++    /// to 0 or to 1. The row of the item needs some nonbasic column to move, and an item moves by
++    /// a whole unit. The tableau has every row at hand, so no pivot is needed.
++    fn branch(&mut self, gap: f64) -> Branch {
++        let mut fixed = false;
++        let mut pick: Option<(f64, usize, f64, bool)> = None;
++        for r in 0..self.m {
++            let (j, at) = (self.basis[r], self.basic[r]);
++            let v = at - at.floor();
++            if j > self.n || !(INTEGRAL..=1.0 - INTEGRAL).contains(&v) {
++                continue;
++            }
++            let (mut down, mut up) = (gap, gap);
++            let row = &self.table[r * self.stride..r * self.stride + self.width];
++            for (k, &a) in row.iter().enumerate() {
++                let cost = self.reduced[k].abs();
++                let whole = if self.column[k] <= self.n { cost } else { 0.0 };
++                // Change of the basic item when the column leaves its side.
++                let change = f64::from(if self.upper[k] { a } else { -a });
++                if change > 1e-9 {
++                    if whole < up && cost * (1.0 - v) < up * change {
++                        up = whole.max(cost * (1.0 - v) / change);
++                    }
++                } else if change < -1e-9 && whole < down && cost * v < -down * change {
++                    down = whole.max(-cost * v / change);
++                }
++            }
++            match (down >= gap, up >= gap) {
++                (true, true) => return Branch::Closed,
++                (false, false) => {
++                    // One pivot says little about the count, which moves the whole core. It goes first.
++                    let score = if j == self.n { f64::INFINITY } else { down.max(1e-3 * gap) * up.max(1e-3 * gap) };
++                    if pick.is_none_or(|p| score > p.0) {
++                        pick = Some((score, j, at, up < down || (up == down && v > 0.5)));
++                    }
++                }
++                (_, high) => {
++                    self.tighten(j, at, !high);
++                    fixed = true;
++                }
++            }
++        }
++        match pick {
++            _ if fixed => Branch::Fixed,
++            Some((_, j, at, up)) => Branch::Split(j, at, up),
++            None => Branch::Closed,
++        }
++    }
++
++    /// Cuts the box of integral variable `j` above or below its fractional value `at`.
++    fn tighten(&mut self, j: usize, at: f64, up: bool) {
++        if up {
++            self.low[j] = at.ceil();
++        } else {
++            self.high[j] = at.floor();
++        }
++    }
++
++    fn solve(&mut self, cutoff: f64, scratch: &mut Scratch) -> Status {
++        for _ in 0..2000 {
++            if self.value >= cutoff {
++                return Status::Cut;
++            }
++            let (s, w) = (self.stride, self.width);
++            let mut leave = None;
++            let mut best = 0.0;
++            for r in 0..self.m {
++                let (j, v) = (self.basis[r], self.basic[r]);
++                let away = (self.low[j] - v).max(v - self.high[j]);
++                if away > FEASIBLE {
++                    let norm = square(&self.table[r * s..r * s + w]);
++                    let score = away * away / (1.0 + norm);
++                    if score > best {
++                        (best, leave) = (score, Some(r));
++                    }
++                }
++            }
++            let Some(r) = leave else { return Status::Optimal };
++            let out = self.basis[r];
++            let above = self.basic[r] > self.high[out];
++            let sign = if above { 1.0 } else { -1.0 };
++            let bound = if above { self.high[out] } else { self.low[out] };
++            let mut slope = (self.basic[r] - bound).abs();
++            let row = &mut scratch.row;
++            row.clear();
++            row.extend_from_slice(&self.table[r * s..r * s + w]);
++            let ratios = &mut scratch.ratios;
++            ratios.clear();
++            for k in 0..w {
++                let a = sign * f64::from(row[k]);
++                if (self.upper[k] && a < -PIVOT) || (!self.upper[k] && a > PIVOT) {
++                    ratios.push(((self.reduced[k] / a).max(0.0), k));
++                }
++            }
++            ratios.sort_unstable_by(|p, q| p.0.total_cmp(&q.0).then(p.1.cmp(&q.1)));
++            // Columns that cannot make up for the violation alone go to their other side.
++            let mut enter = None;
++            for (at, &(_, k)) in ratios.iter().enumerate() {
++                let j = self.column[k];
++                slope -= f64::from(row[k].abs()) * (self.high[j] - self.low[j]);
++                if slope <= FEASIBLE {
++                    enter = Some((at, k));
++                    break;
++                }
++            }
++            let Some((flips, q)) = enter else { return Status::Infeasible };
++            // The row alone tells the value after the pivot. Most nodes end here, so the pivot that
++            // would only prove the cut is saved.
++            let (mut value, mut moved) = (self.value, self.basic[r]);
++            for &(_, k) in &ratios[..flips] {
++                let j = self.column[k];
++                let range = self.high[j] - self.low[j];
++                let step = if self.upper[k] { -range } else { range };
++                value += step * self.reduced[k];
++                moved -= step * f64::from(row[k]);
++            }
++            if value + (moved - bound) / f64::from(row[q]) * self.reduced[q] >= cutoff {
++                return Status::Cut;
++            }
++            for &(_, k) in &ratios[..flips] {
++                let j = self.column[k];
++                let range = self.high[j] - self.low[j];
++                let step = if self.upper[k] { -range } else { range };
++                self.upper[k] = !self.upper[k];
++                self.value += step * self.reduced[k];
++                for p in 0..self.m {
++                    self.basic[p] -= step * f64::from(self.table[p * s + k]);
++                }
++            }
++            let pivot = f64::from(row[q]);
++            let step = (self.basic[r] - bound) / pivot;
++            let j = self.column[q];
++            let entered = step + if self.upper[q] { self.high[j] } else { self.low[j] };
++            self.value += step * self.reduced[q];
++            row[q] = 1.0;
++            let inverse = (1.0 / pivot) as f32;
++            for a in row.iter_mut() {
++                *a *= inverse;
++            }
++            for p in 0..self.m {
++                let line = &mut self.table[p * s..p * s + w];
++                if p == r {
++                    line.copy_from_slice(row);
++                    continue;
++                }
++                let f = line[q];
++                self.basic[p] -= step * f64::from(f);
++                line[q] = 0.0;
++                for (a, b) in line.iter_mut().zip(row.iter()) {
++                    *a -= f * b;
++                }
++            }
++            let f = self.reduced[q];
++            self.reduced[q] = 0.0;
++            for (a, &b) in self.reduced.iter_mut().zip(row.iter()) {
++                *a -= f * f64::from(b);
++            }
++            self.basic[r] = entered;
++            self.basis[r] = j;
++            self.column[q] = out;
++            self.upper[q] = above;
++            if self.low[out] == self.high[out] {
++                self.remove(q);
++            }
++        }
++        Status::Stopped
++    }
++}
++
++impl Search<'_> {
++    /// Like `enumerate`, for a small `core` in the order of the repair and with the capacity that
++    /// `base` leaves. It guides the search only and proves nothing about the whole problem.
++    fn explore(&mut self, core: &[usize], base: &[bool], capacity: &[f64], goal: &mut f64, found: &mut Vec<bool>, limit: usize) -> bool {
++        let items = self.items;
++        let paid: f64 = (0..items.n()).filter(|&j| base[j]).map(|j| items.profit[j]).sum();
++        let mut scratch = Scratch::default();
++        let mut stack = vec![Core::new(items, core, capacity)];
++        let mut nodes = 0;
++        let mut take = vec![false; core.len()];
++        let mut left = capacity.to_vec();
++        while let Some(mut lp) = stack.pop() {
++            nodes += 1;
++            self.nodes += 1;
++            if nodes > limit || (nodes % 16 == 0 && self.clock.over()) {
++                return false;
++            }
++            match lp.solve(paid - (*goal + items.step()) + 1e-6, &mut scratch) {
++                Status::Infeasible | Status::Cut => continue,
++                Status::Stopped => return false,
++                Status::Optimal => {}
++            }
++            // Round down and fill up inside the core.
++            for (t, v) in take.iter_mut().zip(&lp.low) {
++                *t = *v > 0.5;
++            }
++            for (&j, &up) in lp.column.iter().zip(&lp.upper) {
++                if j < lp.n {
++                    take[j] = up;
++                }
++            }
++            for (&j, &v) in lp.basis.iter().zip(&lp.basic) {
++                if j < lp.n {
++                    take[j] = v > 1.0 - INTEGRAL;
++                }
++            }
++            left.copy_from_slice(capacity);
++            let mut value = paid;
++            for (&j, _) in core.iter().zip(&take).filter(|t| *t.1) {
++                value += items.profit[j];
++                for (l, w) in left.iter_mut().zip(items.of(j)) {
++                    *l -= w;
++                }
++            }
++            for (&j, t) in core.iter().zip(&mut take) {
++                if !*t && items.of(j).iter().zip(&left).all(|(w, l)| w <= l) {
++                    *t = true;
++                    value += items.profit[j];
++                    for (l, w) in left.iter_mut().zip(items.of(j)) {
++                        *l -= w;
++                    }
++                }
++            }
++            if value > *goal + 1e-9 {
++                let mut full = base.to_vec();
++                for (&j, &t) in core.iter().zip(&take) {
++                    full[j] = t;
++                }
++                self.repair(&mut full);
++                self.offer(&full);
++                let value: f64 = (0..full.len()).filter(|&j| full[j]).map(|j| items.profit[j]).sum();
++                if value > *goal + 1e-9 && *found != full {
++                    (*goal, *found) = (value, full);
++                }
++            }
++            let gap = paid - (*goal + items.step()) + 1e-6 - lp.value;
++            if gap <= 0.0 {
++                continue;
++            }
++            for k in (0..lp.width).rev() {
++                if lp.column[k] <= lp.n && lp.reduced[k].abs() > gap {
++                    lp.remove(k);
++                }
++            }
++            let (j, at, up) = match lp.branch(gap) {
++                Branch::Closed => continue,
++                Branch::Fixed => {
++                    stack.push(lp);
++                    continue;
++                }
++                Branch::Split(j, at, up) => (j, at, up),
++            };
++            let mut other = lp.copy();
++            other.tighten(j, at, !up);
++            lp.tighten(j, at, up);
++            stack.push(other);
++            stack.push(lp);
++        }
++        true
++    }
++}
++
+ /// Large neighbourhood search: a few items are free, the others keep their value, and the tree
+ /// solves what is left. Items with a small reduced cost are free more often.
+ struct Neighbourhood {
+     x: Vec<bool>,
+     value: f64,
+     size: f64,
++    /// Neighbourhoods since `top` improved.
+     failures: usize,
++    /// Best point since the last restart.
++    top: (f64, Vec<bool>),
++    /// Distinct good points of earlier descents.
++    pool: Vec<(f64, Vec<bool>)>,
++}
++
++impl Neighbourhood {
++    fn keep(&mut self, value: f64, x: &[bool]) {
++        const POOL: usize = 10;
++        if self.pool.iter().any(|p| p.1 == x) {
++            return;
++        }
++        self.pool.push((value, x.to_vec()));
++        if self.pool.len() > POOL {
++            let worst = (0..self.pool.len()).min_by(|&a, &b| self.pool[a].0.total_cmp(&self.pool[b].0)).unwrap_or(0);
++            self.pool.swap_remove(worst);
++        }
++    }
+ }
+ 
+ impl Search<'_> {
+@@ -369,8 +801,18 @@
+         let mut keys: Vec<(f64, usize)> = (0..n)
+             .map(|j| (-(1.0 - self.rng.unit()).ln() * (reduced[j].abs() / scale).min(30.0).exp(), j))
+             .collect();
++        // Every other time the items that differ from another good point come first, so that the
++        // tree recombines the two. A descent settles alone first, or the pool would pull every new
++        // one back to the points that are known.
++        if !h.pool.is_empty() && h.failures >= ALONE && self.rng.below(2) == 0 {
++            let other = &h.pool[self.rng.below(h.pool.len())].1;
++            for key in keys.iter_mut().filter(|k| h.x[k.1] != other[k.1]) {
++                key.0 *= 0.02;
++            }
++        }
+         keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+-        let core: Vec<usize> = keys.iter().take(h.size as usize).map(|k| k.1).collect();
++        let mut core: Vec<usize> = keys.iter().take(h.size as usize).map(|k| k.1).collect();
++        core.sort_unstable_by_key(|&j| self.rank[j]);
+         let mut base = h.x.clone();
+         for &j in &core {
+             base[j] = false;
+@@ -381,13 +823,13 @@
+                 *c -= w;
+             }
+         }
+-        let root = items.relaxation(&core, &capacity, None);
+         // A slightly worse point is accepted, the point itself is not.
+         let mut goal = h.value + (0.1 * scale * self.rng.unit().max(1e-9).ln()).floor();
+         let start = goal;
+         let mut found = h.x.clone();
+-        let best = self.value;
+-        let closed = self.enumerate(root, &core, &base, &mut goal, &mut found, 150);
++        // Quick cores while they help, larger ones the longer they do not.
++        let limit = 100 + 10 * h.failures;
++        let closed = self.explore(&core, &base, &capacity, &mut goal, &mut found, limit);
+         if goal > start {
+             (h.x, h.value) = (found, goal);
+         }
+@@ -396,7 +838,11 @@
+         } else {
+             h.size = (h.size * 0.95).max(10.0);
+         }
+-        h.failures = if self.value > best + 1e-9 { 0 } else { h.failures + 1 };
++        h.failures += 1;
++        if h.value > h.top.0 + 1e-9 {
++            h.top = (h.value, h.x.clone());
++            h.failures = 0;
++        }
+     }
+ }
+ 
+@@ -452,6 +898,10 @@
+     };
+     let worth: Vec<f64> = all.iter().map(|&j| use_of(j)).collect();
+     order.sort_by(|&a, &b| worth[b].total_cmp(&worth[a]).then(a.cmp(&b)));
++    let mut rank = vec![0; n];
++    for (r, &j) in order.iter().enumerate() {
++        rank[j] = r;
++    }
+     let mut s = Search {
+         items: &items,
+         context,
+@@ -460,7 +910,8 @@
+         best: vec![false; n],
+         value: 0.0,
+         order,
+-        trace: Trace::default(),
++        rank,
++        trace:Trace::default(),
+         offset: model.offset,
+         nodes: 0,
+     };
+@@ -514,7 +965,8 @@
+     }
+     planes.sort_by(|a, b| b.bound.total_cmp(&a.bound));
+     let gap = (planes[0].bound - s.value).max(1.0);
+-    let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
++    let top = (s.value, s.best.clone());
++    let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0, top, pool: Vec::new() };
+     let mut limit = 200;
+     while !total.over() {
+         let begun = s.nodes;
+@@ -537,12 +989,17 @@
+             let scale = gap * 0.003 * 200f64.powf(s.rng.unit());
+             s.neighbourhood(&mut h, reduced, scale);
+             if h.failures > 100 {
+-                let mut x = s.best.clone();
+-                if s.rng.below(2) == 0 {
++                let (value, top) = h.top.clone();
++                h.keep(value, &top);
++                h.keep(s.value, &s.best);
++                // Most descents start anew, since the pool comes in later anyway.
++                let mut x = h.pool[s.rng.below(h.pool.len())].1.clone();
++                if s.rng.below(4) != 0 {
+                     x = (0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
+                     s.repair(&mut x);
+                 }
+                 h.value = (0..n).filter(|&j| x[j]).map(|j| s.items.profit[j]).sum();
++                h.top = (h.value, x.clone());
+                 (h.x, h.failures) = (x, 0);
+             }
+         }

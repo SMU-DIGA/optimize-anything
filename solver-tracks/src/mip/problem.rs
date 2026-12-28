@@ -1,7 +1,7 @@
 //! Search model shared by the methods: light presolve, sparse views and the pool of results.
 use super::exact::{Exact, Point};
 use super::presolve::Reduced;
-use super::simplex::{Simplex, Sparse, Status};
+use super::simplex::{Basis, Simplex, Sparse, Status};
 use crate::mps::Model;
 use crate::util::Clock;
 use serde_json::{Map, Value};
@@ -289,6 +289,12 @@ pub struct Completion {
     single: Vec<(usize, usize, f64)>,
     /// Entry of `single` behind the lower and the upper bound of a column.
     source: Vec<[usize; 2]>,
+    /// Rows without a continuous column.
+    whole: Vec<usize>,
+    /// A point whose program was cut off by the clock, and how far it came.
+    open: Option<(Vec<f64>, Basis)>,
+    /// Costs to put back. Until there is a plan any feasible point will do, and without costs it comes sooner.
+    spared: Option<Vec<f64>>,
     lp: Simplex,
 }
 
@@ -303,11 +309,11 @@ impl Completion {
         for (k, &j) in columns.iter().enumerate() {
             place[j] = k;
         }
-        let (mut rows, mut single, mut lists) = (Vec::new(), Vec::new(), Vec::new());
+        let (mut rows, mut single, mut lists, mut whole) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for i in 0..p.m {
             let list: Vec<(usize, f64)> = p.rows.at(i).filter(|e| !p.integer[e.0]).map(|(j, a)| (place[j], a)).collect();
             match list[..] {
-                [] => {}
+                [] => whole.push(i),
                 [(k, a)] => single.push((i, k, a)),
                 _ => {
                     rows.push(i);
@@ -329,7 +335,7 @@ impl Completion {
             &sides(&p.row_hi),
         );
         let source = vec![[usize::MAX; 2]; columns.len()];
-        Some(Self { columns, place, rows, single, source, lp })
+        Some(Self { columns, place, rows, single, source, whole, open: None, spared: None, lp })
     }
 
     /// Costs of the integer columns less the price of their rows after the last solve.
@@ -365,6 +371,32 @@ impl Completion {
         done
     }
 
+    /// Leaves out the costs until the first feasible point.
+    pub fn spare(&mut self, p: &Problem) {
+        let cost: Vec<f64> = self.columns.iter().map(|&j| p.cost[j]).collect();
+        if self.spared.is_none() && cost.iter().any(|&c| c != 0.0) {
+            self.lp.set_cost(&vec![0.0; cost.len()]);
+            self.spared = Some(cost);
+        }
+    }
+
+    /// Whether only the continuous part can still be wrong.
+    fn sound(&self, p: &Problem, x: &[f64]) -> bool {
+        let fits = |&i: &usize| {
+            let (sum, slack) = (p.rows.at(i).map(|(j, a)| a * x[j]).sum::<f64>(), 1e-6);
+            sum >= p.row_lo[i] - slack && sum <= p.row_hi[i] + slack
+        };
+        (0..p.n).all(|j| !p.integer[j] || (x[j] - x[j].round()).abs() < 1e-9) && self.whole.iter().all(fits)
+    }
+
+    /// Goes on with the point whose program was cut off, where it stopped. A program that is longer than every
+    /// slice of the time would never end otherwise.
+    pub fn resume(&mut self, p: &Problem, clock: &Clock) -> Option<Vec<f64>> {
+        let (mut x, basis) = self.open.take()?;
+        self.lp.set_basis(&basis);
+        self.solve(p, &mut x, clock).then_some(x)
+    }
+
     /// Best continuous values for the integers of `x`, written into `x`. False without a feasible point.
     pub fn solve(&mut self, p: &Problem, x: &mut [f64], clock: &Clock) -> bool {
         let fixed = |i: usize| p.rows.at(i).filter(|e| self.place[e.0] == usize::MAX).map(|(j, a)| a * x[j]).sum::<f64>();
@@ -396,8 +428,24 @@ impl Completion {
             let rest = fixed(i);
             self.lp.set_bounds(self.columns.len() + k, p.row_lo[i] - rest, p.row_hi[i] - rest);
         }
-        let status = self.lp.solve(clock, usize::MAX);
+        let mut status = self.lp.solve(clock, usize::MAX);
+        if status == Status::Optimal {
+            if let Some(cost) = self.spared.take() {
+                let first: Vec<f64> = (0..self.columns.len()).map(|k| self.lp.value(k)).collect();
+                self.lp.set_cost(&cost);
+                status = self.lp.solve(clock, usize::MAX);
+                if !self.lp.feasible {
+                    for (&j, v) in self.columns.iter().zip(first) {
+                        x[j] = v.clamp(p.lo[j], p.hi[j]);
+                    }
+                    return true;
+                }
+            }
+        }
         if status == Status::Infeasible || !self.lp.feasible {
+            if status == Status::Limit && self.open.is_none() && self.sound(p, x) {
+                self.open = Some((x.to_vec(), self.lp.basis()));
+            }
             return false;
         }
         for (k, &j) in self.columns.iter().enumerate() {
@@ -459,6 +507,35 @@ impl<'a> Pool<'a> {
         self.lift = Some(reduced);
     }
 
+    /// Runs `search` on the original model instead of the reduced one.
+    pub fn outside<T>(&mut self, search: impl FnOnce(&mut Self) -> T) -> T {
+        let (lift, offset) = (self.lift.take(), std::mem::replace(&mut self.offset, self.exact.model.offset));
+        let out = search(self);
+        (self.lift, self.offset) = (lift, offset);
+        out
+    }
+
+    pub fn is_reduced(&self) -> bool {
+        self.lift.is_some()
+    }
+
+    /// The incumbent of the original model in the reduced one, where it need not be feasible.
+    pub fn projected(&self) -> Option<Vec<f64>> {
+        let x: Vec<f64> = self.top()?.x.iter().map(|v| v.float()).collect();
+        self.lift.as_ref().map(|r| r.place(&x))
+    }
+
+    /// From here on the search takes place on the original model.
+    pub fn leave(&mut self) {
+        (self.lift, self.near) = (None, None);
+        self.offset = self.exact.model.offset;
+    }
+
+    /// The incumbent as a feasible point of the reduced model.
+    pub fn place(&mut self, x: Vec<f64>) {
+        self.near = Some(x);
+    }
+
     pub fn publish(&self, change: impl FnOnce(&mut Board)) {
         if let Ok(mut board) = self.board.lock() {
             change(&mut board);
@@ -517,5 +594,70 @@ impl<'a> Pool<'a> {
             return self.near.clone();
         }
         self.top().map(|p| p.x.iter().map(|v| v.float()).collect())
+    }
+}
+
+#[cfg(test)]
+pub mod tests {
+    use super::*;
+    use crate::util::Rng;
+
+    /// Flows from three sources through arcs that an integer column opens, with room for all.
+    pub fn random(rng: &mut Rng) -> Model {
+        let mut m = Model::default();
+        let sinks = 4 + rng.below(12);
+        for i in 0..sinks {
+            m.rows.push(Vec::new());
+            let need = 1.0 + rng.below(9) as f64;
+            (m.row_lower.push(need), m.row_upper.push(need));
+            m.row_names.push(format!("need{i}"));
+        }
+        for s in 0..3 {
+            let mut room = Vec::new();
+            for i in 0..sinks {
+                let j = m.cost.len();
+                m.columns.push(format!("x{j}"));
+                m.cost.push(1.0 + rng.below(20) as f64);
+                (m.lower.push(0.0), m.upper.push(INF), m.integer.push(false));
+                m.rows[i].push((j, 1.0));
+                room.push((j, 1.0));
+            }
+            let j = m.cost.len();
+            m.columns.push(format!("open{s}"));
+            (m.cost.push(5.0), m.lower.push(0.0), m.upper.push(1.0), m.integer.push(true));
+            room.push((j, -5.0 * sinks as f64));
+            m.rows.push(room);
+            (m.row_lower.push(-INF), m.row_upper.push(0.0), m.row_names.push(format!("room{s}")));
+        }
+        m
+    }
+
+    fn cost(p: &Problem, x: &[f64]) -> f64 {
+        p.cost.iter().zip(x).map(|(c, v)| c * v).sum()
+    }
+
+    #[test]
+    fn sparing_and_resuming_keep_the_optimum() {
+        let mut rng = Rng::new(3);
+        for _ in 0..200 {
+            let model = random(&mut rng);
+            let clock = Clock::new(60.0);
+            let p = Problem::new(&model, &clock).unwrap();
+            let open: Vec<f64> = (0..p.n).map(|j| if p.integer[j] { 1.0 } else { 0.0 }).collect();
+            let (mut plain, mut spared, mut cut) = (Completion::new(&p).unwrap(), Completion::new(&p).unwrap(), Completion::new(&p).unwrap());
+            let (mut a, mut b, mut c) = (open.clone(), open.clone(), open.clone());
+            assert!(plain.solve(&p, &mut a, &clock));
+            spared.spare(&p);
+            assert!(spared.solve(&p, &mut b, &clock) && spared.spared.is_none());
+            assert!((cost(&p, &a) - cost(&p, &b)).abs() < 1e-6);
+            // No time at all: the point is kept and finished later.
+            assert!(!cut.solve(&p, &mut c, &Clock::new(0.0)));
+            assert!(cut.open.is_some());
+            let c = cut.resume(&p, &clock).unwrap();
+            assert!((cost(&p, &a) - cost(&p, &c)).abs() < 1e-6);
+            assert!(cut.open.is_none() && cut.resume(&p, &clock).is_none());
+            // With everything closed there is no plan, and nothing to go on with.
+            assert!(!cut.solve(&p, &mut vec![0.0; p.n], &clock) && cut.open.is_none());
+        }
     }
 }

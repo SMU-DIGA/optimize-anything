@@ -22,7 +22,7 @@ const SYSTEM: &str = r#"你帮人把拿不准的现实决定说清楚，再建�
 quadratic 为对称 Q 的 1/2*x^T Q x+c^T x，c 是 linear.objective，至多8变量，约束线性。
 polynomial 为有界多项式目标和约束，至多8变量、64约束，每式128项，合计1024项，总次数8。每项为 coefficient 乘各变量按 powers 指定的非负整数次幂。
 combinatorial 支持0/1背包（至多64物品）、矩形指派（每人恰好一个任务，每任务至多一人，至多8×8）、旅行商（2至7城市有向完整矩阵，8至150城市须为对称非负整数距离字符串且对角为0）。
-vehicle_routing 为同容量、不限车辆数、每位客户恰好访问一次的车辆路径。1至256个客户，编号从1开始，仓库为0且需求为0。此类用 JSON 整数填写 capacity、含仓库的 demands 和对称非负零对角 distances 矩阵。不可忽略车数限制、时间窗等额外条件。
+vehicle_routing 为同容量、从仓库出发并回到仓库、每位客户恰好访问一次的车辆路径。1至256个客户，编号从1开始，仓库为0且需求为0。此类用 JSON 整数填写 capacity、含仓库的 demands 和对称非负零对角 distances 矩阵。用户给了客户名字时按编号顺序填 customers（不含仓库），否则为 null。有车辆数上限时填 vehicles，否则为 null。有到达时间要求时填 windows，每站一对 [最早开始服务, 最晚开始服务]，首项是仓库的最早出发和最晚返回，早到可以等待，每辆车至多走一趟；否则为 null。service 是每站停留时间，首项为0，只能与 windows 一起用，否则为 null。有 windows 时 distances 必须是行驶时间，全部时间用同一起点和同一单位的整数，目标是总行驶时间；用户只给了公里数时要问车速或行驶时间，目标是总公里数而另有不成比例的行驶时间时说明不支持。车辆是否要回仓库没说清时先问。不支持不同容量、取送货、不返回仓库和非对称距离，不可忽略这些条件。
 不支持任意锥规划、半正定规划、超越函数、随机规划和无界变量。超出能力时说明具体障碍，询问是否接受一项明确的简化，不得直接近似、替换或删条件。"#;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -194,7 +194,11 @@ fn planning_schema() -> Value {
     let integers = array(json!({"type":"integer"}));
     let vehicle = object(json!({
         "type":{"type":"string","enum":["vehicle_routing"]},
-        "name":string,"capacity":{"type":"integer"},"demands":integers,"distances":array(integers.clone())
+        "name":string,"capacity":{"type":"integer"},"demands":integers,"distances":array(integers.clone()),
+        "customers":{"anyOf":[strings.clone(),{"type":"null"}]},
+        "vehicles":{"type":["integer","null"]},
+        "windows":{"anyOf":[array(integers.clone()),{"type":"null"}]},
+        "service":{"anyOf":[integers.clone(),{"type":"null"}]}
     }));
     let combinatorial = json!({"anyOf": [knapsack, assignment, tsp, vehicle]});
     object(json!({

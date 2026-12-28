@@ -8,10 +8,11 @@
 //!   bound rejects most moves, the others get an exact transportation solution
 //!   by successive shortest paths in the graph of open sites.
 //!
-//! The certified bound is the relaxation of the model, solved as one
-//! transportation problem. The Lagrangian bound is stronger, since it knows that
-//! a closed site ships nothing, but row prices cannot prove it, so it appears in
-//! `stats` only. Shares leave as decimals that satisfy every row exactly.
+//! The first certified bound is the relaxation of the model, solved as one
+//! transportation problem. The search needs Lagrangian prices anyway, and `proof` writes them
+//! as evidence with a single node, which gives a much better bound at no cost. A branch and
+//! cut can raise it to the cost of the plan, exactly if 128 bits suffice for that and up to 1e-7
+//! of the value otherwise. Shares leave as fractions that satisfy every row exactly.
 use super::{decimal_scale, dyadic, linear, report, Report, Trace};
 use crate::{
     mps::Model,
@@ -20,6 +21,11 @@ use crate::{
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
+
+mod proof;
+
+/// Share of the time before the attempt at a proof.
+const HEAD: f64 = 0.1;
 
 struct Sites {
     /// Column of the opening decision, capacity row, cost and capacity per site.
@@ -37,6 +43,8 @@ struct Sites {
     /// Cost per unit of demand, by customer and site. Infinite without an arc or without demand.
     unit: Vec<f64>,
     boxed: bool,
+    /// Fewer open sites cannot hold the demand.
+    least: usize,
 }
 
 fn build(model: &Model) -> Result<Sites, String> {
@@ -127,7 +135,16 @@ fn build(model: &Model) -> Result<Sites, String> {
             }
         }
     }
+    let mut size: Vec<i64> = capacity.iter().map(|&q| whole(q)).collect();
+    size.sort_unstable_by(|a, b| b.cmp(a));
+    let mut need: i64 = demand.iter().sum();
+    let least = size.iter().take_while(|&&q| {
+        let open = need > 0;
+        need -= q;
+        open
+    }).count();
     Ok(Sites {
+        least,
         fixed: open.iter().map(|&j| model.cost[j]).collect(),
         capacity: capacity.iter().map(|&q| whole(q)).collect(),
         boxed: model.upper.iter().all(|u| u.is_finite()),
@@ -158,9 +175,38 @@ struct Flow {
     price: Vec<f64>,
 }
 
+impl Flow {
+    /// Without cycles the split customers form a forest, and the cost has a small denominator.
+    fn untangle(&mut self, sites: &Sites) {
+        let mut amounts = std::mem::take(&mut self.amounts);
+        while cancel(sites, self, &mut amounts) {}
+        self.amounts = amounts;
+    }
+}
+
 impl Sites {
     fn n(&self) -> usize {
         self.demand.len()
+    }
+
+    /// Moves demand until every customer uses at most one site with room left, at no cost if the flow is a cheapest one.
+    /// Then no more sites than customers are partly full (`WarehouseRounding.lean`).
+    fn settle(&self, f: &mut Flow) {
+        for list in &mut f.amounts {
+            loop {
+                let mut free = (0..list.len()).filter(|&e| f.load[list[e].0] < self.capacity[f.open[list[e].0]]);
+                let (Some(from), Some(to)) = (free.next(), free.next()) else { break };
+                let (a, b) = (list[from].0, list[to].0);
+                let amount = list[from].1.min(self.capacity[f.open[b]] - f.load[b]);
+                list[from].1 -= amount;
+                list[to].1 += amount;
+                f.load[a] -= amount;
+                f.load[b] += amount;
+                if list[from].1 == 0 {
+                    list.swap_remove(from);
+                }
+            }
+        }
     }
 
     /// Transportation problem by successive shortest paths. `extra` is a cost per unit and site.
@@ -270,9 +316,23 @@ impl Sites {
                 scan(&mut arcs, &inside[a], a);
             }
         }
-        // Without any room all distances are infinite, and zero prices are as valid as others.
+        // Full sites that reach no room keep their customers at any price that is high enough.
+        let full: Vec<bool> = price.iter().map(|p| !p.is_finite()).collect();
+        if full.contains(&true) {
+            price.iter_mut().filter(|p| !p.is_finite()).for_each(|p| *p = 0.0);
+            for _ in 0..k {
+                for a in (0..k).filter(|&a| full[a]) {
+                    price[a] = (0..k).filter(|&b| b != a).map(|b| arcs[a * k + b].0 + price[b]).fold(price[a], f64::min);
+                }
+            }
+            let mut rise = 0.0f64;
+            for a in (0..k).filter(|&a| full[a]) {
+                rise = (0..k).filter(|&b| !full[b]).map(|b| price[b] - arcs[b * k + a].0 - price[a]).fold(rise.max(-price[a]), f64::max);
+            }
+            price.iter_mut().zip(&full).filter(|e| *e.1).for_each(|(p, _)| *p += rise);
+        }
         for p in &mut price {
-            *p = if p.is_finite() { p.max(0.0) } else { 0.0 };
+            *p = p.max(0.0);
         }
         let mut cost = 0.0;
         for (j, list) in amounts.iter().enumerate() {
@@ -312,12 +372,8 @@ impl Search<'_> {
         let list: Vec<usize> = (0..open.len()).filter(|&i| open[i]).collect();
         self.solved += 1;
         let flow = self.sites.ship(&list, &self.zero, &self.clock);
-        let mut value = flow.as_ref().map_or(f64::INFINITY, |f| f.cost + list.iter().map(|&i| self.sites.fixed[i]).sum::<f64>());
+        let value = flow.as_ref().map_or(f64::INFINITY, |f| f.cost + list.iter().map(|&i| self.sites.fixed[i]).sum::<f64>());
         let better = value < self.value - 1e-9 * value.abs();
-        if better && flow.as_ref().is_some_and(|f| shares(self.sites, f).is_none()) {
-            // Without any spare capacity the shares can be fractions that no decimal hits.
-            value = f64::INFINITY;
-        }
         if self.known.len() < 500_000 {
             self.known.insert(open.to_vec(), value);
         }
@@ -444,149 +500,58 @@ impl Search<'_> {
     }
 
     /// Lagrangian value of the demand prices, the reduced cost of every site and the subgradient.
-    fn relax(&self, u: &[f64]) -> (f64, Vec<f64>, Vec<f64>) {
+    fn relax(&self, u: &[f64], fixed: Option<&[Option<bool>]>) -> (f64, Vec<f64>, Vec<f64>) {
         let sites = self.sites;
         let all = sites.open.len();
         let mut value: f64 = u.iter().zip(&sites.demand).map(|(u, &d)| u * d as f64).sum();
         let mut slack: Vec<f64> = sites.demand.iter().map(|&d| d as f64).collect();
         let mut reduced = Vec::with_capacity(all);
         let mut gains: Vec<(f64, usize)> = Vec::new();
+        // Customers that each site would serve.
+        let mut served: Vec<(usize, i64)> = Vec::new();
+        let mut start = vec![0; all + 1];
+        let state = |i: usize| fixed.and_then(|f| f[i]);
         for i in 0..all {
-            gains.clear();
-            gains.extend((0..u.len()).map(|j| (u[j] - sites.unit[j * all + i], j)).filter(|g| g.0 > 0.0));
-            gains.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
-            let (mut room, mut save) = (sites.capacity[i], 0.0);
-            let mut used = 0;
-            for &(g, j) in &gains {
-                let t = sites.demand[j].min(room);
-                save += g * t as f64;
-                room -= t;
-                used += 1;
-                if room == 0 {
-                    break;
-                }
-            }
-            let d = sites.fixed[i] - save;
-            if d < 0.0 {
-                value += d;
+            let mut save = 0.0;
+            if state(i) != Some(false) {
+                gains.clear();
+                gains.extend((0..u.len()).map(|j| (u[j] - sites.unit[j * all + i], j)).filter(|g| g.0 > 0.0));
+                gains.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
                 let mut room = sites.capacity[i];
-                for &(_, j) in &gains[..used] {
+                for &(g, j) in &gains {
                     let t = sites.demand[j].min(room);
-                    slack[j] -= t as f64;
+                    save += g * t as f64;
                     room -= t;
-                }
-            }
-            reduced.push(d);
-        }
-        (value, reduced, slack)
-    }
-}
-
-/// A share of one in the output, with `DIGITS` decimals.
-const DIGITS: usize = 15;
-const UNITS: i128 = 10i128.pow(DIGITS as u32);
-
-/// Shares in units of 1/UNITS that satisfy all rows exactly, or nothing if that fails.
-fn shares(sites: &Sites, flow: &Flow) -> Option<Vec<Vec<(usize, i128)>>> {
-    let k = flow.open.len();
-    let mut amounts = flow.amounts.clone();
-    while cancel(sites, flow, &mut amounts) {}
-    let mut out: Vec<Vec<(usize, i128)>> = amounts
-        .iter()
-        .map(|list| if list.len() == 1 { vec![(list[0].0, UNITS)] } else { Vec::new() })
-        .collect();
-    // Weight that is settled per site, in demand times UNITS.
-    let mut settled = vec![0i128; k];
-    let mut split: Vec<Vec<usize>> = vec![Vec::new(); k];
-    for (j, list) in amounts.iter().enumerate() {
-        if list.len() == 1 {
-            settled[list[0].0] += i128::from(sites.demand[j]) * UNITS;
-        }
-        if list.len() > 1 {
-            for e in list {
-                split[e.0].push(j);
-            }
-        }
-    }
-    let room = |a: usize| i128::from(sites.capacity[flow.open[a]] - flow.load[a]);
-    let mut roots: Vec<usize> = (0..k).filter(|&a| !split[a].is_empty()).collect();
-    roots.sort_by_key(|&a| (-room(a), a));
-    let mut seen = vec![false; k];
-    for root in roots {
-        if seen[root] {
-            continue;
-        }
-        // The split customers form a forest. Leaves round down, the root has room for what is left.
-        let mut order: Vec<(usize, usize)> = vec![(root, usize::MAX)];
-        seen[root] = true;
-        let mut at = 0;
-        while at < order.len() {
-            let (a, from) = order[at];
-            at += 1;
-            for &j in split[a].iter().filter(|&&j| j != from) {
-                for e in &amounts[j] {
-                    if e.0 != a {
-                        if seen[e.0] {
-                            return None;
-                        }
-                        seen[e.0] = true;
-                        order.push((e.0, j));
+                    served.push((j, t));
+                    if room == 0 {
+                        break;
                     }
                 }
             }
+            start[i + 1] = served.len();
+            reduced.push(sites.fixed[i] - save);
         }
-        for &(a, up) in order.iter().rev() {
-            // Customers below this site have settled all their other shares.
-            for &j in split[a].iter().filter(|&&j| j != up) {
-                let rest = UNITS - out[j].iter().map(|e| e.1).sum::<i128>();
-                out[j].push((a, rest));
-                settled[a] += rest * i128::from(sites.demand[j]);
-            }
-            if up != usize::MAX {
-                let d = i128::from(sites.demand[up]);
-                let amount = amounts[up].iter().find(|e| e.0 == a).map_or(0, |e| i128::from(e.1));
-                let most = (i128::from(sites.capacity[flow.open[a]]) * UNITS - settled[a]).max(0) / d;
-                let share = (amount * UNITS / d).min(most);
-                out[up].push((a, share));
-                settled[a] += share * d;
+        let mut free: Vec<usize> = (0..all).filter(|&i| state(i).is_none()).collect();
+        free.sort_unstable_by(|&a, &b| reduced[a].total_cmp(&reduced[b]));
+        let taken = (0..all).filter(|&i| state(i) == Some(true)).count();
+        // Too few sites cannot hold the demand, so the best others join and set a price for all.
+        let missing = sites.least.saturating_sub(taken).min(free.len());
+        let price = if missing > 0 { reduced[free[missing - 1]].max(0.0) } else { 0.0 };
+        value += price * missing as f64;
+        for (k, &i) in free.iter().enumerate() {
+            let join = k < missing || reduced[i] < 0.0;
+            reduced[i] -= price;
+            if join {
+                value += reduced[i];
+                served[start[i]..start[i + 1]].iter().for_each(|&(j, t)| slack[j] -= t as f64);
             }
         }
+        for i in (0..all).filter(|&i| state(i) == Some(true)) {
+            value += reduced[i];
+            served[start[i]..start[i + 1]].iter().for_each(|&(j, t)| slack[j] -= t as f64);
+        }
+        (value, reduced, slack)
     }
-    // A component without any room exceeds its root by a hair. That goes to a site with room.
-    for a in 0..k {
-        let over = settled[a] - i128::from(sites.capacity[flow.open[a]]) * UNITS;
-        if over <= 0 {
-            continue;
-        }
-        let all = sites.open.len();
-        let (j, b, t) = (0..out.len()).find_map(|j| {
-            let own = out[j].iter().find(|e| e.0 == a)?.1;
-            let d = i128::from(sites.demand[j]);
-            let t = (over + d - 1) / d;
-            let b = (0..k).find(|&b| {
-                sites.unit[j * all + flow.open[b]].is_finite()
-                    && settled[b] + t * d <= i128::from(sites.capacity[flow.open[b]]) * UNITS
-            })?;
-            (own >= t).then_some((j, b, t))
-        })?;
-        let d = i128::from(sites.demand[j]);
-        for e in &mut out[j] {
-            if e.0 == a {
-                e.1 -= t;
-            }
-        }
-        match out[j].iter_mut().find(|e| e.0 == b) {
-            Some(e) => e.1 += t,
-            None => out[j].push((b, t)),
-        }
-        settled[a] -= t * d;
-        settled[b] += t * d;
-    }
-    let exact = (0..k).all(|a| settled[a] <= i128::from(sites.capacity[flow.open[a]]) * UNITS)
-        && out.iter().zip(&sites.demand).all(|(list, &d)| {
-            d == 0 || (list.iter().map(|e| e.1).sum::<i128>() == UNITS && list.iter().all(|e| e.1 >= 0))
-        });
-    exact.then_some(out)
 }
 
 /// Removes one cycle among split customers without raising the cost. False if there is none.
@@ -720,9 +685,34 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
         solved: 0,
         skipped: 0,
     };
-    let (strong, rounds) = improve(&mut s, relaxed.as_ref());
+    s.clock = clock.slice(HEAD);
+    // Everything later only replaces this plan by a cheaper one, so its distance to the best one stays.
+    let mut first = f64::INFINITY;
+    if let Some(mut f) = relaxed.clone().filter(|_| sites.fixed.iter().all(|&c| c >= 0.0)) {
+        sites.settle(&mut f);
+        first = s.evaluate(&(0..all).map(|i| f.load[i] > 0).collect::<Vec<_>>()).0;
+    }
+    let (mut strong, mut rounds, mut u) = improve(&mut s, relaxed.as_ref());
+    s.clock = clock;
+    let mut stats = json!({"sites": all, "customers": n, "relaxation_seconds": relaxed_at});
+    if first.is_finite() {
+        let most = sites.demand.iter().filter(|&&d| d > 0).count() as f64 * sites.fixed.iter().copied().fold(0.0, f64::max);
+        stats["guarantee"] = json!({"factor": 1, "extra": most, "first": first + offset});
+    }
+    let mut tree = if context.bound { lagrangian(&mut s, model, u.clone(), &clock, &mut stats) } else { None };
+    if tree.is_none() && !clock.over() {
+        let more = improve(&mut s, relaxed.as_ref());
+        rounds += more.1;
+        if more.0 > strong {
+            (strong, u) = (more.0, more.2);
+        }
+    }
+    if tree.is_none() && strong.is_finite() {
+        tree = root(&mut s, model, &u);
+    }
     let mut solution = None;
-    if let Some((flow, out)) = s.best.as_ref().and_then(|f| shares(&sites, f).map(|o| (f, o))) {
+    if let Some(flow) = &mut s.best {
+        flow.untangle(&sites);
         let mut text = vec![Value::from(0); model.cost.len()];
         let mut x = vec![0.0; model.cost.len()];
         for &i in &flow.open {
@@ -736,23 +726,128 @@ pub fn run(model: &Model, context: &Context) -> Result<Outcome, String> {
                     x[a.1] = 1.0;
                 }
             }
-            for &(a, share) in out[j].iter().filter(|e| e.1 > 0) {
+            for &(a, amount) in &flow.amounts[j] {
                 let Some(arc) = sites.arcs[j].iter().find(|c| c.0 == flow.open[a]) else { continue };
-                x[arc.1] = share as f64 / UNITS as f64;
-                text[arc.1] = if share == UNITS { Value::from(1) } else { Value::from(format!("0.{share:0DIGITS$}")) };
+                x[arc.1] = amount as f64 / sites.demand[j] as f64;
+                text[arc.1] = if amount == sites.demand[j] { Value::from(1) } else { Value::from(format!("{amount}/{}", sites.demand[j])) };
             }
         }
         solution = Some((text, model.objective(&x)));
     }
-    let stats = json!({
-        "sites": all, "customers": n, "relaxation_seconds": relaxed_at, "rounds": rounds,
-        "transportation_problems": s.solved, "moves_rejected_by_bound": s.skipped,
-        "lagrangian_bound": strong + offset,
-    });
-    Ok(report(model, Report { method: "facility", solution, prices, trace: s.trace, stats }))
+    for (key, value) in [
+        ("rounds", json!(rounds)), ("transportation_problems", json!(s.solved)),
+        ("moves_rejected_by_bound", json!(s.skipped)), ("lagrangian_bound", json!(strong + offset)),
+    ] {
+        stats[key] = value;
+    }
+    Ok(report(model, Report { method: "facility", solution, prices, tree, trace: s.trace, stats }))
 }
 
-fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize) {
+/// Numbers that make all sums of a proof integral.
+struct Scales {
+    /// Makes all costs integral.
+    unit: f64,
+    /// Further factor of the costs, the one to wish for and the largest that fits into 128 bits.
+    scale: i128,
+    wish: f64,
+    largest: i128,
+    /// From the price of a site to the price of its row.
+    ratio: Vec<i64>,
+}
+
+fn scales(s: &Search, model: &Model) -> Option<Scales> {
+    let sites = s.sites;
+    let unit = decimal_scale(model.cost.iter().copied())?;
+    // Costs of all sites and of the dearest shares bound every sum in the proof.
+    let size: f64 = sites.fixed.iter().map(|c| c.abs()).sum::<f64>()
+        + sites.arcs.iter().map(|a| a.iter().map(|e| e.2.abs()).fold(0.0, f64::max)).sum::<f64>();
+    // Rounding has to stay far below the tolerance of the proof, and all sums below 2^53.
+    let (most, wish) = (8e15 / (size * unit).max(1.0), 1e13 / (s.value.abs() * unit).max(1.0));
+    if most < 1.0 {
+        return None;
+    }
+    let scale = 1i128 << most.min(wish).max(1.0).log2().floor() as u32;
+    // The price of a unit exceeds the cost of a share only where capacity is missing, and there about
+    // twice the cost of the plan closes the node. Its products with amounts have to fit into 128 bits.
+    let dearest = sites.arcs.iter().flatten().map(|a| a.2.abs()).fold(0.0, f64::max);
+    let most_demand = sites.demand.iter().copied().max().unwrap_or(0) as f64;
+    let amount = sites.capacity.iter().map(|&q| q as f64).sum::<f64>().max(most_demand * most_demand);
+    let largest = (3e37 / (((4.0 * s.value.abs() + dearest) * amount + size) * unit).max(1.0)) as i128;
+    let mut ratio = Vec::with_capacity(sites.rows.len());
+    for &i in &sites.rows {
+        let own = decimal_scale(model.rows[i].iter().map(|e| e.1))?;
+        ratio.push((sites.scale / own).round() as i64);
+    }
+    Some(Scales { unit, scale, wish, largest, ratio })
+}
+
+/// The bound of the demand prices `u` with its evidence, a proof without splits.
+fn root(s: &mut Search, model: &Model, u: &[f64]) -> Option<(Value, f64)> {
+    if !s.value.is_finite() {
+        return None;
+    }
+    let Scales { unit, scale, ratio, .. } = scales(s, model)?;
+    let mut tree = proof::Tree::new(s, model, unit, scale, None);
+    tree.settle(u);
+    let bound = tree.proved();
+    Some((tree.certificate(model.rows.len(), scale, &ratio), model.offset + bound - 1e-14 * bound.abs()))
+}
+
+/// Tries to prove the best plan optimal by Lagrangian branch and bound, for a part of the time.
+fn lagrangian(s: &mut Search, model: &Model, mut u: Vec<f64>, clock: &Clock, stats: &mut Value) -> Option<(Value, f64)> {
+    let sites = s.sites;
+    let Scales { unit, scale, wish, largest, ratio } = scales(s, model)?;
+    let begun = clock.elapsed();
+    let part = clock.slice(0.8);
+    // The bound should meet the cost of the plan. If no scale allows that, it only comes close.
+    let mut divisor = Some(1);
+    let mut finer = 0;
+    while s.value.is_finite() && !part.over() {
+        let mut exact = scale;
+        if let (Some(d), Some(flow)) = (divisor, &mut s.best) {
+            flow.untangle(sites);
+            let d = proof::denominator(sites, flow, unit, false, d);
+            stats["proof_denominator"] = json!(d.to_string());
+            divisor = proof::scale(d, wish, largest).filter(|_| finer < 4).map(|v| {
+                exact = v;
+                d
+            });
+        }
+        let mut tree = proof::Tree::new(s, model, unit, exact, divisor);
+        let verdict = tree.run(std::mem::take(&mut u), &part);
+        stats["proof_nodes"] = json!(tree.nodes);
+        stats["proof_lemmas"] = json!(tree.lemmas());
+        stats["proof_seconds"] = json!(clock.elapsed() - begun);
+        stats["proof_meets_cost"] = json!(divisor.is_some());
+        stats["proof_scale"] = json!(exact.to_string());
+        stats["proved"] = json!(matches!(verdict, proof::Verdict::Closed));
+        match verdict {
+            proof::Verdict::Closed => {
+                let bound = tree.proved();
+                let evidence = tree.certificate(model.rows.len(), exact, &ratio);
+                return Some((evidence, model.offset + bound - 1e-14 * bound.abs()));
+            }
+            proof::Verdict::Better => {
+                // Another plan has denominators of its own.
+                u = tree.root();
+                divisor = Some(1);
+            }
+            proof::Verdict::Finer(d) => {
+                u = tree.root();
+                divisor = Some(d);
+                finer += 1;
+            }
+            proof::Verdict::Stopped if divisor.is_some() => {
+                u = tree.root();
+                divisor = None;
+            }
+            proof::Verdict::Stopped => return None,
+        }
+    }
+    None
+}
+
+fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize, Vec<f64>) {
     let sites = s.sites;
     let (n, all) = (sites.n(), sites.open.len());
     let total = s.clock;
@@ -799,7 +894,7 @@ fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize) {
         if phase.over() || !s.value.is_finite() {
             break;
         }
-        let (value, reduced, slack) = s.relax(&u);
+        let (value, reduced, slack) = s.relax(&u, None);
         if value > top {
             stale = if value > top + 1e-5 * top.abs() { 0 } else { stale + 1 };
             top = value;
@@ -871,5 +966,99 @@ fn improve(s: &mut Search, relaxed: Option<&Flow>) -> (f64, usize) {
             break;
         }
     }
-    (top, round)
+    (top, round, top_u)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The gap of `WarehouseRounding.lean` against the best set of sites, and that settling is free.
+    #[test]
+    fn opening_the_used_sites_stays_within_the_proved_gap() {
+        let mut rng = Rng::new(5);
+        let clock = Clock::new(60.0);
+        let (mut worst, mut solved) = (0.0f64, 0);
+        for round in 0..600 {
+            let (k, n) = (3 + rng.below(4), 1 + round % 5);
+            let demand: Vec<i64> = (0..n).map(|_| 1 + rng.below(30) as i64).collect();
+            let sites = Sites {
+                open: (0..k).collect(),
+                rows: (0..k).collect(),
+                fixed: (0..k).map(|_| rng.below(40) as f64).collect(),
+                capacity: (0..k).map(|_| 5 + rng.below(40) as i64).collect(),
+                scale: 1.0,
+                demand_rows: (0..n).collect(),
+                arcs: vec![Vec::new(); n],
+                // Few different costs, so that cheapest flows are not unique.
+                unit: (0..n * k).map(|_| rng.below(3) as f64).collect(),
+                demand,
+                boxed: true,
+                least: 0,
+            };
+            let (all, zero) = ((0..k).collect::<Vec<_>>(), vec![0.0; k]);
+            let rent: Vec<f64> = (0..k).map(|i| sites.fixed[i] / sites.capacity[i] as f64).collect();
+            let Some(mut f) = sites.ship(&all, &rent, &clock) else { continue };
+            let price = |f: &Flow| f.amounts.iter().enumerate().flat_map(|(j, l)| l.iter().map(move |&(a, q)| (j, a, q))).map(|(j, a, q)| (sites.unit[j * k + a] + rent[a]) * q as f64).sum::<f64>();
+            let before = price(&f);
+            sites.settle(&mut f);
+            assert!((price(&f) - before).abs() < 1e-6);
+            for (l, d) in f.amounts.iter().zip(&sites.demand) {
+                assert_eq!(l.iter().map(|e| e.1).sum::<i64>(), *d);
+                assert!(l.iter().all(|e| e.1 > 0));
+            }
+            assert!((0..k).filter(|&i| f.load[i] > 0 && f.load[i] < sites.capacity[i]).count() <= n);
+            assert!((0..k).all(|i| f.load[i] <= sites.capacity[i]));
+            let cost = |open: Vec<usize>| sites.ship(&open, &zero, &clock).map(|g| g.cost + open.iter().map(|&i| sites.fixed[i]).sum::<f64>());
+            let best = (1u32..1 << k).filter_map(|s| cost((0..k).filter(|i| s >> i & 1 == 1).collect())).fold(f64::INFINITY, f64::min);
+            let found = cost((0..k).filter(|&i| f.load[i] > 0).collect()).unwrap();
+            let most = n as f64 * sites.fixed.iter().copied().fold(0.0, f64::max);
+            assert!(before <= best + 1e-6 && found >= best - 1e-6 && found <= best + most + 1e-6, "{found} {best} {most}");
+            worst = worst.max(found / best);
+            solved += 1;
+        }
+        assert!(worst > 1.1 && solved > 300, "{worst} {solved}");
+    }
+
+    /// The transportation solver seldom leaves anything to settle, so scattered flows show that it works.
+    #[test]
+    fn scattered_flows_are_settled() {
+        let mut rng = Rng::new(9);
+        for _ in 0..500 {
+            let (k, n) = (2 + rng.below(6), 1 + rng.below(6));
+            let mut f = Flow { open: (0..k).collect(), amounts: vec![Vec::new(); n], load: vec![0; k], cost: 0.0, price: vec![0.0; k] };
+            for list in &mut f.amounts {
+                for a in 0..k {
+                    let amount = rng.below(18) as i64 - 8;
+                    if amount > 0 {
+                        list.push((a, amount));
+                        f.load[a] += amount;
+                    }
+                }
+            }
+            let demand: Vec<i64> = f.amounts.iter().map(|l| l.iter().map(|e| e.1).sum()).collect();
+            let sites = Sites {
+                open: (0..k).collect(),
+                rows: (0..k).collect(),
+                fixed: vec![1.0; k],
+                capacity: f.load.iter().map(|l| l + rng.below(8) as i64).collect(),
+                scale: 1.0,
+                demand_rows: (0..n).collect(),
+                demand: demand.clone(),
+                arcs: vec![Vec::new(); n],
+                unit: vec![0.0; n * k],
+                boxed: true,
+                least: 0,
+            };
+            sites.settle(&mut f);
+            let mut load = vec![0; k];
+            for (list, d) in f.amounts.iter().zip(&demand) {
+                assert_eq!(list.iter().map(|e| e.1).sum::<i64>(), *d);
+                assert!(list.iter().all(|e| e.1 > 0));
+                assert!(list.iter().filter(|e| f.load[e.0] < sites.capacity[e.0]).count() <= 1);
+                list.iter().for_each(|e| load[e.0] += e.1);
+            }
+            assert!(load == f.load && (0..k).all(|i| load[i] <= sites.capacity[i]));
+        }
+    }
 }

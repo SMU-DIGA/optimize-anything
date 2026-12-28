@@ -1,0 +1,68 @@
+{
+ "source_commit": "835dab888ddc4b5254fcc586838c98bf1838d506",
+ "binary": "df26bd1708f1478d47e2a4c148e4411c6198098afcf86efde06bdbff1c7208ec",
+ "files": {
+  "tools/tracks/unseen.py": "70c1587713742f3183b3c6a52bdb7731750a2d9d1c5de04cb32afe7cc66e3606",
+  "tools/tracks/routing_duel.py": "57c61aad3478ab5e2f8decde70e1ceb2ddcb855d56f8efdac256f8c74232d523",
+  "tools/tracks/run.py": "5711e3a7e61529bc1d15976991bd2b234ab08ae0f9b81c688c76373546fd84a6",
+  "tools/tracks/cvrp_random.py": "f5827fe4cf0733dadd86846a00aac0b436fe53c18d11cdf599bed122366581ef",
+  "tools/tracks/routing_random.py": "cbc3fc2bc27b75844e933af52fb723d9628da751b778864e40396ea38b5203e4",
+  "tools/tracks/check/cvrp.py": "65e1c979c0b1f8a27a7fcb20c38acdd6d69dcf3f947b51183145542b6f4d6b57",
+  "tools/tracks/check/vrp.py": "ddbac226d8b4693de161b12bceb6e05325171d6ff12c1f219bd874bfa0c49997",
+  "tools/tracks/check/pdptw.py": "8e295738bdb5bd0144b727ee28b18e8c481fe59f85fc5842342c228887b8cbbd",
+  "tools/tracks/baselines/__init__.py": "b653a721be9a85c98c9628b9fcba1280157ba6f5de164449c71e1fe3e0a022ed",
+  "tools/tracks/baselines/cvrp.py": "4d5d601b6111378c8118ff115d0a56831d4a5249c18e8e6710220bb51b0ccb91",
+  "tools/tracks/baselines/vrp.py": "cdf9f4b4acfbeead73979092b0d6ecd82c50191dc55f2ff546397e32f4f95769",
+  "tools/tracks/baselines/pdptw.py": "8dba80f23ce7494463d3efdc461654d7f5c8ca221891869361bcd1def332b002"
+ },
+ "others": {
+  "pyvrp": "0.11.3",
+  "ortools": "9.15.6755",
+  "hgs-cvrp": "f77bc3d722302f434a3f78696db823fb84aff6cf6897c343e8d735449da96bb2"
+ },
+ "beacon": {
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "round": 35093922,
+  "time": "2026-12-24T04:05:30+00:00"
+ },
+ "count": 40,
+ "limits": [
+  60,
+  300
+ ],
+ "seed": 1,
+ "plan": {
+  "CVRP": {
+   "scenario": "cvrp",
+   "sizes": [
+    100,
+    1000
+   ],
+   "others": [
+    "base:hgs",
+    "base:pyvrp"
+   ]
+  },
+  "VRPTW": {
+   "scenario": "vrp",
+   "sizes": [
+    200,
+    1000
+   ],
+   "others": [
+    "base:pyvrp"
+   ]
+  },
+  "PDPTW": {
+   "scenario": "pdptw",
+   "sizes": [
+    200,
+    1000
+   ],
+   "others": [
+    "base:ortools"
+   ]
+  }
+ },
+ "rule": "For each kind, limit and other solver: ours is ahead if it has the cheaper plan on more instances than the other, with a two-sided exact sign test below 0.01, ties and runs without a plan left out, and the mean relative difference in cost has the same sign. It is behind if the same holds the other way round. Otherwise the result is open."
+}

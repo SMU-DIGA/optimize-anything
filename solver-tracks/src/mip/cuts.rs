@@ -14,11 +14,17 @@
 //! the mixed binary cover and the choice of scales (`HighsCutGeneration.cpp`), and the
 //! walk along rows (`HighsPathSeparator.cpp`).
 //!
-//! Simplifications: no clique, zero-half or implied bound separators. All
-//! cuts are globally valid and only the root separates.
+//! Clique cuts come from `cliques`, sums of rows with halves from `parity`, and what single values imply from
+//! `implied`. Cuts that were found but not taken wait in a pool.
+//!
+//! Simplifications: all cuts are globally valid and only the root separates.
+use super::cliques::Table;
+use super::implied::{Fact, Implied};
+use super::parity::{self, Line};
 use super::problem::{Problem, INF};
 use super::simplex::{Simplex, Status};
 use crate::util::{Clock, Rng};
+use std::rc::Rc;
 
 /// `row * x <= rhs` for every feasible point.
 #[derive(Clone, Debug)]
@@ -27,6 +33,35 @@ pub struct Cut {
     pub rhs: f64,
     /// Distance that the last separated point was cut off by.
     pub depth: f64,
+    /// Factor between the sum that gave it and the row.
+    shrink: f64,
+    /// How it follows, if the separator was asked to remember.
+    pub why: Option<Rc<Why>>,
+    /// Rows of the program that it was made of, for cuts without such a split.
+    from: Vec<usize>,
+    /// The row of the exact model that a judge gave it.
+    pub exact: Option<usize>,
+}
+
+/// A row of the problem or a cut.
+#[derive(Clone, Debug)]
+pub enum Source {
+    Row(usize),
+    Cut(Rc<Why>),
+    /// A row of the exact model.
+    Exact(usize),
+}
+
+/// A split proof: with whole numbers `whole`, every point has `whole x <= limit` or `whole x >= limit + 1`, and
+/// the cut follows on both sides from the listed rows with these multipliers and from the bounds of the
+/// columns. A multiplier counts as in `cut = sum of multiplier * row + rest`, the last one of a side is that of `whole`.
+#[derive(Debug)]
+pub struct Why {
+    pub row: Vec<(usize, f64)>,
+    pub right: f64,
+    pub whole: Vec<(usize, i64)>,
+    pub limit: i64,
+    pub sides: [(Vec<(Source, f64)>, f64); 2],
 }
 
 /// `x <= slope * y + base` or the same with `>=`, for an integer column `y`.
@@ -35,6 +70,9 @@ struct Link {
     y: usize,
     slope: f64,
     base: f64,
+    /// The row behind it and the coefficient of the column there.
+    row: usize,
+    by: f64,
 }
 
 /// Place that a column is measured from.
@@ -171,6 +209,12 @@ pub struct Separator<'p> {
     used: Vec<bool>,
     list: Vec<usize>,
     rng: Rng,
+    /// Cuts keep their split proof. Those without one name their rows.
+    proved: bool,
+    /// Covers from the same sums as rounding cuts, if those have to be told apart.
+    covers: Vec<Cut>,
+    cliques: Table,
+    implied: Option<Implied<'p>>,
 }
 
 /// The rows of the program: those of the problem, then the cuts.
@@ -194,6 +238,13 @@ impl Rows<'_> {
             (-INF, self.cuts[i - self.p.m].rhs)
         }
     }
+    fn source(&self, i: usize) -> Option<Source> {
+        if i < self.p.m {
+            return Some(Source::Row(i));
+        }
+        let cut = &self.cuts[i - self.p.m];
+        cut.exact.map(Source::Exact).or_else(|| cut.why.clone().map(Source::Cut))
+    }
     fn activity(&self, i: usize, x: &[f64]) -> f64 {
         let mut sum = 0.0;
         self.each(i, |j, a| sum += a * x[j]);
@@ -207,7 +258,7 @@ impl Rows<'_> {
 const AWAY: [f64; 2] = [0.005, 5e-4];
 
 /// Largest cosine between two cuts of one round.
-const PARALLEL: f64 = 0.5;
+const PARALLEL: f64 = 0.1;
 
 /// Mixed-integer rounding function.
 #[inline]
@@ -217,7 +268,7 @@ fn round_down(a: f64, f: f64) -> f64 {
 }
 
 impl<'p> Separator<'p> {
-    pub fn new(p: &'p Problem) -> Self {
+    pub fn new(p: &'p Problem, proved: bool, lo: &[f64], hi: &[f64]) -> Self {
         let (mut lower, mut upper) = (vec![Vec::new(); p.n], vec![Vec::new(); p.n]);
         for i in 0..p.m {
             if p.rows.len(i) != 2 {
@@ -231,7 +282,7 @@ impl<'p> Separator<'p> {
                 }
                 for (side, over) in [(p.row_hi[i], a > 0.0), (p.row_lo[i], a < 0.0)] {
                     if side.is_finite() {
-                        let link = Link { y, slope: -b / a, base: side / a };
+                        let link = Link { y, slope: -b / a, base: side / a, row: i, by: a };
                         if over { upper[x].push(link) } else { lower[x].push(link) }
                     }
                 }
@@ -239,7 +290,7 @@ impl<'p> Separator<'p> {
         }
         // At one a binary column allows no more than the own bound of the other column.
         let binary = |y: usize| p.lo[y] == 0.0 && p.hi[y] == 1.0;
-        for x in 0..p.n {
+        for x in 0..if proved { 0 } else { p.n } {
             for l in upper[x].iter_mut().filter(|l| binary(l.y) && l.base <= p.hi[x] && l.slope + l.base > p.hi[x] + 1e-9) {
                 l.slope = p.hi[x] - l.base;
             }
@@ -248,7 +299,7 @@ impl<'p> Separator<'p> {
             }
         }
         let whole = (0..p.m).map(|i| p.rows.at(i).all(|(j, a)| p.whole[j] && a == a.trunc() && a.abs() < 1e9)).collect();
-        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64) }
+        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64), proved, covers: Vec::new(), cliques: Table::new(p, lo, hi), implied: Implied::new(p, lo, hi) }
     }
 
     fn add(&mut self, j: usize, a: f64) {
@@ -394,7 +445,7 @@ impl<'p> Separator<'p> {
         };
         let mut tried: Vec<f64> = Vec::new();
         let mut best = (1e-4f64, 0.0);
-        if let Some(c) = &cover {
+        if let Some(c) = cover.as_ref().filter(|_| !self.proved) {
             best.0 = best.0.max(c.depth);
         }
         let inner = |t: &Term| t.whole && t.value > 1e-6 && t.value < t.range - 1e-6;
@@ -413,9 +464,21 @@ impl<'p> Separator<'p> {
                 best = (v, delta);
             }
         }
-        if best.1 == 0.0 {
+        if best.1 == 0.0 && !self.proved {
             let c = cover?;
             return self.expand(rows, &terms, &c.coefficients, c.rhs, x, lo, hi);
+        }
+        if let Some(mut cut) = cover.filter(|_| self.proved).and_then(|c| self.expand(rows, &terms, &c.coefficients, c.rhs, x, lo, hi)) {
+            cut.from = weights.iter().map(|w| w.0).collect();
+            for t in &terms {
+                if let Anchor::LinkLower(l) | Anchor::LinkUpper(l) = t.anchor {
+                    cut.from.push(l.row);
+                }
+            }
+            self.covers.push(cut);
+        }
+        if best.1 == 0.0 {
+            return None;
         }
         let start = best.1;
         for factor in [0.5, 0.25, 0.125, 2.0, 4.0, 8.0] {
@@ -447,7 +510,72 @@ impl<'p> Separator<'p> {
         let f = b - b.floor();
         let coefficients: Vec<f64> =
             terms.iter().map(|t| if t.whole { round_down(t.a / best.1, f) } else { (t.a / best.1).min(0.0) / (1.0 - f) }).collect();
-        self.expand(rows, &terms, &coefficients, b.floor(), x, lo, hi)
+        let mut cut = self.expand(rows, &terms, &coefficients, b.floor(), x, lo, hi)?;
+        if self.proved {
+            cut.why = Some(Rc::new(self.explain(rows, weights, &terms, &coefficients, best.1, b, &cut, lo, hi)?));
+        }
+        Some(cut)
+    }
+
+    /// The two sides of a rounding cut. With shifted columns `t`, whole coefficients `g`, the cut `c t <= F` and
+    /// the sum `a t = b` with the fraction `f`: `c t - F = (c - g) t + (g t - F)` on the lower side, and
+    /// `c t - F = (c - a/(1-f) + f/(1-f) g) t - f/(1-f) (g t - F - 1)` on the upper one, with no positive factor at `t`.
+    #[allow(clippy::too_many_arguments)]
+    fn explain(&mut self, rows: &Rows, weights: &[(usize, f64)], terms: &[Term], coefficients: &[f64], delta: f64, b: f64, cut: &Cut, lo: &[f64], hi: &[f64]) -> Option<Why> {
+        let (p, f) = (self.p, b - b.floor());
+        let source = |i: usize| rows.source(i);
+        let scale = 1.0 / (1.0 - f);
+        let mut sides: [(Vec<(Source, f64)>, f64); 2] = [(Vec::new(), cut.shrink), (Vec::new(), -f * scale * cut.shrink)];
+        for &(i, w) in weights {
+            let (a, b) = rows.sides(i);
+            if a == b {
+                sides[1].0.push((source(i)?, w / delta * scale * cut.shrink));
+            }
+        }
+        self.clear();
+        let mut limit = b.floor();
+        for (t, &c) in terms.iter().zip(coefficients) {
+            let a = t.a / delta;
+            let g = if t.whole {
+                let low = (a + 1e-9).floor();
+                if a - low > f { low + 1.0 } else { low }
+            } else {
+                0.0
+            };
+            let rest = [(c - g).min(0.0), (c - a * scale + f * scale * g).min(0.0)];
+            let link = match t.anchor {
+                _ if t.j >= p.n => Some((t.j - p.n, if matches!(t.anchor, Anchor::Upper) { -1.0 } else { 1.0 })),
+                Anchor::LinkLower(l) => Some((l.row, 1.0 / l.by)),
+                Anchor::LinkUpper(l) => Some((l.row, -1.0 / l.by)),
+                _ => None,
+            };
+            if let Some((i, by)) = link {
+                for (side, r) in sides.iter_mut().zip(rest) {
+                    if r != 0.0 {
+                        side.0.push((source(i)?, r * by * cut.shrink));
+                    }
+                }
+            }
+            if g == 0.0 {
+                continue;
+            }
+            if t.j >= p.n {
+                let (i, top) = (t.j - p.n, matches!(t.anchor, Anchor::Upper));
+                let sign = if top { -g } else { g };
+                rows.each(i, |j, v| self.add(j, sign * v));
+                limit -= if top { g * p.row_hi[i] } else { -g * p.row_lo[i] };
+            } else if matches!(t.anchor, Anchor::Lower) {
+                self.add(t.j, g);
+                limit += g * lo[t.j];
+            } else {
+                self.add(t.j, -g);
+                limit -= g * hi[t.j];
+            }
+        }
+        let mut whole: Vec<(usize, i64)> = self.list.iter().map(|&j| (j, self.sum[j].round() as i64)).filter(|e| e.1 != 0).collect();
+        whole.sort_unstable();
+        let fits = limit.abs() < 1e15 && self.list.iter().all(|&j| self.sum[j].abs() < 1e12 && self.sum[j] == self.sum[j].round());
+        fits.then(|| Why { row: cut.row.clone(), right: cut.rhs, whole, limit: limit.round() as i64, sides })
     }
 
     /// A cut on shifted variables becomes one on the columns.
@@ -519,7 +647,7 @@ impl<'p> Separator<'p> {
         rhs += 1e-9 * rhs.abs().max(1.0);
         let norm = row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
         let depth = (row.iter().map(|e| e.1 * x[e.0]).sum::<f64>() - rhs) / norm;
-        (depth > 1e-4 && rhs.abs() < 1e8).then_some(Cut { row, rhs, depth })
+        (depth > 1e-4 && rhs.abs() < 1e8).then_some(Cut { row, rhs, depth, shrink: 1.0 / scale, why: None, from: Vec::new(), exact: None })
     }
 
     /// Lifted cover from one side of a row, with every column that is not binary at its best bound.
@@ -601,7 +729,9 @@ impl<'p> Separator<'p> {
                 }
             }
         }
-        self.finish(rhs, x, lo, hi)
+        let mut cut = self.finish(rhs, x, lo, hi)?;
+        cut.from = vec![i];
+        Some(cut)
     }
 
     /// Cuts that separate the present basic solution of `lp`.
@@ -613,6 +743,32 @@ impl<'p> Separator<'p> {
         let activity: Vec<f64> = (0..total).map(|i| rows.activity(i, x)).collect();
         let mut found = Vec::new();
         let away = |j: usize| (x[j] - x[j].round()).abs();
+        self.imply(x, lo, hi, &mut found, &clock.slice(0.3));
+        for c in self.cliques.separate(x, self.proved, &clock.slice(0.3)) {
+            self.clear();
+            c.row.iter().for_each(|&(j, a)| self.add(j, a));
+            if let Some(mut cut) = self.finish(c.rhs, x, lo, hi) {
+                cut.from = c.from;
+                for [a, b] in c.pairs {
+                    let Some(t) = &mut self.implied else { break };
+                    let rows = t.rows_behind(a.0, a.1, Some(b.0));
+                    cut.from.extend(if rows.is_empty() { t.rows_behind(b.0, b.1, Some(a.0)) } else { rows });
+                }
+                cut.from.sort_unstable();
+                cut.from.dedup();
+                if self.proved { &mut self.covers } else { &mut found }.push(cut);
+            }
+        }
+        for mut weights in self.odd_sums(&activity, x, lo, hi, &clock.slice(0.3)) {
+            if clock.over() {
+                break;
+            }
+            weights.iter_mut().for_each(|w| w.1 *= 0.5);
+            for _ in 0..2 {
+                found.extend(self.rounding(&rows, &weights, x, &activity, lo, hi));
+                weights.iter_mut().for_each(|w| w.1 = -w.1);
+            }
+        }
         // Tableau rows of the most fractional columns.
         let mut basic: Vec<(f64, usize)> = (0..lp.rows())
             .filter(|&r| lp.basic(r) < p.n && p.whole[lp.basic(r)] && away(lp.basic(r)) > 1e-3)
@@ -643,7 +799,8 @@ impl<'p> Separator<'p> {
                     if depth > 1e-4 {
                         let mut row = vec![(j, sign / norm), (l.y, -sign * l.slope / norm)];
                         row.sort_unstable_by_key(|e| e.0);
-                        found.push(Cut { row, rhs: sign * l.base / norm, depth });
+                        let cut = Cut { row, rhs: sign * l.base / norm, depth, shrink: 1.0, why: None, from: vec![l.row], exact: None };
+                        if self.proved { &mut self.covers } else { &mut found }.push(cut);
                     }
                 }
             }
@@ -661,7 +818,8 @@ impl<'p> Separator<'p> {
                 break;
             }
             for top in [true, false] {
-                found.extend(self.cover(i, top, x, lo, hi));
+                let cut = self.cover(i, top, x, lo, hi);
+                if self.proved { self.covers.extend(cut) } else { found.extend(cut) }
             }
             if p.rows.len(i) == 2 && p.rows.at(i).any(|(j, _)| !p.whole[j]) {
                 // A variable bound, which every other row already uses.
@@ -672,6 +830,76 @@ impl<'p> Separator<'p> {
             self.chain(&rows, i, 1.0, x, &activity, lo, hi, &mut found);
         }
         found
+    }
+
+    /// Tries the values of new fractional columns and cuts `x` off with what they imply.
+    fn imply(&mut self, x: &[f64], lo: &[f64], hi: &[f64], found: &mut Vec<Cut>, clock: &Clock) {
+        let Some(mut t) = self.implied.take() else { return };
+        let new = t.look(x, clock);
+        let binary = |j: usize| self.p.whole[j] && lo[j] == 0.0 && hi[j] == 1.0;
+        for part in t.facts[new..].chunk_by(|a, b| (a.x, a.one) == (b.x, b.one)) {
+            let out = part.iter().filter(|f| binary(f.y as usize)).map(|f| (f.y as usize, f.upper));
+            self.cliques.exclude(part[0].x as usize, part[0].one, out);
+        }
+        let mut rows: Vec<(Vec<(usize, f64)>, f64, Option<Fact>, (usize, bool))> = Vec::new();
+        for &(j, one) in &t.fixed {
+            let sign = if one { 1.0 } else { -1.0 };
+            rows.push((vec![(j as usize, sign)], if one { 0.0 } else { -1.0 }, None, (j as usize, one)));
+        }
+        for &f in &t.facts {
+            if x[f.x as usize] > 1e-6 && x[f.x as usize] < 1.0 - 1e-6 {
+                rows.extend(t.step(f, lo, hi).map(|s| (s.row, s.rhs, Some(f), (f.x as usize, f.one))));
+            }
+        }
+        for (row, rhs, fact, (j, one)) in rows {
+            if row.iter().map(|&(j, a)| a * x[j]).sum::<f64>() <= rhs + 1e-6 {
+                continue;
+            }
+            self.clear();
+            row.iter().for_each(|&(j, a)| self.add(j, a));
+            if let Some(mut cut) = self.finish(rhs, x, lo, hi) {
+                if self.proved {
+                    cut.from = t.rows_behind(j, one, fact.map(|f| f.y as usize));
+                    self.covers.push(cut);
+                } else {
+                    found.push(cut);
+                }
+            }
+        }
+        self.implied = Some(t);
+    }
+
+    /// Sums of nearly tight rows with whole coefficients that a factor of one half makes interesting.
+    fn odd_sums(&self, activity: &[f64], x: &[f64], lo: &[f64], hi: &[f64], clock: &Clock) -> Vec<Vec<(usize, f64)>> {
+        let p = self.p;
+        let up = |j: usize| hi[j] - x[j] < x[j] - lo[j];
+        let value: Vec<f64> = (0..p.n).map(|j| (x[j] - lo[j]).min(hi[j] - x[j]).max(0.0)).collect();
+        let mut lines = Vec::new();
+        for (i, &at) in activity.iter().enumerate().take(p.m) {
+            let top = p.row_hi[i] < INF && (p.row_lo[i] == -INF || p.row_hi[i] - at <= at - p.row_lo[i]);
+            let side = if top { p.row_hi[i] } else { p.row_lo[i] };
+            let slack = (side - at).abs();
+            if slack > 0.9 || p.rows.len(i) > 1000 + p.n / 10 {
+                continue;
+            }
+            // Columns between their bounds have to be whole, with whole coefficients after scaling.
+            let inside = || p.rows.at(i).filter(|&(j, _)| value[j] > 1e-6);
+            if inside().any(|(j, _)| !p.whole[j]) {
+                continue;
+            }
+            let least = inside().map(|e| e.1.abs()).fold(INF, f64::min);
+            let near = |v: f64| (v - v.round()).abs() < 1e-9 * v.abs().max(1.0) && v.abs() < 1e9;
+            let shifted = side - p.rows.at(i).map(|(j, a)| a * if up(j) { hi[j] } else { lo[j] }).sum::<f64>();
+            let fits = |s: f64| near(s * shifted) && inside().all(|(_, a)| near(s * a));
+            let Some(scale) = [1.0, 1.0 / least].into_iter().find(|&s| s.is_finite() && fits(s)) else { continue };
+            if slack * scale > 0.9 {
+                continue;
+            }
+            let odd: Vec<u32> = inside().filter(|(_, a)| (scale * a).round() as i64 % 2 != 0).map(|e| e.0 as u32).collect();
+            lines.push(Line { row: i, scale, odd, side: (scale * shifted).round() as i64 % 2 != 0, slack: slack * scale });
+        }
+        lines.iter_mut().for_each(|l| l.odd.sort_unstable());
+        parity::halves(&lines, &value, clock)
     }
 
     /// Starts at row `i` and adds rows that cancel a continuous column away from its bounds.
@@ -744,15 +972,21 @@ impl<'p> Separator<'p> {
 }
 
 /// Deepest cuts first, without those that are nearly parallel to one already taken.
-pub fn select(mut found: Vec<Cut>, most: usize) -> Vec<Cut> {
+pub fn select(found: Vec<Cut>, most: usize) -> Vec<Cut> {
+    split(found, most).0
+}
+
+/// The same with the cuts that were not taken.
+fn split(mut found: Vec<Cut>, most: usize) -> (Vec<Cut>, Vec<Cut>) {
     // Short cuts keep the program fast.
     let score = |c: &Cut| c.depth * (1.0 + 1.0 / (1.0 + c.row.len() as f64 / 20.0));
     found.sort_by(|a, b| score(b).total_cmp(&score(a)));
-    let mut taken: Vec<Cut> = Vec::new();
+    let (mut taken, mut others): (Vec<Cut>, Vec<Cut>) = (Vec::new(), Vec::new());
     let mut norms: Vec<f64> = Vec::new();
     for cut in found {
         if taken.len() >= most {
-            break;
+            others.push(cut);
+            continue;
         }
         let norm = cut.row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
         let near = taken.iter().zip(&norms).any(|(t, n)| {
@@ -769,17 +1003,29 @@ pub fn select(mut found: Vec<Cut>, most: usize) -> Vec<Cut> {
             }
             dot > PARALLEL * n * norm
         });
-        if !near {
+        if near {
+            others.push(cut);
+        } else {
             taken.push(cut);
             norms.push(norm);
         }
     }
-    taken
+    (taken, others)
 }
+
+/// Proves a cut without a split from the rows behind it. Returns its row in the exact model and the same for the program.
+pub type Judge<'a> = dyn FnMut(&Cut, &[Source]) -> Option<(usize, Vec<(usize, f64)>, f64)> + 'a;
+
+/// Most cuts that wait for another chance.
+const POOL: usize = 20_000;
+/// Least share of all the progress so far that a round has to add once the fair share of the time is over.
+const WORTH: f64 = 0.05;
+/// Most cuts per round that a judge has to look at.
+const ASKED: usize = 60;
 
 /// Rounds of cuts until the bound stops moving. The cuts that stayed are in `cuts`. `limit` is the
 /// value that a better point must stay below. Returns the last bound, `None` when no better point
-/// exists. A solve that was cut off is taken back, so `lp` may have to be solved again.
+/// exists. After `fair` only rounds that still gain keep it going, until `clock`. A solve that was cut off is taken back, so `lp` may have to be solved again.
 #[allow(clippy::too_many_arguments)]
 pub fn strengthen(
     p: &Problem,
@@ -789,25 +1035,50 @@ pub fn strengthen(
     hi: &[f64],
     limit: f64,
     rounds: usize,
+    mut judge: Option<&mut Judge>,
+    fair: &Clock,
     clock: &Clock,
 ) -> Option<f64> {
-    let mut separator = Separator::new(p);
-    // Implied integers may have fractional bounds, which a rounding argument cannot start from.
+        // Implied integers may have fractional bounds, which a rounding argument cannot start from.
     let snap = |v: &[f64], round: fn(f64) -> f64| -> Vec<f64> { v.iter().zip(&p.whole).map(|(&v, &w)| if w { round(v) } else { v }).collect() };
     let (lo, hi) = (&snap(lo, |v| (v - 1e-6).ceil())[..], &snap(hi, |v| (v + 1e-6).floor())[..]);
+    let mut separator = Separator::new(p, judge.is_some(), lo, hi);
     let mut idle: Vec<u32> = vec![0; cuts.len()];
     let mut last = lp.objective();
     let first = last;
+    let mut pool: Vec<(Cut, u32)> = Vec::new();
     let mut stalled = 0;
+    let mut gained = INF;
     for round in 0..rounds {
         let x = lp.values();
-        if clock.over() || last >= limit || !(0..p.n).any(|j| p.whole[j] && (x[j] - x[j].round()).abs() > 1e-6) {
+        if clock.over() || fair.over() && gained < WORTH * (last - first) || last >= limit || !(0..p.n).any(|j| p.whole[j] && (x[j] - x[j].round()).abs() > 1e-6) {
             break;
         }
-        let found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
-        let many = found.len();
-        let new = select(found, 100 + p.m / 4);
-        if std::env::var_os("OA_TRACE").is_some() { eprintln!("TRACE {round} {:.2}s value {last:.6} found {many} took {} have {} it {}", clock.elapsed(), new.len(), cuts.len(), lp.iterations); }
+        let mut found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
+        // Cuts that were not taken before may cut off the new point as well.
+        for (mut c, age) in std::mem::take(&mut pool) {
+            c.depth = (c.row.iter().map(|&(j, a)| a * x[j]).sum::<f64>() - c.rhs) / c.row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
+            if c.depth > 1e-4 {
+                found.push(c);
+            } else if age < 10 {
+                pool.push((c, age + 1));
+            }
+        }
+        let (mut new, others) = split(found, 100 + p.m / 4);
+        pool.extend(others.into_iter().map(|c| (c, 0)));
+        pool.truncate(POOL);
+        if let Some(judge) = &mut judge {
+            let rows = Rows { p, cuts };
+            let mut more = select(std::mem::take(&mut separator.covers), ASKED);
+            more.retain_mut(|c| {
+                let from: Option<Vec<Source>> = c.from.iter().map(|&i| rows.source(i)).collect();
+                let given = from.filter(|_| !clock.over()).and_then(|f| judge(c, &f));
+                let Some((exact, row, rhs)) = given else { return false };
+                (c.row, c.rhs, c.exact) = (row, rhs, Some(exact));
+                true
+            });
+            new.extend(more);
+        }
         if new.is_empty() {
             break;
         }
@@ -841,6 +1112,7 @@ pub fn strengthen(
         }
         let value = lp.objective();
         let gain = value - last;
+        gained = gain;
         // Progress is measured against what the cuts gained so far.
         stalled = if gain > 0.02 * (value - first) + 1e-9 * value.abs().max(1.0) { 0 } else { stalled + 1 };
         last = value;
@@ -862,4 +1134,140 @@ fn retain(cuts: &mut Vec<Cut>, idle: &mut Vec<u32>, kept: &[bool]) {
     cuts.retain(|_| (kept[k], k += 1).0);
     k = 0;
     idle.retain(|_| (kept[k], k += 1).0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mps::Model;
+
+    /// Cuts for programs with continuous columns: with the cut as its cost, no choice of the whole columns gets beyond it.
+    #[test]
+    fn cuts_keep_mixed_points() {
+        let mut rng = Rng::new(8);
+        let (mut implied, mut seen) = (0, 0);
+        for case in 0..1500 {
+            let (model, _) = super::super::tree::tests::random(&mut rng);
+            let clock = Clock::new(20.0);
+            let Ok(p) = Problem::new(&model, &clock) else { continue };
+            let mut lp = Simplex::new(p.rows.clone(), &p.cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
+            if lp.solve(&clock, usize::MAX) != Status::Optimal {
+                continue;
+            }
+            let x = lp.values();
+            let mut separator = Separator::new(&p, false, &p.lo, &p.hi);
+            for cut in separator.separate(&lp, &[], &x, &p.lo, &p.hi, 0, &clock) {
+                seen += 1;
+                let mut cost = vec![0.0; p.n];
+                cut.row.iter().for_each(|&(j, a)| cost[j] = -a);
+                let mut one = Simplex::new(p.rows.clone(), &cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
+                let whole: Vec<usize> = (0..p.n).filter(|&j| p.integer[j]).collect();
+                let mut v: Vec<f64> = whole.iter().map(|&j| p.lo[j]).collect();
+                'all: loop {
+                    whole.iter().zip(&v).for_each(|(&j, &v)| one.set_bounds(j, v, v));
+                    if one.solve(&clock, usize::MAX) == Status::Optimal {
+                        assert!(-one.objective() <= cut.rhs + 1e-6, "{case} {cut:?} {:?} {}", one.values(), -one.objective());
+                    }
+                    for (k, &j) in whole.iter().enumerate() {
+                        v[k] += 1.0;
+                        if v[k] <= p.hi[j] {
+                            continue 'all;
+                        }
+                        v[k] = p.lo[j];
+                    }
+                    break;
+                }
+            }
+            implied += separator.implied.map_or(0, |t| t.facts.len());
+        }
+        assert!(implied > 100 && seen > 1000, "{implied} {seen}");
+    }
+
+    /// Every cut of every kind holds at all points of random programs with 0-1 columns, and each new kind occurs.
+    #[test]
+    fn cuts_keep_all_points() {
+        let mut rng = Rng::new(3);
+        let mut seen = [0; 4];
+        for case in 0..1500 {
+            let n = 6 + rng.below(6);
+            // Pairs and small sets of values that exclude each other, equations with odd sides, or weights.
+            let kind = case % 3;
+            let (mut rows, mut row_lower, mut row_upper) = (Vec::new(), Vec::new(), Vec::new());
+            for _ in 0..n + rng.below(2 * n) {
+                let mut row: Vec<(usize, f64)> = (0..n).filter(|_| rng.unit() < 3.0 / n as f64).map(|j| (j, 1.0)).collect();
+                if row.len() < 2 {
+                    continue;
+                }
+                let mut b = [1.0, (row.len() / 2) as f64, 7.0][kind];
+                for e in &mut row {
+                    if kind == 2 {
+                        e.1 = 1.0 + rng.below(7) as f64;
+                    }
+                    if rng.below(4) == 0 {
+                        b -= e.1;
+                        e.1 = -e.1;
+                    }
+                }
+                rows.push(row);
+                row_upper.push(b);
+                row_lower.push(if kind == 1 && rng.below(4) == 0 { b } else { -INF });
+            }
+            let cost: Vec<f64> = (0..n).map(|_| rng.below(21) as f64 - 12.0).collect();
+            let model = Model { cost, integer: vec![true; n], lower: vec![0.0; n], upper: vec![1.0; n], rows, row_lower, row_upper, ..Model::default() };
+            let clock = Clock::new(20.0);
+            let Ok(p) = Problem::new(&model, &clock) else { continue };
+            let mut lp = Simplex::new(p.rows.clone(), &p.cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
+            if lp.solve(&clock, usize::MAX) != Status::Optimal {
+                continue;
+            }
+            let x = lp.values();
+            let fits = |v: &[f64]| (0..p.m).all(|i| {
+                let sum: f64 = p.rows.at(i).map(|(j, a)| a * v[j]).sum();
+                sum >= p.row_lo[i] - 1e-9 && sum <= p.row_hi[i] + 1e-9
+            }) && (0..n).all(|j| p.lo[j] <= v[j] && v[j] <= p.hi[j]);
+            let points: Vec<Vec<f64>> = (0..1u32 << n).map(|k| (0..n).map(|j| f64::from(k >> j & 1)).collect()).filter(|v: &Vec<f64>| fits(v)).collect();
+            let mut separator = Separator::new(&p, false, &p.lo, &p.hi);
+            seen[0] += separator.cliques.separate(&x, false, &clock).len();
+            let rows = Rows { p: &p, cuts: &[] };
+            let activity: Vec<f64> = (0..p.m).map(|i| rows.activity(i, &x)).collect();
+            seen[1] += separator.odd_sums(&activity, &x, &p.lo, &p.hi, &clock).len();
+            for cut in separator.separate(&lp, &[], &x, &p.lo, &p.hi, 0, &clock) {
+                seen[2] += 1;
+                for v in &points {
+                    assert!(cut.row.iter().map(|&(j, a)| a * v[j]).sum::<f64>() <= cut.rhs + 1e-6, "{case} {cut:?} {v:?}");
+                }
+            }
+            // The rows that a clique, an implication or a fixed column names are enough for it.
+            let mut claims: Vec<(Vec<(usize, f64)>, f64, Vec<usize>)> = Vec::new();
+            let mut t = separator.implied.take().unwrap();
+            for c in separator.cliques.separate(&x, true, &clock) {
+                let mut from = c.from;
+                for [a, b] in c.pairs {
+                    let rows = t.rows_behind(a.0, a.1, Some(b.0));
+                    from.extend(if rows.is_empty() { t.rows_behind(b.0, b.1, Some(a.0)) } else { rows });
+                }
+                claims.push((c.row, c.rhs, from));
+            }
+            for f in t.facts.clone() {
+                if let Some(s) = t.step(f, &p.lo, &p.hi) {
+                    seen[3] += 1;
+                    claims.push((s.row, s.rhs, t.rows_behind(f.x as usize, f.one, Some(f.y as usize))));
+                }
+            }
+            for (j, one) in t.fixed.clone() {
+                claims.push((vec![(j as usize, if one { 1.0 } else { -1.0 })], if one { 0.0 } else { -1.0 }, t.rows_behind(j as usize, one, None)));
+            }
+            for (row, rhs, from) in claims {
+                assert!(!from.is_empty(), "{case} {row:?}");
+                for v in (0..1u32 << n).map(|k| (0..n).map(|j| f64::from(k >> j & 1)).collect::<Vec<f64>>()) {
+                    let inside = from.iter().all(|&i| {
+                        let sum: f64 = p.rows.at(i).map(|(j, a)| a * v[j]).sum();
+                        sum >= p.row_lo[i] - 1e-9 && sum <= p.row_hi[i] + 1e-9
+                    });
+                    assert!(!inside || row.iter().map(|&(j, a)| a * v[j]).sum::<f64>() <= rhs + 1e-9, "{case} {row:?} {rhs} {from:?}");
+                }
+            }
+        }
+        assert!(seen.iter().all(|&k| k > 100), "{seen:?}");
+    }
 }

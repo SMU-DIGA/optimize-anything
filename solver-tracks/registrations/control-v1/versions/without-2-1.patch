@@ -1,0 +1,208 @@
+--- original/mkp.rs
++++ without-2-1/mkp.rs
+@@ -15,6 +15,8 @@
+ //!   point. Items with a small reduced cost are in the core more often, the core
+ //!   concept of Puchinger, Raidl, Pferschy, "The multidimensional knapsack problem:
+ //!   structure and algorithms", INFORMS J. Computing 22 (2010).
++//! - Simulated annealing over swaps inside a hyperplane, with excess weight charged at a
++//!   multiple of the row prices, supplies the points that the small cores start from.
+ //!
+ //! Simplifications: tabu tenures are random instead of reverse elimination, and
+ //! the tree branches on the most fractional item with a relaxation per node
+@@ -400,12 +402,141 @@
+     }
+ }
+ 
++/// Proposals of one annealing run. A count keeps equal seeds on equal paths.
++const MOVES: usize = 10_000_000;
++/// Rows per step of the vector unit.
++const LANES: usize = 8;
++/// Neighbourhoods without a new incumbent before the search starts again from another point.
++const PATIENCE: usize = 100;
++
++impl Search<'_> {
++    /// Simulated annealing over swaps inside the hyperplane of `plane`. Excess weight costs a
++    /// multiple of the row price of the relaxation, so the walk crosses infeasible points; the
++    /// multiple follows the share of feasible points. Returns the best feasible point, repaired.
++    fn anneal(&mut self, plane: &Plane, gap: f64, clock: &Clock) -> Vec<bool> {
++        const BLOCKS: usize = 200;
++        const TABLE: usize = 4096;
++        let (items, m, n) = (self.items, self.items.m, self.items.n());
++        let wide = m.div_ceil(LANES) * LANES;
++        let mut best = self.best.clone();
++        if plane.count == 0 || plane.count >= n {
++            return best;
++        }
++        let mut order: Vec<(f64, usize)> = (0..n).map(|j| (-plane.x[j] - 0.5 * self.rng.unit(), j)).collect();
++        order.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
++        let mut x = vec![false; n];
++        for &(_, j) in &order[..plane.count] {
++            x[j] = true;
++        }
++        let mut top = f64::NEG_INFINITY;
++        // Rows without a price can bind as well.
++        let relative: Vec<f64> = (0..m).map(|i| (-plane.prices[i]).max(0.0)).collect();
++        let floor = 0.1 * relative.iter().sum::<f64>() / m as f64 + 1e-9;
++        let price: Vec<f64> = (0..m).map(|i| relative[i].max(floor) / items.capacity[i].max(1.0)).collect();
++        let logs: Vec<f32> = (0..TABLE).map(|i| -((i as f32 + 0.5) / TABLE as f32).ln()).collect();
++        let profit: Vec<f32> = items.profit.iter().map(|&p| p as f32).collect();
++        // A swap changes the used weight by a part of an item, so the heat follows the mean profit.
++        let mean = items.profit.iter().sum::<f64>() / n as f64;
++        let hot = mean * 0.08 * 2f64.powf(self.rng.unit() - 0.5);
++        let mut factor = 2.0;
++        let mut weight = vec![0f32; n * wide];
++        let mut left = vec![0f32; wide];
++        for block in 0..BLOCKS {
++            if clock.over() {
++                break;
++            }
++            let heat = hot * 0.1f64.powf(block as f64 / (BLOCKS - 1) as f64);
++            // Weights in units of the penalty. The rounded state is rebuilt in every block.
++            for j in 0..n {
++                for i in 0..m {
++                    weight[j * wide + i] = (items.of(j)[i] * price[i] * factor) as f32;
++                }
++            }
++            for i in 0..m {
++                let used: f64 = (0..n).filter(|&j| x[j]).map(|j| items.of(j)[i]).sum();
++                left[i] = ((items.capacity[i] - used) * price[i] * factor) as f32;
++            }
++            let mut value: f64 = (0..n).filter(|&j| x[j]).map(|j| items.profit[j]).sum();
++            let mut over: f32 = left.iter().map(|&l| (-l).max(0.0)).sum();
++            // Items with a small reduced cost are proposed more often, the others still sometimes.
++            let spread = 0.06 * gap + 2.0 * heat;
++            let mut tickets: Vec<u32> = Vec::with_capacity(n * 16);
++            for j in 0..n {
++                let share = 1 + (15.0 * (-plane.reduced[j].abs() / spread).exp()) as usize;
++                tickets.extend((0..share).map(|_| j as u32));
++            }
++            let size = tickets.len() as u64;
++            let mut feasible = 0usize;
++            for step in 0..MOVES / BLOCKS {
++                if step % 4096 == 0 && clock.over() {
++                    break;
++                }
++                feasible += usize::from(over <= 1e-2);
++                let bits = self.rng.next_u64();
++                let mut a = tickets[(((bits & 0xffff_ffff) * size) >> 32) as usize] as usize;
++                let mut b = tickets[(((bits >> 32) * size) >> 32) as usize] as usize;
++                if x[a] == x[b] {
++                    continue;
++                }
++                if x[b] {
++                    (a, b) = (b, a);
++                }
++                let gain = profit[b] - profit[a];
++                let luck = logs[(bits.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 52) as usize];
++                let most = over + gain + heat as f32 * luck;
++                if most < 0.0 {
++                    continue;
++                }
++                let (wa, wb) = (&weight[a * wide..(a + 1) * wide], &weight[b * wide..(b + 1) * wide]);
++                let mut sum = 0f32;
++                for ((l, p), q) in left.chunks_exact(LANES).zip(wa.chunks_exact(LANES)).zip(wb.chunks_exact(LANES)) {
++                    let mut part = [0f32; LANES];
++                    for k in 0..LANES {
++                        let e = q[k] - p[k] - l[k];
++                        part[k] = if e > 0.0 { e } else { 0.0 };
++                    }
++                    sum += (part[0] + part[1]) + (part[2] + part[3]) + ((part[4] + part[5]) + (part[6] + part[7]));
++                    if sum > most {
++                        break;
++                    }
++                }
++                if sum > most {
++                    continue;
++                }
++                for ((l, p), q) in left.iter_mut().zip(wa).zip(wb) {
++                    *l += p - q;
++                }
++                (x[a], x[b]) = (false, true);
++                over = sum;
++                value += items.profit[b] - items.profit[a];
++                // The rounded state only suggests a point, the integral weights decide.
++                if over <= 1e-2
++                    && value > top + 1e-9
++                    && (0..m).all(|i| (0..n).filter(|&j| x[j]).map(|j| items.of(j)[i]).sum::<f64>() <= items.capacity[i])
++                {
++                    top = value;
++                    best.copy_from_slice(&x);
++                }
++            }
++            let share = feasible as f64 / (MOVES / BLOCKS) as f64;
++            // A hot walk is rarely feasible, and a steep penalty would freeze it there.
++            let target = 0.3 * (block as f64 / BLOCKS as f64).powi(2);
++            factor = (factor * if share < target { 1.04 } else { 0.96 }).clamp(1.5, 8.0);
++        }
++        self.repair(&mut best);
++        self.offer(&best);
++        best
++    }
++}
++
+ /// Relaxation of `sum x = count`.
+ struct Plane {
+     count: usize,
+     bound: f64,
+     x: Vec<f64>,
+     reduced: Vec<f64>,
++    /// Prices of the scaled rows.
++    prices: Vec<f64>,
+     closed: bool,
+ }
+ 
+@@ -505,7 +636,7 @@
+                 Status::Cut | Status::Infeasible => break,
+             }
+             let reduced = (0..n).map(|j| lp.reduced(j)).collect();
+-            planes.push(Plane { count: k as usize, bound: -lp.value, x: lp.x(), reduced, closed: false });
++            planes.push(Plane { count: k as usize, bound: -lp.value, x: lp.x(), reduced, prices: lp.prices(), closed: false });
+             k += if up { 1 } else { -1 };
+         }
+     }
+@@ -516,6 +647,7 @@
+     let gap = (planes[0].bound - s.value).max(1.0);
+     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
+     let mut limit = 200;
++    let mut fresh = true;
+     while !total.over() {
+         let begun = s.nodes;
+         let mut open = false;
+@@ -533,18 +665,28 @@
+         // The neighbourhoods get most of the time, unless the tree is about to finish.
+         let end = s.nodes + SHARE * (s.nodes - begun);
+         while s.nodes < end && !total.over() {
++            if h.failures > PATIENCE && s.rng.below(3) == 0 {
++                (h.x, h.value, h.failures) = (s.best.clone(), s.value, 0);
++            }
++            if fresh || h.failures > PATIENCE {
++                // Hyperplanes with a better bound are drawn more often, by Gumbel noise.
++                let mut pick: Option<(f64, &Plane)> = None;
++                for p in planes.iter().filter(|p| !p.closed && p.bound >= s.value + s.items.step() - 1e-6) {
++                    let key = p.bound - 0.15 * gap * (-(1.0 - s.rng.unit()).ln()).max(1e-12).ln();
++                    if pick.is_none_or(|q| key > q.0) {
++                        pick = Some((key, p));
++                    }
++                }
++                let Some((_, plane)) = pick else { break };
++                // The small cores continue from the annealed point.
++                let x = s.anneal(plane, gap, &total);
++                h.value = (0..n).filter(|&j| x[j]).map(|j| s.items.profit[j]).sum();
++                (h.x, h.failures) = (x, 0);
++                fresh = false;
++            }
+             // Small scales keep to the undecided items, large ones reach the others too.
+             let scale = gap * 0.003 * 200f64.powf(s.rng.unit());
+             s.neighbourhood(&mut h, reduced, scale);
+-            if h.failures > 100 {
+-                let mut x = s.best.clone();
+-                if s.rng.below(2) == 0 {
+-                    x = (0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
+-                    s.repair(&mut x);
+-                }
+-                h.value = (0..n).filter(|&j| x[j]).map(|j| s.items.profit[j]).sum();
+-                (h.x, h.failures) = (x, 0);
+-            }
+         }
+     }
+     (false, planes.len())

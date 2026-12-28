@@ -12,6 +12,8 @@
 //! counts from the start. In VRPB linehaul precedes backhaul and a route does not
 //! begin with backhaul. A client with a positive prize is optional.
 //!
+//! With EDGE_WEIGHT_TYPE EXPLICIT and a symmetric FULL_MATRIX, distances and times count as given.
+//!
 //! Solution: a list of `[vehicle number, [node numbers]]` as in the input.
 use crate::{util::Rng, Context, Outcome};
 use serde_json::json;
@@ -173,9 +175,10 @@ impl Input<'_> {
 }
 
 fn split(text: &str) -> Result<Input<'_>, String> {
-    const HEAD: [&str; 9] =
-        ["NAME", "COMMENT", "TYPE", "DIMENSION", "VEHICLES", "CAPACITY", "SERVICE_TIME", "EDGE_WEIGHT_TYPE", "VEHICLES_MAX_DURATION"];
-    const SECTIONS: [&str; 12] = [
+    const HEAD: [&str; 10] =
+        ["EDGE_WEIGHT_FORMAT", "NAME", "COMMENT", "TYPE", "DIMENSION", "VEHICLES", "CAPACITY", "SERVICE_TIME", "EDGE_WEIGHT_TYPE", "VEHICLES_MAX_DURATION"];
+    const SECTIONS: [&str; 13] = [
+        "EDGE_WEIGHT_SECTION",
         "NODE_COORD_SECTION", "DEMAND_SECTION", "BACKHAUL_SECTION", "SERVICE_TIME_SECTION", "TIME_WINDOW_SECTION", "PRIZE_SECTION",
         "CAPACITY_SECTION", "VEHICLES_DEPOT_SECTION", "VEHICLES_FIXED_COST_SECTION", "VEHICLES_UNIT_DISTANCE_COST_SECTION",
         "VEHICLES_ALLOWED_CLIENTS_SECTION", "DEPOT_SECTION",
@@ -219,9 +222,12 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
         "VRPB" => (1.0, true),
         _ => return Err(format!("Unsupported TYPE {kind}")),
     };
-    if input.head.get("EDGE_WEIGHT_TYPE") != Some(&"EUC_2D") {
-        return Err("Unsupported EDGE_WEIGHT_TYPE".into());
-    }
+    let explicit = match input.head.get("EDGE_WEIGHT_TYPE") {
+        Some(&"EUC_2D") => false,
+        Some(&"EXPLICIT") if input.head.get("EDGE_WEIGHT_FORMAT") == Some(&"FULL_MATRIX") => true,
+        _ => return Err("Unsupported EDGE_WEIGHT_TYPE or EDGE_WEIGHT_FORMAT".into()),
+    };
+    let scale = if explicit { 1.0 } else { scale };
     let nodes = input.count("DIMENSION")?.filter(|n| (1..=LARGEST).contains(n)).ok_or(format!("DIMENSION must lie in 1..={LARGEST}"))?;
     let whole = |v: f64| {
         let r = v.round();
@@ -241,7 +247,12 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     }
     let mut place = vec![0; nodes];
     order.iter().enumerate().for_each(|(i, &v)| place[v] = i);
-    let points = input.table("NODE_COORD_SECTION", nodes, Some(2))?.ok_or("No NODE_COORD_SECTION")?;
+    let weights = input.sections.get("EDGE_WEIGHT_SECTION").filter(|_| explicit).map_or(Vec::new(), |s| s.concat());
+    let points = if explicit {
+        crate::util::fitted(nodes, &weights)?.iter().map(|q| q.to_vec()).collect()
+    } else {
+        input.table("NODE_COORD_SECTION", nodes, Some(2))?.ok_or("No NODE_COORD_SECTION")?
+    };
     let xy: Vec<[f64; 2]> = order.iter().map(|&v| [points[v][0], points[v][1]]).collect();
     let column = |key: &str, factor: f64| -> Result<Option<Vec<i64>>, String> {
         let Some(t) = input.table(key, nodes, Some(1))? else { return Ok(None) };
@@ -325,7 +336,10 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     kinds.iter().enumerate().for_each(|(k, kind)| at_depot[kind.depot] |= 1 << k);
 
     let mut matrix = Vec::with_capacity(nodes * nodes);
-    for a in &xy {
+    for &a in order.iter().filter(|_| explicit) {
+        matrix.extend(order.iter().map(|&b| weights[a * nodes + b] as i32));
+    }
+    for a in xy.iter().filter(|_| !explicit) {
         for b in &xy {
             // The square is exact for whole coordinates, and its root is rounded once.
             let r = (scale * scale * ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2))).sqrt();

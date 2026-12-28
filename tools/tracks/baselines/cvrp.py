@@ -2,7 +2,9 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import time
 
 import numpy as np
@@ -74,7 +76,28 @@ def ortools(raw, seconds, seed):
     return dict(objective=found.ObjectiveValue(), solution=routes, trace=trace, stats=dict(status=routing.status()))
 
 
-METHODS = {'pyvrp': pyvrp, 'ortools': ortools}
+def hgs(raw, seconds, seed):
+    """HGS-CVRP of Vidal (2022) in C++, the reference implementation of hybrid genetic search, default parameters.
+
+    Built from https://github.com/vidalt/HGS-CVRP at commit 1a927955 with `g++ -O3 -std=c++17 -DNDEBUG`.
+    Its limit counts processor time, which on a busy host is no less than what the others get.
+    """
+    program = Path(__file__).resolve().parents[3]/'artifacts/tracks/ext/hgs-cvrp'
+    capacity, nodes, points, demand, _ = model(raw)
+    with tempfile.TemporaryDirectory() as folder:
+        source, target = Path(folder)/'in.vrp', Path(folder)/'out.sol'
+        rows = ''.join(f'{i} {x} {y}\n' for i, (x, y) in enumerate(points.tolist(), 1))
+        loads = ''.join(f'{i} {q}\n' for i, q in enumerate(demand, 1))
+        source.write_text(f'NAME : x\nCOMMENT : x\nTYPE : CVRP\nDIMENSION : {len(nodes)}\nEDGE_WEIGHT_TYPE : EUC_2D\nCAPACITY : {capacity}\n'
+                          f'NODE_COORD_SECTION\n{rows}DEMAND_SECTION\n{loads}DEPOT_SECTION\n1\n-1\nEOF\n')
+        left = max(0.01, seconds - (time.monotonic() - START) - 0.1)
+        subprocess.run([program, source, target, '-t', f'{left:.2f}', '-seed', str(seed)], check=True, stdout=subprocess.DEVNULL)
+        lines = target.read_text().splitlines()
+    routes = [[nodes[int(v)] for v in line.split(':')[1].split()] for line in lines if line.startswith('Route')]
+    return dict(objective=int(float(lines[-1].split()[-1])), solution=routes, trace=[], stats={})
+
+
+METHODS = {'pyvrp': pyvrp, 'ortools': ortools, 'hgs': hgs}
 
 
 def main():

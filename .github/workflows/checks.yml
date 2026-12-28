@@ -1,9 +1,9 @@
 name: Application checks
 on:
   push:
-    paths: ['crates/**', 'solver-tracks/**', 'tools/tracks/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'solver-tracks/**', 'tree-checker/**', 'tools/tracks/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   pull_request:
-    paths: ['crates/**', 'solver-tracks/**', 'tools/tracks/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
+    paths: ['crates/**', 'solver-tracks/**', 'tree-checker/**', 'tools/tracks/**', 'Cargo.*', 'examples/**', 'scripts/**', 'tools/rsi/**', 'tools/scaling/**', 'tools/benchmarks/**', 'docs/**', 'tools/project_page.py', 'tools/project/**', 'README*.md', '.github/workflows/pages.yml', 'tests/**', '.github/workflows/checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,8 @@ jobs:
         run: |
           cargo test --locked --release --manifest-path solver-tracks/Cargo.toml --target-dir target
           cargo build --locked --release --manifest-path solver-tracks/Cargo.toml --target-dir target
-          printf '%s\n' tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox |
+          cargo build --locked --release -p route-checker --example route_check
+          printf '%s\n' tsp cvrp vrp pdptw pricing rcpsp qplib convex mip structured blackbox unseen bound_unseen route_checker |
             xargs -P 4 -I{} python3 -m unittest tests.tracks.test_{}
       - name: Test terminal and bounded RSI processes
         run: |
@@ -40,6 +41,7 @@ jobs:
           python3 -S tests/cli/rsi_products.py
           python3 -S tests/cli/rsi_routes.py
           python3 -S tests/cli/advance_mps.py
+          python3 -S tests/cli/models.py
           python3 -S tests/cli/reader56.py
           python3 -S tests/cli/exact56.py
           python3 -S tests/cli/cover56.py

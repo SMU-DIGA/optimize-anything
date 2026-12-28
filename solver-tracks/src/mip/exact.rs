@@ -234,7 +234,8 @@ impl<'a> Exact<'a> {
             if miss > 0.0 {
                 let side = if m.row_lower[i].is_finite() { m.row_lower[i] } else { m.row_upper[i] };
                 let other = if m.row_upper[i].is_finite() { m.row_upper[i] } else { side };
-                if miss > 0.99e-6 * side.abs().min(other.abs()).max(1.0) {
+                let size = m.sizes.get(i).copied().unwrap_or(f64::INFINITY);
+                if miss > 0.99e-6 * side.abs().min(other.abs()).min(size).max(1.0) {
                     return None;
                 }
                 worst = worst.max(miss);

@@ -1,8 +1,12 @@
-//! Capacitated vehicle routing in the CVRPLIB format, rounded EUC_2D, any number of routes.
+//! Capacitated vehicle routing in the CVRPLIB format, any number of routes. Distances are rounded
+//! EUC_2D, or `EXPLICIT` as a symmetric `FULL_MATRIX`, for which points in the plane are fitted to
+//! the distances. The searches use the points only to choose routes that lie close together.
 //!
 //! `hgs`: hybrid genetic search with SWAP* (Vidal 2022).
 //! `sisr`: slack induction by string removals (Christiaens and Vanden Berghe 2020).
-//! `auto`: one of the two. The population of `hgs` needs time that grows faster
+//! `mix`: the population of `hgs` begins with annealed plans of `sisr`, and some of its
+//! new individuals are shaken members and not children.
+//! `auto`: `hgs` or `sisr`. The population of `hgs` needs time that grows faster
 //! than the number of customers, and `sisr` is better until it has it.
 //!
 //! Solution: one list per route with the node numbers of the input file, depot
@@ -22,7 +26,7 @@ mod price;
 mod routes;
 mod sisr;
 
-pub const METHODS: &[&str] = &["auto", "hgs", "sisr"];
+pub const METHODS: &[&str] = &["auto", "hgs", "sisr", "mix"];
 
 /// Node 0 is the depot, nodes `1..=n` are the customers in input order.
 pub(crate) struct Problem {
@@ -32,6 +36,8 @@ pub(crate) struct Problem {
     xy: Vec<[f64; 2]>,
     matrix: Vec<i32>,
     label: Vec<u32>,
+    /// Distances are lengths in the plane, to the nearest integer.
+    euclidean: bool,
 }
 
 /// `auto` prefers the genetic search up to this many squared customers per second.
@@ -42,6 +48,7 @@ const PRICING: f64 = 0.35;
 /// The share for the bound where a proof is in reach, and up to how many customers that is.
 const PROVING: f64 = 0.6;
 const PROVABLE: usize = 250;
+const MIX: hgs::Mix = hgs::Mix { starts: 8, share: 0.4, shaken: 0.3, steps: 1.0, heat: 5.0 };
 /// The distance matrix is quadratic in memory.
 const LARGEST: usize = 10_000;
 
@@ -86,6 +93,7 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     let text = std::str::from_utf8(data).map_err(|_| "Input is not UTF-8 text")?;
     let (mut n, mut capacity) = (0usize, -1i64);
     let (mut coordinates, mut demands, mut depots) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut explicit, mut weights) = (false, Vec::new());
     let mut section = String::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if line.starts_with(|c: char| c.is_ascii_alphabetic()) {
@@ -94,7 +102,9 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
             match key {
                 "EOF" => break,
                 "TYPE" if value != "CVRP" => return Err(format!("Unsupported TYPE {value}")),
+                "EDGE_WEIGHT_TYPE" if value == "EXPLICIT" => explicit = true,
                 "EDGE_WEIGHT_TYPE" if value != "EUC_2D" => return Err(format!("Unsupported EDGE_WEIGHT_TYPE {value}")),
+                "EDGE_WEIGHT_FORMAT" if value != "FULL_MATRIX" => return Err(format!("Unsupported EDGE_WEIGHT_FORMAT {value}")),
                 "DISTANCE" | "SERVICE_TIME" | "VEHICLES" => return Err(format!("Unsupported restriction {key}")),
                 "DIMENSION" => n = value.parse().map_err(|_| "Invalid DIMENSION")?,
                 "CAPACITY" => capacity = value.parse().map_err(|_| "Invalid CAPACITY")?,
@@ -107,6 +117,7 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
             "NODE_COORD_SECTION" => &mut coordinates,
             "DEMAND_SECTION" => &mut demands,
             "DEPOT_SECTION" => &mut depots,
+            "EDGE_WEIGHT_SECTION" => &mut weights,
             _ => continue,
         };
         for token in line.split_whitespace() {
@@ -119,6 +130,9 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
     }
     if n == 0 || n > LARGEST {
         return Err(format!("DIMENSION must lie in 1..={LARGEST}"));
+    }
+    if explicit {
+        coordinates = crate::util::fitted(n, &weights)?.iter().enumerate().flat_map(|(i, q)| [i as f64 + 1.0, q[0], q[1]]).collect();
     }
     if capacity < 0 || coordinates.len() != 3 * n || demands.len() != 2 * n {
         return Err("Missing CAPACITY, or sections that do not match DIMENSION".into());
@@ -147,14 +161,17 @@ fn parse(data: &[u8]) -> Result<Problem, String> {
         return Err("A demand exceeds the capacity".into());
     }
     let mut matrix = Vec::with_capacity(n * n);
-    for a in &xy {
+    for &a in order.iter().filter(|_| explicit) {
+        matrix.extend(order.iter().map(|&b| weights[a * n + b] as i32));
+    }
+    for a in xy.iter().filter(|_| !explicit) {
         matrix.extend(xy.iter().map(|b: &[f64; 2]| {
             let (x, y) = (a[0] - b[0], a[1] - b[1]);
             ((x * x + y * y).sqrt() + 0.5) as i32
         }));
     }
     let label = order.iter().map(|&i| i as u32 + 1).collect();
-    Ok(Problem { n: n - 1, capacity, demand, xy, matrix, label })
+    Ok(Problem { n: n - 1, capacity, demand, xy, matrix, label, euclidean: !explicit })
 }
 
 /// Best feasible routes so far with their improvement trace.
@@ -168,6 +185,10 @@ pub(crate) struct Best {
 }
 
 impl Best {
+    fn new(cost: i64, routes: &[Vec<u32>]) -> Self {
+        Self { cost, routes: routes.to_vec(), trace: Vec::new(), pool: Vec::new(), pooled: HashSet::new() }
+    }
+
     fn keep(&mut self, routes: &[Vec<u32>]) {
         if self.pool.len() > 200_000 {
             return;
@@ -193,6 +214,35 @@ impl Best {
     }
 }
 
+/// The tour by nearest addition from the depot, cut into the best routes of neighbours in it. With the triangle inequality the
+/// plan costs at most four times the best one, up to the error of rounded distances (`RouteSplit.lean`).
+fn safe(p: &Problem) -> Vec<Vec<u32>> {
+    let (tour, _) = crate::tsp::addition(p.n + 1, |a, b| p.d(a as usize, b as usize));
+    let tour = &tour[1..];
+    // Least cost of the first customers and where their last route starts.
+    let mut value = vec![(0i64, 0usize); p.n + 1];
+    for j in 1..=p.n {
+        value[j].0 = i64::MAX;
+        let (mut load, mut path) = (0, 0);
+        for i in (0..j).rev() {
+            let c = tour[i] as usize;
+            load += p.demand[c];
+            if load > p.capacity {
+                break;
+            }
+            path += if i + 1 < j { p.d(c, tour[i + 1] as usize) } else { p.d(c, 0) };
+            value[j] = value[j].min((value[i].0 + p.d(0, c) + path, i));
+        }
+    }
+    let (mut routes, mut j) = (Vec::new(), p.n);
+    while j > 0 {
+        let i = value[j].1;
+        routes.push(tour[i..j].to_vec());
+        j = i;
+    }
+    routes
+}
+
 pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     let method = context.method.as_deref().unwrap_or(METHODS[0]);
     let p = parse(data)?;
@@ -202,23 +252,28 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
     best.offer(context.clock.elapsed(), p.cost(&single), &single);
     let mut stats = json!({});
     let mut proof = None;
+    // Everything later only replaces this plan by a cheaper one, so its ratio stays.
+    let start = safe(&p);
+    let first = p.cost(&start);
+    best.offer(context.clock.elapsed(), first, &start);
     if p.n > 0 {
-        let genetic = method == "hgs" || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * 0.6 * context.clock.left();
+        let mix = (method == "mix").then_some(MIX);
+        let genetic = method == "hgs" || mix.is_some() || method == "auto" && (p.n * p.n) as f64 <= CROSSOVER * 0.6 * context.clock.left();
         let mut memory = hgs::Memory::default();
         let mut search = |clock: &Clock, best: &mut Best| {
-            let mut s = if genetic { hgs::run(&p, clock, &mut rng, best, &mut memory) } else { sisr::run(&p, clock, &mut rng, best) };
-            s["search"] = json!(if genetic { "hgs" } else { "sisr" });
+            let mut s = if genetic { hgs::run(&p, clock, &mut rng, best, &mut memory, mix) } else { sisr::run(&p, clock, &mut rng, best) };
+            s["search"] = json!(if mix.is_some() { "mix" } else if genetic { "hgs" } else { "sisr" });
             s
         };
         let mut priced = None;
-        if p.n <= routes::LIMIT {
+        if context.bound && p.n <= routes::LIMIT {
             // A short search gives the routes that the bound starts from. The bound comes in between
             // because it may prove that nothing is left to do.
             search(&context.clock.slice(FIRST), &mut best);
             priced = routes::ascend(&p, &mut best, &context.clock.slice(if p.n <= PROVABLE { PROVING } else { PRICING }));
         }
         if priced.as_ref().is_none_or(|b| b.value < best.cost) {
-            let last = if priced.is_none() && p.n <= bound::LIMIT { 0.95 } else { 1.0 };
+            let last = if context.bound && priced.is_none() && p.n <= bound::LIMIT { 0.95 } else { 1.0 };
             stats = search(&context.clock.slice(last), &mut best);
         }
         proof = match priced {
@@ -226,8 +281,12 @@ pub fn run(data: &[u8], context: &Context) -> Result<Outcome, String> {
                 stats["bound"] = b.stats;
                 Some((b.value, b.evidence))
             }
-            None => bound::ascend(&p, best.cost, &context.clock),
+            None if context.bound => bound::ascend(&p, best.cost, &context.clock),
+            None => None,
         };
+    }
+    if p.euclidean {
+        stats["guarantee"] = json!({"factor": 4, "extra": 7 * p.n, "first": first});
     }
     let routes: Vec<Vec<u32>> =
         best.routes.iter().map(|r| r.iter().map(|&c| p.label[c as usize]).collect()).collect();

@@ -1,0 +1,231 @@
+--- original/mkp.rs
++++ without-1-2/mkp.rs
+@@ -399,6 +399,190 @@
+         h.failures = if self.value > best + 1e-9 { 0 } else { h.failures + 1 };
+     }
+ }
++
++/// Entries per block of the annealing. Blocks of a fixed size become vector instructions.
++const LANES: usize = 8;
++
++/// Data of the annealing: rows filled up to whole blocks, and one more item without weight and profit.
++struct Anneal {
++    /// Items that are likely to differ from the relaxation in a better point, by rising reduced cost.
++    core: Vec<usize>,
++    weight: Vec<[f32; LANES]>,
++    blocks: usize,
++    /// Profit per unit of violation, from the row prices.
++    price: Vec<[f32; LANES]>,
++    profit: Vec<f32>,
++    /// Quantiles of the exponential distribution, for the acceptance.
++    exponential: Vec<f32>,
++}
++
++impl Anneal {
++    /// `prices` are per capacity of a row.
++    fn new(items: &Items, reduced: &[f64], prices: &[f64], gap: f64) -> Self {
++        let (n, m) = (items.n(), items.m);
++        let blocks = m.div_ceil(LANES);
++        // Beyond five times the first temperature a swap is hardly ever accepted. The tree and the
++        // neighbourhoods still reach those items.
++        let mut core: Vec<usize> = (0..n).filter(|&j| reduced[j].abs() <= 5.0 * HOT * gap).collect();
++        core.sort_by(|&a, &b| reduced[a].abs().total_cmp(&reduced[b].abs()).then(a.cmp(&b)));
++        let mut weight = vec![[0.0; LANES]; (n + 1) * blocks];
++        for j in 0..n {
++            for (i, w) in items.of(j).iter().enumerate() {
++                weight[j * blocks + i / LANES][i % LANES] = *w as f32;
++            }
++        }
++        // Rows without a price still need one.
++        let mean = prices.iter().sum::<f64>() / m as f64;
++        let mut price = vec![[0.0; LANES]; blocks];
++        for i in 0..m {
++            price[i / LANES][i % LANES] = ((prices[i] + 0.2 * mean) / items.capacity[i].max(1.0)) as f32;
++        }
++        let profit = items.profit.iter().map(|&p| p as f32).chain([0.0]).collect();
++        let exponential = (0..4096).map(|k| -((k as f32 + 0.5) / 4096.0).ln()).collect();
++        Self { core, weight, blocks, price, profit, exponential }
++    }
++    fn of(&self, j: usize) -> &[[f32; LANES]] {
++        &self.weight[j * self.blocks..(j + 1) * self.blocks]
++    }
++}
++
++impl Search<'_> {
++    /// Simulated annealing by swaps and a few single flips. Rows may be violated at their price times
++    /// a factor that keeps about half of the points feasible. Returns the best feasible point.
++    fn anneal(&mut self, data: &Anneal, start: &[bool], hot: f64, cold: f64, clock: &Clock) -> Vec<bool> {
++        let items = self.items;
++        let n = items.n();
++        let size = data.core.len() as f32;
++        let mut x = start.to_vec();
++        x.push(false);
++        let mut value: f64 = (0..n).filter(|&j| x[j]).map(|j| items.profit[j]).sum();
++        let (mut top, mut kept) = (value, x.clone());
++        let mut left = vec![[0.0f32; LANES]; data.blocks];
++        let mut next = left.clone();
++        let mut violation = 0.0f32;
++        let mut factor = 2.0f32;
++        let mut heat = hot as f32;
++        let whole = clock.left().max(1e-9);
++        let mut step = 0usize;
++        loop {
++            if step % 1024 == 0 {
++                let rest = clock.left();
++                if rest <= 0.0 {
++                    break;
++                }
++                heat = (cold * (hot / cold).powf(rest / whole)) as f32;
++                factor = (if violation > 0.0 { factor * 1.005 } else { factor / 1.005 }).clamp(0.2, 100.0);
++                if step % (1 << 20) == 0 {
++                    // Rounding errors of inputs with large weights do not add up.
++                    let mut exact = items.capacity.clone();
++                    for j in (0..n).filter(|&j| x[j]) {
++                        for (l, w) in exact.iter_mut().zip(items.of(j)) {
++                            *l -= w;
++                        }
++                    }
++                    for (i, l) in exact.iter().enumerate() {
++                        left[i / LANES][i % LANES] = *l as f32;
++                    }
++                    violation = left.iter().flatten().zip(data.price.iter().flatten()).map(|(l, p)| (-l).max(0.0) * p).sum();
++                }
++            }
++            step += 1;
++            let bits = self.rng.next_u64();
++            // Squares prefer items with a small reduced cost.
++            let pick = |bits: u64| {
++                let u = (bits & 0xff_ffff) as f32 / 16_777_216.0;
++                data.core[((u * u * size) as usize).min(data.core.len() - 1)]
++            };
++            let (mut a, mut b) = (pick(bits), pick(bits >> 24));
++            if step % 16 == 0 {
++                if x[a] { b = n } else { (a, b) = (n, a) }
++            } else if x[a] == x[b] {
++                continue;
++            } else if x[b] {
++                (a, b) = (b, a);
++            }
++            // Item `a` leaves and item `b` enters.
++            let mut sums = [0.0f32; LANES];
++            for ((((t, l), out), into), p) in next.iter_mut().zip(&left).zip(data.of(a)).zip(data.of(b)).zip(&data.price) {
++                for k in 0..LANES {
++                    let v = l[k] + out[k] - into[k];
++                    t[k] = v;
++                    let over = if v < 0.0 { -v } else { 0.0 };
++                    sums[k] += over * p[k];
++                }
++            }
++            let after: f32 = sums.iter().sum();
++            let loss = data.profit[a] - data.profit[b] + factor * (after - violation);
++            if loss > heat * data.exponential[(bits >> 52) as usize] {
++                continue;
++            }
++            if a < n {
++                x[a] = false;
++                value -= items.profit[a];
++            }
++            if b < n {
++                x[b] = true;
++                value += items.profit[b];
++            }
++            std::mem::swap(&mut left, &mut next);
++            violation = after;
++            if violation <= 0.0 && value > top + 1e-9 {
++                top = value;
++                kept.copy_from_slice(&x);
++                if top > self.value + 1e-9 {
++                    let mut full = x[..n].to_vec();
++                    self.repair(&mut full);
++                    self.offer(&full);
++                }
++            }
++        }
++        kept.truncate(n);
++        self.repair(&mut kept);
++        self.offer(&kept);
++        kept
++    }
++
++    /// Several annealings, then the tree on the items in which their results differ.
++    fn anneals(&mut self, data: &Anneal, gap: f64, runs: usize, clock: &Clock) {
++        let n = self.items.n();
++        if data.core.len() < 2 {
++            return;
++        }
++        let empty = vec![false; n];
++        let mut points: Vec<Vec<bool>> = Vec::new();
++        for run in 0..runs {
++            // The start has no value to beat, so that every run returns a point of its own.
++            let mut start = empty.clone();
++            for &j in &self.order {
++                start[j] = self.best[j] && !data.core[..data.core.len().min(20)].contains(&j);
++            }
++            let part = clock.slice(1.0 / (runs - run) as f64);
++            points.push(self.anneal(data, &start, HOT * gap, COLD * gap, &part));
++        }
++        let core: Vec<usize> = (0..n).filter(|&j| points.iter().any(|x| x[j] != points[0][j])).collect();
++        if core.is_empty() {
++            return;
++        }
++        let mut base = points[0].clone();
++        for &j in &core {
++            base[j] = false;
++        }
++        let mut capacity = self.items.capacity.clone();
++        for j in (0..n).filter(|&j| base[j]) {
++            for (c, w) in capacity.iter_mut().zip(self.items.of(j)) {
++                *c -= w;
++            }
++        }
++        let root = self.items.relaxation(&core, &capacity, None);
++        let (mut goal, mut found) = (self.value, self.best.clone());
++        self.enumerate(root, &core, &base, &mut goal, &mut found, 2000);
++    }
++}
++
++/// First and last temperature of an annealing per gap between relaxation and incumbent. The gap
++/// grows with the number of rows, as do the losses of the best swaps.
++const HOT: f64 = 0.08;
++const COLD: f64 = 0.013;
+ 
+ /// Relaxation of `sum x = count`.
+ struct Plane {
+@@ -475,7 +659,8 @@
+         s.repair(&mut x);
+         s.offer(&x);
+         let reduced: Vec<f64> = (0..n).map(|j| lp.reduced(j)).collect();
+-        (proved, planes) = improve(&mut s, &lp.x(), &reduced);
++        let positive: Vec<f64> = scaled.iter().take(m).map(|p| (-p).max(0.0)).collect();
++        (proved, planes) = improve(&mut s, &lp.x(), &reduced, &positive, -lp.value);
+     }
+     let mut x = vec![false; model.cost.len()];
+     for (k, &j) in items.columns.iter().enumerate() {
+@@ -486,10 +671,11 @@
+     Ok(report(model, Report { method: "mkp", solution, prices, trace: s.trace, stats }))
+ }
+ 
+-fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64]) -> (bool, usize) {
++/// `prices` are the row prices per capacity and `bound` is the value of the relaxation.
++fn improve(s: &mut Search, relaxed: &[f64], reduced: &[f64], prices: &[f64], bound: f64) -> (bool, usize) {
+     let n = s.items.n();
+     let total = s.clock;
+-    s.genetic(&total.slice(0.2), 5000);
++    s.genetic(&total.slice(0.03), 5000);
+     // Hyperplanes around the relaxation, both ways until the bound is no better than the incumbent.
+     let middle = relaxed.iter().sum::<f64>();
+     let all: Vec<usize> = (0..n).collect();
+@@ -529,6 +715,13 @@
+         if !open {
+             return (!total.over(), planes.len());
+         }
++        if limit == 200 {
++            // Small inputs are closed before this point.
++            let gap = (bound - s.value).max(1e-6);
++            let data = Anneal::new(s.items, reduced, prices, gap);
++            s.anneals(&data, gap, 4, &total.slice(0.65));
++            (h.x, h.value) = (s.best.clone(), s.value);
++        }
+         limit = limit * 3 / 2;
+         // The neighbourhoods get most of the time, unless the tree is about to finish.
+         let end = s.nodes + SHARE * (s.nodes - begun);

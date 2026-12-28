@@ -7,6 +7,7 @@ use super::bound::Relaxation;
 use super::problem::{Completion, Pool, Problem};
 use super::presolve::presolve;
 use super::simplex::Status;
+use super::state::State;
 use super::tree::{Costs, Main, Part, Sink, Tools, Tree};
 use super::{dive, exchange, fix, jump, lns, local, slope};
 use crate::mps::Model;
@@ -103,6 +104,68 @@ fn values(small: &Model, clock: &Clock) -> Option<Vec<f64>> {
     (lp.solve(clock, usize::MAX) == Status::Optimal).then(|| reduced.restore(&lp.values()))
 }
 
+/// The search for a first point on the original model. Presolve keeps one best point and may drop all the easy ones,
+/// so the quick searches can succeed here where they fail on the reduced model.
+struct Outside {
+    p: Problem,
+    completion: Option<Completion>,
+    round: usize,
+}
+
+impl Outside {
+    fn new(model: &Model, clock: &Clock) -> Option<Self> {
+        let p = Problem::new(model, clock).ok()?;
+        let mut completion = Completion::new(&p);
+        if let Some(c) = &mut completion {
+            c.spare(&p);
+        }
+        Some(Self { p, completion, round: 0 })
+    }
+
+    /// True once there is a point.
+    fn run(&mut self, pool: &mut Pool, clock: &Clock, rng: &mut Rng) -> bool {
+        let Self { p, completion, round } = self;
+        pool.outside(|pool| {
+            while pool.top().is_none() && !clock.over() {
+                let (k, share) = (*round / 2, clock.slice(0.5));
+                if *round % 2 == 0 {
+                    fix::rounds(p, pool, completion, None, 2 * k..2 * k + 2, &share, rng);
+                } else {
+                    let (x, _) = jump::descend(p, jump::start(p, k, rng), 100_000_000, &share, rng);
+                    if !dive::finish(p, x.clone(), pool, completion, clock, rng, "jump") {
+                        local::search(p, x, pool, completion, &clock.slice(0.5), rng);
+                    }
+                }
+                *round += 1;
+            }
+            pool.top().is_some()
+        })
+    }
+}
+
+/// Carries a point of the original model over to the reduced one. False if there is no feasible point near it.
+fn settle(p: &Problem, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng) -> bool {
+    let Some(mut x) = pool.projected() else { return false };
+    let clean = |x: &[f64]| State::new(p, x.to_vec()).violated.items.is_empty();
+    let inside = |x: &[f64]| (0..p.n).all(|j| x[j] >= p.lo[j] && x[j] <= p.hi[j] && (!p.integer[j] || x[j] == x[j].round()));
+    for j in 0..p.n {
+        x[j] = if p.integer[j] { x[j].round() } else { x[j] }.clamp(p.lo[j], p.hi[j]);
+    }
+    if !clean(&x) {
+        (x, _) = fix::repair(p, x, 50_000, clock, rng);
+        if let (false, Some(c)) = (clean(&x), completion.as_mut()) {
+            c.solve(p, &mut x, clock);
+        }
+    }
+    if !inside(&x) || !clean(&x) {
+        return false;
+    }
+    // The repaired point may be the better one.
+    pool.offer(&x, "fix-propagate-repair");
+    pool.place(x);
+    true
+}
+
 /// `small` is the model behind `p`, `model` the original one.
 pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng) {
     // Seconds per part, for the statistics.
@@ -114,13 +177,41 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
         let list: serde_json::Map<_, _> = PARTS.iter().zip(&spent).map(|(n, &v)| (n.to_string(), v.into())).collect();
         pool.publish(|b| drop(b.stats.insert("seconds".into(), list.into())));
     };
-    let (mut x, done) = jump::descend(p, jump::start(p, 0, rng), 300_000_000, &clock.slice(0.05), rng);
-    if !(done || completion.is_some()) || !dive::finish(p, x.clone(), pool, completion, &clock.slice(0.05), rng, "jump") {
-        local::search(p, x.clone(), pool, completion, &clock.slice(0.05), rng);
+    let mut x = pool.incumbent().unwrap_or_default();
+    if x.is_empty() {
+        let done;
+        (x, done) = jump::descend(p, jump::start(p, 0, rng), 300_000_000, &clock.slice(0.05), rng);
+        if !(done || completion.is_some()) || !dive::finish(p, x.clone(), pool, completion, &clock.slice(0.05), rng, "jump") {
+            local::search(p, x.clone(), pool, completion, &clock.slice(0.05), rng);
+        }
+        if let Some(y) = fix::rounds(p, pool, completion, None, 0..4, &clock.slice(0.1), rng) {
+            x = y;
+        }
     }
-    if let Some(y) = fix::rounds(p, pool, completion, None, 0..4, &clock.slice(0.1), rng) {
-        x = y;
-    }
+    let mut outside = None;
+    // For runs that have no point after a full turn of all parts. Before that nothing here costs any time, so a
+    // model that gets its point in the usual way is searched as if this did not exist.
+    // Returns the search on the original model if its point has no counterpart on the reduced one.
+    let mut first = |pool: &mut Pool, completion: &mut Option<Completion>, rng: &mut Rng| -> Option<Outside> {
+        if let Some(c) = completion.as_mut() {
+            c.spare(p);
+            if let Some(y) = c.resume(p, &clock.slice(0.25)) {
+                dive::finish(p, y, pool, completion, &clock.slice(0.05), rng, "completion");
+            }
+        }
+        if pool.top().is_some() || !pool.is_reduced() || clock.over() {
+            return None;
+        }
+        if outside.is_none() {
+            outside = Outside::new(model, clock);
+        }
+        let found = outside.as_mut()?.run(pool, &clock.slice(0.25), rng);
+        if found && !settle(p, pool, completion, &clock.slice(0.05), rng) { outside.take() } else { None }
+    };
+    let away = |mut o: Outside, pool: &mut Pool, rng: &mut Rng| {
+        pool.leave();
+        run(model, model, &o.p, pool, &mut o.completion, clock, rng);
+    };
     lap(5, pool);
     let begin = pool.incumbent().unwrap_or_else(|| jump::start(p, 0, rng));
     slope::run(p, &begin, 5, pool, completion, &clock.slice(0.4), rng);
@@ -236,5 +327,48 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
                 (slots[part] * 0.5).max([unit / 8.0, unit, unit / 8.0, unit / 8.0, 2.0 * unit][part])
             };
         }
+        if pool.top().is_none() {
+            if let Some(o) = first(pool, completion, rng) {
+                return away(o, pool, rng);
+            }
+            x = pool.incumbent().unwrap_or(x);
+            lap(5, pool);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::problem::{tests::random, Board};
+    use super::*;
+    use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn a_plan_of_the_original_model_reaches_the_reduced_one() {
+        let mut placed = 0;
+        for seed in 0..60 {
+            let (clock, mut rng) = (Clock::new(60.0), Rng::new(seed));
+            let model = random(&mut rng);
+            let Ok(reduced) = presolve(&model, &clock) else { continue };
+            let small = reduced.model.clone();
+            let Ok(p) = Problem::new(&small, &clock) else { continue };
+            let mut pool = Pool::new(&model, clock, Arc::new(Mutex::new(Board::default())));
+            pool.through(reduced);
+            let offset = pool.offset;
+            let mut outside = Outside::new(&model, &clock).unwrap();
+            assert!(outside.run(&mut pool, &clock.slice(0.1), &mut rng), "seed {seed}");
+            assert!(pool.is_reduced() && pool.offset == offset);
+            let before = value(&pool);
+            let mut completion = Completion::new(&p);
+            if settle(&p, &mut pool, &mut completion, &clock.slice(0.1), &mut rng) {
+                let x = pool.incumbent().unwrap();
+                assert!(x.len() == p.n && State::new(&p, x).violated.items.is_empty());
+                assert!(value(&pool) <= before);
+                placed += 1;
+            }
+            pool.leave();
+            assert_eq!(pool.incumbent().unwrap().len(), model.cost.len());
+        }
+        assert!(placed > 20, "{placed}");
     }
 }

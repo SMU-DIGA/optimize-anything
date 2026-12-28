@@ -1,0 +1,55 @@
+{
+ "time": "2026-12-24T15:19:51+00:00",
+ "source_commit": "0a486612c561c8eec762f7c691e35b6924701811",
+ "settings": {
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "session_seconds": 600,
+  "repeats": 3,
+  "rounds": 4,
+  "parallel_sessions": 3,
+  "run_seconds": 10,
+  "late_seconds": 3,
+  "sizes": [
+   250,
+   500
+  ],
+  "rows": [
+   5,
+   10,
+   30
+  ],
+  "tightness": [
+   0.25,
+   0.5,
+   0.75
+  ],
+  "dev_seed": "control-dev-1",
+  "dev_per_class": 2,
+  "dev_run_seed": 1,
+  "quick": 8,
+  "test_per_class": 5,
+  "test_run_seeds": [
+   1,
+   2
+  ],
+  "externals": [
+   "base:highs",
+   "base:scip"
+  ]
+ },
+ "rule": "Score of a version: mean over the inputs of 100*(R - v)/R, v the checked profit, R the best checked profit known for the input. A run without a plan, or that is not over 3 s after its limit, counts as v = 0. Main question: the arm `with` is better if each of its three final versions has a lower mean on the test than each of the three of `without` (chance 1/20 if the arms are equal). It is worse if the reverse holds. Otherwise the result is open. Second question: a final version is better than the original if it has more profit on more test inputs (both seeds added) with a two-sided exact sign test below 0.01, ties left out, and a lower mean. A session that ends by an error of the service is repeated, at most twice.",
+ "prompt": "You improve the search of a solver for the multidimensional knapsack problem, max p'x, Wx <= b, x binary.\n\nGoal: more profit within {run_seconds} seconds on one thread, on inputs that you have not seen. The inputs are random: weights uniform on\n1..1000, capacity = tightness (0.25, 0.5 or 0.75) times the sum of the row, profits correlated with the weights, 5 to 30 rows, 250 or 500\nitems. The score is the mean gap in percent to the best known profit, lower is better.\n\n- You may change only `{file}`. Everything else here is for reading. `results.txt` has the development results of the version you start from.\n- `./check.sh` builds your version and runs it on {quick} development inputs. It takes about 75 seconds and is the only command that you can run.\n- You have {minutes} minutes of wall time in total, including the checks. The session is stopped then. The last version that passed\n  `./check.sh` counts if the file at the end does not build. So check early, and keep the file working.\n- Keep the interface of the file, its exact handling of the input, the row prices for the bound and the time limit. The result has to depend\n  only on the input, the seed and the time. Files, processes, threads, environment, network, `unsafe` and grouped imports from `std` are refused.\n- Do not tune to single inputs. Other random inputs of the same kind decide.\n{history}\nPrefer one well-founded change of the algorithm over many small ones. Finish with a short report: what you changed, why it should help on other\ninputs, what you measured, and what did not work.",
+ "history": "- This is round {round} of {rounds}. `history/` has every earlier round: the source, the report of its author and the development results.\n  You start from the best version so far. Build on what worked, and do not repeat what failed.\n",
+ "first": "- This is round 1 of {rounds}. Later rounds will read your source, your report and your results.\n",
+ "program": "5ff23c6418e85b857cbe622b7e30bcba99b8de9c28a07526200dc6272f5b6011",
+ "checker": "8d083d7c3d367947bfc554b677aa4fedc5a7dd4fff461ce29ba55f490433fceb",
+ "original": "827ecf8d85e7dc4267b793e3513f73154fad72c939f57129c51f636987183505",
+ "original_binary": "3a08b1d4f8898a78a6410de41e5c563c10b1614f0e8b1181040241bbea936b3e",
+ "dev_best": "d413d4ab3480270e0907ee05f5ba3404eaf32a409bf59158e29d212ed1cd1414",
+ "claude": "2.1.358 (Claude Code)",
+ "beacon": {
+  "chain": "52db9ba70e0cc0f6eaf7803dd07447a1f5477735fd3f661792ba94600c84e971",
+  "rule": "The first drand round at least 60 s after finals.json was written. finals.json has the hashes of all final versions."
+ }
+}

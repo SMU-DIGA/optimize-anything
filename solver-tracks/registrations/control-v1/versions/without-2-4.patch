@@ -1,0 +1,328 @@
+--- original/mkp.rs
++++ without-2-4/mkp.rs
+@@ -7,7 +7,8 @@
+ //! - Tabu search of Vasquez, Hao, "A hybrid approach for the 0-1
+ //!   multidimensional knapsack problem", IJCAI 2001: swaps inside a hyperplane
+ //!   `sum x = k` near the relaxation of that hyperplane, looking for the least
+-//!   violation among points better than the incumbent.
++//!   violation among points better than the incumbent. Not called any more, the
++//!   elite below replaces it.
+ //! - Tree search over the same hyperplanes with reduced cost fixing, after
+ //!   Vimont, Boussier, Vasquez, "Reduced costs propagation in an efficient
+ //!   implicit enumeration", J. Comb. Optim. 15 (2008).
+@@ -15,6 +16,11 @@
+ //!   point. Items with a small reduced cost are in the core more often, the core
+ //!   concept of Puchinger, Raidl, Pferschy, "The multidimensional knapsack problem:
+ //!   structure and algorithms", INFORMS J. Computing 22 (2010).
++//! - A small elite of points, recombined and improved by a tabu search over flips
++//!   and swaps that passes through violated points, in the spirit of Lai, Hao,
++//!   Glover, Lu, "A two-phase tabu-evolutionary algorithm for the 0-1
++//!   multidimensional knapsack problem", Information Sciences 436 (2018). The
++//!   tree on small cores also frees the items on which two such points differ.
+ //!
+ //! Simplifications: tabu tenures are random instead of reverse elimination, and
+ //! the tree branches on the most fractional item with a relaxation per node
+@@ -58,6 +64,10 @@
+ /// keeps equal seeds on equal paths.
+ const SHARE: usize = 20;
+ 
++/// Neighbourhoods per child of the elite. A child costs as much as many of them, and more
++/// children than this starve the tree.
++const BREED: usize = 20;
++
+ struct Items {
+     m: usize,
+     /// Column of the model per item.
+@@ -115,6 +125,8 @@
+     trace: Trace,
+     offset: f64,
+     nodes: usize,
++    /// Prices of the rows scaled by the capacity, not negative.
++    prices: Vec<f64>,
+ }
+ 
+ impl Search<'_> {
+@@ -292,6 +304,129 @@
+         found
+     }
+ 
++    /// Tabu search over flips and swaps of the core of `e`. Violated rows cost their price times a
++    /// factor that follows the feasibility of the last steps, so the search swings around the
++    /// boundary. Leaves the best feasible point in `x` and returns its profit.
++    fn climb(&mut self, e: &Elite, x: &mut Vec<bool>, patience: usize, clock: &Clock) -> f64 {
++        let (items, m, w) = (self.items, self.items.m, e.width);
++        let mut now = x.clone();
++        self.repair(x);
++        let mut top: f64 = (0..x.len()).filter(|&j| x[j]).map(|j| items.profit[j]).sum();
++        let mut value: f64 = (0..now.len()).filter(|&j| now[j]).map(|j| items.profit[j]).sum();
++        let mut excess: Vec<f64> = items.capacity.iter().map(|c| -c).collect();
++        for j in (0..now.len()).filter(|&j| now[j]) {
++            for (r, a) in excess.iter_mut().zip(items.of(j)) {
++                *r += a;
++            }
++        }
++        let mut until = vec![0usize; now.len()];
++        let (mut row, mut base) = (vec![0f32; w], vec![0f32; w]);
++        let (mut inside, mut outside): (Vec<usize>, Vec<usize>) = (Vec::new(), Vec::new());
++        let (mut factor, mut feasible, mut violated) = (2f32, 0, 0);
++        let (mut step, mut last) = (0, 0);
++        while step < last + patience {
++            step += 1;
++            if step % 16 == 0 && clock.over() {
++                break;
++            }
++            for i in 0..m {
++                row[i] = (excess[i] * e.price[i]) as f32;
++            }
++            let sum: f32 = row.iter().sum();
++            inside.clear();
++            outside.clear();
++            for (k, &j) in e.core.iter().enumerate() {
++                if until[j] < step {
++                    if now[j] { inside.push(k) } else { outside.push(k) }
++                }
++            }
++            // The last round drops nothing and only adds.
++            let mut pick = (f32::NEG_INFINITY, usize::MAX, usize::MAX);
++            for t in 0..=inside.len() {
++                let (a, lost, rest) = if t < inside.len() {
++                    let a = inside[t];
++                    for ((b, r), v) in base.iter_mut().zip(&row).zip(e.of(a)) {
++                        *b = r - v;
++                    }
++                    let score = -e.profit[a] - factor * violation(&base);
++                    if score > pick.0 {
++                        pick = (score, a, usize::MAX);
++                    }
++                    (a, e.profit[a], sum - e.total[a])
++                } else {
++                    base.copy_from_slice(&row);
++                    (usize::MAX, 0.0, sum)
++                };
++                for &b in &outside {
++                    let gain = e.profit[b] - lost;
++                    // The violation is at least the sum over all rows.
++                    if gain - factor * (rest + e.total[b]).max(0.0) <= pick.0 {
++                        continue;
++                    }
++                    let score = gain - factor * joint(&base, e.of(b));
++                    if score > pick.0 {
++                        pick = (score, a, b);
++                    }
++                }
++            }
++            for (k, sign) in [(pick.1, -1.0), (pick.2, 1.0)] {
++                if k == usize::MAX {
++                    continue;
++                }
++                let j = e.core[k];
++                now[j] = sign > 0.0;
++                value += sign * items.profit[j];
++                for (r, a) in excess.iter_mut().zip(items.of(j)) {
++                    *r += sign * a;
++                }
++                until[j] = step + if sign > 0.0 { 4 + self.rng.below(8) } else { 8 + self.rng.below(12) };
++            }
++            if excess.iter().all(|&r| r <= 0.0) {
++                (feasible, violated) = (feasible + 1, 0);
++                if value > top + 1e-9 {
++                    *x = now.clone();
++                    self.repair(x);
++                    top = (0..x.len()).filter(|&j| x[j]).map(|j| items.profit[j]).sum();
++                    last = step;
++                }
++            } else {
++                (feasible, violated) = (0, violated + 1);
++            }
++            if feasible >= 4 {
++                (factor, feasible) = ((factor / 1.2).max(0.5), 0);
++            } else if violated >= 4 {
++                (factor, violated) = ((factor * 1.2).min(100.0), 0);
++            }
++        }
++        self.offer(x);
++        top
++    }
++
++    /// One child of the elite: what two parents share stays, the rest is drawn, then `climb`.
++    fn breed(&mut self, e: &mut Elite, reduced: &[f64], clock: &Clock) {
++        let n = self.items.n();
++        let mut x: Vec<bool> = if e.people.len() < ELITE {
++            // Rounded reduced costs under noise.
++            (0..n).map(|j| e.noise * self.rng.normal() > reduced[j]).collect()
++        } else {
++            let a = self.rng.below(ELITE);
++            let b = (a + 1 + self.rng.below(ELITE - 1)) % ELITE;
++            let mut x = e.people[a].1.clone();
++            for j in 0..n {
++                if x[j] != e.people[b].1[j] {
++                    x[j] = self.rng.below(2) == 0;
++                }
++            }
++            for _ in 0..2 {
++                let j = e.core[self.rng.below(e.core.len())];
++                x[j] = !x[j];
++            }
++            x
++        };
++        let value = self.climb(e, &mut x, 1000, clock);
++        e.insert(value, x);
++    }
++
+     /// Depth-first search on one hyperplane. True if it is closed.
+     fn tree(&mut self, plane: &Plane, limit: usize) -> bool {
+         let items = self.items;
+@@ -353,6 +488,86 @@
+     }
+ }
+ 
++const ELITE: usize = 12;
++
++/// Good and distinct points with the data of their tabu search in single precision. Weights are
++/// multiplied by the prices of the rows, so a unit of violation costs a unit of profit.
++struct Elite {
++    people: Vec<(f64, Vec<bool>)>,
++    failures: usize,
++    noise: f64,
++    /// Items with the smallest reduced costs. The fields below go by position in here.
++    core: Vec<usize>,
++    price: Vec<f64>,
++    profit: Vec<f32>,
++    width: usize,
++    weight: Vec<f32>,
++    total: Vec<f32>,
++}
++
++impl Elite {
++    fn new(items: &Items, prices: &[f64], reduced: &[f64], noise: f64) -> Self {
++        let m = items.m;
++        // Rows without a price still cost something when they are violated.
++        let floor = 0.1 * prices.iter().sum::<f64>() / m as f64;
++        let price: Vec<f64> = (0..m).map(|i| prices[i].max(floor).max(1e-9) / items.capacity[i].max(1.0)).collect();
++        let mut core: Vec<usize> = (0..items.n()).collect();
++        core.sort_by(|&a, &b| reduced[a].abs().total_cmp(&reduced[b].abs()).then(a.cmp(&b)));
++        core.truncate(50 + 2 * m);
++        let width = m.div_ceil(8) * 8;
++        let mut weight = vec![0f32; core.len() * width];
++        for (k, &j) in core.iter().enumerate() {
++            for i in 0..m {
++                weight[k * width + i] = (items.of(j)[i] * price[i]) as f32;
++            }
++        }
++        let total = weight.chunks(width).map(|c| c.iter().sum()).collect();
++        let profit = core.iter().map(|&j| items.profit[j] as f32).collect();
++        Self { people: Vec::new(), failures: 0, noise, core, price, profit, width, weight, total }
++    }
++    fn of(&self, k: usize) -> &[f32] {
++        &self.weight[k * self.width..(k + 1) * self.width]
++    }
++
++    /// A point replaces its near twin or else the worst one, if it is better.
++    fn insert(&mut self, value: f64, x: Vec<bool>) {
++        let apart = |y: &[bool]| x.iter().zip(y).filter(|(a, b)| a != b).count();
++        let twin = (0..self.people.len()).find(|&p| apart(&self.people[p].1) < 4);
++        let worst = (0..self.people.len()).min_by(|&a, &b| self.people[a].0.total_cmp(&self.people[b].0));
++        match twin.or(if self.people.len() < ELITE { None } else { worst }) {
++            None => self.people.push((value, x)),
++            Some(p) if value > self.people[p].0 + 1e-9 => {
++                self.people[p] = (value, x);
++                self.failures = 0;
++            }
++            Some(_) => self.failures += 1,
++        }
++        if self.failures > 60 {
++            // Nothing new comes out of these points. The incumbent is kept elsewhere.
++            self.people.clear();
++            self.failures = 0;
++        }
++    }
++}
++
++/// Sum of the positive entries.
++fn violation(row: &[f32]) -> f32 {
++    row.iter().map(|r| r.max(0.0)).sum()
++}
++
++/// Sum of the positive entries of `row + weight`, in lanes for the vectorizer.
++#[inline]
++fn joint(row: &[f32], weight: &[f32]) -> f32 {
++    let mut lanes = [0f32; 8];
++    for (r, w) in row.chunks_exact(8).zip(weight.chunks_exact(8)) {
++        for l in 0..8 {
++            let v = r[l] + w[l];
++            lanes[l] += if v > 0.0 { v } else { 0.0 };
++        }
++    }
++    lanes.iter().sum()
++}
++
+ /// Large neighbourhood search: a few items are free, the others keep their value, and the tree
+ /// solves what is left. Items with a small reduced cost are free more often.
+ struct Neighbourhood {
+@@ -363,12 +578,19 @@
+ }
+ 
+ impl Search<'_> {
+-    fn neighbourhood(&mut self, h: &mut Neighbourhood, reduced: &[f64], scale: f64) {
++    /// With a `partner`, the items on which it differs from the current point are mostly free, so
++    /// the tree finds the best recombination of the two.
++    fn neighbourhood(&mut self, h: &mut Neighbourhood, reduced: &[f64], scale: f64, partner: Option<&[bool]>) {
+         let items = self.items;
+         let n = items.n();
+         let mut keys: Vec<(f64, usize)> = (0..n)
+             .map(|j| (-(1.0 - self.rng.unit()).ln() * (reduced[j].abs() / scale).min(30.0).exp(), j))
+             .collect();
++        if let Some(y) = partner {
++            for k in keys.iter_mut().filter(|k| h.x[k.1] != y[k.1]) {
++                k.0 *= 0.1;
++            }
++        }
+         keys.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+         let core: Vec<usize> = keys.iter().take(h.size as usize).map(|k| k.1).collect();
+         let mut base = h.x.clone();
+@@ -463,6 +685,7 @@
+         trace: Trace::default(),
+         offset: model.offset,
+         nodes: 0,
++        prices: scaled.iter().take(m).map(|p| (-p).max(0.0)).collect(),
+     };
+     s.trace.add(context, model.offset);
+     let mut x = vec![false; n];
+@@ -515,13 +738,14 @@
+     planes.sort_by(|a, b| b.bound.total_cmp(&a.bound));
+     let gap = (planes[0].bound - s.value).max(1.0);
+     let mut h = Neighbourhood { x: s.best.clone(), value: s.value, size: 30.0, failures: 0 };
++    let mut elite = Elite::new(s.items, &s.prices, reduced, 0.05 * gap);
++    let mut calls = 0usize;
+     let mut limit = 200;
+     while !total.over() {
+         let begun = s.nodes;
+         let mut open = false;
+         for p in &mut planes {
+             if !p.closed && p.bound >= s.value + s.items.step() - 1e-6 {
+-                s.tabu(&p.x, p.count, limit / 4, &total);
+                 p.closed = s.tree(p, limit);
+                 open |= !p.closed;
+             }
+@@ -535,10 +759,19 @@
+         while s.nodes < end && !total.over() {
+             // Small scales keep to the undecided items, large ones reach the others too.
+             let scale = gap * 0.003 * 200f64.powf(s.rng.unit());
+-            s.neighbourhood(&mut h, reduced, scale);
++            let partner = if elite.people.is_empty() || s.rng.below(3) > 0 { None } else { Some(s.rng.below(elite.people.len())) };
++            s.neighbourhood(&mut h, reduced, scale, partner.map(|p| elite.people[p].1.as_slice()));
++            calls += 1;
++            if calls % BREED == 0 {
++                s.breed(&mut elite, reduced, &total);
++            }
+             if h.failures > 100 {
++                // Both searches start from the points of the other one.
++                elite.insert(h.value, h.x.clone());
+                 let mut x = s.best.clone();
+-                if s.rng.below(2) == 0 {
++                if !elite.people.is_empty() && s.rng.below(2) == 0 {
++                    x = elite.people[s.rng.below(elite.people.len())].1.clone();
++                } else if s.rng.below(2) == 0 {
+                     x = (0..n).map(|j| relaxed[j] + 0.5 * (s.rng.unit() - 0.5) > 0.5).collect();
+                     s.repair(&mut x);
+                 }
