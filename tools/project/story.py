@@ -258,10 +258,10 @@ def evolution(lang, report):
                   t('Registered test on new problems, four kinds: bounds meet, certificate checked · <a href="https://github.com/SMU-DIGA/optimize-anything/blob/v0.1/solver-tracks/registrations/README.md#bound-unseen-1">all results</a>',
                     '事先登记的测试，四类全新的题：上下界相遇，证书已复查 · <a href="https://github.com/SMU-DIGA/optimize-anything/blob/v0.1/solver-tracks/registrations/README.md#bound-unseen-1">全部结果</a>'), 14, 56, 192)
     items += step(t('v0.1, in development', 'v0.1 · 开发版'), t('Catch up with HiGHS on general models', '一般混合整数：追赶 HiGHS'),
-                  t('Three new kinds of cuts tighten the bound before the search splits anything. On 140 MIPLIB models that played no part in this change, with 30 seconds each, our plan is now better than that of HiGHS 1.16.1 on 65 and worse on 26. Our bound is still behind: better on 29, worse on 70. Earlier rounds had run on these models, so this is not a test on new problems.',
-                    '搜索开始分支之前，先用三类新的割平面收紧下界。在没有参与这次改动的 140 道 MIPLIB 题上，每题 30 秒，我们的方案有 65 题好于 HiGHS 1.16.1，26 题更差。下界仍然落后：29 题更好，70 题更差。更早的轮次跑过这些题，所以这不算全新题上的测试。'),
+                  t('Three new kinds of cuts tighten the bound before the search splits anything. On 140 MIPLIB models that played no part in this change, with 30 seconds each, our plan is now better than that of HiGHS 1.16.1 on 65 and worse on 26. Our bound is still behind: better on 30, worse on 65. Earlier rounds had run on these models, so this is not a test on new problems.',
+                    '搜索开始分支之前，先用三类新的割平面收紧下界。在没有参与这次改动的 140 道 MIPLIB 题上，每题 30 秒，我们的方案有 65 题好于 HiGHS 1.16.1，26 题更差。下界仍然落后：30 题更好，65 题更差。更早的轮次跑过这些题，所以这不算全新题上的测试。'),
                   t('Development run, 140 MIPLIB models: our bound is no worse than that of HiGHS · <a href="https://github.com/SMU-DIGA/optimize-anything/commit/6d344da">the change</a>',
-                    '开发测试，140 道 MIPLIB：下界不差于 HiGHS 的题 · <a href="https://github.com/SMU-DIGA/optimize-anything/commit/6d344da">这次改动</a>'), 61, 70, 140)
+                    '开发测试，140 道 MIPLIB：下界不差于 HiGHS 的题 · <a href="https://github.com/SMU-DIGA/optimize-anything/commit/6d344da">这次改动</a>'), 65, 75, 140)
     kind = {'passed': 'met', 'missed': 'missed'}
     strip = ''.join(f'<li class="oa-{kind.get(r["verdict"], "other")}"><a href="{report}#round-{r["round"]}" title="v{r["round"]} · {r["change"][lang]} · {t(*ledger.VERDICTS[r["verdict"]])}">'
                     f'<span>v{r["round"]} {t(*ledger.VERDICTS[r["verdict"]])}</span></a></li>' for r in rounds)
