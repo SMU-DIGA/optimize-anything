@@ -15,11 +15,12 @@
 //! walk along rows (`HighsPathSeparator.cpp`).
 //!
 //! Clique cuts come from `cliques`, sums of rows with halves from `parity`, and what single values imply from
-//! `implied`. Cuts that were found but not taken wait in a pool.
+//! `implied`. Jobs that exclude each other in time give theirs in `order`. Cuts that were found but not taken wait in a pool.
 //!
 //! Simplifications: all cuts are globally valid and only the root separates.
 use super::cliques::Table;
 use super::implied::{Fact, Implied};
+use super::order::Orders;
 use super::parity::{self, Line};
 use super::problem::{Problem, INF};
 use super::simplex::{Simplex, Status};
@@ -215,6 +216,10 @@ pub struct Separator<'p> {
     covers: Vec<Cut>,
     cliques: Table,
     implied: Option<Implied<'p>>,
+    /// Not for cuts that need a proof, because these do not name their rows.
+    orders: Option<Orders>,
+    /// Their rows are long and slow the program down, so they wait until the other cuts gain little.
+    patient: bool,
 }
 
 /// The rows of the program: those of the problem, then the cuts.
@@ -299,7 +304,7 @@ impl<'p> Separator<'p> {
             }
         }
         let whole = (0..p.m).map(|i| p.rows.at(i).all(|(j, a)| p.whole[j] && a == a.trunc() && a.abs() < 1e9)).collect();
-        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64), proved, covers: Vec::new(), cliques: Table::new(p, lo, hi), implied: Implied::new(p, lo, hi) }
+        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64), proved, covers: Vec::new(), cliques: Table::new(p, lo, hi), implied: Implied::new(p, lo, hi), orders: (!proved).then(|| Orders::new(p)), patient: false }
     }
 
     fn add(&mut self, j: usize, a: f64) {
@@ -759,6 +764,11 @@ impl<'p> Separator<'p> {
                 if self.proved { &mut self.covers } else { &mut found }.push(cut);
             }
         }
+        for (row, rhs) in self.orders.as_ref().filter(|_| !self.patient).map_or(Vec::new(), |t| t.separate(x, lo, hi, &clock.slice(0.3))) {
+            self.clear();
+            row.iter().for_each(|&(j, a)| self.add(j, a));
+            found.extend(self.finish(rhs, x, lo, hi));
+        }
         for mut weights in self.odd_sums(&activity, x, lo, hi, &clock.slice(0.3)) {
             if clock.over() {
                 break;
@@ -1054,6 +1064,7 @@ pub fn strengthen(
         if clock.over() || fair.over() && gained < WORTH * (last - first) || last >= limit || !(0..p.n).any(|j| p.whole[j] && (x[j] - x[j].round()).abs() > 1e-6) {
             break;
         }
+        separator.patient = stalled == 0;
         let mut found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
         // Cuts that were not taken before may cut off the new point as well.
         for (mut c, age) in std::mem::take(&mut pool) {
@@ -1080,6 +1091,10 @@ pub fn strengthen(
             new.extend(more);
         }
         if new.is_empty() {
+            if separator.patient && separator.orders.as_ref().is_some_and(|t| !t.is_empty()) {
+                stalled = 1;
+                continue;
+            }
             break;
         }
         // The state before, in case that the program becomes too hard.

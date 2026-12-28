@@ -12,6 +12,7 @@ pub mod implied;
 pub mod jump;
 pub mod lns;
 pub mod local;
+pub mod order;
 pub mod parity;
 pub mod portfolio;
 pub mod presolve;
