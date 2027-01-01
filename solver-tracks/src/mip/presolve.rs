@@ -39,6 +39,9 @@ const WHOLE: f64 = 1e-8;
 /// Size of the numbers added to an activity since it was last summed, above which it is summed again.
 /// Their rounding errors stay far below the tolerances then.
 const NOISE: f64 = 1e4;
+/// An entry that shrinks to a share between these two when rows are added consists of the last digits of the data.
+/// Below it is a rounding error and above it a number like others.
+const CRUMBS: [f64; 2] = [1e-11, 1e-6];
 /// Least size of a dual value that counts as nonzero.
 const DUAL: f64 = 1e-6;
 
@@ -810,7 +813,7 @@ impl Work {
             let new = plus(e.1, factor * self.mark[k]);
             self.mark[k] = 0.0;
             self.ticks += self.cols[k].len();
-            if new.abs() < 1e-9 {
+            if new.abs() < 1e-9 || new.abs() < CRUMBS[0] * e.1.abs() {
                 e.1 = 0.0;
                 gone = true;
                 self.clean_col(k);
@@ -1649,7 +1652,14 @@ impl Work {
         let best = factors.chunk_by(|a, b| near(*a, *b)).max_by_key(|c| c.len())?;
         // Factors that are close but not equal would leave tiny entries.
         let clean = factors.iter().all(|&f| near(best[0], f) || (f - best[0]).abs() > 1e-3 * f.abs());
-        (best.len() > missing && clean && (1.0 / GROWTH..=GROWTH).contains(&best[0].abs())).then_some(best[0])
+        let factor = best[0];
+        if best.len() <= missing || !clean || !(1.0 / GROWTH..=GROWTH).contains(&factor.abs()) {
+            return None;
+        }
+        // Each one in `factors` belongs to an entry, of which adding the pivot leaves this share. Tiny entries would
+        // spread the sizes in the model over many orders, which ruins its relaxation.
+        let crumbs = factors.iter().any(|f| (CRUMBS[0]..CRUMBS[1]).contains(&(1.0 - factor / f).abs()));
+        (!crumbs).then_some(factor)
     }
 
     fn sizes(&self) -> (usize, usize, usize) {
@@ -2170,6 +2180,22 @@ mod tests {
         println!("{used:?}");
         println!("feasible {feasible}, of these projected {carried}, infeasible {infeasible}, unbounded {open}, skipped {skipped}, missed by the simplex method {missed}");
         assert!(feasible > rounds / 4 && infeasible > rounds / 50 && skipped < rounds / 5 && missed <= rounds / 1000);
+    }
+
+    /// Two rows of `atm20-100` from MIPLIB in short: their numbers agree up to the last digit.
+    #[test]
+    fn the_last_digits_of_the_data_become_no_entries() {
+        // The first equation would shorten the second row, but for the last digit of a large number.
+        for last in [0.0, 1e-8] {
+            let mut m = Model { integer: vec![false; 4], lower: vec![0.0; 4], upper: vec![1.0; 4], cost: vec![1.0; 4], ..Model::default() };
+            m.columns = (0..4).map(|j| format!("x{j}")).collect();
+            m.rows = vec![vec![(0, 143.43887091), (1, 3.1), (2, 2.7)], vec![(0, 143.43887091 + last), (1, 3.1), (2, 2.7), (3, 1.0)]];
+            (m.row_lower, m.row_upper) = (vec![50.0, -INF], vec![50.0, 51.0]);
+            let mut w = Work::new(&m, Clock::new(60.0));
+            w.sparsify();
+            assert_eq!(w.rows[1].len(), if last > 0.0 { 4 } else { 1 }, "{:?}", w.rows);
+            assert!(w.rows.iter().flatten().all(|e| e.1.abs() > 1e-3), "{:?}", w.rows);
+        }
     }
 
     /// The search has to cope with a model that presolve has solved.
