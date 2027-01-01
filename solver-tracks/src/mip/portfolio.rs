@@ -106,20 +106,32 @@ fn values(small: &Model, clock: &Clock) -> Option<Vec<f64>> {
 
 /// The search for a first point on the original model. Presolve keeps one best point and may drop all the easy ones,
 /// so the quick searches can succeed here where they fail on the reduced model.
-struct Outside {
+pub struct Outside {
     p: Problem,
     completion: Option<Completion>,
     round: usize,
 }
 
 impl Outside {
-    fn new(model: &Model, clock: &Clock) -> Option<Self> {
+    pub fn new(model: &Model, clock: &Clock) -> Option<Self> {
         let p = Problem::new(model, clock).ok()?;
         let mut completion = Completion::new(&p);
         if let Some(c) = &mut completion {
             c.spare(&p);
         }
         Some(Self { p, completion, round: 0 })
+    }
+
+    /// One quick look at the original model before the presolve.
+    pub fn glance(&mut self, pool: &mut Pool, clock: &Clock, rng: &mut Rng) {
+        let Self { p, completion, .. } = self;
+        fix::rounds(p, pool, completion, None, 0..1, &clock.slice(0.5), rng);
+        if pool.top().is_none() && !clock.over() {
+            let (x, done) = jump::descend(p, jump::start(p, 0, rng), 20_000_000, clock, rng);
+            if done {
+                dive::finish(p, x, pool, completion, clock, rng, "jump");
+            }
+        }
     }
 
     /// True once there is a point.
@@ -144,7 +156,7 @@ impl Outside {
 }
 
 /// Carries a point of the original model over to the reduced one. False if there is no feasible point near it.
-fn settle(p: &Problem, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng) -> bool {
+pub fn settle(p: &Problem, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng) -> bool {
     let Some(mut x) = pool.projected() else { return false };
     let clean = |x: &[f64]| State::new(p, x.to_vec()).violated.items.is_empty();
     let inside = |x: &[f64]| (0..p.n).all(|j| x[j] >= p.lo[j] && x[j] <= p.hi[j] && (!p.integer[j] || x[j] == x[j].round()));
@@ -179,23 +191,47 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
     };
     let mut x = pool.incumbent().unwrap_or_default();
     if x.is_empty() {
-        let done;
-        (x, done) = jump::descend(p, jump::start(p, 0, rng), 300_000_000, &clock.slice(0.05), rng);
-        if !(done || completion.is_some()) || !dive::finish(p, x.clone(), pool, completion, &clock.slice(0.05), rng, "jump") {
-            local::search(p, x.clone(), pool, completion, &clock.slice(0.05), rng);
-        }
-        if let Some(y) = fix::rounds(p, pool, completion, None, 0..4, &clock.slice(0.1), rng) {
-            x = y;
+        // Short turns of all methods, each round twice as long, until there is a plan. They end after a quarter of the
+        // time in any case: on some models only the later parts find a plan, and late.
+        let phase = clock.slice(((0.23 * clock.limit() - clock.elapsed()) / clock.left().max(1e-9)).clamp(0.02, 1.0));
+        for k in 0..5 {
+            let share = |s: f64| phase.slice((s * f64::from(1u32 << k) * clock.left() / phase.left().max(1e-9)).min(1.0));
+            if let Some(y) = fix::rounds(p, pool, completion, None, 2 * k..2 * k + 2, &share(0.01), rng) {
+                x = y;
+            }
+            if pool.top().is_some() {
+                break;
+            }
+            let (y, done) = jump::descend(p, jump::start(p, k, rng), 100_000_000 << k, &share(0.006), rng);
+            if !(done || completion.is_some()) || !dive::finish(p, y.clone(), pool, completion, &share(0.006), rng, "jump") {
+                local::search(p, y.clone(), pool, completion, &share(0.006), rng);
+            }
+            if x.is_empty() {
+                x = y;
+            }
+            if pool.top().is_some() || phase.over() {
+                break;
+            }
         }
     }
+    if pool.top().is_some() {
+        // An early plan is often a poor one. All rules get a turn, and a walk from the best point.
+        fix::rounds(p, pool, completion, None, 0..6, &clock.slice(0.05), rng);
+        if let Some(y) = pool.incumbent() {
+            // No longer than the search so far, so that an easy model does not wait for it.
+            let share = (clock.elapsed() / clock.left().max(1e-9)).min(0.02);
+            local::search(p, y, pool, completion, &clock.slice(share), rng);
+        }
+        x = pool.incumbent().unwrap_or(x);
+    }
     let mut outside = None;
-    // For runs that have no point after a full turn of all parts. Before that nothing here costs any time, so a
-    // model that gets its point in the usual way is searched as if this did not exist.
+    // For runs that have no point after the first dive, and again after every full turn of all parts. Before that nothing
+    // here costs any time.
     // Returns the search on the original model if its point has no counterpart on the reduced one.
-    let mut first = |pool: &mut Pool, completion: &mut Option<Completion>, rng: &mut Rng| -> Option<Outside> {
+    let mut first = |pool: &mut Pool, completion: &mut Option<Completion>, share: f64, rng: &mut Rng| -> Option<Outside> {
         if let Some(c) = completion.as_mut() {
             c.spare(p);
-            if let Some(y) = c.resume(p, &clock.slice(0.25)) {
+            if let Some(y) = c.resume(p, &clock.slice(share)) {
                 dive::finish(p, y, pool, completion, &clock.slice(0.05), rng, "completion");
             }
         }
@@ -205,7 +241,7 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
         if outside.is_none() {
             outside = Outside::new(model, clock);
         }
-        let found = outside.as_mut()?.run(pool, &clock.slice(0.25), rng);
+        let found = outside.as_mut()?.run(pool, &clock.slice(share), rng);
         if found && !settle(p, pool, completion, &clock.slice(0.05), rng) { outside.take() } else { None }
     };
     let away = |mut o: Outside, pool: &mut Pool, rng: &mut Rng| {
@@ -249,7 +285,8 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
     let mut memory = lns::Memory::new();
     // Seconds per slot of dives, neighbourhoods, exchanges, local search and the tree.
     let unit = clock.left() / 14.0;
-    let mut slots = [unit, 2.0 * unit, 0.5 * unit, 0.5 * unit, 3.0 * unit];
+    let mut slots = [unit, 3.0 * unit, 0.5 * unit, 0.5 * unit, unit];
+    let mut tried = false;
     let slot = |seconds: f64| clock.slice(seconds / clock.left().max(1e-9));
     let (mut round, mut plans) = (0, 4);
     let step = local::grain(p, 0.0);
@@ -315,6 +352,13 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
                 plans += 3;
             }
             lap(part, pool);
+            if !std::mem::replace(&mut tried, true) && pool.top().is_none() {
+                // The last resort takes long on some models, so it does not wait for the other parts.
+                if let Some(o) = first(pool, completion, 0.12, rng) {
+                    return away(o, pool, rng);
+                }
+                lap(5, pool);
+            }
             if let Some(y) = pool.incumbent() {
                 x = y;
             }
@@ -324,11 +368,11 @@ pub fn run(model: &Model, small: &Model, p: &Problem, pool: &mut Pool, completio
                 (slots[part] * 1.5).clamp(unit, 3.0 * unit)
             } else {
                 // Neighbourhoods adapt their size, so a failure says less about the next slot.
-                (slots[part] * 0.5).max([unit / 8.0, unit, unit / 8.0, unit / 8.0, 2.0 * unit][part])
+                (slots[part] * 0.5).max([unit / 8.0, 2.0 * unit, unit / 8.0, unit / 8.0, 0.7 * unit][part])
             };
         }
         if pool.top().is_none() {
-            if let Some(o) = first(pool, completion, rng) {
+            if let Some(o) = first(pool, completion, 0.25, rng) {
                 return away(o, pool, rng);
             }
             x = pool.incumbent().unwrap_or(x);

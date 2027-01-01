@@ -146,6 +146,13 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
         whole
     };
     let mut pool = Pool::new(model, clock, board.clone());
+    if method == "portfolio" {
+        // The presolve of a large model takes long, and it may drop the easy points.
+        let glance = clock.slice(0.04);
+        if let Some(mut o) = portfolio::Outside::new(model, &glance) {
+            o.glance(&mut pool, &glance, &mut Rng::new(context.seed ^ 77));
+        }
+    }
     // The methods on their own keep the original columns, so that they stay comparable.
     let reduced = matches!(method, "portfolio" | "branch-and-cut").then(|| presolve::presolve(model, &clock));
     let mut small = None;
@@ -176,7 +183,13 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
     let mut rng = Rng::new(context.seed);
     let mut completion = if method == "relaxation" { None } else { Completion::new(&p) };
     match method {
-        "portfolio" => portfolio::run(model, small.as_ref().unwrap_or(model), &p, &mut pool, &mut completion, &clock, &mut rng),
+        "portfolio" => {
+            // A point from before the presolve that has no counterpart is still kept as the answer.
+            if pool.top().is_some() && pool.is_reduced() && !portfolio::settle(&p, &mut pool, &mut completion, &clock.slice(0.03), &mut rng) {
+                pool.forget();
+            }
+            portfolio::run(model, small.as_ref().unwrap_or(model), &p, &mut pool, &mut completion, &clock, &mut rng);
+        }
         "local-mip" => local::run(&p, &mut pool, &mut completion, &clock, &mut rng),
         "feasibility-jump" => jump::run(&p, &mut pool, &mut completion, &clock, &mut rng),
         "fix-propagate-repair" => {

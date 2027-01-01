@@ -17,6 +17,8 @@ pub struct Memory {
     /// Share of the integer columns that a dive fixes before a tree takes over.
     pub rate: f64,
     round: usize,
+    /// The kind that has just found a better plan. It gets another turn.
+    stay: Option<usize>,
     /// Branching costs of the main tree.
     pub costs: Option<Costs>,
 }
@@ -33,7 +35,7 @@ impl Memory {
     }
 
     pub fn new() -> Self {
-        Self { free: [40.0; 4], rate: 0.7, round: 0, costs: None }
+        Self { free: [40.0; 4], rate: 0.7, round: 0, stay: None, costs: None }
     }
 }
 
@@ -118,7 +120,8 @@ pub fn round(
         memory.free = [0.1 * open.len() as f64; 4].map(|v| v.max(40.0));
     }
     memory.round += 1;
-    let kind = memory.round % 4;
+    let kind = memory.stay.take().unwrap_or(memory.round % 4);
+    let (before, begun) = (pool.top().map_or(f64::INFINITY, |b| b.objective), clock.elapsed());
     let want = (memory.free[kind].ceil() as usize).min(open.len());
     let mut free = vec![false; p.n];
     let mut count = 0;
@@ -201,11 +204,17 @@ pub fn round(
         memory.free[kind] = (memory.free[kind] * 0.9).max(5.0);
         return true;
     }
-    let end = search(p, &d, pool, completion, 300, clock, rng, "lns", memory.costs.as_ref());
+    // No neighbourhood may use up the turn of all the others.
+    let cap = 0.015 * clock.limit();
+    let end = search(p, &d, pool, completion, 300, &clock.slice(cap / clock.left().max(1e-9)), rng, "lns", memory.costs.as_ref());
+    let slow = clock.elapsed() - begun > 0.9 * cap;
+    if pool.top().is_some_and(|b| b.objective < before) {
+        memory.stay = Some(kind);
+    }
     memory.free[kind] = match end {
         End::Trivial => memory.free[kind] * 2.0,
         End::Exhausted => memory.free[kind] * 1.3,
-        End::Limit => memory.free[kind] * 0.85,
+        End::Limit => memory.free[kind] * if slow { 0.5 } else { 0.85 },
     }
     .clamp(8.0, open.len().max(8) as f64);
     true

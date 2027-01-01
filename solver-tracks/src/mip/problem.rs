@@ -482,6 +482,8 @@ pub struct Pool<'a> {
     pub rejected: usize,
     /// Best bound so far, to stop at a proven optimum.
     pub floor: f64,
+    /// Value of an answer that the search does not know.
+    kept: Option<f64>,
     board: Arc<Mutex<Board>>,
 }
 
@@ -497,6 +499,7 @@ impl<'a> Pool<'a> {
             offset: model.offset,
             rejected: 0,
             floor: -INF,
+            kept: None,
             board,
         }
     }
@@ -536,6 +539,12 @@ impl<'a> Pool<'a> {
         self.near = Some(x);
     }
 
+    /// The search goes on without its incumbent, which stays the answer until there is a better one.
+    pub fn forget(&mut self) {
+        self.kept = self.top().map(|b| b.objective);
+        (self.best, self.loose, self.near) = (None, None, None);
+    }
+
     pub fn publish(&self, change: impl FnOnce(&mut Board)) {
         if let Ok(mut board) = self.board.lock() {
             change(&mut board);
@@ -558,11 +567,12 @@ impl<'a> Pool<'a> {
             if shown && full.is_some() {
                 self.near = Some(x.to_vec());
             }
+            let news = self.kept.is_none_or(|k| point.objective < k);
             self.publish(|b| {
-                if strict {
+                if strict && news {
                     b.stats.insert("exact_objective".into(), point.objective.into());
                 }
-                if shown {
+                if shown && news {
                     b.trace.push((now, point.objective));
                     b.source = source;
                     b.point = Some(point);
