@@ -23,7 +23,7 @@ use super::implied::{Fact, Implied};
 use super::order::Orders;
 use super::parity::{self, Line};
 use super::problem::{Problem, INF};
-use super::simplex::{Simplex, Status};
+use super::simplex::{Basis, Simplex, Status};
 use crate::util::{Clock, Rng};
 use std::rc::Rc;
 
@@ -1033,12 +1033,26 @@ const WORTH: f64 = 0.05;
 /// Most cuts per round that a judge has to look at.
 const ASKED: usize = 60;
 
+/// Rounds of cuts that the time has stopped, to go on with later.
+pub struct Rest<'p> {
+    separator: Separator<'p>,
+    pool: Vec<(Cut, u32)>,
+    idle: Vec<u32>,
+    round: usize,
+    stalled: usize,
+    first: f64,
+    last: f64,
+    /// Cuts of a solve that was cut off, and how far it came.
+    half: Option<(Vec<Cut>, Basis)>,
+}
+
 /// Rounds of cuts until the bound stops moving. The cuts that stayed are in `cuts`. `limit` is the
 /// value that a better point must stay below. Returns the last bound, `None` when no better point
 /// exists. After `fair` only rounds that still gain keep it going, until `clock`. A solve that was cut off is taken back, so `lp` may have to be solved again.
+/// With `rest` the state is left there if only the time was missing, and the next call goes on from it.
 #[allow(clippy::too_many_arguments)]
-pub fn strengthen(
-    p: &Problem,
+pub fn strengthen<'p>(
+    p: &'p Problem,
     lp: &mut Simplex,
     cuts: &mut Vec<Cut>,
     lo: &[f64],
@@ -1046,72 +1060,114 @@ pub fn strengthen(
     limit: f64,
     rounds: usize,
     mut judge: Option<&mut Judge>,
+    rest: Option<&mut Option<Rest<'p>>>,
     fair: &Clock,
     clock: &Clock,
 ) -> Option<f64> {
         // Implied integers may have fractional bounds, which a rounding argument cannot start from.
     let snap = |v: &[f64], round: fn(f64) -> f64| -> Vec<f64> { v.iter().zip(&p.whole).map(|(&v, &w)| if w { round(v) } else { v }).collect() };
     let (lo, hi) = (&snap(lo, |v| (v - 1e-6).ceil())[..], &snap(hi, |v| (v + 1e-6).floor())[..]);
-    let mut separator = Separator::new(p, judge.is_some(), lo, hi);
-    let mut idle: Vec<u32> = vec![0; cuts.len()];
-    let mut last = lp.floor();
-    let first = last;
-    let mut pool: Vec<(Cut, u32)> = Vec::new();
-    let mut stalled = 0;
+    let keeps = rest.is_some();
+    let mut nowhere = None;
+    let rest = rest.unwrap_or(&mut nowhere);
+    let Rest { mut separator, mut pool, mut idle, round: begin, mut stalled, first, mut last, mut half } = match rest.take() {
+        Some(r) => {
+            // The bounds may have changed since.
+            match lp.solve(clock, usize::MAX) {
+                Status::Optimal => {}
+                Status::Infeasible => return None,
+                _ => {
+                    let last = r.last;
+                    *rest = Some(r).filter(|_| clock.over());
+                    return Some(last);
+                }
+            }
+            Rest { last: r.last.max(lp.floor()), ..r }
+        }
+        None => Rest {
+            separator: Separator::new(p, judge.is_some(), lo, hi),
+            pool: Vec::new(),
+            idle: vec![0; cuts.len()],
+            round: 0,
+            stalled: 0,
+            first: lp.floor(),
+            last: lp.floor(),
+            half: None,
+        },
+    };
     let mut gained = INF;
-    for round in 0..rounds {
+    for round in begin..rounds {
         let x = lp.values();
-        if clock.over() || fair.over() && gained < WORTH * (last - first) || last >= limit || !(0..p.n).any(|j| p.whole[j] && (x[j] - x[j].round()).abs() > 1e-6) {
+        if last >= limit || !(0..p.n).any(|j| p.whole[j] && (x[j] - x[j].round()).abs() > 1e-6) {
             break;
         }
-        separator.patient = stalled == 0;
-        let mut found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
-        // Cuts that were not taken before may cut off the new point as well.
-        for (mut c, age) in std::mem::take(&mut pool) {
-            c.depth = (c.row.iter().map(|&(j, a)| a * x[j]).sum::<f64>() - c.rhs) / c.row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
-            if c.depth > 1e-4 {
-                found.push(c);
-            } else if age < 10 {
-                pool.push((c, age + 1));
-            }
-        }
-        let (mut new, others) = split(found, 100 + p.m / 4);
-        pool.extend(others.into_iter().map(|c| (c, 0)));
-        pool.truncate(POOL);
-        if let Some(judge) = &mut judge {
-            let rows = Rows { p, cuts };
-            let mut more = select(std::mem::take(&mut separator.covers), ASKED);
-            more.retain_mut(|c| {
-                let from: Option<Vec<Source>> = c.from.iter().map(|&i| rows.source(i)).collect();
-                let given = from.filter(|_| !clock.over()).and_then(|f| judge(c, &f));
-                let Some((exact, row, rhs)) = given else { return false };
-                (c.row, c.rhs, c.exact) = (row, rhs, Some(exact));
-                true
-            });
-            new.extend(more);
-        }
-        if new.is_empty() {
-            if separator.patient && separator.orders.as_ref().is_some_and(|t| !t.is_empty()) {
-                stalled = 1;
-                continue;
+        if clock.over() || fair.over() && gained < WORTH * (last - first) {
+            if keeps {
+                *rest = Some(Rest { separator, pool, idle, round, stalled, first, last, half });
+                return Some(last);
             }
             break;
         }
+        let (new, reached) = if let Some((new, basis)) = half.take() {
+            (new, Some(basis))
+        } else {
+            separator.patient = stalled == 0;
+            let mut found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
+            // Cuts that were not taken before may cut off the new point as well.
+            for (mut c, age) in std::mem::take(&mut pool) {
+                c.depth = (c.row.iter().map(|&(j, a)| a * x[j]).sum::<f64>() - c.rhs) / c.row.iter().map(|e| e.1 * e.1).sum::<f64>().sqrt();
+                if c.depth > 1e-4 {
+                    found.push(c);
+                } else if age < 10 {
+                    pool.push((c, age + 1));
+                }
+            }
+            let (mut new, others) = split(found, 100 + p.m / 4);
+            pool.extend(others.into_iter().map(|c| (c, 0)));
+            pool.truncate(POOL);
+            if let Some(judge) = &mut judge {
+                let rows = Rows { p, cuts };
+                let mut more = select(std::mem::take(&mut separator.covers), ASKED);
+                more.retain_mut(|c| {
+                    let from: Option<Vec<Source>> = c.from.iter().map(|&i| rows.source(i)).collect();
+                    let given = from.filter(|_| !clock.over()).and_then(|f| judge(c, &f));
+                    let Some((exact, row, rhs)) = given else { return false };
+                    (c.row, c.rhs, c.exact) = (row, rhs, Some(exact));
+                    true
+                });
+                new.extend(more);
+            }
+            if new.is_empty() {
+                if separator.patient && separator.orders.as_ref().is_some_and(|t| !t.is_empty()) {
+                    stalled = 1;
+                    continue;
+                }
+                break;
+            }
+            (new, None)
+        };
         // The state before, in case that the program becomes too hard.
         let (basis, old) = (lp.basis(), cuts.len());
         let rows: Vec<_> = new.iter().map(|c| (c.row.clone(), -INF, c.rhs)).collect();
         lp.append(&rows);
         cuts.extend(new);
         idle.resize(cuts.len(), 0);
+        if let Some(reached) = reached {
+            lp.set_basis(&reached);
+        }
         let status = lp.solve(clock, usize::MAX);
         if status == Status::Infeasible {
             return None;
         }
         if status != Status::Optimal {
+            half = (keeps && clock.over()).then(|| (cuts[old..].to_vec(), lp.basis()));
             lp.set_basis(&basis);
             let keep: Vec<bool> = (0..lp.rows()).map(|i| i < p.m + old).collect();
             let kept = lp.retain_rows(&keep);
             retain(cuts, &mut idle, &kept[p.m..]);
+            if half.is_some() {
+                *rest = Some(Rest { separator, pool, idle, round, stalled, first, last, half });
+            }
             return Some(last);
         }
         for k in 0..cuts.len() {
@@ -1122,6 +1178,9 @@ pub fn strengthen(
             let kept = lp.retain_rows(&keep);
             retain(cuts, &mut idle, &kept[p.m..]);
             if lp.solve(clock, usize::MAX) != Status::Optimal {
+                if keeps && clock.over() {
+                    *rest = Some(Rest { separator, pool, idle, round: round + 1, stalled, first, last, half });
+                }
                 return Some(last);
             }
         }

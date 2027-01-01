@@ -43,11 +43,11 @@ impl<'p> Climb<'p> {
     /// Starts again from a smaller root when the incumbent has fixed enough. The old tree is lost, its bounds are not.
     fn restart(&mut self, p: &'p Problem, pool: &mut Pool, completion: &mut Option<Completion>) -> bool {
         let limit = Main { p, pool, completion, source: "" }.limit();
-        let shift = self.frame.as_ref().map_or(0.0, |f| f.2);
+        let old = self.frame.as_ref().map_or(0.0, |f| f.2);
         if self.tree.nodes > 1000 {
             return false;
         }
-        let Some((lo, hi)) = self.tree.shrunk(limit - shift) else { return false };
+        let Some((lo, hi)) = self.tree.shrunk(limit - old) else { return false };
         let (lo, hi) = match &self.frame {
             None => (lo, hi),
             Some((kept, point, _)) => {
@@ -62,7 +62,9 @@ impl<'p> Climb<'p> {
         let shift = (0..p.n).filter(|&j| lo[j] >= hi[j]).map(|j| p.cost[j] * lo[j]).sum();
         // Each restart drops a fifth of the columns, so what is never freed stays below a few copies.
         let costs = self.costs(p);
+        let known = self.tree.bound() + old - shift;
         self.tree = Tree::new(Box::leak(Box::new(part)), false);
+        self.tree.known = if known < f64::INFINITY { known } else { f64::NEG_INFINITY };
         self.tree.inherit(&costs, &kept);
         self.frame = Some((kept, lo, shift));
         true

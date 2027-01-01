@@ -13,7 +13,7 @@
 //! column (`HighsPseudocost.h`) and reduced cost fixing (`HighsRedcostFixing.cpp`).
 //!
 //! Simplifications: no conflict analysis, symmetry or cuts below the root. Bounds are floating point statements, so they are reported as unchecked. `certify` repeats the search with evidence.
-use super::cuts::{strengthen, Cut};
+use super::cuts::{strengthen, Cut, Rest};
 use super::dive::finish;
 use super::fix::Domain;
 use super::local::grain;
@@ -332,6 +332,8 @@ pub struct Tree<'p> {
     /// Bounds that the program has at present.
     shown: Vec<(f64, f64)>,
     cuts: Vec<Cut>,
+    /// Rounds of cuts that are not finished.
+    rest: Option<Rest<'p>>,
     queue: Queue,
     costs: Costs,
     stage: Stage,
@@ -341,6 +343,8 @@ pub struct Tree<'p> {
     root_value: f64,
     /// Objective of the root without cuts.
     first_value: f64,
+    /// Bound from an earlier tree on the same problem.
+    pub known: f64,
     /// Incumbent value that the root was last used against.
     fixed_for: f64,
     /// Least bound of nodes given up because of numerical trouble.
@@ -363,6 +367,7 @@ impl<'p> Tree<'p> {
             base: 0,
             shown: p.lo.iter().copied().zip(p.hi.iter().copied()).collect(),
             cuts: Vec::new(),
+            rest: None,
             queue: Queue::default(),
             costs: Costs::new(p.n),
             stage: Stage::Root,
@@ -370,6 +375,7 @@ impl<'p> Tree<'p> {
             root_cost: Vec::new(),
             root_value: -INF,
             first_value: -INF,
+            known: -INF,
             fixed_for: INF,
             dropped: INF,
             nodes: 0,
@@ -393,6 +399,7 @@ impl<'p> Tree<'p> {
             Stage::Cuts => self.first_value.max(self.root_value),
             _ => self.queue.bound().min(self.dropped),
         }
+        .max(self.known)
     }
     pub fn stats(&self, offset: f64) -> Value {
         let number = |v: f64| if v.is_finite() { json!(v + offset) } else { Value::Null };
@@ -429,9 +436,14 @@ impl<'p> Tree<'p> {
         }
         if self.stage == Stage::Cuts {
             let limit = tools.sink.limit();
-            if self.root_value == -INF {
-                // One pass only, because a second one would start its stall count again.
-                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], None, &clock.slice(CUTTING), &clock.slice(LONGER)) {
+            let goes_on = self.rest.is_some();
+            if goes_on || self.root_value == -INF {
+                // Reduced costs may have narrowed the columns in between.
+                self.sync();
+                let (fair, longer) = if goes_on { (clock.slice(0.9), clock.slice(0.9)) } else { (clock.slice(CUTTING), clock.slice(LONGER)) };
+                // A neighbourhood gets one pass only.
+                let rest = (self.light == 0).then_some(&mut self.rest);
+                match strengthen(self.p, &mut self.lp, &mut self.cuts, &self.d.lo, &self.d.hi, limit, ROUNDS[self.light], None, rest, &fair, &longer) {
                     None => {
                         self.stage = Stage::Done;
                         return true;
@@ -450,6 +462,10 @@ impl<'p> Tree<'p> {
             self.root_value = self.lp.floor();
             self.root = self.lp.values();
             self.root_cost = (0..self.p.n).map(|j| if self.lp.is_basic(j) { 0.0 } else { self.lp.reduced_cost(j) }).collect();
+            if self.rest.is_some() {
+                // The cuts still gain, so there is no branching yet.
+                return true;
+            }
             let basis = Some(Rc::new(self.lp.basis()));
             self.queue.push(Node { path: Vec::new(), bound: self.root_value, guess: self.root_value, basis, origin: None });
             self.stage = Stage::Search;
@@ -470,7 +486,8 @@ impl<'p> Tree<'p> {
     /// Bounds that hold for every better point, if they fix enough of the integer columns to
     /// make a new root worthwhile.
     pub fn shrunk(&mut self, limit: f64) -> Option<(Vec<f64>, Vec<f64>)> {
-        if self.stage != Stage::Search || limit >= self.fixed_for {
+        let rooted = self.stage == Stage::Search || self.stage == Stage::Cuts && !self.root.is_empty() && !self.root_cost.is_empty();
+        if !rooted || limit >= self.fixed_for {
             return None;
         }
         if !self.fix_root(limit) {
@@ -989,6 +1006,33 @@ pub(super) mod tests {
             }
         }
         assert!(feasible > 1500 && cut > 300, "{feasible} {cut}");
+    }
+
+    /// The same optimum when the time of each call ends somewhere in the root.
+    #[test]
+    fn goes_on_with_the_cuts() {
+        let mut rng = Rng::new(7);
+        let mut stopped = 0;
+        for case in 0..1500 {
+            let (model, best) = random(&mut rng);
+            let clock = Clock::new(20.0);
+            let Ok(p) = Problem::new(&model, &clock) else { continue };
+            let mut pool = Pool::new(&model, clock, Arc::new(Mutex::new(Default::default())));
+            let mut completion = Completion::new(&p);
+            let mut tree = Tree::new(&p, false);
+            let mut inner = Rng::new(case);
+            let mut seconds = 1e-5;
+            while !tree.done() {
+                let mut sink = Main { p: &p, pool: &mut pool, completion: &mut completion, source: "test" };
+                tree.run(&mut Tools { sink: &mut sink, clock: clock.slice(seconds / 20.0), rng: &mut inner, nodes: usize::MAX });
+                assert!(tree.root_value <= best + 1e-6 || tree.done(), "{case}: {} above {best}", tree.root_value);
+                stopped += usize::from(tree.rest.is_some());
+                seconds *= 1.2;
+            }
+            let found = [&pool.best, &pool.loose].iter().filter_map(|b| b.as_ref()).fold(INF, |v, b| v.min(b.objective));
+            assert!(found == best || (found - best).abs() <= 1e-4 * best.abs().max(1.0), "{case}: {found} instead of {best}");
+        }
+        assert!(stopped > 300, "{stopped}");
     }
 
     /// A large constant that cancels most of the objective, as the presolve can leave it, must not hide better points.
