@@ -258,9 +258,17 @@ impl Sink for Main<'_, '_> {
         let offset = self.pool.offset;
         self.pool.top().map_or(INF, |b| {
             let v = b.objective - offset;
-            let grain = grain(self.p, v);
+            // The presolve can leave a large constant that cancels most of the value. A share of the value alone may
+            // then be more than all that is left to gain, so the smaller of the two sets the step.
+            let grain = grain(self.p, v.abs().min(b.objective.abs()));
             // A point that is better by one unit has to stay below in spite of the tolerances of the program.
-            let slack = if grain == 1.0 { (1e-6 * v.abs().max(1.0)).min(0.5) } else { 1e-9 * v.abs().max(1.0) };
+            let (grain, slack) = if grain == 1.0 {
+                (1.0, (1e-6 * v.abs().max(1.0)).min(0.5))
+            } else {
+                // Below the second term the digits of the value end.
+                let grain = grain.max(1e-10 * v.abs());
+                (grain, (1e-9 * v.abs().max(1.0)).min(0.01 * grain))
+            };
             v - grain + slack
         })
     }
@@ -981,6 +989,37 @@ pub(super) mod tests {
             }
         }
         assert!(feasible > 1500 && cut > 300, "{feasible} {cut}");
+    }
+
+    /// A large constant that cancels most of the objective, as the presolve can leave it, must not hide better points.
+    #[test]
+    fn finds_the_optimum_beside_a_large_constant() {
+        let mut rng = Rng::new(6);
+        let mut feasible = 0;
+        for case in 0..1000 {
+            let (mut model, best) = random(&mut rng);
+            if best == INF {
+                continue;
+            }
+            feasible += 1;
+            let shift = [1e5, 1e6, 5e7][case % 3];
+            model.cost.push(-shift);
+            model.integer.push(false);
+            model.lower.push(1.0);
+            model.upper.push(1.0);
+            model.offset += shift;
+            let clock = Clock::new(20.0);
+            let p = Problem::new(&model, &clock).unwrap();
+            let mut pool = Pool::new(&model, clock, Arc::new(Mutex::new(Default::default())));
+            let mut completion = Completion::new(&p);
+            let mut tree = Tree::new(&p, false);
+            let mut sink = Main { p: &p, pool: &mut pool, completion: &mut completion, source: "test" };
+            tree.run(&mut Tools { sink: &mut sink, clock, rng: &mut Rng::new(case as u64), nodes: usize::MAX });
+            assert!(tree.done(), "{case}");
+            let found = [&pool.best, &pool.loose].iter().filter_map(|b| b.as_ref()).fold(INF, |v, b| v.min(b.objective));
+            assert!((found - best).abs() <= 1e-4 * best.abs().max(1.0) + 1e-9 * shift, "{case}: {found} instead of {best}");
+        }
+        assert!(feasible > 500, "{feasible}");
     }
 
     /// Strong branching rules out `y = 1` in each of 120 blocks, four of them at a time.
