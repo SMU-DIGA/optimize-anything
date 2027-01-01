@@ -36,6 +36,9 @@ const FEASIBLE: f64 = 1e-6;
 /// Slack when a bound is rounded to a whole number. Models with margins of 1e-6 on purpose exist,
 /// and what passes here by its slack may later fail in the original model by as much.
 const WHOLE: f64 = 1e-8;
+/// Size of the numbers added to an activity since it was last summed, above which it is summed again.
+/// Their rounding errors stay far below the tolerances then.
+const NOISE: f64 = 1e4;
 /// Least size of a dual value that counts as nonzero.
 const DUAL: f64 = 1e-6;
 
@@ -348,7 +351,7 @@ impl Work {
 
     /// Sums the activities again when rounding may show.
     fn refresh(&mut self, i: usize) {
-        if self.noise[i] < 1e4 {
+        if self.noise[i] < NOISE {
             return;
         }
         self.clean_row(i);

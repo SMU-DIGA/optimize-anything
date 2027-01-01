@@ -31,11 +31,12 @@ struct Trial {
     hi: Vec<f64>,
     least: Vec<Sum>,
     most: Vec<Sum>,
+    noise: Vec<f64>,
     /// Largest change of the activity by one column. Rows with more room imply nothing.
     reach: Vec<f64>,
     /// Column, side, old bound, and the row that changed it.
     bounds: Vec<(u32, bool, f64, u32)>,
-    sums: Vec<(u32, Sum, Sum)>,
+    sums: Vec<(u32, Sum, Sum, f64)>,
     saved: Vec<bool>,
     queue: Vec<u32>,
     waits: Vec<bool>,
@@ -57,6 +58,7 @@ impl Trial {
             hi: w.hi.clone(),
             least: w.least.clone(),
             most: w.most.clone(),
+            noise: w.noise.clone(),
             reach: vec![INF; w.rows.len()],
             bounds: Vec::new(),
             sums: Vec::new(),
@@ -83,11 +85,12 @@ impl Trial {
             let k = i as usize;
             if !self.saved[k] {
                 self.saved[k] = true;
-                self.sums.push((i, self.least[k], self.most[k]));
+                self.sums.push((i, self.least[k], self.most[k], self.noise[k]));
             }
             let sum = if (a > 0.0) == up { &mut self.most[k] } else { &mut self.least[k] };
             sum.sub(a * old);
             sum.add(a * v);
+            self.noise[k] += a.abs() * (v.abs() + if old.is_finite() { old.abs() } else { 0.0 });
             if !self.waits[k] {
                 self.waits[k] = true;
                 self.queue.push(i);
@@ -101,6 +104,22 @@ impl Trial {
         true
     }
 
+    /// Sums the activities again when rounding may show. With coefficients of 1e8 a sum that should be zero
+    /// is soon further away from it than the tolerance, and a good value would be given up.
+    fn refresh(&mut self, w: &Work, i: usize) {
+        if self.noise[i] < NOISE {
+            return;
+        }
+        let (mut least, mut most) = (Sum::default(), Sum::default());
+        for &(j, a) in &w.rows[i] {
+            let (p, q) = span(a, self.lo[j as usize], self.hi[j as usize]);
+            least.add(p);
+            most.add(q);
+        }
+        (self.least[i], self.most[i], self.noise[i]) = (least, most, 0.0);
+        self.ticks += w.rows[i].len();
+    }
+
     /// Bounds that follow from the changed rows. False if there is no point left.
     fn propagate(&mut self, w: &Work, limit: usize) -> bool {
         let end = self.ticks + limit;
@@ -109,6 +128,7 @@ impl Trial {
             let i = self.queue[next] as usize;
             next += 1;
             self.waits[i] = false;
+            self.refresh(w, i);
             let (lo, hi) = (w.row_lo[i], w.row_hi[i]);
             let (least, most) = (self.least[i].value().unwrap_or(-INF), self.most[i].value().unwrap_or(INF));
             if least > hi + DEAD * size(hi) || most < lo - DEAD * size(lo) {
@@ -124,6 +144,8 @@ impl Trial {
                 if self.lo[j] == self.hi[j] {
                     continue;
                 }
+                // The row may have moved its own columns.
+                self.refresh(w, i);
                 let (p, q) = span(a, self.lo[j], self.hi[j]);
                 let above = self.least[i].without(p).map_or(INF, |v| hi - v) / a;
                 let below = self.most[i].without(q).map_or(-INF, |v| lo - v) / a;
@@ -163,8 +185,9 @@ impl Trial {
                 self.lo[j as usize] = old;
             }
         }
-        for &(i, least, most) in &self.sums {
-            (self.least[i as usize], self.most[i as usize]) = (least, most);
+        for &(i, least, most, noise) in &self.sums {
+            let i = i as usize;
+            (self.least[i], self.most[i], self.noise[i]) = (least, most, noise);
         }
         self.clear();
     }
@@ -445,6 +468,14 @@ impl Work {
             if ticks > budget || c % 64 == 0 && clock.over() {
                 break;
             }
+            // If a member was fixed as true on the way, none of the others has to hold.
+            let holds = |l: Literal| {
+                let j = l as usize / 2;
+                self.lo[j] == self.hi[j] && (self.lo[j] == 1.0) == (l % 2 == 1)
+            };
+            if cliques[c].members.iter().any(|&l| holds(l)) {
+                continue;
+            }
             // Columns that were fixed on the way are no longer members of anything.
             let members: Vec<Literal> = cliques[c].members.iter().copied().filter(|&l| self.binary(l as usize / 2)).collect();
             if members.len() < 2 || members.len() < cliques[c].members.len() && cliques[c].exact {
@@ -611,5 +642,76 @@ impl Work {
         self.shift_sides(i, shift);
         self.noise[i] = INF;
         self.touch_row(i);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::util::Rng;
+
+    /// A flow is the sum of products of large numbers and decisions, as in `lrn` from MIPLIB. Without any decision
+    /// everything is zero, which has to stay possible although large numbers came and went in the sums.
+    #[test]
+    fn large_numbers_leave_no_trace() {
+        for seed in 0..300 {
+            let rng = &mut Rng::new(seed);
+            let n = 3 + rng.below(8);
+            let mut m = Model::default();
+            for j in 0..2 * n {
+                m.columns.push(format!("x{j}"));
+                m.cost.push(1.0);
+                m.integer.push(j < n);
+                m.lower.push(0.0);
+                m.upper.push(if j < n { 1.0 } else { INF });
+            }
+            let large: Vec<f64> = (0..n).map(|_| 1.5e8 * rng.unit()).collect();
+            m.rows.push((0..n).map(|j| (j, -large[j])).chain((n..2 * n).map(|j| (j, 1.0))).collect());
+            (m.row_lower, m.row_upper) = (vec![0.0], vec![0.0]);
+            for j in 0..n {
+                m.rows.push(vec![(j, -0.7 * large[j]), (n + j, 1.0)]);
+                m.row_lower.push(-INF);
+                m.row_upper.push(0.0);
+            }
+            let w = &mut Work::new(&m, Clock::new(60.0));
+            let mut trial = Trial::new(w);
+            trial.queue = (0..w.rows.len() as u32).collect();
+            trial.waits.fill(true);
+            assert!(trial.propagate(w, usize::MAX / 2), "seed {seed}");
+            trial.clear();
+            let mut order: Vec<usize> = (0..n).collect();
+            for _ in 0..3 {
+                rng.shuffle(&mut order);
+                for &j in &order {
+                    assert!(trial.set(w, j, true, 0.0, u32::MAX) && trial.propagate(w, usize::MAX / 2), "seed {seed}");
+                }
+                assert!(trial.hi.iter().all(|&v| v.abs() < 1e-6), "seed {seed}");
+                trial.undo();
+            }
+        }
+    }
+
+    /// Two rows ask for exactly one of their members. The first one fixes `r`, which is all that the second one needs.
+    #[test]
+    fn a_row_that_has_its_true_member_asks_for_no_other() {
+        let names = ["p", "q", "r", "s", "t", "l"];
+        let n = names.len();
+        let [p, q, r, s, t, l] = [0, 1, 2, 3, 4, 5];
+        let mut m = Model { columns: names.map(String::from).to_vec(), cost: vec![1.0; n], integer: vec![true; n], lower: vec![0.0; n], upper: vec![1.0; n], ..Model::default() };
+        // p + q = 1, then s + t + (1 - r) = 1, then the pairs that exclude each other.
+        for (row, lo, hi) in [(vec![(p, 1.0), (q, 1.0)], 1.0, 1.0), (vec![(s, 1.0), (t, 1.0), (r, -1.0)], 0.0, 0.0)] {
+            m.rows.push(row);
+            m.row_lower.push(lo);
+            m.row_upper.push(hi);
+        }
+        for (a, b) in [(p, r), (q, r), (s, l), (t, l)] {
+            m.rows.push(vec![(a, 1.0), (b, 1.0)]);
+            m.row_lower.push(-INF);
+            m.row_upper.push(1.0);
+        }
+        let w = &mut Work::new(&m, Clock::new(60.0));
+        w.merge_cliques(&Conflicts { near: vec![Vec::new(); 2 * n], count: 0 }).unwrap();
+        assert_eq!((w.lo[r], w.hi[r]), (0.0, 0.0));
+        assert_eq!((w.lo[l], w.hi[l]), (0.0, 1.0));
     }
 }
