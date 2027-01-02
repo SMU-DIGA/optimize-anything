@@ -231,7 +231,7 @@ fn search(model: &Model, method: &str, context: &Context, board: &Arc<Mutex<Boar
     let hopeful = !clock.over();
     let whole = if context.bound { whole } else { whole.after(AFTER) };
     if bounded && !whole.over() {
-        let value = pool.top().map(|b| b.objective);
+        let value = pool.top().or(pool.wide.as_ref()).map(|b| b.objective);
         let mut stats = json!({});
         let proof = certify::prove(model, value, hopeful && value.is_some(), &claims, &whole.slice(0.95), &mut stats);
         let mut done = false;

@@ -3,6 +3,7 @@
 //! Every input number is a short decimal and prints back from its `f64` as it was
 //! written. A row is checked in those decimals, so "exact" here means the same as in
 //! the checker. Overflow of the 128-bit mantissa counts as "not exact".
+use super::problem::KEPT;
 use super::simplex::Sparse;
 use crate::mps::Model;
 use serde_json::Value;
@@ -210,7 +211,14 @@ impl<'a> Exact<'a> {
         let plain = (x.clone(), values.clone());
         self.pivot_rows(&mut x, &mut values);
         self.nudge(&mut x, &mut values);
-        self.judge(x, values).or_else(|| self.judge(plain.0, plain.1))
+        // The repair may close one row and open another.
+        match self.judge(x, values) {
+            Some(p) if p.violation <= KEPT => Some(p),
+            other => match (other, self.judge(plain.0, plain.1)) {
+                (Some(a), Some(b)) => Some(if b.violation < a.violation { b } else { a }),
+                (a, b) => a.or(b),
+            },
+        }
     }
 
     /// The point if it is within its bounds and the row tolerance of the checker.
@@ -248,7 +256,7 @@ impl<'a> Exact<'a> {
     fn nudge(&self, x: &mut [Dec], values: &mut [f64]) {
         let m = self.model;
         for (i, row) in m.rows.iter().enumerate() {
-            let Some(miss) = self.miss(i, x, values).filter(|v| *v != 0.0 && v.abs() < 1e-5) else { continue };
+            let Some(miss) = self.miss(i, x, values).filter(|v| *v != 0.0 && v.abs() < 1e-4) else { continue };
             let equal = m.row_lower[i] == m.row_upper[i];
             let side = if miss < 0.0 { m.row_lower[i] } else { m.row_upper[i] };
             for &(j, a) in row.iter().filter(|e| !m.integer[e.0]) {
@@ -284,7 +292,7 @@ impl<'a> Exact<'a> {
                 continue;
             }
             let sum: f64 = row.iter().map(|e| e.1 * values[e.0]).sum();
-            let near = |side: f64| (side - sum).abs() <= 1e-7 * side.abs().max(1.0);
+            let near = |side: f64| side.is_finite() && (side - sum).abs() <= 1e-7 * side.abs().max(1.0);
             let (lo, hi) = (m.row_lower[i], m.row_upper[i]);
             if lo == hi || near(lo) || near(hi) {
                 active[i] = true;
@@ -404,6 +412,15 @@ mod tests {
         assert_eq!(third.add(Dec::new(0.3).neg()).unwrap().sign(), 0);
         assert_eq!(Dec::new(1.0).div(Dec::new(0.8)).unwrap().float(), 1.25);
         assert!(Dec::new(1.0).div(Dec::new(3.0)).is_none());
+    }
+
+    /// The flow stays below its capacity by 0.0044. The row of the capacity has no lower side, which is not near to anything.
+    #[test]
+    fn a_right_flow_is_not_moved_to_its_capacity() {
+        let text = "NAME\nROWS\n N C\n L CAP\n E A\n E B\nCOLUMNS\n x C 1 CAP 1\n x A 1\n u A -1 B 1\n w A -1\n M1 'MARKER' 'INTORG'\n y C 5 CAP -25343396.36\n M2 'MARKER' 'INTEND'\nRHS\n R A 731280 B 24612116.3556\nBOUNDS\n UP B y 1\n UP B w 0\nENDATA\n";
+        let m = crate::mps::parse(text.as_bytes()).unwrap();
+        let p = Exact::new(&m).repair(&[25343396.3556, 24612116.3556, 0.0, 1.0]).unwrap();
+        assert!(p.violation == 0.0 && p.x[0].float() == 25343396.3556, "{p:?}");
     }
 
     #[test]

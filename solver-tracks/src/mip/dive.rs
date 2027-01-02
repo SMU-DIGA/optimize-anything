@@ -16,7 +16,7 @@ use super::simplex::Status;
 use super::state::State;
 use crate::util::{Clock, Rng};
 
-/// Offers a point after lifting it. The continuous part is completed when needed.
+/// Offers a point after lifting it. The continuous part is completed when needed. True if it became a plan.
 pub fn finish(p: &Problem, mut x: Vec<f64>, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng, source: &'static str) -> bool {
     let mut s = State::new(p, x.clone());
     if !s.violated.items.is_empty() {
@@ -33,16 +33,21 @@ pub fn finish(p: &Problem, mut x: Vec<f64>, pool: &mut Pool, completion: &mut Op
     if !s.violated.items.is_empty() {
         return pool.offer(&x, source);
     }
-    pool.offer(&s.x, source);
+    let mut taken = pool.offer(&s.x, source);
+    if !taken && completion.as_mut().is_some_and(|c| c.solve(p, &mut x, clock)) {
+        // Exact values of the other columns may close the rows that the point only nearly keeps.
+        taken = pool.offer(&x, source);
+        s.reset(x);
+    }
     if s.lift(rng, &|| clock.over()) {
         s.refresh();
         let mut x = s.x.clone();
         if completion.as_mut().is_some_and(|c| c.solve(p, &mut x, clock)) {
             s.reset(x);
         }
-        pool.offer(&s.x, source);
+        taken |= pool.offer(&s.x, source);
     }
-    true
+    taken
 }
 
 pub struct Plan<'a> {

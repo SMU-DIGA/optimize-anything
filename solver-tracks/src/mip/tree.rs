@@ -241,8 +241,8 @@ enum Stage {
 pub trait Sink {
     /// Points are of use only below this value, in the objective of the tree.
     fn limit(&self) -> f64;
-    /// Takes a point with whole integers.
-    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng);
+    /// Takes a point with whole integers. False if it is no plan.
+    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) -> bool;
 }
 
 /// The pool, for a tree on the whole problem.
@@ -272,8 +272,8 @@ impl Sink for Main<'_, '_> {
             v - grain + slack
         })
     }
-    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) {
-        finish(self.p, x, self.pool, self.completion, clock, rng, self.source);
+    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) -> bool {
+        finish(self.p, x, self.pool, self.completion, clock, rng, self.source)
     }
 }
 
@@ -296,8 +296,8 @@ impl Sink for Lift<'_> {
     fn limit(&self) -> f64 {
         self.outer.limit() - self.reduced.model.offset
     }
-    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) {
-        self.outer.offer(self.reduced.restore(&x), clock, rng);
+    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) -> bool {
+        self.outer.offer(self.reduced.restore(&x), clock, rng)
     }
 }
 
@@ -305,10 +305,10 @@ impl Sink for Part<'_> {
     fn limit(&self) -> f64 {
         self.outer.limit() - self.shift
     }
-    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) {
+    fn offer(&mut self, x: Vec<f64>, clock: &Clock, rng: &mut Rng) -> bool {
         let mut full = self.point.clone();
         self.kept.iter().zip(x).for_each(|(&j, v)| full[j] = v);
-        self.outer.offer(full, clock, rng);
+        self.outer.offer(full, clock, rng)
     }
 }
 
@@ -627,7 +627,7 @@ impl<'p> Tree<'p> {
         result
     }
 
-    /// Offers the present solution if it is whole.
+    /// Offers the present solution if it is whole. True if it became a plan.
     fn look(&mut self, tools: &mut Tools) -> bool {
         let mut x = self.lp.values();
         for (v, _) in x.iter_mut().zip(&self.p.integer).filter(|e| *e.1) {
@@ -636,8 +636,16 @@ impl<'p> Tree<'p> {
             }
             *v = v.round();
         }
-        tools.sink.offer(x, &tools.clock, tools.rng);
-        true
+        tools.sink.offer(x, &tools.clock, tools.rng)
+    }
+
+    /// The column that is furthest from a whole number after all, for a solution that is whole only nearly and was refused.
+    fn nearly(&self) -> Option<(usize, f64)> {
+        (0..self.p.n)
+            .filter(|&j| self.p.integer[j] && self.d.lo[j] < self.d.hi[j])
+            .map(|j| (j, self.lp.value(j)))
+            .filter(|&(j, v)| v.floor() >= self.d.lo[j] && v.ceil() <= self.d.hi[j] && (v - v.round()).abs() > 1e-12)
+            .max_by(|a, b| (a.1 - a.1.round()).abs().total_cmp(&(b.1 - b.1.round()).abs()))
     }
 
     /// Column to branch on. Sides closed by strong branching narrow the node, which `path` records.
@@ -799,8 +807,24 @@ impl<'p> Tree<'p> {
                                 break;
                             }
                             Choice::Whole => {
-                                self.look(tools);
+                                let taken = self.look(tools);
                                 self.renew(tools);
+                                // The plan may cost more than the node promises: with large numbers in a row, a little less than
+                                // a whole number is enough to break it, and the rest of the plan had to change.
+                                let near = if taken { 1e-6 * value.abs().max(1.0) } else { 0.0 };
+                                if value >= self.lp.cutoff - near {
+                                    break;
+                                }
+                                if let Some((j, v)) = self.nearly() {
+                                    down = self.split(j, v, value, [value; 2], guess, &mut path, &mut sides, &mut bound, &mut origin);
+                                    // So small a step teaches nothing about the column.
+                                    origin = None;
+                                    if let Some(s) = sides.last_mut() {
+                                        s.origin = None;
+                                    }
+                                } else {
+                                    self.dropped = self.dropped.min(bound);
+                                }
                                 break;
                             }
                             Choice::Split { j, v, bounds } => {
@@ -1064,6 +1088,39 @@ pub(super) mod tests {
             assert!((found - best).abs() <= 1e-4 * best.abs().max(1.0) + 1e-9 * shift, "{case}: {found} instead of {best}");
         }
         assert!(feasible > 500, "{feasible}");
+    }
+
+    /// `x <= M y` with so large a number that a tiny share of `y` lets `x` through. The program is whole nearly, the plan
+    /// must pay for `y` nevertheless, and the bound must not end above it.
+    #[test]
+    fn pays_for_a_switch_with_a_large_number() {
+        for big in [1e6, 1e7, 1e8] {
+            for rest in [0.5, 3.0, 40.0] {
+                let model = Model {
+                    cost: vec![1.0, 10.0, 30.0],
+                    integer: vec![false, true, false],
+                    lower: vec![0.0; 3],
+                    upper: vec![1e9, 1.0, 1e9],
+                    columns: ["x", "y", "z"].map(String::from).to_vec(),
+                    rows: vec![vec![(0, 1.0), (1, -big)], vec![(0, 1.0), (2, 1.0)]],
+                    row_lower: vec![-INF, rest],
+                    row_upper: vec![0.0, INF],
+                    row_names: vec!["switch".into(), "need".into()],
+                    ..Default::default()
+                };
+                let best = (rest + 10.0).min(30.0 * rest);
+                let clock = Clock::new(20.0);
+                let p = Problem::new(&model, &clock).unwrap();
+                let mut pool = Pool::new(&model, clock, Arc::new(Mutex::new(Default::default())));
+                let mut completion = Completion::new(&p);
+                let mut tree = Tree::new(&p, false);
+                let mut sink = Main { p: &p, pool: &mut pool, completion: &mut completion, source: "test" };
+                tree.run(&mut Tools { sink: &mut sink, clock, rng: &mut Rng::new(1), nodes: usize::MAX });
+                let found = pool.top().unwrap();
+                assert!(tree.done() && found.violation <= crate::mip::problem::KEPT, "{big} {rest}");
+                assert!((found.objective - best).abs() <= 1e-4 * best, "{big} {rest}: {} instead of {best}", found.objective);
+            }
+        }
     }
 
     /// Strong branching rules out `y = 1` in each of 120 blocks, four of them at a time.

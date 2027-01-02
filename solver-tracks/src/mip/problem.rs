@@ -10,6 +10,9 @@ use std::sync::{Arc, Mutex};
 pub const INF: f64 = f64::INFINITY;
 /// Row tolerance of the search, relative to the larger of 1 and the side.
 pub const TOL: f64 = 1e-9;
+/// Most that a plan may violate a row by, whatever the size of the side is. The checker allows this share of the side, which is
+/// as much as one unit where a large number switches a row off.
+pub const KEPT: f64 = 1e-6;
 
 /// `row_lo <= rows x <= row_hi` with tightened bounds. Columns keep their input order.
 #[derive(Clone, Debug)]
@@ -466,12 +469,14 @@ pub struct Board {
     pub stats: Map<String, Value>,
 }
 
-/// Best points of a run. A tolerance point is reported only when no exact one exists.
+/// Best points of a run. A point within `KEPT` is reported when it is better than the exact one. What only the checker
+/// accepts is no plan for the search and is reported only when there is nothing else.
 pub struct Pool<'a> {
     pub exact: Exact<'a>,
     pub clock: Clock,
     pub best: Option<Arc<Point>>,
     pub loose: Option<Arc<Point>>,
+    pub wide: Option<Arc<Point>>,
     /// The search runs on this reduced model, `exact` stays with the original one.
     lift: Option<Reduced>,
     /// The incumbent in the space of the search.
@@ -494,6 +499,7 @@ impl<'a> Pool<'a> {
             clock,
             best: None,
             loose: None,
+            wide: None,
             lift: None,
             near: None,
             offset: model.offset,
@@ -551,13 +557,27 @@ impl<'a> Pool<'a> {
         }
     }
 
-    /// Takes a point that the search holds for feasible. True if it was accepted in some form.
+    /// Takes a point that the search holds for feasible. True if it was accepted as a plan.
     pub fn offer(&mut self, x: &[f64], source: &'static str) -> bool {
         let full = self.lift.as_ref().map(|r| r.restore(x));
         let Some(point) = self.exact.repair(full.as_deref().unwrap_or(x)) else {
             self.rejected += 1;
             return false;
         };
+        if point.violation > KEPT {
+            if self.wide.as_ref().is_none_or(|b| point.objective < b.objective) {
+                let point = Arc::new(point);
+                self.wide = Some(point.clone());
+                if self.top().is_none() && self.kept.is_none() {
+                    self.publish(|b| {
+                        b.stats.insert("large_violation".into(), point.violation.into());
+                        b.source = source;
+                        b.point = Some(point);
+                    });
+                }
+            }
+            return false;
+        }
         let strict = point.violation == 0.0;
         let slot = if strict { &mut self.best } else { &mut self.loose };
         if slot.as_ref().is_none_or(|b| point.objective < b.objective) {
@@ -573,6 +593,7 @@ impl<'a> Pool<'a> {
                     b.stats.insert("exact_objective".into(), point.objective.into());
                 }
                 if shown && news {
+                    b.stats.remove("large_violation");
                     b.trace.push((now, point.objective));
                     b.source = source;
                     b.point = Some(point);
@@ -582,8 +603,8 @@ impl<'a> Pool<'a> {
         true
     }
 
-    /// The answer: the better of the exact point and the one within the tolerance of the
-    /// checker. The exact one also wins when it is worse by no more than that tolerance.
+    /// The answer: the better of the exact point and the one within `KEPT`. The exact one also wins when it is worse
+    /// by no more than the tolerance of the checker.
     pub fn top(&self) -> Option<&Arc<Point>> {
         match (&self.best, &self.loose) {
             (Some(b), Some(l)) if l.objective < b.objective - 1e-6 * b.objective.abs().max(1.0) => Some(l),
@@ -611,6 +632,23 @@ impl<'a> Pool<'a> {
 pub mod tests {
     use super::*;
     use crate::util::Rng;
+
+    /// A row with a side of a million: the checker allows one unit, a plan only `KEPT`.
+    #[test]
+    fn a_large_side_gives_no_room_to_a_plan() {
+        let text = "NAME\nROWS\n N C\n L A\nCOLUMNS\n M1 'MARKER' 'INTORG'\n y C -1 A 0.5\n M2 'MARKER' 'INTEND'\nRHS\n R A 1000000\nBOUNDS\n UP B y 3000000\nENDATA\n";
+        let m = crate::mps::parse(text.as_bytes()).unwrap();
+        let board = Arc::new(Mutex::new(Board::default()));
+        let mut pool = Pool::new(&m, Clock::new(9.0), board.clone());
+        // Too much by half a unit: nothing better is known, so it is the answer, with a mark.
+        assert!(!pool.offer(&[2_000_001.0], "test") && pool.top().is_none());
+        assert!(board.lock().unwrap().point.is_some() && board.lock().unwrap().stats.contains_key("large_violation"));
+        assert!(board.lock().unwrap().trace.is_empty());
+        // A plan takes its place although its value is worse, and the other does not come back.
+        assert!(pool.offer(&[1_999_990.0], "test") && !pool.offer(&[2_000_001.0], "test"));
+        let b = board.lock().unwrap();
+        assert!(b.point.as_ref().unwrap().objective == -1_999_990.0 && !b.stats.contains_key("large_violation") && b.trace.len() == 1);
+    }
 
     /// Flows from three sources through arcs that an integer column opens, with room for all.
     pub fn random(rng: &mut Rng) -> Model {

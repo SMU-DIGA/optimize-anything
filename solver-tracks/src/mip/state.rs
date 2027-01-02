@@ -1,8 +1,11 @@
 //! Point with row activities, violated rows and row weights. Shared by the local searches.
-use super::problem::{Problem, INF, TOL};
+use super::problem::{Problem, INF, KEPT, TOL};
 use crate::util::Rng;
 
 const NONE: u32 = u32::MAX;
+/// No column moves beyond this. Two rows can drive columns without a bound up in turn, each time further, until the
+/// numbers overflow and every row seems to hold.
+const END: f64 = 1e15;
 
 /// Indices with constant-time insertion and removal.
 #[derive(Clone, Debug, Default)]
@@ -50,7 +53,13 @@ pub struct State<'p> {
 impl<'p> State<'p> {
     pub fn new(p: &'p Problem, x: Vec<f64>) -> Self {
         let side = |v: f64| if v.is_finite() { v.abs() } else { 0.0 };
-        let slack = (0..p.m).map(|i| TOL * side(p.row_lo[i]).max(side(p.row_hi[i])).max(1.0)).collect();
+        // A plan has to keep each row to `KEPT`, as far as the digits of a large side go.
+        let slack = (0..p.m)
+            .map(|i| {
+                let size = side(p.row_lo[i]).max(side(p.row_hi[i])).max(1.0);
+                (TOL * size).min(0.5 * KEPT).max(1e-14 * size)
+            })
+            .collect();
         let mut s = Self {
             p,
             x: Vec::new(),
@@ -124,6 +133,9 @@ impl<'p> State<'p> {
         if self.p.integer[j] {
             v = if upper == (a > 0.0) { (v + 1e-9).floor() } else { (v - 1e-9).ceil() };
         }
+        if v.abs() > END {
+            return self.x[j];
+        }
         v.clamp(self.p.lo[j], self.p.hi[j])
     }
 
@@ -146,7 +158,7 @@ impl<'p> State<'p> {
         if p.integer[j] {
             step = step.floor();
         }
-        if step == INF {
+        if step > END {
             return self.x[j];
         }
         (self.x[j] + sign * step).clamp(p.lo[j], p.hi[j])

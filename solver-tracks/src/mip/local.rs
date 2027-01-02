@@ -11,7 +11,7 @@
 //! repair of an equality that it breaks. Simplifications: lift values are recomputed
 //! instead of maintained, and ties are broken by age instead of a second score.
 //! Addition: continuous columns are completed by a linear program from time to time.
-use super::problem::{Completion, Pool, Problem};
+use super::problem::{Completion, Pool, Problem, INF};
 use super::state::State;
 use crate::util::{Clock, Rng};
 
@@ -33,6 +33,9 @@ struct Search<'p> {
     objective_weight: f64,
     best: f64,
     target: f64,
+    /// Largest value of each column without a bound that still makes sense. Beyond it the search is lost.
+    far: Vec<f64>,
+    lost: bool,
 }
 
 impl<'p> Search<'p> {
@@ -134,6 +137,7 @@ impl<'p> Search<'p> {
         let down = to < self.s.x[j];
         self.tabu[usize::from(!down)][j] = self.step + 3 + rng.below(10) as u64;
         self.moved[j] = self.step;
+        self.lost |= to.abs() > self.far[j];
         self.s.apply(j, to);
         self.step += 1;
     }
@@ -255,7 +259,11 @@ pub fn grain(p: &Problem, value: f64) -> f64 {
 
 /// Searches from `x` until `clock` ends. New incumbents go to the pool.
 pub fn search(p: &Problem, x: Vec<f64>, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng) {
+    // Two rows can drive columns without a bound up in turn. The search starts again from here then.
+    let start = x.clone();
     let mut f = Search {
+        far: (0..p.n).map(|j| if p.lo[j].is_finite() && p.hi[j].is_finite() { INF } else { 1e12 + 1e3 * x[j].abs() }).collect(),
+        lost: false,
         s: State::new(p, x),
         tabu: [vec![0; p.n], vec![0; p.n]],
         moved: vec![0; p.n],
@@ -297,14 +305,17 @@ pub fn search(p: &Problem, x: Vec<f64>, pool: &mut Pool, completion: &mut Option
             f.s.lift(rng, &|| clock.over());
             f.s.refresh();
             if f.s.violated.items.is_empty() {
-                let first = incumbent.is_none();
+                let (first, before) = (incumbent.is_none(), f.best);
                 f.best = f.s.objective;
                 f.target = f.best - grain(p, f.best);
                 incumbent = Some(f.s.x.clone());
                 unsaved = true;
                 last_gain = f.step;
                 if first {
-                    pool.offer(&f.s.x, "local-mip");
+                    if !pool.offer(&f.s.x, "local-mip") {
+                        // Refused in exact arithmetic. The target stays below it, so that the search moves on.
+                        (incumbent, f.best) = (None, before);
+                    }
                     unsaved = false;
                 }
                 lp_next = lp_next.min(f.step);
@@ -341,11 +352,12 @@ pub fn search(p: &Problem, x: Vec<f64>, pool: &mut Pool, completion: &mut Option
             f.s.refresh();
         }
         // Restart from the incumbent, or shake the point when none exists.
-        if f.step > last_gain + 300_000 && f.step > since + 300_000 {
+        if f.lost || (f.step > last_gain + 300_000 && f.step > since + 300_000) {
             (last_gain, since, least) = (f.step, f.step, usize::MAX);
             f.s.weight.fill(1.0);
             f.objective_weight = 1.0;
-            let mut x = incumbent.clone().unwrap_or_else(|| f.s.x.clone());
+            let lost = std::mem::replace(&mut f.lost, false);
+            let mut x = incumbent.clone().unwrap_or_else(|| if lost { start.clone() } else { f.s.x.clone() });
             for j in 0..p.n {
                 if rng.below(50) == 0 && p.lo[j].is_finite() && p.hi[j].is_finite() {
                     x[j] = if rng.below(2) == 0 { p.lo[j] } else { p.hi[j] };
@@ -362,4 +374,52 @@ pub fn search(p: &Problem, x: Vec<f64>, pool: &mut Pool, completion: &mut Option
 pub fn run(p: &Problem, pool: &mut Pool, completion: &mut Option<Completion>, clock: &Clock, rng: &mut Rng) {
     let x = super::jump::start(p, 0, rng);
     search(p, x, pool, completion, clock, rng);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::mps::Model;
+
+    /// Rows of both signs can drive columns without a bound up in turn until the numbers overflow and every row seems to hold.
+    /// A move that is far too long is refused, and the search starts again when a column is further out than makes sense.
+    #[test]
+    fn columns_without_bounds_do_not_run_away() {
+        let model = |a: f64| Model {
+            columns: vec!["x".into(), "y".into()],
+            cost: vec![1.0; 2],
+            integer: vec![true, false],
+            lower: vec![0.0; 2],
+            upper: vec![INF; 2],
+            rows: vec![vec![(0, a), (1, -1.0)]],
+            row_lower: vec![1e8],
+            row_upper: vec![INF],
+            row_names: vec!["a".into()],
+            ..Default::default()
+        };
+        for (a, end) in [(1e-9, 0.0), (1e-6, 1e14)] {
+            let m = model(a);
+            let p = Problem::new(&m, &Clock::new(9.0)).unwrap();
+            let s = State::new(&p, vec![0.0; 2]);
+            assert_eq!(s.tight(0, 0, a, 1e8, false), end);
+        }
+        let m = model(1e-6);
+        let clock = Clock::new(0.2);
+        let p = Problem::new(&m, &clock).unwrap();
+        let mut f = Search {
+            far: vec![1e12; 2],
+            lost: false,
+            s: State::new(&p, vec![0.0; 2]),
+            tabu: [vec![0; 2], vec![0; 2]],
+            moved: vec![0; 2],
+            step: 1,
+            objective_weight: 1.0,
+            best: INF,
+            target: INF,
+        };
+        f.go(0, 1e11, &mut Rng::new(1));
+        assert!(!f.lost);
+        f.go(0, 1e14, &mut Rng::new(1));
+        assert!(f.lost);
+    }
 }
