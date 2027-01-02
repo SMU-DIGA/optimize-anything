@@ -12,7 +12,7 @@
 //!
 //! Parts follow HiGHS 1.10.0, Copyright (c) 2024 HiGHS, MIT License; see THIRD_PARTY.md:
 //! the mixed binary cover and the choice of scales (`HighsCutGeneration.cpp`), and the
-//! walk along rows (`HighsPathSeparator.cpp`).
+//! walk along rows (`HighsPathSeparator.cpp`, also 1.16.1 for `walks`).
 //!
 //! Clique cuts come from `cliques`, sums of rows with halves from `parity`, and what single values imply from
 //! `implied`. Jobs that exclude each other in time give theirs in `order`. Cuts that were found but not taken wait in a pool.
@@ -99,6 +99,22 @@ struct Term {
 
 /// Most rows in a chain.
 const PATH: usize = 8;
+
+/// Most rows in a walk, without those that only replace a column.
+const WALK: usize = 6;
+/// Walks without a cut, one after the other, after which the rest is not tried.
+const TRIES: usize = 300;
+/// Most columns in a row that a walk replaces by their equation.
+const SWAPS: usize = 50;
+
+/// What a row is for a walk, by the side that it touches.
+#[derive(Clone, Copy, PartialEq)]
+enum Role {
+    Loose,
+    Upper,
+    Lower,
+    Equation,
+}
 
 struct Cover {
     coefficients: Vec<f64>,
@@ -218,9 +234,14 @@ pub struct Separator<'p> {
     implied: Option<Implied<'p>>,
     /// Not for cuts that need a proof, because these do not name their rows.
     orders: Option<Orders>,
+    /// For the walks and for the chains: rounds without any cut in a row, and the round in which they are due again.
+    rests: [(u32, usize); 2],
     /// Their rows are long and slow the program down, so they wait until the other cuts gain little.
     patient: bool,
 }
+
+/// Cuts in which each continuous column has an entry, as rows of the program.
+type Crossing = Vec<Vec<(usize, f64)>>;
 
 /// The rows of the program: those of the problem, then the cuts.
 pub struct Rows<'a> {
@@ -235,6 +256,17 @@ impl Rows<'_> {
         } else {
             self.cuts[i - self.p.m].row.iter().for_each(|&(j, a)| f(j, a));
         }
+    }
+    /// A variable bound, which every other row already uses.
+    fn link(&self, i: usize) -> bool {
+        i < self.p.m && self.p.rows.len(i) == 2 && self.p.rows.at(i).any(|(j, _)| !self.p.whole[j])
+    }
+    fn crossing(&self) -> Crossing {
+        let mut by = vec![Vec::new(); self.p.n];
+        for (k, c) in self.cuts.iter().enumerate() {
+            c.row.iter().filter(|e| !self.p.whole[e.0]).for_each(|&(j, a)| by[j].push((self.p.m + k, a)));
+        }
+        by
     }
     fn sides(&self, i: usize) -> (f64, f64) {
         if i < self.p.m {
@@ -262,8 +294,9 @@ impl Rows<'_> {
 /// with a capacity of hundreds needs the second.
 const AWAY: [f64; 2] = [0.005, 5e-4];
 
-/// Largest cosine between two cuts of one round.
-const PARALLEL: f64 = 0.1;
+/// Largest cosine between two cuts of one round: at the start, and as long as the program is solved much faster
+/// than cuts are found. More cuts per round save rounds then.
+const PARALLEL: [f64; 2] = [0.1, 0.2];
 
 /// Mixed-integer rounding function.
 #[inline]
@@ -304,7 +337,7 @@ impl<'p> Separator<'p> {
             }
         }
         let whole = (0..p.m).map(|i| p.rows.at(i).all(|(j, a)| p.whole[j] && a == a.trunc() && a.abs() < 1e9)).collect();
-        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64), proved, covers: Vec::new(), cliques: Table::new(p, lo, hi), implied: Implied::new(p, lo, hi), orders: (!proved).then(|| Orders::new(p)), patient: false }
+        Self { p, lower, upper, whole, sum: vec![0.0; p.n], used: vec![false; p.n], list: Vec::new(), rng: Rng::new(p.n as u64), proved, covers: Vec::new(), cliques: Table::new(p, lo, hi), implied: Implied::new(p, lo, hi), orders: (!proved).then(|| Orders::new(p)), rests: [(0, 0); 2], patient: false }
     }
 
     fn add(&mut self, j: usize, a: f64) {
@@ -815,6 +848,12 @@ impl<'p> Separator<'p> {
                 }
             }
         }
+        if round >= self.rests[0].1 {
+            let before = found.len();
+            self.walks(&rows, x, &activity, lo, hi, &mut found, &clock.slice(0.6));
+            self.rest(0, round, found.len() > before);
+        }
+        let (chains, mut linked) = (round >= self.rests[1].1, false);
         // Rows that are nearly tight, short ones first.
         let gap = |i: usize| (activity[i] - p.row_lo[i]).min(p.row_hi[i] - activity[i]).max(0.0);
         let mut order: Vec<(f64, usize)> = (0..p.m)
@@ -831,15 +870,22 @@ impl<'p> Separator<'p> {
                 let cut = self.cover(i, top, x, lo, hi);
                 if self.proved { self.covers.extend(cut) } else { found.extend(cut) }
             }
-            if p.rows.len(i) == 2 && p.rows.at(i).any(|(j, _)| !p.whole[j]) {
-                // A variable bound, which every other row already uses.
-                continue;
+            if chains && !rows.link(i) {
+                let before = found.len();
+                self.chain(&rows, i, x, &activity, lo, hi, &mut found);
+                linked |= found.len() > before;
             }
-            self.chain(&rows, i, 0.0, x, &activity, lo, hi, &mut found);
-            // Another way through the rows, because the widest one repeats itself.
-            self.chain(&rows, i, 1.0, x, &activity, lo, hi, &mut found);
+        }
+        if chains {
+            self.rest(1, round, linked);
         }
         found
+    }
+
+    /// A search without any cut pauses, longer each time.
+    fn rest(&mut self, kind: usize, round: usize, useful: bool) {
+        let fails = if useful { 0 } else { (self.rests[kind].0 + 1).min(4) };
+        self.rests[kind] = (fails, round + (1 << fails));
     }
 
     /// Tries the values of new fractional columns and cuts `x` off with what they imply.
@@ -912,10 +958,154 @@ impl<'p> Separator<'p> {
         parity::halves(&lines, &value, clock)
     }
 
-    /// Starts at row `i` and adds rows that cancel a continuous column away from its bounds.
-    /// `chance` above zero mixes the order of the columns.
+    /// Sums of tight rows that follow the continuous columns away from their bounds, from every tight row in both
+    /// directions. A walk leaves a column through a row in which it has the other sign, as along the arcs of a
+    /// network, and ends with its first cut. Columns that an equation alone determines are replaced at once.
     #[allow(clippy::too_many_arguments)]
-    fn chain(&mut self, rows: &Rows, i: usize, chance: f64, x: &[f64], activity: &[f64], lo: &[f64], hi: &[f64], found: &mut Vec<Cut>) {
+    fn walks(&mut self, rows: &Rows, x: &[f64], activity: &[f64], lo: &[f64], hi: &[f64], found: &mut Vec<Cut>, clock: &Clock) {
+        let (p, crossing) = (self.p, rows.crossing());
+        let free: Vec<f64> = (0..p.n)
+            .map(|j| {
+                if p.whole[j] {
+                    return 0.0;
+                }
+                let below = self.lower[j].iter().map(|l| x[j] - l.slope * x[l.y] - l.base);
+                let above = self.upper[j].iter().map(|l| l.slope * x[l.y] + l.base - x[j]);
+                let least = below.chain(above).fold((x[j] - lo[j]).min(hi[j] - x[j]), f64::min);
+                if least > 1e-6 { least } else { 0.0 }
+            })
+            .collect();
+        let mut role: Vec<Role> = activity
+            .iter()
+            .enumerate()
+            .map(|(i, &at)| {
+                let ((a, b), near) = (rows.sides(i), 1e-6 * at.abs().max(1.0));
+                if a == b {
+                    Role::Equation
+                } else if b - at <= near {
+                    Role::Upper
+                } else if at - a <= near {
+                    Role::Lower
+                } else {
+                    Role::Loose
+                }
+            })
+            .collect();
+        // The equation that determines a column, and its entry there.
+        let mut given: Vec<Option<(usize, f64)>> = vec![None; p.n];
+        for (i, role) in role.iter_mut().enumerate().take(p.m).filter(|(_, r)| **r == Role::Equation) {
+            let mut inside = p.rows.at(i).filter(|e| free[e.0] > 0.0);
+            if let (Some((j, a)), None) = (inside.next(), inside.next()) {
+                if given[j].is_none() {
+                    given[j] = Some((i, a));
+                    *role = Role::Loose;
+                }
+            }
+        }
+        // Rows, read as `<=`, in which a column has a minus and a plus.
+        let mut arcs: [Vec<Vec<(usize, f64)>>; 2] = [vec![Vec::new(); p.n], vec![Vec::new(); p.n]];
+        for j in (0..p.n).filter(|&j| free[j] > 0.0 && given[j].is_none()) {
+            for (r, a) in p.cols.at(j).chain(crossing[j].iter().copied()) {
+                let (minus, plus) = match role[r] {
+                    Role::Loose => (false, false),
+                    Role::Equation => (true, true),
+                    Role::Upper => (a < 0.0, a > 0.0),
+                    Role::Lower => (a > 0.0, a < 0.0),
+                };
+                for (side, _) in [minus, plus].into_iter().enumerate().filter(|e| e.1) {
+                    arcs[side][j].push((r, a));
+                }
+            }
+        }
+        let mut starts: Vec<usize> = (0..activity.len()).filter(|&i| role[i] != Role::Loose && !rows.link(i)).collect();
+        self.rng.shuffle(&mut starts);
+        // Entries of the free columns in the present sum.
+        let (mut sum, mut seen, mut list) = (vec![0.0; p.n], vec![false; p.n], Vec::new());
+        let (mut most, mut idle) = (found.len(), 0);
+        for i in starts {
+            idle = if found.len() > most { 0 } else { idle + 1 };
+            most = found.len();
+            if idle > TRIES {
+                break;
+            }
+            let sign = if role[i] == Role::Lower { -1.0 } else { 1.0 };
+            for first in [sign, -sign] {
+                if clock.over() {
+                    return;
+                }
+                let mut add = |r: usize, w: f64, sum: &mut Vec<f64>, list: &mut Vec<usize>| {
+                    rows.each(r, |j, a| {
+                        if free[j] == 0.0 {
+                            return;
+                        }
+                        if !std::mem::replace(&mut seen[j], true) {
+                            list.push(j);
+                        }
+                        let old = sum[j];
+                        sum[j] += w * a;
+                        if sum[j].abs() <= 1e-9 * old.abs().max(1e-3) {
+                            sum[j] = 0.0;
+                        }
+                    });
+                };
+                let (mut weights, mut path, mut turns) = (vec![(i, first)], vec![i], false);
+                add(i, first, &mut sum, &mut list);
+                loop {
+                    for _ in 0..SWAPS {
+                        let open = |j: &usize| sum[*j] != 0.0 && given[*j].is_some_and(|g| weights.iter().all(|w| w.0 != g.0));
+                        let Some((j, (r, a))) = list.iter().copied().find(open).and_then(|j| Some((j, given[j]?))) else { break };
+                        let w = -sum[j] / a;
+                        weights.push((r, w));
+                        add(r, w, &mut sum, &mut list);
+                        sum[j] = 0.0;
+                    }
+                    // The column farthest from its bounds among those with a minus and among those with a plus.
+                    let mut best = [(0.0, usize::MAX); 2];
+                    for &j in list.iter().filter(|&&j| sum[j] != 0.0 && given[j].is_none()) {
+                        let side = usize::from(sum[j] > 0.0);
+                        turns |= path.len() == 1 && arcs[1 - side][j].iter().any(|e| e.0 != i);
+                        if free[j] > best[side].0 && arcs[side][j].iter().any(|e| !path.contains(&e.0)) {
+                            best[side] = (free[j], j);
+                        }
+                    }
+                    let before = found.len();
+                    for _ in 0..2 {
+                        found.extend(self.rounding(rows, &weights, x, activity, lo, hi));
+                        weights.iter_mut().for_each(|w| w.1 = -w.1);
+                    }
+                    if found.len() > before || path.len() == WALK {
+                        break;
+                    }
+                    let order = if best[0].0 >= best[1].0 - 1e-6 { [0, 1] } else { [1, 0] };
+                    let next = order.into_iter().filter(|&s| best[s].0 > 0.0).find_map(|s| {
+                        let (j, ways) = (best[s].1, &arcs[s][best[s].1]);
+                        let skip = self.rng.below(ways.len());
+                        let (b, a) = ways.split_at(skip);
+                        a.iter().chain(b).map(|&(r, v)| (j, r, -sum[j] / v)).find(|e| !path.contains(&e.1) && (1e-6..1e6).contains(&e.2.abs()))
+                    });
+                    let Some((j, r, w)) = next else { break };
+                    path.push(r);
+                    match weights.iter_mut().find(|e| e.0 == r) {
+                        Some(e) => e.1 += w,
+                        None => weights.push((r, w)),
+                    }
+                    add(r, w, &mut sum, &mut list);
+                    sum[j] = 0.0;
+                }
+                for j in list.drain(..) {
+                    (sum[j], seen[j]) = (0.0, false);
+                }
+                // The other direction gives the same unless the walk could turn at its start.
+                if !turns {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// Starts at row `i` and adds rows that cancel a continuous column away from its bounds.
+    #[allow(clippy::too_many_arguments)]
+    fn chain(&mut self, rows: &Rows, i: usize, x: &[f64], activity: &[f64], lo: &[f64], hi: &[f64], found: &mut Vec<Cut>) {
         let p = self.p;
         let mut weights = vec![(i, 1.0)];
         let mut total: Vec<(usize, f64)> = p.rows.at(i).collect();
@@ -944,7 +1134,6 @@ impl<'p> Separator<'p> {
                     free = free.min(l.slope * x[l.y] + l.base - x[j]);
                 }
                 let rank = if free > 1e-6 { 1.0 + free } else if simple > 1e-6 { simple / (1.0 + simple) } else { 0.0 };
-                let rank = rank * (1.0 - chance * self.rng.unit());
                 if rank > pick.0 {
                     pick = (rank, j, a);
                 }
@@ -983,11 +1172,11 @@ impl<'p> Separator<'p> {
 
 /// Deepest cuts first, without those that are nearly parallel to one already taken.
 pub fn select(found: Vec<Cut>, most: usize) -> Vec<Cut> {
-    split(found, most).0
+    split(found, most, PARALLEL[0]).0
 }
 
 /// The same with the cuts that were not taken.
-fn split(mut found: Vec<Cut>, most: usize) -> (Vec<Cut>, Vec<Cut>) {
+fn split(mut found: Vec<Cut>, most: usize, parallel: f64) -> (Vec<Cut>, Vec<Cut>) {
     // Short cuts keep the program fast.
     let score = |c: &Cut| c.depth * (1.0 + 1.0 / (1.0 + c.row.len() as f64 / 20.0));
     found.sort_by(|a, b| score(b).total_cmp(&score(a)));
@@ -1011,7 +1200,7 @@ fn split(mut found: Vec<Cut>, most: usize) -> (Vec<Cut>, Vec<Cut>) {
                     }
                 }
             }
-            dot > PARALLEL * n * norm
+            dot > parallel * n * norm
         });
         if near {
             others.push(cut);
@@ -1040,6 +1229,8 @@ pub struct Rest<'p> {
     idle: Vec<u32>,
     round: usize,
     stalled: usize,
+    /// Present limit of `PARALLEL`.
+    parallel: f64,
     first: f64,
     last: f64,
     /// Cuts of a solve that was cut off, and how far it came.
@@ -1070,7 +1261,7 @@ pub fn strengthen<'p>(
     let keeps = rest.is_some();
     let mut nowhere = None;
     let rest = rest.unwrap_or(&mut nowhere);
-    let Rest { mut separator, mut pool, mut idle, round: begin, mut stalled, first, mut last, mut half } = match rest.take() {
+    let Rest { mut separator, mut pool, mut idle, round: begin, mut stalled, mut parallel, first, mut last, mut half } = match rest.take() {
         Some(r) => {
             // The bounds may have changed since.
             match lp.solve(clock, usize::MAX) {
@@ -1090,6 +1281,7 @@ pub fn strengthen<'p>(
             idle: vec![0; cuts.len()],
             round: 0,
             stalled: 0,
+            parallel: PARALLEL[0],
             first: lp.floor(),
             last: lp.floor(),
             half: None,
@@ -1103,15 +1295,18 @@ pub fn strengthen<'p>(
         }
         if clock.over() || fair.over() && gained < WORTH * (last - first) {
             if keeps {
-                *rest = Some(Rest { separator, pool, idle, round, stalled, first, last, half });
+                *rest = Some(Rest { separator, pool, idle, round, stalled, parallel, first, last, half });
                 return Some(last);
             }
             break;
         }
+        // Seconds for finding cuts, unknown after a break.
+        let mut finding = None;
         let (new, reached) = if let Some((new, basis)) = half.take() {
             (new, Some(basis))
         } else {
             separator.patient = stalled == 0;
+            let start = clock.elapsed();
             let mut found = separator.separate(lp, cuts, &x, lo, hi, round, &clock.slice(0.5));
             // Cuts that were not taken before may cut off the new point as well.
             for (mut c, age) in std::mem::take(&mut pool) {
@@ -1122,7 +1317,8 @@ pub fn strengthen<'p>(
                     pool.push((c, age + 1));
                 }
             }
-            let (mut new, others) = split(found, 100 + p.m / 4);
+            finding = Some(clock.elapsed() - start);
+            let (mut new, others) = split(found, 100 + p.m / 4, parallel);
             pool.extend(others.into_iter().map(|c| (c, 0)));
             pool.truncate(POOL);
             if let Some(judge) = &mut judge {
@@ -1155,7 +1351,14 @@ pub fn strengthen<'p>(
         if let Some(reached) = reached {
             lp.set_basis(&reached);
         }
+        let start = clock.elapsed();
         let status = lp.solve(clock, usize::MAX);
+        let solving = clock.elapsed() - start;
+        if finding.is_some_and(|f| stalled == 0 && 3.0 * solving < f) {
+            parallel = (1.5 * parallel).min(PARALLEL[1]);
+        } else if finding.is_some_and(|f| solving > f) {
+            parallel = (parallel / 1.5).max(PARALLEL[0]);
+        }
         if status == Status::Infeasible {
             return None;
         }
@@ -1166,7 +1369,7 @@ pub fn strengthen<'p>(
             let kept = lp.retain_rows(&keep);
             retain(cuts, &mut idle, &kept[p.m..]);
             if half.is_some() {
-                *rest = Some(Rest { separator, pool, idle, round, stalled, first, last, half });
+                *rest = Some(Rest { separator, pool, idle, round, stalled, parallel, first, last, half });
             }
             return Some(last);
         }
@@ -1179,7 +1382,7 @@ pub fn strengthen<'p>(
             retain(cuts, &mut idle, &kept[p.m..]);
             if lp.solve(clock, usize::MAX) != Status::Optimal {
                 if keeps && clock.over() {
-                    *rest = Some(Rest { separator, pool, idle, round: round + 1, stalled, first, last, half });
+                    *rest = Some(Rest { separator, pool, idle, round: round + 1, stalled, parallel, first, last, half });
                 }
                 return Some(last);
             }
@@ -1215,46 +1418,162 @@ mod tests {
     use super::*;
     use crate::mps::Model;
 
+    /// Flows through arcs that share the capacity of a 0-1 column, so that sums of several rows give cuts.
+    fn network(rng: &mut Rng) -> Model {
+        let (arcs, flows, nodes) = (3 + rng.below(3), 2 + rng.below(2), 2 + rng.below(3));
+        let n = arcs * (1 + flows);
+        let (mut rows, mut row_lower, mut row_upper) = (Vec::new(), Vec::new(), Vec::new());
+        for a in 0..arcs {
+            let mut row: Vec<(usize, f64)> = (0..flows).map(|f| (arcs + a * flows + f, 1.0)).collect();
+            row.insert(0, (a, -((3 + rng.below(12)) as f64)));
+            rows.push(row);
+            row_lower.push(-INF);
+            row_upper.push(0.0);
+        }
+        // Every arc leaves one node and may enter another one.
+        let ends: Vec<(usize, usize)> = (0..arcs).map(|_| (rng.below(nodes), rng.below(nodes + 1))).collect();
+        for f in 0..flows {
+            for v in 0..nodes {
+                let row: Vec<(usize, f64)> = (0..arcs)
+                    .map(|a| (arcs + a * flows + f, f64::from(u8::from(ends[a].0 == v)) - f64::from(u8::from(ends[a].1 == v))))
+                    .filter(|e| e.1 != 0.0)
+                    .collect();
+                if row.is_empty() {
+                    continue;
+                }
+                let need = rng.below(5) as f64;
+                rows.push(row);
+                row_lower.push(need);
+                row_upper.push(if rng.below(2) == 0 { need } else { INF });
+            }
+        }
+        let cost = (0..n).map(|j| if j < arcs { 5.0 + rng.below(20) as f64 } else { rng.below(3) as f64 }).collect();
+        let integer = (0..n).map(|j| j < arcs).collect();
+        let upper = (0..n).map(|j| if j < arcs { 1.0 } else { INF }).collect();
+        Model { cost, integer, lower: vec![0.0; n], upper, rows, row_lower, row_upper, ..Model::default() }
+    }
+
     /// Cuts for programs with continuous columns: with the cut as its cost, no choice of the whole columns gets beyond it.
+    /// Later rounds build on the cuts of the earlier ones.
     #[test]
     fn cuts_keep_mixed_points() {
         let mut rng = Rng::new(8);
-        let (mut implied, mut seen) = (0, 0);
-        for case in 0..1500 {
-            let (model, _) = super::super::tree::tests::random(&mut rng);
+        // Facts, cuts, cuts from later rounds, and cuts from walks.
+        let (mut implied, mut seen, mut later, mut walked) = (0, 0, 0, 0);
+        for case in 0..2500 {
+            let model = if case % 5 < 3 { super::super::tree::tests::random(&mut rng).0 } else { network(&mut rng) };
             let clock = Clock::new(20.0);
             let Ok(p) = Problem::new(&model, &clock) else { continue };
             let mut lp = Simplex::new(p.rows.clone(), &p.cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
             if lp.solve(&clock, usize::MAX) != Status::Optimal {
                 continue;
             }
-            let x = lp.values();
             let mut separator = Separator::new(&p, false, &p.lo, &p.hi);
-            for cut in separator.separate(&lp, &[], &x, &p.lo, &p.hi, 0, &clock) {
-                seen += 1;
-                let mut cost = vec![0.0; p.n];
-                cut.row.iter().for_each(|&(j, a)| cost[j] = -a);
-                let mut one = Simplex::new(p.rows.clone(), &cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
-                let whole: Vec<usize> = (0..p.n).filter(|&j| p.integer[j]).collect();
-                let mut v: Vec<f64> = whole.iter().map(|&j| p.lo[j]).collect();
-                'all: loop {
-                    whole.iter().zip(&v).for_each(|(&j, &v)| one.set_bounds(j, v, v));
-                    if one.solve(&clock, usize::MAX) == Status::Optimal {
-                        assert!(-one.objective() <= cut.rhs + 1e-6, "{case} {cut:?} {:?} {}", one.values(), -one.objective());
-                    }
-                    for (k, &j) in whole.iter().enumerate() {
-                        v[k] += 1.0;
-                        if v[k] <= p.hi[j] {
-                            continue 'all;
+            let mut cuts: Vec<Cut> = Vec::new();
+            for round in 0..4 {
+                let x = lp.values();
+                let mut found = separator.separate(&lp, &cuts, &x, &p.lo, &p.hi, round, &clock);
+                let rows = Rows { p: &p, cuts: &cuts };
+                let activity: Vec<f64> = (0..p.m + cuts.len()).map(|i| rows.activity(i, &x)).collect();
+                let before = found.len();
+                separator.walks(&rows, &x, &activity, &p.lo, &p.hi, &mut found, &clock);
+                walked += found.len() - before;
+                for cut in &found {
+                    seen += 1;
+                    later += usize::from(round > 0);
+                    let mut cost = vec![0.0; p.n];
+                    cut.row.iter().for_each(|&(j, a)| cost[j] = -a);
+                    let mut one = Simplex::new(p.rows.clone(), &cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
+                    let whole: Vec<usize> = (0..p.n).filter(|&j| p.integer[j]).collect();
+                    let mut v: Vec<f64> = whole.iter().map(|&j| p.lo[j]).collect();
+                    'all: loop {
+                        whole.iter().zip(&v).for_each(|(&j, &v)| one.set_bounds(j, v, v));
+                        let status = one.solve(&clock, usize::MAX);
+                        assert!(matches!(status, Status::Optimal | Status::Infeasible), "{case} {round} {cut:?}");
+                        if status == Status::Optimal {
+                            assert!(-one.objective() <= cut.rhs + 1e-6, "{case} {round} {cut:?} {:?} {}", one.values(), -one.objective());
                         }
-                        v[k] = p.lo[j];
+                        for (k, &j) in whole.iter().enumerate() {
+                            v[k] += 1.0;
+                            if v[k] <= p.hi[j] {
+                                continue 'all;
+                            }
+                            v[k] = p.lo[j];
+                        }
+                        break;
                     }
+                }
+                let new = select(found, 20);
+                lp.append(&new.iter().map(|c| (c.row.clone(), -INF, c.rhs)).collect::<Vec<_>>());
+                cuts.extend(new);
+                if lp.solve(&clock, usize::MAX) != Status::Optimal {
                     break;
                 }
             }
             implied += separator.implied.map_or(0, |t| t.facts.len());
         }
-        assert!(implied > 100 && seen > 1000, "{implied} {seen}");
+        assert!(implied > 100 && seen > 1000 && later > 1000 && walked > 1000, "{implied} {seen} {later} {walked}");
+    }
+
+    /// Stock that is carried over: what one period makes serves the later ones, so the cuts need sums of several balances.
+    /// The walks alone close most of the gap to the best plan, which dynamic programming gives, and never pass it.
+    #[test]
+    fn walks_close_lot_sizing() {
+        let mut rng = Rng::new(5);
+        let (mut open, mut left) = (0.0, 0.0);
+        for _ in 0..40 {
+            let n = 6;
+            let demand: Vec<f64> = (0..n).map(|_| 5.0 + rng.below(20) as f64).collect();
+            let setup: Vec<f64> = (0..n).map(|_| 30.0 + rng.below(60) as f64).collect();
+            let total: f64 = demand.iter().sum();
+            // Columns: switches, amounts made, stock after each period.
+            let mut m = Model { cost: setup.clone(), integer: (0..3 * n).map(|j| j < n).collect(), lower: vec![0.0; 3 * n], ..Model::default() };
+            m.cost.extend((0..2 * n).map(|j| if j < n { 0.0 } else { 1.0 }));
+            m.upper = (0..3 * n).map(|j| if j < n { 1.0 } else if j == 3 * n - 1 { 0.0 } else { INF }).collect();
+            for t in 0..n {
+                let mut balance = vec![(n + t, 1.0), (2 * n + t, -1.0)];
+                if t > 0 {
+                    balance.push((2 * n + t - 1, 1.0));
+                }
+                m.rows.push(balance);
+                (m.row_lower.push(demand[t]), m.row_upper.push(demand[t]));
+                m.rows.push(vec![(t, -total), (n + t, 1.0)]);
+                (m.row_lower.push(-INF), m.row_upper.push(0.0));
+            }
+            let mut best = vec![0.0; n + 1];
+            for t in (0..n).rev() {
+                let mut held = 0.0;
+                best[t] = INF;
+                for end in t..n {
+                    held += (end - t) as f64 * demand[end];
+                    best[t] = f64::min(best[t], setup[t] + held + best[end + 1]);
+                }
+            }
+            let clock = Clock::new(20.0);
+            let p = Problem::new(&m, &clock).unwrap();
+            let mut lp = Simplex::new(p.rows.clone(), &p.cost, &p.lo, &p.hi, &p.row_lo, &p.row_hi);
+            assert_eq!(lp.solve(&clock, usize::MAX), Status::Optimal);
+            let first = lp.objective();
+            let mut separator = Separator::new(&p, false, &p.lo, &p.hi);
+            let mut cuts: Vec<Cut> = Vec::new();
+            for _ in 0..30 {
+                let x = lp.values();
+                let rows = Rows { p: &p, cuts: &cuts };
+                let activity: Vec<f64> = (0..p.m + cuts.len()).map(|i| rows.activity(i, &x)).collect();
+                let mut found = Vec::new();
+                separator.walks(&rows, &x, &activity, &p.lo, &p.hi, &mut found, &clock);
+                let new = select(found, 50);
+                if new.is_empty() {
+                    break;
+                }
+                lp.append(&new.iter().map(|c| (c.row.clone(), -INF, c.rhs)).collect::<Vec<_>>());
+                cuts.extend(new);
+                assert_eq!(lp.solve(&clock, usize::MAX), Status::Optimal);
+            }
+            assert!(lp.objective() <= best[0] + 1e-5, "{} {}", lp.objective(), best[0]);
+            (open, left) = (open + best[0] - first, left + best[0] - lp.objective());
+        }
+        assert!(left < 0.15 * open, "{left} of {open}");
     }
 
     /// Every cut of every kind holds at all points of random programs with 0-1 columns, and each new kind occurs.
